@@ -2,13 +2,14 @@
 /**
  * Plugin Name: UMA Android · Sincronización offline
  * Description: Estado privado de los envíos de la aplicación y versión del contenido público.
- * Version: 1.0.6
+ * Version: 1.0.7
  * Requires PHP: 7.4
  */
 defined('ABSPATH') || exit;
 require_once __DIR__ . '/notice-reads.php';
 require_once __DIR__ . '/google-signin.php';
 require_once __DIR__ . '/firebase-credentials.php';
+require_once __DIR__ . '/public-push.php';
 // A static file served by the web server takes precedence.
 add_action('parse_request', function () {
     if (wp_parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) !== '/.well-known/assetlinks.json') return;
@@ -37,7 +38,7 @@ function uma_android_version() {
     $probe = (int) get_option('uma_android_probe', 0);
     $revision = get_option('uma_android_content_revision', 'initial');
     return array('theme' => $theme, 'revision' => hash('sha256', $theme . ':' . $revision . ':' . $probe),
-        'probe' => $probe, 'submission_protocol' => 2, 'plugin' => '1.0.6');
+        'probe' => $probe, 'submission_protocol' => 2, 'plugin' => '1.0.7');
 }
 function uma_android_submit_rest($r) {
     $uid=get_current_user_id();$id=$r->get_url_params()['uuid'];

@@ -1,0 +1,67 @@
+package com.unmillondeanuncios.app;
+
+import android.content.Context;
+import android.net.Uri;
+import android.webkit.*;
+import org.json.JSONObject;
+import java.io.*;
+import java.util.Collections;
+
+/** The bridge exists only in a WebView that can load packaged assets. WordPress runs in a different WebView. */
+final class OfflinePortal {
+    private static final String ORIGIN="uma-offline.invalid";
+    interface Host{
+        JSONObject state(); void visit(String url); void retry(); void language(String lang);
+        void wifi(boolean only); void night(boolean enabled); void clean(); void notices(); void attach(String id); void catalog();
+    }
+    final WebView view;
+    private final AccountStore account;
+    private final SectionCache cache;
+    private final Host host;
+    private volatile String location=PublicStore.SITE+"/";
+    private boolean loaded;
+    OfflinePortal(Context ctx,AccountStore account,SectionCache cache,Host host){
+        this.account=account;this.cache=cache;this.host=host;
+        view=new WebView(ctx);view.setContentDescription("WordPress sin conexión");
+        WebSettings settings=view.getSettings();settings.setJavaScriptEnabled(true);settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);settings.setDomStorageEnabled(false);settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(view,false);
+        view.setWebViewClient(new WebViewClient(){
+            @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
+                Uri u=r.getUrl();String path=u.getPath();
+                if("https".equals(u.getScheme())&&ORIGIN.equals(u.getHost())&&"GET".equals(r.getMethod())&&path!=null &&
+                    path.matches("/(index\\.html|wordpress\\.css|offline\\.css|offline\\.js|form\\.json|bundle\\.json|img/[a-f0-9]{24}\\.webp|logo\\.png)")){
+                    String mime=path.endsWith("html")?"text/html":path.endsWith("css")?"text/css":path.endsWith("js")?"application/javascript":path.endsWith("json")?"application/json":path.endsWith("png")?"image/png":"image/webp";
+                    try{return new WebResourceResponse(mime,mime.startsWith("image")?null:"UTF-8",ctx.getAssets().open(path.equals("/logo.png")?"ui/logo.png":"offline"+path));}catch(IOException ignored){}
+                }
+                return new WebResourceResponse("text/plain","UTF-8",404,"Unavailable",Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));
+            }
+        });
+        view.addJavascriptInterface(new Actions(),"Device");
+    }
+    void open(String url){location=url;if(!loaded){loaded=true;view.loadUrl("https://"+ORIGIN+"/index.html");}else update(true);}
+    void update(boolean route){if(loaded)view.evaluateJavascript(route?"window.routeFromDevice?.()":"window.connectionChanged?.()",null);}
+    void close(){view.removeJavascriptInterface("Device");view.destroy();}
+    private final class Actions{
+        @JavascriptInterface public String url(){return location;}
+        @JavascriptInterface public void remember(String u){if(PublicStore.siteUrl(u))location=u;}
+        @JavascriptInterface public String state(){return host.state().toString();}
+        @JavascriptInterface public String personal(){return account.view().toString();}
+        @JavascriptInterface public String page(String p,String lang){return cache.get(p,lang);}
+        @JavascriptInterface public String saveDraft(String s){return account.saveDraft(s);}
+        @JavascriptInterface public String enqueue(String id){
+            String state=account.enqueue(id);if("queued".equals(state))view.post(host::retry);return state;
+        }
+        @JavascriptInterface public void attach(String id){view.post(()->host.attach(id));}
+        @JavascriptInterface public void read(String id){account.markRead(id);}
+        @JavascriptInterface public void notices(){view.post(host::notices);}
+        @JavascriptInterface public void sync(){view.post(host::retry);}
+        @JavascriptInterface public void language(String lang){view.post(()->host.language(PublicStore.language(lang)));}
+        @JavascriptInterface public void wifi(boolean only){host.wifi(only);}
+        @JavascriptInterface public void night(boolean enabled){host.night(enabled);}
+        @JavascriptInterface public void clean(){view.post(host::clean);}
+        @JavascriptInterface public void catalog(){view.post(host::catalog);}
+        @JavascriptInterface public void visit(String url){if(PublicStore.siteUrl(url))view.post(()->host.visit(url));}
+    }
+}

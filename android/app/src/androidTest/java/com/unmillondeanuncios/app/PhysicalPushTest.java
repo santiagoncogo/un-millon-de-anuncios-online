@@ -24,6 +24,29 @@ import static org.junit.Assert.*;
 /** Requires an external FCM sender and an isolated test-only topic; never targets a client. */
 @RunWith(AndroidJUnit4.class)
 public final class PhysicalPushTest {
+    private String shell(Instrumentation test,String command)throws Exception{
+        try(android.os.ParcelFileDescriptor descriptor=test.getUiAutomation().executeShellCommand(command);
+            BufferedReader r=new BufferedReader(new InputStreamReader(new android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor)))){
+            String line=r.readLine();return line==null?"":line.trim();
+        }
+    }
+    @Test public void physicalAirplaneNavigation()throws Exception{
+        Instrumentation test=InstrumentationRegistry.getInstrumentation();
+        boolean prior="1".equals(shell(test,"settings get global airplane_mode_on"));
+        boolean wifi="1".equals(shell(test,"settings get global wifi_on"));
+        boolean mobile=!"0".equals(shell(test,"settings get global mobile_data"));
+        try{
+            shell(test,"cmd connectivity airplane-mode enable");shell(test,"svc wifi disable");shell(test,"svc data disable");
+            android.net.ConnectivityManager cm=test.getTargetContext().getSystemService(android.net.ConnectivityManager.class);
+            long limit=SystemClock.elapsedRealtime()+18000;
+            while(cm.getActiveNetwork()!=null && SystemClock.elapsedRealtime()<limit)SystemClock.sleep(350);
+            org.junit.Assume.assumeTrue("El laboratorio mantiene una red obligatoria",cm.getActiveNetwork()==null);
+            new OfflineAcceptanceTest().allEightSectionsMenusAndArabicInAirplaneMode();
+        }finally{
+            shell(test,"cmd connectivity airplane-mode "+(prior?"enable":"disable"));
+            shell(test,"svc wifi "+(wifi?"enable":"disable"));shell(test,"svc data "+(mobile?"enable":"disable"));
+        }
+    }
     private void checkDelivery(Context context, String topic) throws Exception {
         FirebaseMessaging messaging = FirebaseMessaging.getInstance();
         Tasks.await(messaging.subscribeToTopic(topic), 75, TimeUnit.SECONDS);
@@ -37,6 +60,10 @@ public final class PhysicalPushTest {
                     assertEquals(context.getPackageName(), item.getPackageName());
                     assertEquals("Prueba de entrega UMA", notice.extras.getString(Notification.EXTRA_TITLE));
                     assertNotNull("Debe abrir la aplicación", notice.contentIntent);
+                    boolean stored=false;
+                    org.json.JSONArray notices=new AccountStore(context).view().getJSONArray("notices");
+                    for(int i=0;i<notices.length();i++)stored|=topic.equals(notices.getJSONObject(i).optString("id"));
+                    assertTrue("Aviso disponible en el historial local",stored);
                     if (Build.VERSION.SDK_INT >= 26) assertEquals(Avisos.CHANNEL, notice.getChannelId());
                     manager.cancel(item.getTag(), item.getId());
                     return;

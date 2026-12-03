@@ -19,11 +19,15 @@ final class MobilePages {
         void external(Uri uri);
         void unavailable(String url);
         void visited(String url,String language);
+        void visible(String url);
         boolean canArchive(String url,String language);
         void notices();
+        void storage();
         boolean connected();
     }
-    final WebView live, saved;
+    final WebView live;
+    WebView saved;
+    private final Context context;
     private final Host host;
     private final File directory;
     private final Handler main=new Handler(Looper.getMainLooper());
@@ -31,11 +35,11 @@ final class MobilePages {
     private String location=PublicStore.SITE+"/", language="es", savedUrl="";
     private boolean failed,disposed;
     MobilePages(Context context,Host host){
-        this.host=host;
-        directory=new File(context.getCacheDir(),"mobile-public-pages");
+        this.host=host;this.context=context;
+        directory=new File(context.getFilesDir(),"mobile-public-pages");
         if(!directory.exists())directory.mkdirs();
-        live=new WebView(context);saved=new WebView(context);
-        live.setContentDescription("Web móvil");saved.setContentDescription("Página móvil sin conexión");
+        live=new WebView(context);
+        live.setContentDescription("Web móvil");
         WebSettings settings=live.getSettings();settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);
         settings.setUseWideViewPort(true);settings.setLoadWithOverviewMode(true);
         settings.setAllowContentAccess(false);settings.setAllowFileAccess(false);
@@ -45,33 +49,48 @@ final class MobilePages {
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
                 if(!r.isForMainFrame())return false;
                 Uri u=r.getUrl();
+                if("uma-offline".equals(u.getScheme())){
+                    if(r.hasGesture() && PublicStore.siteUrl(v.getUrl()) && "storage".equals(u.getHost()))host.storage();
+                    return true;
+                }
                 if("uma-notices".equals(u.getScheme())){
                     if(r.hasGesture() && PublicStore.siteUrl(v.getUrl()))host.notices();
                     return true;
                 }
-                if(publicPage(u.toString()))return false;
-                if(r.hasGesture() || PublicStore.siteUrl(u.toString()))host.external(u);
+                if(PublicStore.siteUrl(u.toString()))return false;
+                if(r.hasGesture() || (r.isRedirect() && "https".equals(u.getScheme())))host.external(u);
                 return true;
             }
             @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){
-                if(!publicPage(url)){v.stopLoading();return;}
+                if(!PublicStore.siteUrl(url)){v.stopLoading();return;}
                 location=url;failed=false;String l=Uri.parse(url).getQueryParameter("mv_lang");
                 if(l!=null && PublicStore.LANGS.contains(l))language=l;
             }
             @Override public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e){
                 if(r.isForMainFrame()){failed=true;host.unavailable(r.getUrl().toString());}
             }
+            @Override public void onPageCommitVisible(WebView v,String url){
+                if(!disposed&&!failed&&PublicStore.siteUrl(url)&&url.equals(v.getUrl()))host.visible(url);
+            }
             @Override public void onReceivedHttpError(WebView v,WebResourceRequest r,WebResourceResponse e){
                 if(r.isForMainFrame() && e.getStatusCode()>=500){failed=true;host.unavailable(r.getUrl().toString());}
             }
             @Override public void onPageFinished(WebView v,String url){
-                if(disposed || failed || !publicPage(url) || !url.equals(v.getUrl()))return;
+                if(disposed || failed || !PublicStore.siteUrl(url) || !url.equals(v.getUrl()))return;
+                CookieManager.getInstance().flush();
                 host.visited(url,language);
+                v.evaluateJavascript("(()=>{const menu=document.querySelector('.uma523-more-menu');if(menu&&!menu.querySelector('[data-uma-storage]')){const a=document.createElement('a');a.dataset.umaStorage='1';a.href='uma-offline://storage';a.textContent='Almacenamiento y funcionamiento offline';menu.append(a)}})()",null);
                 // Android WebView does not implement Web Push. Keep the site's own control and native consent.
                 v.evaluateJavascript("(function(){var b=document.getElementById('uma2320-push-enable');if(b&&!b.dataset.umaAndroid){b.dataset.umaAndroid='1';b.addEventListener('click',function(e){if(e.isTrusted){e.preventDefault();e.stopImmediatePropagation();location.href='uma-notices://settings';}},true);}})()",null);
                 captureLater(url,language);
             }
         });
+    }
+    boolean savedVisible(){return saved!=null && saved.getVisibility()==View.VISIBLE;}
+    void hideSaved(){if(saved!=null)saved.setVisibility(View.GONE);}
+    private void ensureSaved(){
+        if(saved!=null)return;
+        saved=new WebView(context);saved.setContentDescription("Página móvil sin conexión");
         WebSettings offline=saved.getSettings();
         offline.setJavaScriptEnabled(false);offline.setAllowFileAccess(true);offline.setAllowContentAccess(false);
         offline.setBlockNetworkLoads(true);offline.setUseWideViewPort(true);offline.setLoadWithOverviewMode(true);
@@ -103,13 +122,13 @@ final class MobilePages {
         for(String k:Uri.parse(url).getQueryParameterNames())if(!k.equals("mv_lang"))return false;
         return true;
     }
-    void open(String url,String lang){if(publicPage(url)){language=lang;location=url;live.loadUrl(url);}}
+    void open(String url,String lang){if(PublicStore.siteUrl(url)){language=lang;location=url;live.loadUrl(url);}}
     String current(){return location;}
     String home(String lang){return PublicStore.SITE+("/".equals(path(location)) && "es".equals(lang)?"/":"/?mv_lang="+lang);}
     boolean showSaved(String url,String lang){
         if(!cleanURL(url))return false;
         File f=archive(url,lang);if(!f.isFile())return false;
-        savedUrl=url;saved.loadUrl(Uri.fromFile(f).toString());return true;
+        ensureSaved();savedUrl=url;saved.loadUrl(Uri.fromFile(f).toString());return true;
     }
     String cachedLocation(){return savedUrl;}
     void captureLater(String url,String lang){
@@ -117,6 +136,8 @@ final class MobilePages {
     }
     private void capture(String url,String lang){
         if(disposed || failed || !cleanURL(url) || !url.equals(live.getUrl()) || !host.canArchive(url,lang))return;
+        String cookies=CookieManager.getInstance().getCookie(url);
+        if(cookies!=null && (cookies.contains("wordpress_logged_in_") || cookies.contains("wp-postpass_")))return;
         File target=archive(url,lang);
         if(target.isFile() && System.currentTimeMillis()-target.lastModified()<15*60*1000)return;
         live.evaluateJavascript("!!document.body && !document.body.classList.contains('logged-in') && !document.querySelector('input[type=password],input[type=file]') && !Array.from(document.querySelectorAll('input:not([type=hidden]),textarea')).some(e=>e.value && e.value!==e.defaultValue)",clear->{
@@ -141,5 +162,5 @@ final class MobilePages {
     void pushState(String message){
         if(publicPage(live.getUrl()))live.evaluateJavascript("(function(){var s=document.getElementById('uma2320-push-status');if(s)s.textContent="+JSONObject.quote(message)+";})()",null);
     }
-    void close(){disposed=true;main.removeCallbacksAndMessages(null);live.destroy();saved.destroy();}
+    void close(){disposed=true;main.removeCallbacksAndMessages(null);live.destroy();if(saved!=null)saved.destroy();}
 }

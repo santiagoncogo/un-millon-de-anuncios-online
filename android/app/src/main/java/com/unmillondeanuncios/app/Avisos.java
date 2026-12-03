@@ -71,6 +71,13 @@ public final class Avisos extends FirebaseMessagingService {
         if(title==null && body==null)return;
         String tag=d.get("tag");if(tag==null || tag.isEmpty())tag=msg.getMessageId();
         if(tag==null)tag=PublicStore.key(String.valueOf(title)+body+url);
+        AccountStore store=new AccountStore(this);
+        String recipient=d.get("user_id");
+        if(recipient!=null && !"0".equals(recipient)){
+            JSONObject profile=store.view().optJSONObject("profile");
+            if(profile==null||!recipient.equals(profile.optString("id")))return;
+        }
+        store.receive(d,tag,title,body,url);
         Intent open=new Intent(this,MainActivity.class).setAction("com.unmillondeanuncios.app.AVISO")
             .setData(new android.net.Uri.Builder().scheme("uma-aviso").authority("item").appendPath(tag).build());
         if(PublicStore.siteUrl(url))open.putExtra("umaUrl",url);

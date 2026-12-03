@@ -28,6 +28,18 @@ public final class MainActivity extends ComponentActivity {
     private String offlineUrl,requestedPage;
     private boolean networkFallback;
     private PublicStore store;
+    private SectionCache sections;
+    private AccountStore account;
+    private OfflinePortal portal;
+    private final ExecutorService sectionsWorker=Executors.newSingleThreadExecutor();
+    private final java.util.concurrent.atomic.AtomicBoolean syncing=new java.util.concurrent.atomic.AtomicBoolean();
+    private volatile boolean syncConfirmed;
+    private long lastAccountCheck;
+    private String lastSession="",attachmentDraft="",attachmentScope="";
+    private ValueCallback<Uri[]> upload;
+    private Uri cameraOutput;
+    private GeolocationPermissions.Callback geoCallback;
+    private String geoOrigin="";
     private ConnectivityManager network;
     private volatile String lang;
     private volatile boolean ready,active,siteReachable=true;
@@ -57,7 +69,8 @@ public final class MainActivity extends ComponentActivity {
     };
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
-        store=new PublicStore(this);lang=PublicStore.language(getPreferences(MODE_PRIVATE).getString("language","es"));
+        store=new PublicStore(this);account=new AccountStore(this);sections=new SectionCache(this);
+        lang=PublicStore.language(getPreferences(MODE_PRIVATE).getString("language","es"));
         network=getSystemService(ConnectivityManager.class);
         defaultNetwork=network.getActiveNetwork();
         NetworkCapabilities initial=network.getNetworkCapabilities(defaultNetwork);
@@ -66,24 +79,51 @@ public final class MainActivity extends ComponentActivity {
         LinearLayout layout=new LinearLayout(this);layout.setOrientation(LinearLayout.VERTICAL);
         offlineBar=new LinearLayout(this);offlineBar.setGravity(Gravity.CENTER_VERTICAL);
         catalogButton=new Button(this);catalogButton.setAllCaps(false);
-        catalogButton.setOnClickListener(v->{if(web.getVisibility()==View.VISIBLE){displayOffline(offlineUrl);}else{localCatalog();}});
+        catalogButton.setOnClickListener(v->{if(web!=null && web.getVisibility()==View.VISIBLE){displayOffline(offlineUrl);}else{localCatalog();}});
         Button retry=new Button(this);retry.setAllCaps(false);retry.setText("↻");retry.setContentDescription("Volver a comprobar la conexión");
         retry.setOnClickListener(v->{if(online())openSite(offlineUrl);else status();});
         offlineBar.addView(catalogButton,new LinearLayout.LayoutParams(0,-2,1));offlineBar.addView(retry);
         layout.addView(offlineBar);viewport=new FrameLayout(this);layout.addView(viewport,new LinearLayout.LayoutParams(-1,0,1));
-        web=new WebView(this);web.setContentDescription("Catálogo descargado");viewport.addView(web);
+
         pages=new MobilePages(this,new MobilePages.Host(){
             @Override public void external(Uri u){openExternal(u);}
             @Override public void unavailable(String u){displayOffline(u);}
             @Override public boolean connected(){return online() && !networkFallback;}
+            @Override public void visible(String u){if(!networkFallback&&portal!=null)portal.view.setVisibility(View.GONE);}
             @Override public void visited(String u,String code){
+                if(!networkFallback && portal!=null)portal.view.setVisibility(View.GONE);
+                if(!networkFallback)pages.live.setVisibility(View.VISIBLE);
+                checkAccount();
                 if(!lang.equals(code)){lang=code;getPreferences(MODE_PRIVATE).edit().putString("language",lang).apply();event("language",obj("lang",lang));snapshot(lang);refresh(false,false);}
                 data.execute(()->{try{store.visitUrl(u,code);event("feed",obj("lang",code,"feed",store.feed(code),"recent",store.recent()));}catch(Exception ignored){}});
             }
             @Override public boolean canArchive(String u,String code){return store.archivable(u,code);}
             @Override public void notices(){noticeDialog();}
+            @Override public void storage(){displayOffline(PublicStore.SITE+"/app-almacenamiento/");}
         });
-        viewport.addView(pages.live);viewport.addView(pages.saved);pages.saved.setVisibility(View.GONE);
+        viewport.addView(pages.live);
+        pages.live.setWebChromeClient(new WebChromeClient(){
+            @Override public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> cb,FileChooserParams params){
+                if(!PublicStore.siteUrl(v.getUrl()))return false;
+                if(upload!=null)upload.onReceiveValue(null);upload=cb;
+                Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                List<String> types=new ArrayList<>();
+                for(String group:params.getAcceptTypes())for(String m:group.split(","))if(m.trim().matches("[A-Za-z0-9.+*-]+/[A-Za-z0-9.+*-]+"))types.add(m.trim());
+                if(!types.isEmpty())pick.putExtra(Intent.EXTRA_MIME_TYPES,types.toArray(new String[0]));
+                pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,params.getMode()==FileChooserParams.MODE_OPEN_MULTIPLE);
+                try{pickMedia(pick,53,types.isEmpty()||types.stream().anyMatch(m->m.startsWith("image/")),params.isCaptureEnabled());}
+                catch(ActivityNotFoundException e){upload=null;cb.onReceiveValue(null);}
+                return true;
+            }
+            @Override public void onGeolocationPermissionsShowPrompt(String origin,GeolocationPermissions.Callback cb){
+                if(!PublicStore.siteUrl(origin)||!PublicStore.siteUrl(pages.live.getUrl())){cb.invoke(origin,false,false);return;}
+                if(geoCallback!=null)geoCallback.invoke(geoOrigin,false,false);
+                geoOrigin=origin;geoCallback=cb;
+                if(checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED){
+                    cb.invoke(origin,true,false);geoCallback=null;
+                }else requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION},52);
+            }
+        });
         offlineBar.setVisibility(View.GONE);setContentView(layout);
         if(Build.VERSION.SDK_INT>=30){
             getWindow().setDecorFitsSystemWindows(false);
@@ -93,9 +133,58 @@ public final class MainActivity extends ComponentActivity {
             });
             getWindow().getInsetsController().setSystemBarsAppearance(WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
         }
+        CookieManager.getInstance().setAcceptCookie(true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(pages.live,false);
+        getOnBackPressedDispatcher().addCallback(this,new OnBackPressedCallback(true){
+            @Override public void handleOnBackPressed(){
+                if(portal!=null && portal.view.getVisibility()==View.VISIBLE){
+                    portal.view.evaluateJavascript("window.portalBack?.()",value->{if(!"true".equals(value)){if(online())openSite(pages.home(lang));else finish();}});return;
+                }
+                if(pages.live.getVisibility()==View.VISIBLE){
+                    pages.live.evaluateJavascript("(function(){const d=document.querySelector('dialog[open]');if(d){d.close();return true}const b=document.querySelector('#uma2266-menu-trigger[aria-expanded=true]');if(b){b.click();return true}const m=document.querySelector('details[open]');if(m){m.open=false;return true}return false})()",result->{if(!"true".equals(result)){if(pages.live.canGoBack())pages.live.goBack();else finish();}});return;
+                }
+                if(pages.savedVisible()){localCatalog();return;}
+                if(!ready){finish();return;}
+                web.evaluateJavascript("window.umaBack()",value->{if(!"true".equals(value))finish();});
+            }
+        });
+        notificationUrl=incoming(getIntent());
+        network.registerDefaultNetworkCallback(connectivity);
+
+        String restored=state==null?null:state.getString("publicPage");
+        requestedPage=PublicStore.siteUrl(restored)?restored:pages.home(lang);
+        if(online())openSite(requestedPage);else displayOffline(requestedPage);
+        if(notificationUrl!=null)fromNotification();
+        main.postDelayed(()->{if(!isDestroyed()){OfflineSyncJob.schedule(this,getPreferences(MODE_PRIVATE).getBoolean("wifiOnly",false));if(online())syncSections(false);}},12000);
+    }
+    @Override protected void onSaveInstanceState(Bundle out){
+        super.onSaveInstanceState(out);if(pages!=null)out.putString("publicPage",pages.current());
+    }
+    private void openSite(String u){
+        if(!PublicStore.siteUrl(u))u=pages.home(lang);
+        if(portal!=null)portal.view.setVisibility(View.GONE);
+        networkFallback=false;requestedPage=u;if(web!=null)web.setVisibility(View.GONE);pages.hideSaved();
+        offlineBar.setVisibility(View.GONE);pages.live.setVisibility(View.VISIBLE);pages.open(u,lang);
+    }
+    private void displayOffline(String u){
+        if(isDestroyed())return;
+        networkFallback=true;offlineUrl=PublicStore.siteUrl(u)?u:pages.home(lang);
+        pages.live.setVisibility(View.GONE);offlineBar.setVisibility(View.GONE);
+        String path=Uri.parse(offlineUrl).getPath();
+        if(path!=null && !SectionCache.PATHS.contains(path) && store.listed(offlineUrl,lang)!=null && pages.showSaved(offlineUrl,lang)){
+            if(portal!=null)portal.view.setVisibility(View.GONE);
+            if(web!=null)web.setVisibility(View.GONE);if(pages.saved.getParent()==null)viewport.addView(pages.saved);pages.saved.setVisibility(View.VISIBLE);
+        }else {
+            if(web!=null)web.setVisibility(View.GONE);pages.hideSaved();
+            ensurePortal();portal.view.setVisibility(View.VISIBLE);portal.open(offlineUrl);
+        }
+    }
+    private void ensureCatalog(){
+        if(web!=null)return;
+        web=new WebView(this);web.setContentDescription("Catálogo descargado");viewport.addView(web);
         WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setJavaScriptCanOpenWindowsAutomatically(false);
-        CookieManager.getInstance().setAcceptCookie(false);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
             @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
@@ -114,42 +203,12 @@ public final class MainActivity extends ComponentActivity {
             }
         });
         web.addJavascriptInterface(new Bridge(),"Uma");
-        getOnBackPressedDispatcher().addCallback(this,new OnBackPressedCallback(true){
-            @Override public void handleOnBackPressed(){
-                if(pages.live.getVisibility()==View.VISIBLE){
-                    if(pages.live.canGoBack())pages.live.goBack();else finish();return;
-                }
-                if(pages.saved.getVisibility()==View.VISIBLE){localCatalog();return;}
-                if(!ready){finish();return;}
-                web.evaluateJavascript("window.umaBack()",value->{if(!"true".equals(value))finish();});
-            }
-        });
-        notificationUrl=getIntent().getStringExtra("umaUrl");
-        network.registerDefaultNetworkCallback(connectivity);
         web.loadUrl("https://"+HOST+"/ui/index.html");
-        String restored=state==null?null:state.getString("publicPage");
-        requestedPage=MobilePages.publicPage(restored)?restored:pages.home(lang);
-        if(online())openSite(requestedPage);else displayOffline(requestedPage);
-    }
-    @Override protected void onSaveInstanceState(Bundle out){
-        super.onSaveInstanceState(out);if(pages!=null)out.putString("publicPage",pages.current());
-    }
-    private void openSite(String u){
-        if(!MobilePages.publicPage(u))u=pages.home(lang);
-        networkFallback=false;requestedPage=u;web.setVisibility(View.GONE);pages.saved.setVisibility(View.GONE);
-        offlineBar.setVisibility(View.GONE);pages.live.setVisibility(View.VISIBLE);pages.open(u,lang);
-    }
-    private void displayOffline(String u){
-        if(isDestroyed())return;
-        networkFallback=true;offlineUrl=MobilePages.publicPage(u)?u:pages.home(lang);
-        pages.live.setVisibility(View.GONE);offlineBar.setVisibility(View.VISIBLE);
-        if(pages.showSaved(offlineUrl,lang)){
-            web.setVisibility(View.GONE);pages.saved.setVisibility(View.VISIBLE);
-            catalogButton.setText("Sin conexión · Ver catálogo descargado");
-        }else localCatalog();
     }
     private void localCatalog(){
-        networkFallback=true;pages.live.setVisibility(View.GONE);pages.saved.setVisibility(View.GONE);
+        ensureCatalog();
+        if(portal!=null)portal.view.setVisibility(View.GONE);
+        networkFallback=true;pages.live.setVisibility(View.GONE);pages.hideSaved();
         web.setVisibility(View.VISIBLE);offlineBar.setVisibility(View.VISIBLE);
         catalogButton.setText("Sin conexión · Ver página guardada");status();
     }
@@ -166,6 +225,87 @@ public final class MainActivity extends ComponentActivity {
             .setPositiveButton(enabled?"Desactivar":"Activar",(dialog,which)->new Bridge().notifications(!enabled))
             .setNegativeButton(android.R.string.cancel,null).show();
     }
+    private void checkAccount(){
+        account.reconcile();
+        String cookies=CookieManager.getInstance().getCookie(PublicStore.SITE+"/");
+        String stamp=cookies==null?"":PublicStore.key(cookies);
+        if(stamp.equals(lastSession)&&System.currentTimeMillis()-lastAccountCheck<300000)return;
+        lastSession=stamp;lastAccountCheck=System.currentTimeMillis();
+        if(online())data.execute(()->{try{account.sync();}catch(Exception ignored){}});
+    }
+    private void syncSections(boolean force){
+        if(isDestroyed()||!online())return;
+        if(getPreferences(MODE_PRIVATE).getBoolean("wifiOnly",false)&&network.isActiveNetworkMetered())return;
+        if(!syncing.compareAndSet(false,true))return;
+        String code=lang;syncConfirmed=false;if(portal!=null)portal.update(false);
+        sectionsWorker.execute(()->{
+            try{sections.sync(code,force);syncConfirmed=System.currentTimeMillis()-sections.meta.getLong("checked-"+code,0)<6*3600000L;}
+            catch(IOException ignored){}finally{syncing.set(false);main.post(()->{if(!isDestroyed()&&portal!=null)portal.update(false);});}
+        });
+    }
+    private long size(File directory){long total=0;File[] list=directory.listFiles();if(list!=null)for(File f:list)if(f.isFile())total+=f.length();return total;}
+    private void ensurePortal(){
+        if(portal!=null)return;
+        portal=new OfflinePortal(this,account,sections,new OfflinePortal.Host(){
+            @Override public JSONObject state(){
+                SharedPreferences p=getPreferences(MODE_PRIVATE);
+                return obj("lang",lang,"online",online(),"syncing",syncing.get(),"confirmed",syncConfirmed,"wifi",p.getBoolean("wifiOnly",false),"night",p.getBoolean("night",false),
+                    "theme",sections.meta.getString("theme",""),"probe",sections.meta.getLong("probe-"+lang,-1),"updated",Math.max(store.feed(lang).optLong("updated"),sections.meta.getLong("checked-"+lang,0)),"recent",store.recent(),"bytes",size(sections.dir)+size(store.photos));
+            }
+            @Override public void visit(String url){if(online())openSite(url);else displayOffline(url);}
+            @Override public void retry(){if(online()){refresh(false,true);syncSections(true);lastAccountCheck=0;checkAccount();}if(portal!=null)portal.update(false);}
+            @Override public void language(String code){new Bridge().setLanguage(code);syncSections(false);}
+            @Override public void night(boolean flag){getPreferences(MODE_PRIVATE).edit().putBoolean("night",flag).apply();}
+            @Override public void wifi(boolean only){getPreferences(MODE_PRIVATE).edit().putBoolean("wifiOnly",only).apply();OfflineSyncJob.schedule(MainActivity.this,only);}
+            @Override public void clean(){File[] files=store.photos.listFiles((d,n)->n.endsWith(".webp"));if(files!=null)for(File f:files)f.delete();portal.update(false);}
+            @Override public void notices(){noticeDialog();}
+            @Override public void attach(String id){
+                attachmentDraft=id;attachmentScope=account.verifiedScope();if(attachmentScope.isEmpty())return;
+                Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                pick.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/*","video/*"});pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
+                try{pickMedia(pick,54,true,false);}catch(ActivityNotFoundException ignored){}
+            }
+            @Override public void catalog(){localCatalog();}
+        });viewport.addView(portal.view);
+    }
+    private void pickMedia(Intent files,int request,boolean image,boolean captureOnly){
+        cameraOutput=null;
+        if(!image){startActivityForResult(files,request);return;}
+        Intent camera=new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+        try{
+            File folder=new File(getCacheDir(),"camera-captures");folder.mkdirs();
+            File[] old=folder.listFiles();if(old!=null)for(File f:old)if(System.currentTimeMillis()-f.lastModified()>86400000L)f.delete();
+            File dest=File.createTempFile("foto-",".jpg",folder);
+            cameraOutput=androidx.core.content.FileProvider.getUriForFile(this,getPackageName()+".camera",dest);
+            camera.putExtra(android.provider.MediaStore.EXTRA_OUTPUT,cameraOutput);
+            camera.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            camera.setClipData(ClipData.newRawUri("Foto",cameraOutput));
+            if(captureOnly){try{startActivityForResult(camera,request);return;}catch(ActivityNotFoundException ignored){}}
+            Intent chooser=Intent.createChooser(files,null);chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS,new android.os.Parcelable[]{camera});
+            startActivityForResult(chooser,request);
+        }catch(IOException e){startActivityForResult(files,request);}
+    }
+    @Override protected void onActivityResult(int request,int result,Intent intent){
+        super.onActivityResult(request,result,intent);
+        if(request!=53 && request!=54)return;
+        List<Uri> files=new ArrayList<>();
+        if(result==RESULT_OK && intent!=null){
+            if(intent.getData()!=null)files.add(intent.getData());
+            ClipData clip=intent.getClipData();if(clip!=null)for(int i=0;i<Math.min(12,clip.getItemCount());i++)files.add(clip.getItemAt(i).getUri());
+            files.removeIf(u->u==null || !"content".equals(u.getScheme()));
+        }
+        if(result==RESULT_OK&&files.isEmpty()&&cameraOutput!=null){
+            try(android.content.res.AssetFileDescriptor fd=getContentResolver().openAssetFileDescriptor(cameraOutput,"r")){
+                if(fd!=null&&fd.getLength()>0)files.add(cameraOutput);
+            }catch(IOException ignored){}
+        }
+        cameraOutput=null;
+        if(request==53){if(upload!=null){upload.onReceiveValue(files.isEmpty()?null:files.toArray(new Uri[0]));upload=null;}return;}
+        String id=attachmentDraft,scope=attachmentScope;attachmentDraft="";attachmentScope="";
+        if(files.isEmpty())return;
+        data.execute(()->{int added=0;for(Uri uri:files)try{if(account.addMedia(id,scope,uri))added++;}catch(Exception ignored){}
+            final int count=added;main.post(()->{if(!isDestroyed())Toast.makeText(this,"Archivos guardados en el borrador: "+count,Toast.LENGTH_SHORT).show();});});
+    }
     private boolean online(){return validated;}
     private void updateConnection(Network current,boolean connected){
         boolean changed=validated!=connected;
@@ -173,10 +313,9 @@ public final class MainActivity extends ComponentActivity {
         if(!changed)return;
         runOnUiThread(()->{
             if(isDestroyed() || pages==null || online()!=connected)return;
-            if(connected && networkFallback)openSite(offlineUrl);
+            if(connected){if(portal!=null)portal.update(false);syncSections(false);lastAccountCheck=0;checkAccount();}
             if(!connected && !networkFallback)displayOffline(pages.current());
         });
-        if(!ready)return;
         status();
         if(connected && active){refresh(false,true);Avisos.retry(this);}
     }
@@ -200,7 +339,7 @@ public final class MainActivity extends ComponentActivity {
     }
     private void refresh(boolean append,boolean force){
         String code=lang;
-        if(!ready || !online()){status();return;}
+        if(!online()){status();return;}
         if(!force && siteReachable && System.currentTimeMillis()-store.feed(code).optLong("updated")<60000)return;
         if(!busy.add(code))return;
         event("busy",obj("lang",code,"value",true));
@@ -224,20 +363,17 @@ public final class MainActivity extends ComponentActivity {
     private void browse(String url){
         if(!PublicStore.siteUrl(url))return;
         runOnUiThread(()->{
-            if(!online()){event("problem",obj("reason","connection"));return;}
-            if(MobilePages.publicPage(url))openSite(url);else openExternal(Uri.parse(url));
+            if(!online()){displayOffline(url);return;}
+            openSite(url);
         });
     }
     private void fromNotification(){
         String u=notificationUrl;notificationUrl=null;
         if(PublicStore.siteUrl(u)) {
             if(online()){browse(u);return;}
-            if(!MobilePages.publicPage(u)){
-                Toast.makeText(this,"Conéctate a Internet para abrir este aviso.",Toast.LENGTH_LONG).show();
-                return;
-            }
+            if(!MobilePages.publicPage(u)){displayOffline(u);return;}
             displayOffline(u);
-            if(pages.saved.getVisibility()==View.VISIBLE)return;
+            if(pages.savedVisible() || (portal!=null && portal.view.getVisibility()==View.VISIBLE))return;
             for(Object entry : Arrays.asList(store.feed(lang).optJSONArray("items"),store.recent())){
                 if(!(entry instanceof JSONArray))continue;JSONArray a=(JSONArray)entry;
                 for(int i=0;i<a.length();i++){JSONObject item=a.optJSONObject(i);
@@ -246,19 +382,25 @@ public final class MainActivity extends ComponentActivity {
             Toast.makeText(this,"Este anuncio aún no se ha descargado.",Toast.LENGTH_LONG).show();
         }
     }
-    @Override protected void onResume(){super.onResume();active=true;verifyNetwork.run();if(ready){status();refresh(false,false);Avisos.retry(this);}}
+    @Override protected void onResume(){super.onResume();active=true;verifyNetwork.run();if(pages!=null){status();main.postDelayed(()->{if(!isDestroyed()){refresh(false,false);Avisos.retry(this);}},1500);}}
     @Override protected void onPause(){active=false;main.removeCallbacks(verifyNetwork);super.onPause();}
-    @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);notificationUrl=i.getStringExtra("umaUrl");if(ready)fromNotification();}
+    private String incoming(Intent i){
+        String u=i.getStringExtra("umaUrl");return u!=null?u:(Intent.ACTION_VIEW.equals(i.getAction())&&PublicStore.siteUrl(i.getDataString())?i.getDataString():null);
+    }
+    @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);notificationUrl=incoming(i);fromNotification();}
     @Override public void onRequestPermissionsResult(int request,String[] names,int[] grants){
         super.onRequestPermissionsResult(request,names,grants);
+        if(request==52&&geoCallback!=null){geoCallback.invoke(geoOrigin,grants.length>0&&grants[0]==PackageManager.PERMISSION_GRANTED,false);geoCallback=null;}
         if(request==41){boolean granted=grants.length>0 && grants[0]==PackageManager.PERMISSION_GRANTED;
             if(granted)Avisos.enable(this,true);else event("problem",obj("reason","permission"));status();}
     }
     @Override protected void onDestroy(){
+        if(upload!=null){upload.onReceiveValue(null);upload=null;}if(geoCallback!=null)geoCallback.invoke(geoOrigin,false,false);
+        sectionsWorker.shutdownNow();if(portal!=null){viewport.removeView(portal.view);portal.close();}
         ready=false;network.unregisterNetworkCallback(connectivity);
         Avisos.prefs(this).unregisterOnSharedPreferenceChangeListener(noticeListener);
-        data.shutdownNow();images.shutdownNow();web.removeJavascriptInterface("Uma");
-        viewport.removeAllViews();pages.close();web.destroy();super.onDestroy();
+        data.shutdownNow();images.shutdownNow();if(web!=null)web.removeJavascriptInterface("Uma");
+        viewport.removeAllViews();pages.close();if(web!=null)web.destroy();super.onDestroy();
     }
     private final class Bridge {
         @JavascriptInterface public void start(){ready=true;event("language",obj("lang",lang));snapshot(lang);status();refresh(false,false);Avisos.retry(MainActivity.this);runOnUiThread(MainActivity.this::fromNotification);}

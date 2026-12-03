@@ -1,0 +1,287 @@
+package com.unmillondeanuncios.app;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import android.util.Base64;
+import android.webkit.CookieManager;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyStore;
+import java.util.Map;
+import java.util.UUID;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
+
+/** First-party cookies stay in WebView. Offline records use a key bound to the last verified session. */
+final class AccountStore {
+    private static final String PREFIX="uma-offline-v1-";
+    private static final Object LOCK=new Object();
+    private final SharedPreferences prefs;
+    private final Context app;
+    AccountStore(Context context){app=context.getApplicationContext();prefs=app.getSharedPreferences("offline-account-v1",Context.MODE_PRIVATE);}
+    private static String fingerprint(String cookies){
+        if(cookies!=null)for(String part:cookies.split(";")){
+            String c=part.trim();
+            if(c.startsWith("wordpress_logged_in_") && c.indexOf('=')>0)return PublicStore.key(c);
+        }
+        return "";
+    }
+    private String current(){return fingerprint(CookieManager.getInstance().getCookie(PublicStore.SITE+"/"));}
+    private static KeyStore keys() throws Exception {
+        KeyStore k=KeyStore.getInstance("AndroidKeyStore");k.load(null);return k;
+    }
+    private static SecretKey key(String scope,boolean create) throws Exception {
+        String alias=PREFIX+scope;
+        SecretKey existing=(SecretKey)keys().getKey(alias,null);
+        if(existing!=null || !create)return existing;
+        KeyGenerator g=KeyGenerator.getInstance("AES","AndroidKeyStore");
+        g.init(new KeyGenParameterSpec.Builder(alias,KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build());
+        return g.generateKey();
+    }
+    private JSONObject read(String scope) throws Exception {
+        String record=prefs.getString("data-"+scope,"");
+        if(record.isEmpty())return new JSONObject();
+        String[] p=record.split("\\.",2);
+        Cipher c=Cipher.getInstance("AES/GCM/NoPadding");
+        c.init(Cipher.DECRYPT_MODE,key(scope,false),new GCMParameterSpec(128,Base64.decode(p[0],Base64.NO_WRAP)));
+        return new JSONObject(new String(c.doFinal(Base64.decode(p[1],Base64.NO_WRAP)),StandardCharsets.UTF_8));
+    }
+    private void write(String scope,JSONObject object) throws Exception {
+        byte[] plain=object.toString().getBytes(StandardCharsets.UTF_8);
+        if(plain.length>2_000_000)throw new IllegalStateException("storage");
+        Cipher c=Cipher.getInstance("AES/GCM/NoPadding");c.init(Cipher.ENCRYPT_MODE,key(scope,true));
+        String data=Base64.encodeToString(c.getIV(),Base64.NO_WRAP)+"."+Base64.encodeToString(c.doFinal(plain),Base64.NO_WRAP);
+        if(!prefs.edit().putString("data-"+scope,data).commit())throw new IllegalStateException("storage");
+    }
+    private String guard() throws Exception {
+        String old=prefs.getString("session",""),now=current();
+        if(!old.isEmpty() && !old.equals(now)){
+            keys().deleteEntry(PREFIX+old);
+            java.io.File folder=new java.io.File(app.getFilesDir(),"draft-media-"+old);
+            java.io.File[] files=folder.listFiles();if(files!=null)for(java.io.File f:files)f.delete();
+            folder.delete();
+            prefs.edit().remove("session").remove("data-"+old).commit();
+            return "";
+        }
+        return old;
+    }
+    void reconcile(){synchronized(LOCK){try{guard();}catch(Exception ignored){}}}
+    private static String get(String path,String cookie,String nonce) throws Exception {
+        HttpURLConnection c=PublicStore.connect(PublicStore.SITE+path);
+        try{
+            c.setRequestProperty("Cookie",cookie);
+            if(nonce!=null)c.setRequestProperty("X-WP-Nonce",nonce);
+            if(c.getResponseCode()!=200)throw new java.io.IOException("session");
+            try(InputStream in=c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
+                byte[] block=new byte[8192];int n;
+                while((n=in.read(block))!=-1){if(out.size()+n>300_000)throw new java.io.IOException("size");out.write(block,0,n);}
+                return out.toString("UTF-8");
+            }
+        }finally{c.disconnect();}
+    }
+    void sync() throws Exception {
+        String cookie=CookieManager.getInstance().getCookie(PublicStore.SITE+"/"), scope=fingerprint(cookie);
+        synchronized(LOCK){guard();if(scope.isEmpty())return;}
+        String nonce=get("/wp-admin/admin-ajax.php?action=rest-nonce",cookie,null).trim();
+        if(!nonce.matches("[a-zA-Z0-9]{8,16}"))return;
+        JSONObject me=new JSONObject(get("/wp-json/wp/v2/users/me?context=edit&_fields=id,name,slug,email,roles",cookie,nonce));
+        if(me.optLong("id")<1)return;
+        JSONObject profile=new JSONObject();
+        for(String k:new String[]{"id","name","slug","email","roles"})if(me.has(k))profile.put(k,me.get(k));
+        synchronized(LOCK){
+            guard();if(!scope.equals(current()))return;
+            JSONObject data=read(scope);data.put("profile",profile).put("confirmed",System.currentTimeMillis());
+            write(scope,data);prefs.edit().putString("session",scope).commit();
+        }
+        JSONObject extras=new JSONObject();
+        try{
+            JSONObject stats=new JSONObject(get("/wp-json/msv/v1/stats",cookie,nonce));
+            JSONObject body=stats.optJSONObject("data");if(body==null)body=stats;
+            JSONObject counts=body.optJSONObject("listings");
+            if(counts!=null){JSONObject summary=new JSONObject();for(String k:new String[]{"active","pending","rejected","expired"})if(counts.has(k))summary.put(k,counts.optInt(k));extras.put("listingCounts",summary);}
+        }catch(Exception ignored){}
+        try{
+            JSONArray ids=new JSONObject(get("/wp-json/mv/v1/favorites",cookie,nonce)).getJSONArray("ids"),kept=new JSONArray();
+            for(int i=0;i<Math.min(ids.length(),100);i++)if(ids.optLong(i)>0)kept.put(ids.optLong(i));
+            extras.put("favoriteIds",kept);
+        }catch(Exception ignored){}
+        try{
+            JSONArray records=new JSONArray(get("/wp-json/wp/v2/mv_listing?per_page=40&author="+me.getLong("id")+"&_fields=id,author,title,status,link",cookie,nonce)),items=new JSONArray();
+            for(int i=0;i<records.length();i++){
+                JSONObject x=records.getJSONObject(i);
+                if(x.optLong("author")!=me.getLong("id"))continue;
+                String url=x.optString("link");if(!PublicStore.siteUrl(url))continue;
+                items.put(new JSONObject().put("id",x.optLong("id")).put("title",org.jsoup.Jsoup.parseBodyFragment(x.getJSONObject("title").optString("rendered")).text())
+                    .put("url",url).put("state",x.optString("status")));
+            }
+            extras.put("listings",items);
+        }catch(Exception ignored){}
+        try{
+            JSONObject own=new JSONObject(get("/wp-json/uma-offline/v1/account",cookie,nonce));
+            if(own.optLong("id")==me.getLong("id"))for(String k:new String[]{"listings","requests","bookings","moderation"})
+                if(own.has(k))extras.put(k,own.get(k));
+        }catch(Exception ignored){}
+        synchronized(LOCK){
+            if(!scope.equals(guard()))return;
+            JSONObject data=read(scope);
+            for(java.util.Iterator<String> i=extras.keys();i.hasNext();){String k=i.next();data.put(k,extras.get(k));}
+            write(scope,data);
+        }
+        sendQueued(scope,cookie,nonce);
+    }
+    JSONObject view(){
+        synchronized(LOCK){try{
+            String scope=guard();JSONObject out=scope.isEmpty()?new JSONObject():read(scope);
+            JSONArray all=new JSONArray();
+            for(JSONObject group:new JSONObject[]{out,read("public")}) {
+                JSONArray notices=group.optJSONArray("notices");
+                if(notices!=null)for(int i=0;i<notices.length();i++)all.put(notices.get(i));
+            }
+            return out.put("notices",all);
+        }catch(Exception e){return new JSONObject();}}
+    }
+    String saveDraft(String content){
+        synchronized(LOCK){try{
+            String scope=guard();if(scope.isEmpty())return "login";
+            if(content.length()>64_000)return "limit";
+            JSONObject input=new JSONObject(content),record=new JSONObject();
+            String id=input.optString("id");
+            if(id.isEmpty())id=UUID.randomUUID().toString();else UUID.fromString(id);
+            JSONObject data=read(scope);
+            JSONObject drafts=data.optJSONObject("drafts");if(drafts==null)drafts=new JSONObject();
+            if(!drafts.has(id)&&drafts.length()>=30)return "limit";
+            JSONObject old=drafts.optJSONObject(id);
+            if(old!=null && !"draft".equals(old.optString("state")))return "locked";
+            for(String name:new String[]{"category","subcategory","title","description","price","currency","condition","location","phone","whatsapp","extras","plan"})record.put(name,input.optString(name));
+            if(input.optJSONObject("formFields")!=null)record.put("formFields",input.getJSONObject("formFields"));
+            record.put("id",id).put("created",old==null?System.currentTimeMillis():old.optLong("created"))
+                .put("updated",System.currentTimeMillis()).put("state","draft").put("attempts",0);
+            if(old!=null && old.has("attachments"))record.put("attachments",old.get("attachments"));
+            drafts.put(id,record);write(scope,data.put("drafts",drafts));return id;
+        }catch(Exception e){return "error";}}
+    }
+    String enqueue(String id){
+        synchronized(LOCK){try{
+            String scope=guard();if(scope.isEmpty())return "login";
+            JSONObject db=read(scope),d=db.getJSONObject("drafts").getJSONObject(id),fields=d.getJSONObject("formFields");
+            if(!"draft".equals(d.optString("state")))return "locked";
+            for(String k:new String[]{"title","content","category_id","mv_city","mv_phone","mv_accept_responsibility"})
+                if(fields.optString(k).trim().isEmpty())return "required";
+            JSONArray media=d.optJSONArray("attachments");boolean image=false;
+            if(media!=null)for(int i=0;i<media.length();i++)image|=media.getJSONObject(i).optString("type").startsWith("image/");
+            if(!image)return "image";
+            if(!fields.optString("needs_flyer").isEmpty())return "online";
+            d.put("state","queued");write(scope,db);return "queued";
+        }catch(Exception e){return "error";}}
+    }
+    private static final java.util.concurrent.atomic.AtomicBoolean sending=new java.util.concurrent.atomic.AtomicBoolean();
+    private void sendQueued(String scope,String cookie,String nonce)throws Exception{
+        if(!sending.compareAndSet(false,true))return;
+        try{
+            JSONObject drafts;
+            synchronized(LOCK){if(!scope.equals(guard()))return;drafts=read(scope).optJSONObject("drafts");}
+            if(drafts==null)return;
+            for(java.util.Iterator<String> it=drafts.keys();it.hasNext();){
+                String id=it.next();JSONObject d=drafts.getJSONObject(id);
+                if(!"queued".equals(d.optString("state"))||d.optLong("next")>System.currentTimeMillis())continue;
+                try{
+                    JSONObject receipt=new JSONObject(get("/wp-json/uma-offline/v1/submissions/"+id,cookie,nonce));
+                    if("unseen".equals(receipt.optString("state")) && scope.equals(verifiedScope())){
+                        DraftUpload.post(d,cookie,nonce,app,scope,key(scope,false));
+                        receipt=new JSONObject(get("/wp-json/uma-offline/v1/submissions/"+id,cookie,nonce));
+                    }
+                    recordAttempt(scope,id,receipt);
+                }catch(Exception unavailable){recordAttempt(scope,id,new JSONObject());}
+            }
+        }finally{sending.set(false);}
+    }
+    private void recordAttempt(String scope,String id,JSONObject receipt)throws Exception{
+        synchronized(LOCK){
+            if(!scope.equals(guard()))return;
+            JSONObject db=read(scope),d=db.getJSONObject("drafts").getJSONObject(id);
+            int attempts=d.optInt("attempts")+1;
+            d.put("attempts",attempts).put("next",System.currentTimeMillis()+Math.min(3600000L,15000L<<Math.min(8,attempts-1)));
+            if("received".equals(receipt.optString("state")) && receipt.optLong("post_id")>0)
+                d.put("state","received").put("receipt",receipt);
+            if("rejected".equals(receipt.optString("state")))d.put("state","rejected").put("receipt",receipt);
+            write(scope,db);
+        }
+    }
+    void receive(Map<String,String> message,String tag,String title,String body,String url){
+        synchronized(LOCK){try{
+            String account=guard(),scope="public";
+            String target=message.get("user_id");
+            if(target!=null && !"0".equals(target)){
+                if(account.isEmpty())return;
+                JSONObject profile=read(account).optJSONObject("profile");
+                if(profile==null || !profile.optString("id").equals(target))return;
+                scope=account;
+        }else if(!"public".equals(message.get("audience")) && !"new_listing".equals(message.get("type"))
+                    && !tag.startsWith("uma-lab-") && !tag.startsWith("uma-android-test-"))return;
+            JSONObject data=read(scope);JSONArray prior=data.optJSONArray("notices"),list=new JSONArray();
+            JSONObject n=new JSONObject().put("id",tag).put("title",title).put("body",body).put("url",PublicStore.siteUrl(url)?url:"")
+                .put("type",message.get("type")).put("category",message.get("category")).put("time",System.currentTimeMillis()).put("read",false);
+            list.put(n);
+            if(prior!=null)for(int i=0;i<prior.length()&&list.length()<80;i++){
+                JSONObject item=prior.getJSONObject(i);
+                if(tag.equals(item.optString("id")))return;
+                list.put(item);
+            }
+            write(scope,data.put("notices",list));
+        }catch(Exception ignored){}}
+    }
+    void markRead(String id){
+        synchronized(LOCK){try{
+            for(String scope:new String[]{guard(),"public"}){
+                if(scope.isEmpty())continue;
+                JSONObject data=read(scope);JSONArray list=data.optJSONArray("notices");if(list==null)continue;
+                for(int i=0;i<list.length();i++)if(id.equals(list.getJSONObject(i).optString("id"))){
+                    list.getJSONObject(i).put("read",true);write(scope,data);break;
+                }
+            }
+        }catch(Exception ignored){}}
+    }
+    String verifiedScope(){synchronized(LOCK){try{return guard();}catch(Exception e){return "";}}}
+    boolean addMedia(String id,String expected,android.net.Uri uri)throws Exception {
+        if(expected.isEmpty() || !"content".equals(uri.getScheme()))return false;
+        UUID.fromString(id);
+        String mime=app.getContentResolver().getType(uri);
+        if(mime==null||!(mime.startsWith("image/")||mime.startsWith("video/")))return false;
+        java.io.File folder=new java.io.File(app.getFilesDir(),"draft-media-"+expected);
+        Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
+        synchronized(LOCK){
+            if(!expected.equals(guard()))return false;
+            JSONObject drafts=read(expected).optJSONObject("drafts");if(drafts==null||!drafts.has(id))return false;
+            folder.mkdirs();cipher.init(Cipher.ENCRYPT_MODE,key(expected,false));
+        }
+        String name=UUID.randomUUID().toString();java.io.File file=new java.io.File(folder,name);
+        boolean saved=false;long size=0;
+        try{
+            try(InputStream in=app.getContentResolver().openInputStream(uri);java.io.FileOutputStream raw=new java.io.FileOutputStream(file)){
+                if(in==null)return false;raw.write(cipher.getIV());
+                try(javax.crypto.CipherOutputStream out=new javax.crypto.CipherOutputStream(raw,cipher)){
+                    byte[] buf=new byte[65536];int n;while((n=in.read(buf))!=-1){size+=n;if(size>25_000_000)return false;out.write(buf,0,n);}
+                }
+            }
+            synchronized(LOCK){
+                if(!expected.equals(guard()))return false;
+                java.io.File[] files=folder.listFiles();long total=0;if(files!=null)for(java.io.File f:files)total+=f.length();
+                if(total>100_000_000)return false;
+                JSONObject data=read(expected),draft=data.getJSONObject("drafts").getJSONObject(id);
+                if(!"draft".equals(draft.optString("state")))return false;
+                JSONArray all=draft.optJSONArray("attachments");if(all==null)all=new JSONArray();if(all.length()>=12)return false;
+                all.put(new JSONObject().put("id",name).put("type",mime).put("bytes",size));
+                draft.put("attachments",all);write(expected,data);saved=true;return true;
+            }
+        }finally{if(!saved)file.delete();}
+    }
+}

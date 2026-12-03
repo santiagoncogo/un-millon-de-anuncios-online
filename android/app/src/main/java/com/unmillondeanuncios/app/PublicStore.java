@@ -141,7 +141,7 @@ final class PublicStore {
         }
         throw new JSONException("missing");
     }
-    private JSONObject listed(String url,String lang){
+    JSONObject listed(String url,String lang){
         String sought=MobilePages.path(url);
         for(JSONArray list:Arrays.asList(feed(lang).optJSONArray("items"),recent())){
             if(list==null)continue;

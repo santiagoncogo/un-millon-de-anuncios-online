@@ -1,6 +1,6 @@
 # Un Millón de Anuncios para Android
 
-El paquete de Google Play es `com.unmillondeanuncios.app`. Con conexión, Android abre la misma página pública que el navegador móvil. WordPress suministra el diseño, las imágenes, los menús y el buscador. La cuenta, el acceso con Google y la publicación se abren en el navegador del sistema para utilizar su sesión. Firebase Cloud Messaging entrega los avisos del dispositivo.
+El paquete de Google Play es `com.unmillondeanuncios.app`. WordPress suministra la vista móvil, el buscador, el perfil y el formulario de anuncios. Las páginas del dominio oficial se abren dentro de Android. Google, WhatsApp, correo y teléfono pueden abrir su propio servicio. Los avisos llegan mediante Firebase Cloud Messaging.
 
 ## Compilar una actualización
 
@@ -12,7 +12,13 @@ Desde esta carpeta en Windows ejecuta `.\gradlew.bat assembleRelease bundleRelea
 
 ## Qué se conserva sin conexión
 
-La primera descarga necesita conexión. Para las páginas públicas admitidas, Android conserva una copia visual de la portada y de las páginas visitadas cuando terminan de cargar. Al perder la red muestra la copia disponible o el catálogo descargado. La barra superior permite acceder al catálogo sin conexión, con búsqueda, categorías, fichas, miniaturas y las diez últimas fichas públicas guardadas. Las copias visuales tienen límites de espacio y se leen con los scripts desactivados. El registro, el perfil, los favoritos de la cuenta y la publicación requieren conexión. Los avisos se activan con el permiso del usuario.
+La distribución incluye la portada, la navegación original, los directorios y sectores, planes, empleo, transporte y otros documentos públicos. El generador `tools/prepare_offline.py` lee las páginas públicas y convierte imágenes a WebP. Requiere Python, lxml y Pillow. El formulario incluido contiene las definiciones de los campos, sin datos de clientes.
+
+Las secciones públicas se revalidan por idioma usando la revisión de WordPress y las cabeceras HTTP. Se reemplaza cada archivo después de completar y validar su descarga. Una tarea de Android comprueba el contenido cuando dispone de red. Las preferencias permiten limitar las descargas programadas a redes sin coste medido. El contenido de la web en línea sigue la versión publicada. Cambiar código nativo, permisos o el SDK requiere una nueva compilación firmada.
+
+Una sesión verificada puede consultar su perfil y sus datos descargados en modo avión. Android Keystore protege los borradores, archivos adjuntos y la copia privada. Al cerrar sesión se elimina la clave de esa copia. El borrador se envía únicamente después de elegir «Enviar a revisión». Android valida la sesión y consulta el recibo asociado al identificador del borrador. El formulario original de WordPress aplica los límites y permisos. Las opciones que requieren contratación se revisan en línea.
+
+El complemento `wordpress/uma-android-offline` proporciona la revisión del contenido y los recibos por usuario. Su desactivación conserva los borradores en los teléfonos. El ensayo aislado del servidor se ejecuta con `php tools/test-submissions.php`. En Herramientas → Sincronización Android se puede cambiar un marcador de prueba y contrastar su valor con Almacenamiento y funcionamiento offline en el dispositivo. Los estilos y las imágenes incluidos en la instalación inicial se renuevan al volver a generar los recursos de la APK.
 
 ## Pruebas de dispositivo
 

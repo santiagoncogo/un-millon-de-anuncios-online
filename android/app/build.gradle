@@ -9,10 +9,10 @@ android {
         applicationId 'com.unmillondeanuncios.app'
         minSdk 24
         targetSdk 36
-        versionCode 5
-        versionName '1.1.1'
+        versionCode 7
+        versionName '1.2.1'
         testInstrumentationRunner providers.gradleProperty('umaCatalogRunner').isPresent()
-                ? 'com.unmillondeanuncios.app.test.CatalogChecks' : 'androidx.test.runner.AndroidJUnitRunner'
+                ? 'com.unmillondeanuncios.app.test.CatalogChecks' : 'com.unmillondeanuncios.app.DeviceTestRunner'
     }
     testBuildType 'release'
     sourceSets.androidTest.assets.srcDir(layout.buildDirectory.dir('private-test-assets'))

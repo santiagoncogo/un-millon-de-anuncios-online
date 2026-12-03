@@ -105,6 +105,92 @@ public class OfflineAcceptanceTest {
         }
         test.runOnMainSync(main::finish);
     }
+    @Test public void privateSubscriberPhotoSubmission()throws Exception{
+        org.junit.Assume.assumeTrue("Opt-in operator QA", "yes".equals(InstrumentationRegistry.getArguments().getString("privateTrial")));
+        launch();
+        android.content.Context ctx=test.getTargetContext();
+        AccountStore account=new AccountStore(ctx);account.sync();
+        String email="info+android120qa@unmillondeanuncios.online";
+        assertEquals(email,account.view().getJSONObject("profile").getString("email"));
+        String cookie=android.webkit.CookieManager.getInstance().getCookie(PublicStore.SITE+"/");
+        String nonce=fetchPrivate("/wp-admin/admin-ajax.php?action=rest-nonce",cookie,"").trim();
+        org.json.JSONObject trial=new org.json.JSONObject(fetchPrivate("/wp-json/uma-offline/v1/account?trial="+System.currentTimeMillis(),cookie,nonce));
+        assertEquals(email,trial.getString("email"));
+        assertTrue("El administrador debe activar el ensayo privado de este suscriptor",trial.optLong("private_test_until")*1000L>System.currentTimeMillis()+120000);
+        String title="Control Android · fotografía y reintento (borrador privado)";
+        String id="";
+        org.json.JSONObject drafts=account.view().optJSONObject("drafts");
+        if(drafts!=null)for(java.util.Iterator<String> it=drafts.keys();it.hasNext();){
+            String key=it.next();if(title.equals(drafts.getJSONObject(key).optString("title")))id=key;
+        }
+        if(id.isEmpty()){
+            org.json.JSONObject fields=new org.json.JSONObject().put("title",title).put("content","Ensayo técnico privado de la aplicación.").put("category_id","724")
+                .put("mv_city","Malabo").put("mv_phone","+240000000000").put("mv_accept_responsibility","1").put("mv_currency","XAF");
+            id=account.saveDraft(new org.json.JSONObject().put("title",title).put("description",fields.getString("content")).put("formFields",fields).toString());
+        }
+        java.util.UUID.fromString(id);
+        org.json.JSONObject draft=account.view().getJSONObject("drafts").getJSONObject(id);
+        if("draft".equals(draft.getString("state"))){
+            if(!draft.has("attachments")){
+                java.io.File dir=new java.io.File(ctx.getCacheDir(),"camera-captures");dir.mkdirs();
+                java.io.File file=new java.io.File(dir,"ensayo-android.jpg");
+                android.graphics.Bitmap bitmap=android.graphics.Bitmap.createBitmap(128,128,android.graphics.Bitmap.Config.ARGB_8888);
+                bitmap.eraseColor(android.graphics.Color.rgb(25,115,70));
+                try(java.io.FileOutputStream out=new java.io.FileOutputStream(file)){bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG,85,out);}
+                try{
+                    android.net.Uri image=androidx.core.content.FileProvider.getUriForFile(ctx,ctx.getPackageName()+".camera",file);
+                    assertTrue(account.addMedia(id,account.verifiedScope(),image));
+                }finally{file.delete();bitmap.recycle();}
+            }
+            assertEquals("queued",account.enqueue(id));
+        }
+        account.sync();draft=account.view().getJSONObject("drafts").getJSONObject(id);
+        String lookup="/wp-json/uma-offline/v1/submissions/"+id+"?t=";
+        org.json.JSONObject remote=new org.json.JSONObject(fetchPrivate(lookup+System.currentTimeMillis(),cookie,nonce));
+        if("queued".equals(draft.optString("state"))&&"unseen".equals(remote.optString("state"))){
+            String scope=account.verifiedScope();
+            java.security.KeyStore keys=java.security.KeyStore.getInstance("AndroidKeyStore");keys.load(null);
+            DraftUpload.post(draft,cookie,nonce,ctx,scope,(javax.crypto.SecretKey)keys.getKey("uma-offline-v1-"+scope,null));
+            remote=new org.json.JSONObject(fetchPrivate(lookup+System.currentTimeMillis(),cookie,nonce));
+        }
+        long end=SystemClock.elapsedRealtime()+90000;
+        while("queued".equals(draft.optString("state"))&&SystemClock.elapsedRealtime()<end){
+            SystemClock.sleep(3500);account.sync();draft=account.view().getJSONObject("drafts").getJSONObject(id);
+        }
+        assertEquals("Recibo "+remote.optString("state")+"; intentos "+draft.optInt("attempts"),"received",draft.optString("state"));
+        org.json.JSONObject receipt=draft.getJSONObject("receipt");
+        assertEquals("draft",receipt.getString("post_status"));assertTrue(receipt.getLong("post_id")>0);
+        java.net.HttpURLConnection form=PublicStore.connect(PublicStore.SITE+"/publicar/");
+        String formNonce;
+        try{
+            form.setRequestProperty("Cookie",cookie);
+            String html=new String(SectionCache.bytes(form.getInputStream(),6000000),java.nio.charset.StandardCharsets.UTF_8);
+            formNonce=org.jsoup.Jsoup.parse(html).selectFirst("#mv-news-publish-form input[name=mv_news_nonce]").val();
+        }finally{form.disconnect();}
+        assertTrue("WordPress guardó la fotografía destacada",receipt.getBoolean("featured_image"));
+        java.net.HttpURLConnection replay=PublicStore.connect(PublicStore.SITE+"/wp-json/uma-offline/v1/submissions/"+id);
+        try{
+            replay.setRequestMethod("POST");replay.setRequestProperty("Cookie",cookie);replay.setDoOutput(true);
+            replay.setRequestProperty("X-WP-Nonce",nonce);
+            replay.setRequestProperty("Content-Type","application/x-www-form-urlencoded");
+            String body="action=mv_news_publish&uma_android_request="+id+"&uma_android_nonce="+nonce+"&mv_news_nonce="+formNonce;
+            try(java.io.OutputStream out=replay.getOutputStream()){out.write(body.getBytes(java.nio.charset.StandardCharsets.UTF_8));}
+            assertEquals(200,replay.getResponseCode());
+            org.json.JSONObject repeated=new org.json.JSONObject(new String(SectionCache.bytes(replay.getInputStream(),8192),java.nio.charset.StandardCharsets.UTF_8));
+            assertEquals(receipt.getLong("post_id"),repeated.getLong("post_id"));
+        }finally{replay.disconnect();}
+        org.json.JSONObject after=new org.json.JSONObject(fetchPrivate("/wp-json/uma-offline/v1/submissions/"+id+"?t="+System.currentTimeMillis(),cookie,nonce));
+        assertEquals(receipt.getLong("post_id"),after.getLong("post_id"));
+        test.runOnMainSync(main::finish);
+    }
+    private String fetchPrivate(String path,String cookies,String nonce)throws Exception{
+        java.net.HttpURLConnection c=PublicStore.connect(PublicStore.SITE+path);
+        try{
+            c.setRequestProperty("Cookie",cookies);if(!nonce.isEmpty())c.setRequestProperty("X-WP-Nonce",nonce);
+            assertEquals(200,c.getResponseCode());
+            return new String(SectionCache.bytes(c.getInputStream(),300000),java.nio.charset.StandardCharsets.UTF_8);
+        }finally{c.disconnect();}
+    }
     /** Run after disabling network on the dedicated device, including a cold restart. */
     @Test public void allEightSectionsMenusAndArabicInAirplaneMode()throws Exception{
         launch();screen("WordPress sin conexión");waitFor("document.querySelectorAll('#offline-nav a[data-key]').length===8",35);

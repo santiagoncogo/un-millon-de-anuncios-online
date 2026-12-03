@@ -194,10 +194,10 @@ final class AccountStore {
                 String id=it.next();JSONObject d=drafts.getJSONObject(id);
                 if(!"queued".equals(d.optString("state"))||d.optLong("next")>System.currentTimeMillis())continue;
                 try{
-                    JSONObject receipt=new JSONObject(get("/wp-json/uma-offline/v1/submissions/"+id,cookie,nonce));
+                    JSONObject receipt=new JSONObject(get("/wp-json/uma-offline/v1/submissions/"+id+"?check="+System.currentTimeMillis(),cookie,nonce));
                     if("unseen".equals(receipt.optString("state")) && scope.equals(verifiedScope())){
                         DraftUpload.post(d,cookie,nonce,app,scope,key(scope,false));
-                        receipt=new JSONObject(get("/wp-json/uma-offline/v1/submissions/"+id,cookie,nonce));
+                        receipt=new JSONObject(get("/wp-json/uma-offline/v1/submissions/"+id+"?check="+System.currentTimeMillis(),cookie,nonce));
                     }
                     recordAttempt(scope,id,receipt);
                 }catch(Exception unavailable){recordAttempt(scope,id,new JSONObject());}

@@ -12,7 +12,7 @@ Desde esta carpeta en Windows ejecuta `.\gradlew.bat assembleRelease bundleRelea
 
 ## Qué se conserva sin conexión
 
-La distribución incluye la portada, la navegación original, los directorios y sectores, planes, empleo, transporte y otros documentos públicos. El generador `tools/prepare_offline.py` lee las páginas públicas y convierte imágenes a WebP. Requiere Python, lxml y Pillow. El formulario incluido contiene las definiciones de los campos, sin datos de clientes.
+La distribución incluye la portada, la navegación original, los directorios y sectores, planes, empleo, transporte y otros documentos públicos. El generador `tools/prepare_offline.py` lee las páginas públicas y convierte imágenes a WebP. Requiere Python, lxml, Pillow, tinycss2 y rcssmin. Empaqueta un índice ligero y un documento por sección. Si una página temporalmente no responde, conserva la copia anterior e identifica su versión en el índice. El formulario incluido contiene las definiciones de los campos, sin datos de clientes.
 
 Las secciones públicas se revalidan por idioma usando la revisión de WordPress y las cabeceras HTTP. Se reemplaza cada archivo después de completar y validar su descarga. Una tarea de Android comprueba el contenido cuando dispone de red. Las preferencias permiten limitar las descargas programadas a redes sin coste medido. El contenido de la web en línea sigue la versión publicada. Cambiar código nativo, permisos o el SDK requiere una nueva compilación firmada.
 

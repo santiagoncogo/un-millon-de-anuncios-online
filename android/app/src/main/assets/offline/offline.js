@@ -80,6 +80,12 @@ function editor(c){
    const prior=old.formFields?.[f.name]??old[key];if(input.type==='checkbox')input.checked=prior==='1';else if(prior!=null)input.value=prior;
    input.onchange=()=>persist(false);c.append(label,input);
  }
+ const parent=$('field-category'),child=$('field-subcategory'),groups=formSchema.find(f=>f.name==='subcategory_id')?.byCategory;
+ if(parent&&child&&groups){
+   function options(value){child.replaceChildren(new Option('—',''));for(const x of groups[parent.value]||[])child.add(new Option(x.label,x.value));child.value=value||'';}
+   options(old.formFields?.subcategory_id||old.subcategory);
+   parent.onchange=()=>{options('');persist(false);};
+ }
  if(old.attachments)c.append(el('p',t('media')+' · '+old.attachments.length));
  if(!editing){c.append(el('p',old.receipt?.post_id?'WordPress #'+old.receipt.post_id+' · '+old.receipt.post_status:(old.receipt?.message||s[5])));return;}
  c.append(el('p',s[9]),button(t('media'),()=>{if(persist(false))Device.attach(draftId);}),button(t('save'),()=>persist()),button(s[0],()=>{
@@ -90,7 +96,7 @@ function editor(c){
 }
 function storage(c){for(const [name,v] of [[t('bytes'),((device.bytes+info.bytes)/1048576).toFixed(1)+' MB'],[t('photos'),info.images.length],[t('notices'),personal.notices.length],[t('draft'),Object.keys(personal.drafts||{}).length],['WordPress',device.theme||info.version],...(device.probe>=0?[['Revisión',device.probe]]:[]),[t('last'),new Date(device.updated||info.captured).toLocaleString(lang)]])c.append(el('p',name+' · '+v));const label=el('label',t('wifi'));const cb=el('input');cb.type='checkbox';cb.checked=device.wifi;cb.onchange=()=>Device.wifi(cb.checked);label.prepend(cb);c.append(label,button(t('sync'),()=>Device.sync()),button(t('clean'),()=>Device.clean()),button(t('draft'),()=>go('publish')));}
 function render(){device=JSON.parse(Device.state());personal=JSON.parse(Device.personal());personal.notices||=[];document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.body.classList.toggle('offline-night',!!device.night);header();connection();clearInterval(timer);editing=false;const main=$('local-content');main.replaceChildren();
- const path=paths()[route];const fresh=path?Device.page(path,lang):'';if(info.pages[route]||fresh){trustedMarkup(main,fresh||info.pages[route]);const slides=[...main.querySelectorAll('.uma519-mobile .uma515-slide')];if(slides.length){let index=0;slides[0].classList.add('offline-active');timer=setInterval(()=>{slides[index].classList.remove('offline-active');index=(index+1)%slides.length;slides[index].classList.add('offline-active');},5000);}return;}
+ const path=paths()[route];const fresh=path?Device.page(path,lang):'';if(info.pages[route]||fresh){trustedMarkup(main,fresh||Device.packaged(route));const slides=[...main.querySelectorAll('.uma519-mobile .uma515-slide')];if(slides.length){let index=0;slides[0].classList.add('offline-active');timer=setInterval(()=>{slides[index].classList.remove('offline-active');index=(index+1)%slides.length;slides[index].classList.add('offline-active');},5000);}return;}
  const c=card(t(route.startsWith('/')?decodeURIComponent(route.replaceAll('/',' ').replaceAll('-',' ')).trim():route));main.append(c);
  if(route==='notices')notices(c);else if(route==='storage'||route==='settings')storage(c);else if(route==='publish')editor(c);
  else if(route==='account'||route==='profile'){if(personal.profile){for(const k of ['name','slug','email','roles']){const v=personal.profile[k];if(v)c.append(el('p',String(v)));}}else c.append(el('p',t('login')));links(c,['profile','listings','favorites','requests','bookings','notices','publish','storage']);}

@@ -49,6 +49,11 @@ final class OfflinePortal {
         @JavascriptInterface public String state(){return host.state().toString();}
         @JavascriptInterface public String personal(){return account.view().toString();}
         @JavascriptInterface public String page(String p,String lang){return cache.get(p,lang);}
+        @JavascriptInterface public String packaged(String section){
+            if(section==null||!section.matches("[a-z][a-z0-9-]{0,64}"))return "";
+            try{return new String(SectionCache.bytes(view.getContext().getAssets().open("offline/pages/"+section+".html"),900000),java.nio.charset.StandardCharsets.UTF_8);}
+            catch(IOException unavailable){return "";}
+        }
         @JavascriptInterface public String saveDraft(String s){return account.saveDraft(s);}
         @JavascriptInterface public String enqueue(String id){
             String state=account.enqueue(id);if("queued".equals(state))view.post(host::retry);return state;

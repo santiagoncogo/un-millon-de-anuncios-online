@@ -99,6 +99,9 @@ def picture(item):
 
 def build():
     (OUT / "img").mkdir(parents=True, exist_ok=True)
+    manifest = OUT / "bundle.json"
+    previous = json.loads(manifest.read_text("utf-8")) if manifest.is_file() else {}
+    sources = {}
     home = document("/")
     pics = {}
     header = home.xpath('//*[@aria-label="Cabecera móvil"]')[0]
@@ -141,18 +144,37 @@ def build():
                 for item in section.xpath('.//*[contains(concat(" ",normalize-space(@class)," ")," uma519-desktop ")]|.//form[.//input[@type="password"]]'):
                     item.drop_tree()
                 pages[key] = clean(section, pics)
+                sources[key] = CONTENT_VERSION
+            elif key not in PRIVATE:
+                old = previous.get("pages", {}).get(key)
+                saved = OUT / "pages" / (key + ".html")
+                if isinstance(old, str) and old:
+                    pages[key] = old
+                elif old is True and saved.is_file():
+                    pages[key] = saved.read_text("utf-8")
+                else:
+                    raise RuntimeError("No se pudo recuperar la sección pública " + key)
+                sources[key] = previous.get("sectionSources", {}).get(key, previous.get("version"))
     # Keep the corporate carousel and header first, then fit listing thumbnails within the package budget.
     ordered = sorted(pics.items(), key=lambda p: (0 if "campaign-mobile" in p[0] or "logo" in p[0].lower() else 1))
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
         included = [n for n in pool.map(picture, ordered[:140]) if n]
+    fallback_markup = "".join(pages[k] for k in pages if sources[k] != CONTENT_VERSION)
+    for url, name in previous.get("imageMap", {}).items():
+        if name in fallback_markup and (OUT / "img" / name).is_file():
+            pics.setdefault(url, name)
+            if name not in included:
+                included.append(name)
     version = CONTENT_VERSION
     info = dict(shared, pages=pages, paths=paths, images=included, imageMap={u:n for u,n in pics.items() if n in included}, version=version,
-                captured=int(time.time()*1000))
+                captured=int(time.time()*1000), sectionSources=sources)
     info["bytes"]=sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file() and f.name!="bundle.json")+len(json.dumps(info).encode())
     (OUT / "bundle.json").write_text(json.dumps(info, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    from optimize_assets import optimize
+    optimize()
     print("Tema",version,"páginas públicas",len(pages),"imágenes",len(included),flush=True)
 
 if __name__ == "__main__":
-    CONTENT_VERSION=json.loads(read(SITE+"/wp-json/uma-offline/v1/version",8192))["theme"]
+    CONTENT_VERSION=json.loads(read(SITE+"/wp-json/uma-offline/v1/version?check="+str(time.time_ns()),8192))["theme"]
     if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+",CONTENT_VERSION):raise ValueError("WordPress version")
     build()

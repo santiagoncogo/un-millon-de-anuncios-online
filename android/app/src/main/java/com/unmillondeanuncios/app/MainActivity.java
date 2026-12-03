@@ -101,6 +101,43 @@ public final class MainActivity extends ComponentActivity {
             @Override public void notices(){noticeDialog();}
             @Override public void storage(){displayOffline(PublicStore.SITE+"/app-almacenamiento/");}
         });
+        offlineBar.setVisibility(View.GONE);setContentView(layout);
+        if(Build.VERSION.SDK_INT>=30){
+            getWindow().setDecorFitsSystemWindows(false);
+            layout.setOnApplyWindowInsetsListener((v,i)->{
+                android.graphics.Insets s=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.ime()|WindowInsets.Type.displayCutout());
+                v.setPadding(s.left,s.top,s.right,s.bottom);return i;
+            });
+            getWindow().getInsetsController().setSystemBarsAppearance(WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+        }
+        getOnBackPressedDispatcher().addCallback(this,new OnBackPressedCallback(true){
+            @Override public void handleOnBackPressed(){
+                if(portal!=null && portal.view.getVisibility()==View.VISIBLE){
+                    portal.view.evaluateJavascript("window.portalBack?.()",value->{if(!"true".equals(value)){if(online())openSite(pages.home(lang));else finish();}});return;
+                }
+                if(pages.live!=null&&pages.live.getVisibility()==View.VISIBLE){
+                    pages.live.evaluateJavascript("(function(){const d=document.querySelector('dialog[open]');if(d){d.close();return true}const b=document.querySelector('#uma2266-menu-trigger[aria-expanded=true]');if(b){b.click();return true}const m=document.querySelector('details[open]');if(m){m.open=false;return true}return false})()",result->{if(!"true".equals(result)){if(pages.live.canGoBack())pages.live.goBack();else finish();}});return;
+                }
+                if(pages.savedVisible()){localCatalog();return;}
+                if(!ready){finish();return;}
+                web.evaluateJavascript("window.umaBack()",value->{if(!"true".equals(value))finish();});
+            }
+        });
+        notificationUrl=incoming(getIntent());
+        network.registerDefaultNetworkCallback(connectivity);
+
+        String restored=state==null?null:state.getString("publicPage");
+        requestedPage=PublicStore.siteUrl(restored)?restored:pages.home(lang);
+        if(online())openSite(requestedPage);else displayOffline(requestedPage);
+        if(notificationUrl!=null)fromNotification();
+        main.postDelayed(()->{if(!isDestroyed()){OfflineSyncJob.schedule(this,getPreferences(MODE_PRIVATE).getBoolean("wifiOnly",false));if(online())syncSections(false);}},12000);
+    }
+    @Override protected void onSaveInstanceState(Bundle out){
+        super.onSaveInstanceState(out);if(pages!=null)out.putString("publicPage",pages.current());
+    }
+    private void ensureLive(){
+        if(pages.live!=null)return;
+        pages.initLive();
         viewport.addView(pages.live);
         pages.live.setWebChromeClient(new WebChromeClient(){
             @Override public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> cb,FileChooserParams params){
@@ -124,43 +161,11 @@ public final class MainActivity extends ComponentActivity {
                 }else requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION},52);
             }
         });
-        offlineBar.setVisibility(View.GONE);setContentView(layout);
-        if(Build.VERSION.SDK_INT>=30){
-            getWindow().setDecorFitsSystemWindows(false);
-            layout.setOnApplyWindowInsetsListener((v,i)->{
-                android.graphics.Insets s=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.ime()|WindowInsets.Type.displayCutout());
-                v.setPadding(s.left,s.top,s.right,s.bottom);return i;
-            });
-            getWindow().getInsetsController().setSystemBarsAppearance(WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
-        }
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(pages.live,false);
-        getOnBackPressedDispatcher().addCallback(this,new OnBackPressedCallback(true){
-            @Override public void handleOnBackPressed(){
-                if(portal!=null && portal.view.getVisibility()==View.VISIBLE){
-                    portal.view.evaluateJavascript("window.portalBack?.()",value->{if(!"true".equals(value)){if(online())openSite(pages.home(lang));else finish();}});return;
-                }
-                if(pages.live.getVisibility()==View.VISIBLE){
-                    pages.live.evaluateJavascript("(function(){const d=document.querySelector('dialog[open]');if(d){d.close();return true}const b=document.querySelector('#uma2266-menu-trigger[aria-expanded=true]');if(b){b.click();return true}const m=document.querySelector('details[open]');if(m){m.open=false;return true}return false})()",result->{if(!"true".equals(result)){if(pages.live.canGoBack())pages.live.goBack();else finish();}});return;
-                }
-                if(pages.savedVisible()){localCatalog();return;}
-                if(!ready){finish();return;}
-                web.evaluateJavascript("window.umaBack()",value->{if(!"true".equals(value))finish();});
-            }
-        });
-        notificationUrl=incoming(getIntent());
-        network.registerDefaultNetworkCallback(connectivity);
-
-        String restored=state==null?null:state.getString("publicPage");
-        requestedPage=PublicStore.siteUrl(restored)?restored:pages.home(lang);
-        if(online())openSite(requestedPage);else displayOffline(requestedPage);
-        if(notificationUrl!=null)fromNotification();
-        main.postDelayed(()->{if(!isDestroyed()){OfflineSyncJob.schedule(this,getPreferences(MODE_PRIVATE).getBoolean("wifiOnly",false));if(online())syncSections(false);}},12000);
-    }
-    @Override protected void onSaveInstanceState(Bundle out){
-        super.onSaveInstanceState(out);if(pages!=null)out.putString("publicPage",pages.current());
     }
     private void openSite(String u){
+        ensureLive();
         if(!PublicStore.siteUrl(u))u=pages.home(lang);
         if(portal!=null)portal.view.setVisibility(View.GONE);
         networkFallback=false;requestedPage=u;if(web!=null)web.setVisibility(View.GONE);pages.hideSaved();
@@ -169,7 +174,7 @@ public final class MainActivity extends ComponentActivity {
     private void displayOffline(String u){
         if(isDestroyed())return;
         networkFallback=true;offlineUrl=PublicStore.siteUrl(u)?u:pages.home(lang);
-        pages.live.setVisibility(View.GONE);offlineBar.setVisibility(View.GONE);
+        if(pages.live!=null)pages.live.setVisibility(View.GONE);offlineBar.setVisibility(View.GONE);
         String path=Uri.parse(offlineUrl).getPath();
         if(path!=null && !SectionCache.PATHS.contains(path) && store.listed(offlineUrl,lang)!=null && pages.showSaved(offlineUrl,lang)){
             if(portal!=null)portal.view.setVisibility(View.GONE);
@@ -208,7 +213,7 @@ public final class MainActivity extends ComponentActivity {
     private void localCatalog(){
         ensureCatalog();
         if(portal!=null)portal.view.setVisibility(View.GONE);
-        networkFallback=true;pages.live.setVisibility(View.GONE);pages.hideSaved();
+        networkFallback=true;if(pages.live!=null)pages.live.setVisibility(View.GONE);pages.hideSaved();
         web.setVisibility(View.VISIBLE);offlineBar.setVisibility(View.VISIBLE);
         catalogButton.setText("Sin conexión · Ver página guardada");status();
     }

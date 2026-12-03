@@ -23,6 +23,10 @@ $key=uma_android_request_key(7,$id);expect($key!==uma_android_request_key(8,$id)
 $_POST=array('uma_android_request'=>$id,'mv_news_nonce'=>'example','uma_android_nonce'=>'example');
 $reserve=$actions['admin_post_mv_news_publish'][0];
 $reserve();expect(get_option($key)['state']==='processing');
+$filter=$actions['wp_insert_post_data'][0];
+update_option('uma_android_private_trial',array('owner'=>7,'until'=>time()+500));
+expect($filter(array('post_type'=>'post','post_author'=>7,'post_status'=>'publish'))['post_status']==='pending');
+expect($filter(array('post_type'=>'post','post_author'=>8,'post_status'=>'pending'))['post_status']==='pending');
 try {$reserve();throw new RuntimeException('accepted duplicate');}catch(RuntimeException $e){expect($e->getMessage()==='processing');}
 $save=$actions['wp_after_insert_post'][0];
 $post=(object)array('post_author'=>8,'post_type'=>'post','post_status'=>'pending');

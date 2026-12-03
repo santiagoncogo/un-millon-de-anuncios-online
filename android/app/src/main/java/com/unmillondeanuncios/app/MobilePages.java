@@ -25,7 +25,7 @@ final class MobilePages {
         void storage();
         boolean connected();
     }
-    final WebView live;
+    WebView live;
     WebView saved;
     private final Context context;
     private final Host host;
@@ -38,6 +38,9 @@ final class MobilePages {
         this.host=host;this.context=context;
         directory=new File(context.getFilesDir(),"mobile-public-pages");
         if(!directory.exists())directory.mkdirs();
+    }
+    void initLive(){
+        if(live!=null)return;
         live=new WebView(context);
         live.setContentDescription("Web móvil");
         WebSettings settings=live.getSettings();settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);
@@ -135,7 +138,7 @@ final class MobilePages {
         main.postDelayed(()->capture(url,lang),900);
     }
     private void capture(String url,String lang){
-        if(disposed || failed || !cleanURL(url) || !url.equals(live.getUrl()) || !host.canArchive(url,lang))return;
+        if(live==null || disposed || failed || !cleanURL(url) || !url.equals(live.getUrl()) || !host.canArchive(url,lang))return;
         String cookies=CookieManager.getInstance().getCookie(url);
         if(cookies!=null && (cookies.contains("wordpress_logged_in_") || cookies.contains("wp-postpass_")))return;
         File target=archive(url,lang);
@@ -160,7 +163,7 @@ final class MobilePages {
         for(File f:files){if(f.equals(home))continue;bytes+=f.length();if(++pages>10 || bytes>80L*1024*1024)f.delete();}
     }
     void pushState(String message){
-        if(publicPage(live.getUrl()))live.evaluateJavascript("(function(){var s=document.getElementById('uma2320-push-status');if(s)s.textContent="+JSONObject.quote(message)+";})()",null);
+        if(live!=null && publicPage(live.getUrl()))live.evaluateJavascript("(function(){var s=document.getElementById('uma2320-push-status');if(s)s.textContent="+JSONObject.quote(message)+";})()",null);
     }
-    void close(){disposed=true;main.removeCallbacksAndMessages(null);live.destroy();if(saved!=null)saved.destroy();}
+    void close(){disposed=true;main.removeCallbacksAndMessages(null);if(live!=null)live.destroy();if(saved!=null)saved.destroy();}
 }

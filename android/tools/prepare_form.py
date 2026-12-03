@@ -21,5 +21,7 @@ for element in form.xpath('.//input[@name]|.//textarea[@name]|.//select[@name]')
         record["options"]=[{"value":o.get("value","")[:100],"label":" ".join(o.text_content().split())[:120]} for o in element.xpath('.//option')][:500]
     fields.append(record)
 out=Path(__file__).resolve().parents[1]/"app/src/main/assets/offline/form.json"
+from sync_categories import populate
+populate(fields)
 out.write_text(json.dumps(fields,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
 print("Campos oficiales",len(fields))

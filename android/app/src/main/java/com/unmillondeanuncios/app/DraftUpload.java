@@ -35,9 +35,11 @@ final class DraftUpload {
         if(action==null||!"mv_news_publish".equals(action.val())||token==null||token.val().isEmpty())throw new IOException("session");
         JSONObject values=draft.getJSONObject("formFields");
         String boundary="UMA"+UUID.randomUUID().toString().replace("-","");
-        HttpURLConnection c=PublicStore.connect(endpoint);
+        String destination=PublicStore.SITE+"/wp-json/uma-offline/v1/submissions/"+UUID.fromString(draft.getString("id"));
+        HttpURLConnection c=PublicStore.connect(destination);
         try{
             c.setRequestMethod("POST");c.setRequestProperty("Cookie",cookie);c.setRequestProperty("Referer",PublicStore.SITE+"/publicar/");
+            c.setRequestProperty("X-WP-Nonce",nonce);
             c.setRequestProperty("Content-Type","multipart/form-data; boundary="+boundary);c.setDoOutput(true);
             c.setChunkedStreamingMode(65536);c.setReadTimeout(60000);
             try(OutputStream out=new BufferedOutputStream(c.getOutputStream())){
@@ -70,7 +72,7 @@ final class DraftUpload {
                 }
                 text(out,"--"+boundary+"--\r\n");
             }
-            int status=c.getResponseCode();if(status<200||status>=400)throw new IOException("submission");
+            int status=c.getResponseCode();if(status<200||status>=300)throw new IOException("submission HTTP "+status);
         }finally{c.disconnect();}
     }
 }

@@ -1,0 +1,46 @@
+plugins {
+    id 'com.android.application'
+    id 'com.google.gms.google-services'
+}
+android {
+    namespace 'com.unmillondeanuncios.app'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.unmillondeanuncios.app'
+        minSdk 24
+        targetSdk 36
+        versionCode 5
+        versionName '1.1.1'
+        testInstrumentationRunner providers.gradleProperty('umaCatalogRunner').isPresent()
+                ? 'com.unmillondeanuncios.app.test.CatalogChecks' : 'androidx.test.runner.AndroidJUnitRunner'
+    }
+    testBuildType 'release'
+    sourceSets.androidTest.assets.srcDir(layout.buildDirectory.dir('private-test-assets'))
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    signingConfigs {
+        if (System.getenv('UMA_UPLOAD_STORE')) {
+            upload {
+                storeFile file(System.getenv('UMA_UPLOAD_STORE'))
+                storePassword System.getenv('UMA_UPLOAD_PASSWORD')
+                keyAlias 'uma-upload'
+                keyPassword System.getenv('UMA_UPLOAD_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (signingConfigs.findByName('upload')) signingConfig signingConfigs.upload
+        }
+    }
+}
+dependencies {
+    implementation 'androidx.activity:activity:1.11.0'
+    implementation platform('com.google.firebase:firebase-bom:34.7.0')
+    implementation 'com.google.firebase:firebase-messaging'
+    implementation 'org.jsoup:jsoup:1.18.3'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+}

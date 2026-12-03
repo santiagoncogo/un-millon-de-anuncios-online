@@ -80,7 +80,7 @@ final class MobilePages {
             }
             @Override public void onPageFinished(WebView v,String url){
                 if(disposed || failed || !PublicStore.siteUrl(url) || !url.equals(v.getUrl()))return;
-                CookieManager.getInstance().flush();
+
                 host.visited(url,language);
                 v.evaluateJavascript("(()=>{const menu=document.querySelector('.uma523-more-menu');if(menu&&!menu.querySelector('[data-uma-storage]')){const a=document.createElement('a');a.dataset.umaStorage='1';a.href='uma-offline://storage';a.textContent='Almacenamiento y funcionamiento offline';menu.append(a)}})()",null);
                 // Android WebView does not implement Web Push. Keep the site's own control and native consent.

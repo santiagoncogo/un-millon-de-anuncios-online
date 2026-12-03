@@ -103,7 +103,7 @@ public final class MainActivity extends ComponentActivity {
             @Override public void visited(String u,String code){
                 if(!networkFallback && portal!=null)portal.view.setVisibility(View.GONE);
                 if(!networkFallback){pages.live.setVisibility(View.VISIBLE);contentVisible();}
-                checkAccount();
+                checkAccount(false);
                 if(!lang.equals(code)){lang=code;getPreferences(MODE_PRIVATE).edit().putString("language",lang).apply();event("language",obj("lang",lang));snapshot(lang);refresh(false,false);}
                 data.execute(()->{try{store.visitUrl(u,code);event("feed",obj("lang",code,"feed",store.feed(code),"recent",store.recent()));}catch(Exception ignored){}});
             }
@@ -270,13 +270,22 @@ public final class MainActivity extends ComponentActivity {
             .setPositiveButton(enabled?"Desactivar":"Activar",(dialog,which)->new Bridge().notifications(!enabled))
             .setNegativeButton(android.R.string.cancel,null).show();
     }
-    private void checkAccount(){
-        account.reconcile();
-        String cookies=CookieManager.getInstance().getCookie(PublicStore.SITE+"/");
-        String stamp=cookies==null?"":PublicStore.key(cookies);
-        if(stamp.equals(lastSession)&&System.currentTimeMillis()-lastAccountCheck<300000)return;
-        lastSession=stamp;lastAccountCheck=System.currentTimeMillis();
-        if(online())data.execute(()->{try{account.sync();runOnUiThread(()->{if(!isDestroyed()&&portal!=null)portal.refreshedNotices();});}catch(Exception ignored){}});
+    private void checkAccount(boolean force){
+        if(isDestroyed() || data.isShutdown())return;
+        data.execute(()->{
+            try{
+                CookieManager.getInstance().flush();
+                account.reconcile();
+                String cookies=CookieManager.getInstance().getCookie(PublicStore.SITE+"/");
+                String stamp=cookies==null?"":PublicStore.key(cookies);
+                long now=SystemClock.elapsedRealtime();
+                if(!online() || (!force && stamp.equals(lastSession) && lastAccountCheck>0 && now-lastAccountCheck<300000))return;
+                account.sync();
+                lastSession=stamp;
+                lastAccountCheck=now;
+                main.post(()->{if(!isDestroyed() && portal!=null)portal.refreshedNotices();});
+            }catch(Exception ignored){}
+        });
     }
     private void syncSections(boolean force){
         if(isDestroyed()||!online())return;
@@ -294,14 +303,14 @@ public final class MainActivity extends ComponentActivity {
         portal=new OfflinePortal(this,account,sections,new OfflinePortal.Host(){
             @Override public void visible(){if(networkFallback)contentVisible();}
             @Override public void guide(){guide.show(0);}
-            @Override public void syncAccount(){lastAccountCheck=0;checkAccount();}
+            @Override public void syncAccount(){checkAccount(true);}
             @Override public JSONObject state(){
                 SharedPreferences p=getPreferences(MODE_PRIVATE);
                 return obj("lang",lang,"online",online(),"syncing",syncing.get(),"confirmed",syncConfirmed,"wifi",p.getBoolean("wifiOnly",false),"night",p.getBoolean("night",false),
                     "theme",sections.meta.getString("theme",""),"probe",sections.meta.getLong("probe-"+lang,-1),"updated",Math.max(store.feed(lang).optLong("updated"),sections.meta.getLong("checked-"+lang,0)),"recent",store.recent(),"bytes",size(sections.dir)+size(store.photos));
             }
             @Override public void visit(String url){if(online())openSite(url);else displayOffline(url);}
-            @Override public void retry(){if(online()){refresh(false,true);syncSections(true);lastAccountCheck=0;checkAccount();}if(portal!=null)portal.update(false);}
+            @Override public void retry(){if(online()){refresh(false,true);syncSections(true);checkAccount(true);}if(portal!=null)portal.update(false);}
             @Override public void language(String code){new Bridge().setLanguage(code);syncSections(false);}
             @Override public void night(boolean flag){getPreferences(MODE_PRIVATE).edit().putBoolean("night",flag).apply();}
             @Override public void wifi(boolean only){getPreferences(MODE_PRIVATE).edit().putBoolean("wifiOnly",only).apply();OfflineSyncJob.schedule(MainActivity.this,only);}
@@ -361,7 +370,7 @@ public final class MainActivity extends ComponentActivity {
         if(!changed)return;
         runOnUiThread(()->{
             if(isDestroyed() || pages==null || online()!=connected)return;
-            if(connected){if(portal!=null)portal.update(false);syncSections(false);lastAccountCheck=0;checkAccount();}
+            if(connected){if(portal!=null)portal.update(false);syncSections(false);checkAccount(true);}
             if(!connected && !networkFallback)displayOffline(pages.current());
         });
         status();
@@ -388,11 +397,12 @@ public final class MainActivity extends ComponentActivity {
     private void refresh(boolean append,boolean force){
         String code=lang;
         if(!online()){status();return;}
-        if(!force && siteReachable && System.currentTimeMillis()-store.feed(code).optLong("updated")<60000)return;
+
         if(!busy.add(code))return;
         event("busy",obj("lang",code,"value",true));
         data.execute(()->{
             try{
+                if(!force && siteReachable && System.currentTimeMillis()-store.feed(code).optLong("updated")<60000)return;
                 JSONObject feed=store.sync(code,append);siteReachable=true;status();snapshot(code);
                 runOnUiThread(()->{if(!isDestroyed() && !networkFallback){String u=pages.current();
                     pages.captureLater(u,code);data.execute(()->{try{store.visitUrl(u,code);}catch(Exception ignored){}});}});

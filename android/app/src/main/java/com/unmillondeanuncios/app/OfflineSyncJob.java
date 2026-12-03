@@ -5,6 +5,9 @@ import android.content.ComponentName;
 import android.content.Context;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import android.os.Handler;
+import android.os.Looper;
 
 public final class OfflineSyncJob extends JobService {
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
@@ -16,17 +19,48 @@ public final class OfflineSyncJob extends JobService {
         scheduler.schedule(new JobInfo.Builder(id,new ComponentName(ctx,OfflineSyncJob.class))
             .setPeriodic(6*3600000L).setPersisted(true).setRequiredNetworkType(network).build());
     }
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private Future<?> running;
+    private long generation;
+
     @Override public boolean onStartJob(JobParameters params){
-        worker.execute(()->{
-            try{
+        long request = ++generation;
+        running = worker.submit(()->{
+            boolean retry = false;
+            try {
                 new AccountStore(this).sync();
-            }catch(Exception ignored){}
-            try{
-                String lang=getSharedPreferences("MainActivity",MODE_PRIVATE).getString("language","es");
-                new SectionCache(this).sync(lang,false);
-            }catch(Exception ignored){}finally{jobFinished(params,false);}
-        });return true;
+            } catch (Exception unavailable) {
+                retry = true;
+            }
+            try {
+                if(Thread.currentThread().isInterrupted())return;
+                String language = getSharedPreferences("MainActivity", MODE_PRIVATE).getString("language", "es");
+                new SectionCache(this).sync(language, false);
+            } catch (Exception unavailable) {
+                retry = true;
+            }
+            boolean needsRetry = retry;
+            main.post(()->{
+                if(generation != request)return;
+                running = null;
+                jobFinished(params, needsRetry);
+            });
+        });
+        return true;
     }
-    @Override public boolean onStopJob(JobParameters params){worker.shutdownNow();return true;}
-    @Override public void onDestroy(){worker.shutdownNow();super.onDestroy();}
+
+    private void cancelRun(){
+        generation++;
+        if(running != null)running.cancel(true);
+        running = null;
+    }
+    @Override public boolean onStopJob(JobParameters params){
+        cancelRun();
+        return true;
+    }
+    @Override public void onDestroy(){
+        cancelRun();
+        worker.shutdownNow();
+        super.onDestroy();
+    }
 }

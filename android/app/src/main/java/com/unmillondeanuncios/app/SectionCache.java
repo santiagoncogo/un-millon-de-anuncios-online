@@ -36,10 +36,13 @@ final class SectionCache {
         }
     }
     static String extract(String page,String url){
-        Document doc=Jsoup.parse(page,url);
+        return extract(Jsoup.parse(page,url));
+    }
+    private static String extract(Document doc){
         if(doc.body().hasClass("logged-in") || doc.selectFirst("#wpadminbar")!=null)return "";
         Element main=doc.selectFirst("main#main, main, #primary");
         if(main==null)return "";
+        main=main.clone();
         main.select("script,style,iframe,form,object,embed,template,svg,meta,link,input,textarea,select,.uma519-desktop").remove();
         for(Element link:main.select("a[href]")){
             String dest=link.absUrl("href");link.removeAttr("href");
@@ -48,7 +51,7 @@ final class SectionCache {
         for(Element img:main.select("img")){String src=img.hasAttr("data-src")?img.absUrl("data-src"):img.absUrl("src");String alt=img.attr("alt");img.clearAttributes();img.attr("alt",alt);if(PublicStore.siteUrl(src))img.attr("data-original",src);}
         Safelist allow=new Safelist().addTags("main","section","article","header","footer","div","p","span","strong","b","small","a","ul","li","ol","h1","h2","h3","h4","h5","h6","img","i","em","br","table","thead","tr","th","td","tbody","details","summary","figure","figcaption","nav","time","button","label")
             .addAttributes(":all","class","id","aria-label","role").addAttributes("a","href","data-link").addAttributes("img","data-original","alt");
-        Document shell=Document.createShell(url);shell.body().appendChild(main);
+        Document shell=Document.createShell(doc.location());shell.body().appendChild(main);
         return new Cleaner(allow).clean(shell).body().html();
     }
     void sync(String lang,boolean force)throws IOException {
@@ -83,7 +86,8 @@ final class SectionCache {
                 int status=c.getResponseCode();if(status==304)continue;
                 if(status!=200 || c.getContentType()==null||!c.getContentType().contains("text/html")){all=false;continue;}
                 String raw=new String(bytes(c.getInputStream(),6_000_000),StandardCharsets.UTF_8);
-                String page=extract(raw,url);
+                Document document=Jsoup.parse(raw,url);
+                String page=extract(document);
                 if(page.isEmpty()||page.length()>800_000){all=false;continue;}
                 String hash=PublicStore.key(page);
                 if(!hash.equals(meta.getString("hash-"+key,""))){
@@ -92,7 +96,7 @@ final class SectionCache {
                 }
                 meta.edit().putString("hash-"+key,hash).putString("etag-"+key,c.getHeaderField("ETag")).putLong("modified-"+key,c.getLastModified()).putLong("updated-"+key,now).apply();
                 String generation=revision+"-"+now/(6*3600000L);
-                try{designComplete &= assets.refresh(Jsoup.parse(raw,url),path,code,generation);}catch(IOException incomplete){designComplete=false;}
+                try{designComplete &= assets.refresh(document,path,code,generation);}catch(IOException incomplete){designComplete=false;}
             }catch(IOException e){all=false;}finally{c.disconnect();}
         }
         meta.edit().putBoolean("design-ready-"+code,all&&designComplete).apply();

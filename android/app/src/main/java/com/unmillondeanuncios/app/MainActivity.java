@@ -23,6 +23,9 @@ public final class MainActivity extends ComponentActivity {
     private WebView web;
     private MobilePages pages;
     private FrameLayout viewport;
+    private View welcome;
+    private boolean launchPending;
+    private WelcomeGuide guide;
     private LinearLayout offlineBar;
     private Button catalogButton;
     private String offlineUrl,requestedPage;
@@ -56,6 +59,13 @@ public final class MainActivity extends ComponentActivity {
         }
     };
     private String notificationUrl;
+    private final Runnable checkPublicRevision=new Runnable(){
+        @Override public void run(){
+            if(!active||isDestroyed())return;
+            syncSections(false);
+            main.postDelayed(this,5*60000L);
+        }
+    };
     private final SharedPreferences.OnSharedPreferenceChangeListener noticeListener=(p,k)->status();
     private final ConnectivityManager.NetworkCallback connectivity=new ConnectivityManager.NetworkCallback(){
         @Override public void onCapabilitiesChanged(Network n, NetworkCapabilities c){
@@ -89,10 +99,10 @@ public final class MainActivity extends ComponentActivity {
             @Override public void external(Uri u){openExternal(u);}
             @Override public void unavailable(String u){displayOffline(u);}
             @Override public boolean connected(){return online() && !networkFallback;}
-            @Override public void visible(String u){if(!networkFallback&&portal!=null)portal.view.setVisibility(View.GONE);}
+            @Override public void visible(String u){if(!networkFallback){if(portal!=null)portal.view.setVisibility(View.GONE);contentVisible();}}
             @Override public void visited(String u,String code){
                 if(!networkFallback && portal!=null)portal.view.setVisibility(View.GONE);
-                if(!networkFallback)pages.live.setVisibility(View.VISIBLE);
+                if(!networkFallback){pages.live.setVisibility(View.VISIBLE);contentVisible();}
                 checkAccount();
                 if(!lang.equals(code)){lang=code;getPreferences(MODE_PRIVATE).edit().putString("language",lang).apply();event("language",obj("lang",lang));snapshot(lang);refresh(false,false);}
                 data.execute(()->{try{store.visitUrl(u,code);event("feed",obj("lang",code,"feed",store.feed(code),"recent",store.recent()));}catch(Exception ignored){}});
@@ -127,10 +137,39 @@ public final class MainActivity extends ComponentActivity {
         network.registerDefaultNetworkCallback(connectivity);
 
         String restored=state==null?null:state.getString("publicPage");
-        requestedPage=PublicStore.siteUrl(restored)?restored:pages.home(lang);
-        if(online())openSite(requestedPage);else displayOffline(requestedPage);
-        if(notificationUrl!=null)fromNotification();
-        main.postDelayed(()->{if(!isDestroyed()){OfflineSyncJob.schedule(this,getPreferences(MODE_PRIVATE).getBoolean("wifiOnly",false));if(online())syncSections(false);}},12000);
+        boolean introduce=state==null&&Intent.ACTION_MAIN.equals(getIntent().getAction())&&notificationUrl==null;
+        guide=new WelcomeGuide(this,new WelcomeGuide.Actions(){
+            public void language(String code){new Bridge().setLanguage(code);if(online())openSite(pages.home(code));else displayOffline(pages.home(code));}
+            public void visit(String path){browse(PublicStore.SITE+path);}
+            public void notifications(){noticeDialog();}
+            public void location(){if(checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)!=PackageManager.PERMISSION_GRANTED)
+                requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION},54);}
+        });
+        requestedPage=PublicStore.siteUrl(notificationUrl)?notificationUrl:PublicStore.siteUrl(restored)?restored:pages.home(lang);
+        notificationUrl=null;
+        welcome=getLayoutInflater().inflate(R.layout.launch_welcome,viewport,false);
+        viewport.addView(welcome);
+        welcome.findViewById(R.id.enter_local).setOnClickListener(v->{launchPending=false;displayOffline(requestedPage);});
+        launchPending=true;
+        viewport.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener(){
+            @Override public boolean onPreDraw(){
+                viewport.getViewTreeObserver().removeOnPreDrawListener(this);
+                viewport.post(()->{
+                    if(isDestroyed()||isFinishing()||!launchPending)return;
+                    launchPending=false;
+                    if(online())openSite(requestedPage);else displayOffline(requestedPage);
+                    if(introduce)guide.firstVisit();
+                });
+                return true;
+            }
+        });
+        main.postDelayed(()->{if(!isDestroyed())OfflineSyncJob.schedule(this,getPreferences(MODE_PRIVATE).getBoolean("wifiOnly",false));},12000);
+    }
+    private void contentVisible(){
+        if(welcome==null)return;
+        viewport.removeView(welcome);
+        welcome=null;
+        reportFullyDrawn();
     }
     @Override protected void onSaveInstanceState(Bundle out){
         super.onSaveInstanceState(out);if(pages!=null)out.putString("publicPage",pages.current());
@@ -170,6 +209,7 @@ public final class MainActivity extends ComponentActivity {
         if(portal!=null)portal.view.setVisibility(View.GONE);
         networkFallback=false;requestedPage=u;if(web!=null)web.setVisibility(View.GONE);pages.hideSaved();
         offlineBar.setVisibility(View.GONE);pages.live.setVisibility(View.VISIBLE);pages.open(u,lang);
+        if(welcome!=null)welcome.bringToFront();
     }
     private void displayOffline(String u){
         if(isDestroyed())return;
@@ -178,7 +218,7 @@ public final class MainActivity extends ComponentActivity {
         String path=Uri.parse(offlineUrl).getPath();
         if(path!=null && !SectionCache.PATHS.contains(path) && store.listed(offlineUrl,lang)!=null && pages.showSaved(offlineUrl,lang)){
             if(portal!=null)portal.view.setVisibility(View.GONE);
-            if(web!=null)web.setVisibility(View.GONE);if(pages.saved.getParent()==null)viewport.addView(pages.saved);pages.saved.setVisibility(View.VISIBLE);
+            if(web!=null)web.setVisibility(View.GONE);if(pages.saved.getParent()==null)viewport.addView(pages.saved);pages.saved.setVisibility(View.VISIBLE);contentVisible();
         }else {
             if(web!=null)web.setVisibility(View.GONE);pages.hideSaved();
             ensurePortal();portal.view.setVisibility(View.VISIBLE);portal.open(offlineUrl);
@@ -252,6 +292,8 @@ public final class MainActivity extends ComponentActivity {
     private void ensurePortal(){
         if(portal!=null)return;
         portal=new OfflinePortal(this,account,sections,new OfflinePortal.Host(){
+            @Override public void visible(){if(networkFallback)contentVisible();}
+            @Override public void guide(){guide.show(0);}
             @Override public void syncAccount(){lastAccountCheck=0;checkAccount();}
             @Override public JSONObject state(){
                 SharedPreferences p=getPreferences(MODE_PRIVATE);
@@ -388,12 +430,12 @@ public final class MainActivity extends ComponentActivity {
             Toast.makeText(this,"Este anuncio aún no se ha descargado.",Toast.LENGTH_LONG).show();
         }
     }
-    @Override protected void onResume(){super.onResume();active=true;verifyNetwork.run();if(pages!=null){status();main.postDelayed(()->{if(!isDestroyed()){refresh(false,false);Avisos.retry(this);}},1500);}}
-    @Override protected void onPause(){active=false;main.removeCallbacks(verifyNetwork);super.onPause();}
+    @Override protected void onResume(){super.onResume();active=true;verifyNetwork.run();main.postDelayed(checkPublicRevision,12000);if(pages!=null){status();main.postDelayed(()->{if(!isDestroyed()&&active){refresh(false,false);Avisos.retry(this);}},1500);}}
+    @Override protected void onPause(){active=false;main.removeCallbacks(verifyNetwork);main.removeCallbacks(checkPublicRevision);super.onPause();}
     private String incoming(Intent i){
         String u=i.getStringExtra("umaUrl");return u!=null?u:(Intent.ACTION_VIEW.equals(i.getAction())&&PublicStore.siteUrl(i.getDataString())?i.getDataString():null);
     }
-    @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);notificationUrl=incoming(i);fromNotification();}
+    @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);notificationUrl=incoming(i);if(PublicStore.siteUrl(notificationUrl))launchPending=false;fromNotification();}
     @Override public void onRequestPermissionsResult(int request,String[] names,int[] grants){
         super.onRequestPermissionsResult(request,names,grants);
         if(request==52&&geoCallback!=null){geoCallback.invoke(geoOrigin,grants.length>0&&grants[0]==PackageManager.PERMISSION_GRANTED,false);geoCallback=null;}
@@ -401,6 +443,7 @@ public final class MainActivity extends ComponentActivity {
             if(granted)Avisos.enable(this,true);else event("problem",obj("reason","permission"));status();}
     }
     @Override protected void onDestroy(){
+        if(guide!=null)guide.close();
         if(upload!=null){upload.onReceiveValue(null);upload=null;}if(geoCallback!=null)geoCallback.invoke(geoOrigin,false,false);
         sectionsWorker.shutdownNow();if(portal!=null){viewport.removeView(portal.view);portal.close();}
         ready=false;network.unregisterNetworkCallback(connectivity);

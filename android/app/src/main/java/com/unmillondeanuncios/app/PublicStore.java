@@ -77,8 +77,13 @@ final class PublicStore {
     static String key(String value) {
         try {
             byte[] digest=MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
-            StringBuilder out=new StringBuilder(); for (byte b:digest) out.append(String.format(Locale.ROOT,"%02x",b&255));
-            return out.toString();
+            char[] hex=new char[digest.length*2];
+            String digits="0123456789abcdef";
+            for(int i=0;i<digest.length;i++){
+                hex[2*i]=digits.charAt((digest[i]&255)>>>4);
+                hex[2*i+1]=digits.charAt(digest[i]&15);
+            }
+            return new String(hex);
         } catch (Exception e) { throw new IllegalStateException(e); }
     }
     private static JSONObject emptyFeed() {

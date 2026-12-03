@@ -29,10 +29,16 @@ window.portalBack=()=>{if($('panel').open){$('panel').close();return true;}if(st
 const photoMap=new Map(),originalByFile=new Map();
 function trustedMarkup(node,content){
  const tpl=document.createElement('template');tpl.innerHTML=content;node.replaceChildren(tpl.content);
- for(const im of node.querySelectorAll('[data-picture],[data-original]')){
+ const pictures=[...node.querySelectorAll('[data-picture],[data-original]')];
+ const sources=[...new Set(pictures.map(im=>im.dataset.original||originalByFile.get(im.dataset.picture)).filter(Boolean))];
+ const available=Object.create(null);
+ for(let i=0;i<sources.length;i+=256){
+  Object.assign(available,JSON.parse(Device.images(JSON.stringify(sources.slice(i,i+256)))));
+ }
+ for(const im of pictures){
   const original=im.dataset.original||originalByFile.get(im.dataset.picture)||'';
   const packaged=im.dataset.picture||photoMap.get(original.split('?')[0]);
-  const cached=original&&Device.image(original);
+  const cached=available[original];
   if(cached)im.src=cached;
   else if(packaged&&info.images.includes(packaged))im.src='img/'+packaged;
  }
@@ -114,7 +120,7 @@ function storage(c){for(const [name,v] of [[t('bytes'),((device.bytes+info.bytes
 function render(){device=JSON.parse(Device.state());personal=JSON.parse(Device.personal());personal.notices||=[];document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.body.classList.toggle('offline-night',!!device.night);designStyle();header();connection();clearInterval(timer);editing=false;const main=$('local-content');main.replaceChildren();
  const path=paths()[route];const fresh=path?Device.page(path,lang):'';if(info.pages[route]||fresh){trustedMarkup(main,fresh||Device.packaged(route));const slides=[...main.querySelectorAll('.uma519-mobile .uma515-slide')];if(slides.length){let index=0;slides[0].classList.add('offline-active');timer=setInterval(()=>{slides[index].classList.remove('offline-active');index=(index+1)%slides.length;slides[index].classList.add('offline-active');},5000);}return;}
  const c=card(t(route.startsWith('/')?decodeURIComponent(route.replaceAll('/',' ').replaceAll('-',' ')).trim():route));main.append(c);
- if(route==='notices')notices(c);else if(route==='storage'||route==='settings')storage(c);else if(route==='publish')editor(c);
+ if(route==='notices')notices(c);else if(route==='storage'||route==='settings'){storage(c);c.append(button(t('help'),()=>Device.guide()));}else if(route==='publish')editor(c);
  else if(route==='account'||route==='profile'){if(personal.profile){for(const k of ['name','slug','email','roles']){const v=personal.profile[k];if(v)c.append(el('p',String(v)));}}else c.append(el('p',t('login')));links(c,['profile','listings','favorites','requests','bookings','notices','publish','storage']);}
  else if(route==='favorites'&&personal.favoriteIds){if(!personal.favoriteIds.length)c.append(el('p',t('empty')));for(const id of personal.favoriteIds){const item=(device.recent||[]).find(x=>String(x.id)===String(id));c.append(item?button(item.title,()=>go(routeFor(item.url))):el('p','#'+id));}}
  else if(['listings','bookings','requests'].includes(route)&&Array.isArray(personal[route])){if(route==='listings')for(const [k,v] of Object.entries(personal.listingCounts||{}))c.append(el('p',k+' · '+v));if(!personal[route].length)c.append(el('p',t('empty')));for(const item of personal[route])c.append(item.url?button(item.title,()=>go(routeFor(item.url))):el('p',item.title+' · '+item.state));}
@@ -122,4 +128,10 @@ function render(){device=JSON.parse(Device.state());personal=JSON.parse(Device.p
  if(path||route.startsWith('/'))c.append(button(t('again'),()=>{if(device.online)Device.visit(addr(route));else tell(t('hint'));}));}
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-link]');if(!a)return;e.preventDefault();if(a.dataset.key){go(a.dataset.key);return;}let u;try{u=new URL(a.dataset.link,site);}catch{return;}if(u.origin===site){go(routeFor(u.href));}else tell(t('hint'));});
 $('retry').onclick=()=>Device.sync();$('close').onclick=()=>$('panel').close();
-Promise.all(['bundle.json','form.json'].map(p=>fetch(p).then(r=>r.json()))).then(([data,form])=>{info=data;formSchema=form;device=JSON.parse(Device.state());lang=words[device.lang]?device.lang:'es';for(const [url,n] of Object.entries(info.imageMap||{})){photoMap.set(url.split('?')[0],n);originalByFile.set(n,url);}routeFromDevice();}).catch(()=>{const c=card('Un Millón de Anuncios');c.append(button('↻',()=>location.reload()));$('local-content').replaceChildren(c);});
+Promise.all(['bundle.json','form.json'].map(p=>fetch(p).then(r=>r.json()))).then(([data,form])=>{
+ info=data;formSchema=form;device=JSON.parse(Device.state());lang=words[device.lang]?device.lang:'es';
+ for(const [url,n] of Object.entries(info.imageMap||{})){photoMap.set(url.split('?')[0],n);originalByFile.set(n,url);}
+ routeFromDevice();
+}).catch(()=>{
+ const c=card('Un Millón de Anuncios');c.append(button('↻',()=>location.reload()));$('local-content').replaceChildren(c);
+}).finally(()=>requestAnimationFrame(()=>Device.rendered()));

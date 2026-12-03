@@ -22,7 +22,11 @@ El complemento `wordpress/uma-android-offline` proporciona la revisión del cont
 
 ## Pruebas de dispositivo
 
-Para probar Firebase en un teléfono de laboratorio, compila `assembleReleaseAndroidTest` con la misma firma del APK. El ejecutor estándar de Android descubre `PhysicalPushTest`. Usa un identificador aleatorio de un solo ensayo con el formato `uma-lab-` y 32 dígitos hexadecimales. Puedes pasarlo como argumento de instrumentación `umaTopic` o escribirlo antes de compilar en `app/build/private-test-assets/uma-lab-topic.txt`. Ese archivo solo se incluye en el APK de pruebas. El dispositivo debe tener servicios de Google Play y acceso al sitio.
+La 1.2.4 muestra primero la bienvenida local y abre directamente el enlace recibido. En la primera instalación se puede omitir la introducción. Para volver a consultarla, abre la ayuda en Almacenamiento. Mientras la app permanece en primer plano comprueba la revisión a los doce segundos y después cada cinco minutos. Android también conserva la tarea periódica en segundo plano, sujeta a las restricciones del dispositivo.
+
+Compila `assembleReleaseAndroidTest` con la firma del APK. El ejecutor predeterminado usa `Release124Test` para abrir Contacto mediante el resolvedor de Android y esperar la descarga automática de una revisión pública de WordPress. Para ensayar la actualización utiliza una instalación limpia o cambia el marcador de prueba en WordPress antes de abrir una instalación sincronizada. La prueba compara el identificador publicado, el marcador y la portada guardada. Usa una sesión de prueba distinta para las verificaciones de perfiles y cuentas.
+
+Para probar notificaciones, selecciona explícitamente la clase `com.unmillondeanuncios.app.PhysicalPushTest`. Usa un identificador aleatorio de un solo ensayo con el formato `uma-lab-` y 32 dígitos hexadecimales. Puedes pasarlo como argumento de instrumentación `umaTopic` o escribirlo antes de compilar en `app/build/private-test-assets/uma-lab-topic.txt`. Ese archivo solo se incluye en el APK de pruebas. El dispositivo debe tener servicios de Google Play y acceso al sitio.
 
 Durante el ensayo, el emisor autorizado envía únicamente a los temas de ese ensayo terminados en `-fg` y `-bg`. El mensaje de datos debe llevar el título `Prueba de entrega UMA` y el campo `tag` igual al tema. El teléfono comprueba el registro en WordPress y consulta las notificaciones que Android mostró en primer y segundo plano. Al terminar se da de baja de los temas.
 

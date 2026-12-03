@@ -11,7 +11,7 @@ import java.util.Collections;
 final class OfflinePortal {
     private static final String ORIGIN="uma-offline.invalid";
     interface Host{
-        JSONObject state(); void visit(String url); void retry(); void syncAccount(); void language(String lang);
+        JSONObject state(); void visible(); void guide(); void visit(String url); void retry(); void syncAccount(); void language(String lang);
         void wifi(boolean only); void night(boolean enabled); void clean(); void notices(); void attach(String id); void catalog();
     }
     final WebView view;
@@ -49,12 +49,25 @@ final class OfflinePortal {
     void refreshedNotices(){if(loaded)view.evaluateJavascript("window.noticesUpdated?.()",null);}
     void close(){view.removeJavascriptInterface("Device");view.destroy();}
     private final class Actions{
+        @JavascriptInterface public void rendered(){view.post(host::visible);}
+        @JavascriptInterface public void guide(){view.post(host::guide);}
         @JavascriptInterface public String url(){return location;}
         @JavascriptInterface public void remember(String u){if(PublicStore.siteUrl(u))location=u;}
         @JavascriptInterface public String state(){return host.state().toString();}
         @JavascriptInterface public String personal(){return account.view().toString();}
         @JavascriptInterface public String page(String p,String lang){return cache.get(p,lang);}
-        @JavascriptInterface public String image(String url){return cache.assets.image(url);}
+        @JavascriptInterface public String images(String urls){
+            JSONObject found=new JSONObject();
+            try{
+                org.json.JSONArray requested=new org.json.JSONArray(urls);
+                for(int i=0;i<Math.min(256,requested.length());i++){
+                    String url=requested.optString(i);
+                    String path=cache.assets.image(url);
+                    if(!path.isEmpty())found.put(url,path);
+                }
+            }catch(org.json.JSONException ignored){}
+            return found.toString();
+        }
         @JavascriptInterface public String style(String path,String lang){String s=cache.assets.style(path,lang);return s.isEmpty()?cache.assets.style("/",lang):s;}
         @JavascriptInterface public String packaged(String section){
             if(section==null||!section.matches("[a-z][a-z0-9-]{0,64}"))return "";

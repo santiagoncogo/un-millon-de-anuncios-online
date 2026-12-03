@@ -108,4 +108,42 @@ public final class PhysicalPushTest {
             test.runOnMainSync(activity::finish);
         }
     }
+
+    @Test public void firebaseWhenLockedAndAfterClosingActivity() throws Exception {
+        Instrumentation test = InstrumentationRegistry.getInstrumentation();
+        String topic = InstrumentationRegistry.getArguments().getString("extendedTopic");
+        org.junit.Assume.assumeTrue("Ensayo en dispositivo dedicado", topic != null);
+        assertTrue(topic.matches("uma-lab-[0-9a-f]{32}"));
+        Context app = test.getTargetContext();
+        if (Build.VERSION.SDK_INT >= 33)
+            test.getUiAutomation().grantRuntimePermission(app.getPackageName(), Manifest.permission.POST_NOTIFICATIONS);
+        Activity activity = test.startActivitySync(app.getPackageManager().getLaunchIntentForPackage(app.getPackageName())
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        boolean lockDisabled = "true".equals(shell(test, "locksettings get-disabled"));
+        try {
+            if (lockDisabled) shell(test, "locksettings set-disabled false");
+            Avisos.channel(app);
+            Avisos.enable(app, true);
+            shell(test, "input keyevent KEYCODE_SLEEP");
+            android.app.KeyguardManager guard = app.getSystemService(android.app.KeyguardManager.class);
+            long end = SystemClock.elapsedRealtime() + 15000;
+            while (!guard.isKeyguardLocked() && SystemClock.elapsedRealtime() < end) SystemClock.sleep(250);
+            assertTrue("Android debe confirmar la pantalla bloqueada", guard.isKeyguardLocked());
+            checkDelivery(app, topic + "-locked");
+            shell(test, "input keyevent KEYCODE_WAKEUP");
+            shell(test, "wm dismiss-keyguard");
+            test.runOnMainSync(activity::finishAndRemoveTask);
+            test.waitForIdleSync();
+            end = SystemClock.elapsedRealtime() + 10000;
+            while (!activity.isDestroyed() && SystemClock.elapsedRealtime() < end) SystemClock.sleep(250);
+            assertTrue("La actividad debe estar cerrada", activity.isDestroyed());
+            checkDelivery(app, topic + "-closed");
+        } finally {
+            shell(test, "input keyevent KEYCODE_WAKEUP");
+            shell(test, "wm dismiss-keyguard");
+            if (lockDisabled) shell(test, "locksettings set-disabled true");
+            Avisos.enable(app, false);
+            if (!activity.isDestroyed()) test.runOnMainSync(activity::finish);
+        }
+    }
 }

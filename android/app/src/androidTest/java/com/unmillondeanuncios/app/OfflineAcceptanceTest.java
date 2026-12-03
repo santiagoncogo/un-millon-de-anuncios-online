@@ -207,6 +207,11 @@ public class OfflineAcceptanceTest {
         waitFor("document.documentElement.dir==='rtl' && document.querySelector('[data-key=account]').innerText.includes('الحساب')",5);
         js("languages();[...document.querySelectorAll('#panel-content button')].find(b=>b.innerText==='Español').click()");
         js("go('notices')");waitFor("route==='notices' && document.querySelector('.offline-card h1').innerText==='Notificaciones'",5);
+        for (String code : new String[]{"en","fr","pt","zh","ar","es"}) {
+            js("languages();[...document.querySelectorAll('#panel-content button')].find(b=>b.innerText===({es:'Español',fr:'Français',en:'English',pt:'Português',zh:'中文',ar:'العربية'})['"+code+"']).click()");
+            waitFor("document.documentElement.lang==='"+code+"' && document.querySelector('[data-key=account]').getAttribute('aria-label')===t('account')",5);
+            assertEquals(code.equals("ar") ? "\"rtl\"" : "\"ltr\"",js("document.documentElement.dir"));
+        }
         assertFalse(main.isFinishing());test.runOnMainSync(main::finish);
     }
 }

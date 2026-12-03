@@ -25,6 +25,14 @@ public final class MainActivity extends ComponentActivity {
     private FrameLayout viewport;
     private View welcome;
     private boolean launchPending;
+    private String offlineLaunchTarget;
+    private final Runnable recoverSlowLaunch=()->{
+        if(welcome!=null && !isFinishing() && !isDestroyed() && !this.networkFallback){
+            String target=this.requestedPage;
+            if(pages.live!=null)pages.live.stopLoading();
+            displayOffline(target);
+        }
+    };
     private WelcomeGuide guide;
     private LinearLayout offlineBar;
     private Button catalogButton;
@@ -157,7 +165,12 @@ public final class MainActivity extends ComponentActivity {
                 viewport.post(()->{
                     if(isDestroyed()||isFinishing()||!launchPending)return;
                     launchPending=false;
-                    if(online())openSite(requestedPage);else displayOffline(requestedPage);
+                    if(online()){
+                        openSite(requestedPage);
+                    }else{
+                        displayOffline(requestedPage);
+                        offlineLaunchTarget=requestedPage;
+                    }
                     if(introduce)guide.firstVisit();
                 });
                 return true;
@@ -165,7 +178,12 @@ public final class MainActivity extends ComponentActivity {
         });
         main.postDelayed(()->{if(!isDestroyed())OfflineSyncJob.schedule(this,getPreferences(MODE_PRIVATE).getBoolean("wifiOnly",false));},12000);
     }
+    @Override public boolean dispatchTouchEvent(MotionEvent event){
+        if(event.getActionMasked()==MotionEvent.ACTION_DOWN)offlineLaunchTarget=null;
+        return super.dispatchTouchEvent(event);
+    }
     private void contentVisible(){
+        main.removeCallbacks(recoverSlowLaunch);
         if(welcome==null)return;
         viewport.removeView(welcome);
         welcome=null;
@@ -204,15 +222,21 @@ public final class MainActivity extends ComponentActivity {
         CookieManager.getInstance().setAcceptThirdPartyCookies(pages.live,false);
     }
     private void openSite(String u){
+        offlineLaunchTarget=null;main.removeCallbacks(recoverSlowLaunch);
         ensureLive();
         if(!PublicStore.siteUrl(u))u=pages.home(lang);
         if(portal!=null)portal.view.setVisibility(View.GONE);
         networkFallback=false;requestedPage=u;if(web!=null)web.setVisibility(View.GONE);pages.hideSaved();
         offlineBar.setVisibility(View.GONE);pages.live.setVisibility(View.VISIBLE);pages.open(u,lang);
-        if(welcome!=null)welcome.bringToFront();
+        if(welcome!=null){
+            welcome.bringToFront();
+            // On a slow network Android can report connectivity long before WordPress can paint.
+            main.postDelayed(recoverSlowLaunch,15000);
+        }
     }
     private void displayOffline(String u){
         if(isDestroyed())return;
+        main.removeCallbacks(recoverSlowLaunch);offlineLaunchTarget=null;
         networkFallback=true;offlineUrl=PublicStore.siteUrl(u)?u:pages.home(lang);
         if(pages.live!=null)pages.live.setVisibility(View.GONE);offlineBar.setVisibility(View.GONE);
         String path=Uri.parse(offlineUrl).getPath();
@@ -370,7 +394,11 @@ public final class MainActivity extends ComponentActivity {
         if(!changed)return;
         runOnUiThread(()->{
             if(isDestroyed() || pages==null || online()!=connected)return;
-            if(connected){if(portal!=null)portal.update(false);syncSections(false);checkAccount(true);}
+            if(connected){
+                if(active && offlineLaunchTarget!=null && networkFallback)openSite(offlineLaunchTarget);
+                if(portal!=null)portal.update(false);
+                syncSections(false);checkAccount(true);
+            }
             if(!connected && !networkFallback)displayOffline(pages.current());
         });
         status();
@@ -404,7 +432,7 @@ public final class MainActivity extends ComponentActivity {
             try{
                 if(!force && siteReachable && System.currentTimeMillis()-store.feed(code).optLong("updated")<60000)return;
                 JSONObject feed=store.sync(code,append);siteReachable=true;status();snapshot(code);
-                runOnUiThread(()->{if(!isDestroyed() && !networkFallback){String u=pages.current();
+                runOnUiThread(()->{if(!isDestroyed() && !this.networkFallback){String u=pages.current();
                     pages.captureLater(u,code);data.execute(()->{try{store.visitUrl(u,code);}catch(Exception ignored){}});}});
                 JSONArray list=feed.getJSONArray("items");
                 images.execute(()->{
@@ -440,7 +468,7 @@ public final class MainActivity extends ComponentActivity {
             Toast.makeText(this,"Este anuncio aún no se ha descargado.",Toast.LENGTH_LONG).show();
         }
     }
-    @Override protected void onResume(){super.onResume();active=true;verifyNetwork.run();main.postDelayed(checkPublicRevision,12000);if(pages!=null){status();main.postDelayed(()->{if(!isDestroyed()&&active){refresh(false,false);Avisos.retry(this);}},1500);}}
+    @Override protected void onResume(){super.onResume();active=true;verifyNetwork.run();if(offlineLaunchTarget!=null && networkFallback && online())openSite(offlineLaunchTarget);main.postDelayed(checkPublicRevision,12000);if(pages!=null){status();main.postDelayed(()->{if(!isDestroyed()&&active){refresh(false,false);Avisos.retry(this);}},1500);}}
     @Override protected void onPause(){active=false;main.removeCallbacks(verifyNetwork);main.removeCallbacks(checkPublicRevision);super.onPause();}
     private String incoming(Intent i){
         String u=i.getStringExtra("umaUrl");return u!=null?u:(Intent.ACTION_VIEW.equals(i.getAction())&&PublicStore.siteUrl(i.getDataString())?i.getDataString():null);
@@ -453,6 +481,7 @@ public final class MainActivity extends ComponentActivity {
             if(granted)Avisos.enable(this,true);else event("problem",obj("reason","permission"));status();}
     }
     @Override protected void onDestroy(){
+        main.removeCallbacks(recoverSlowLaunch);
         if(guide!=null)guide.close();
         if(upload!=null){upload.onReceiveValue(null);upload=null;}if(geoCallback!=null)geoCallback.invoke(geoOrigin,false,false);
         sectionsWorker.shutdownNow();if(portal!=null){viewport.removeView(portal.view);portal.close();}

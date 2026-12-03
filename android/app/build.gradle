@@ -9,7 +9,7 @@ android {
         applicationId 'com.unmillondeanuncios.app'
         minSdk 24
         targetSdk 36
-        versionCode 11
+        versionCode 12
         versionName '1.2.5'
         testInstrumentationRunner providers.gradleProperty('umaCatalogRunner').isPresent()
                 ? 'com.unmillondeanuncios.app.test.CatalogChecks' : 'com.unmillondeanuncios.app.DeviceTestRunner'

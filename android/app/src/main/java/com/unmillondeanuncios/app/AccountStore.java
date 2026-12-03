@@ -136,7 +136,54 @@ final class AccountStore {
             for(java.util.Iterator<String> i=extras.keys();i.hasNext();){String k=i.next();data.put(k,extras.get(k));}
             write(scope,data);
         }
+        try { syncNoticeReads(scope,cookie,nonce,me.getLong("id")); } catch (java.io.IOException ignored) { /* Offline reads remain queued. */ }
         sendQueued(scope,cookie,nonce);
+    }
+    private void syncNoticeReads(String scope,String cookie,String nonce,long user) throws Exception {
+        JSONObject pending;
+        JSONArray visible=new JSONArray();
+        synchronized(LOCK){
+            if(!scope.equals(guard()))return;
+            JSONObject db=read(scope);
+            pending=db.optJSONObject("readQueue");
+            if(pending==null)pending=new JSONObject();
+            for(JSONObject group:new JSONObject[]{db,read("public")}){
+                JSONArray notices=group.optJSONArray("notices");
+                if(notices!=null)for(int i=0;i<notices.length()&&visible.length()<160;i++)
+                    visible.put(PublicStore.key(notices.getJSONObject(i).getString("id")));
+            }
+        }
+        JSONArray seen=new JSONArray();
+        for(java.util.Iterator<String> ids=pending.keys();ids.hasNext()&&seen.length()<160;)seen.put(ids.next());
+        if(visible.length()==0&&seen.length()==0)return;
+        HttpURLConnection connection=PublicStore.connect(PublicStore.SITE+"/wp-json/uma-offline/v1/notice-reads");
+        JSONObject result;
+        try{
+            connection.setRequestMethod("POST");connection.setDoOutput(true);
+            connection.setRequestProperty("Content-Type","application/json");connection.setRequestProperty("Cookie",cookie);
+            connection.setRequestProperty("X-WP-Nonce",nonce);
+            byte[] body=new JSONObject().put("query",visible).put("seen",seen).toString().getBytes(StandardCharsets.UTF_8);
+            connection.setFixedLengthStreamingMode(body.length);
+            try(java.io.OutputStream output=connection.getOutputStream()){output.write(body);}
+            if(connection.getResponseCode()!=200)throw new java.io.IOException("notice receipt");
+            result=new JSONObject(new String(SectionCache.bytes(connection.getInputStream(),32000),StandardCharsets.UTF_8));
+        }finally{connection.disconnect();}
+        if(result.optLong("user_id")!=user)return;
+        synchronized(LOCK){
+            if(!scope.equals(guard()))return;
+            JSONObject db=read(scope),queue=db.optJSONObject("readQueue"),old=db.optJSONObject("readNotices"),confirmed=new JSONObject();
+            if(queue==null)queue=new JSONObject();
+            for(int i=0;i<visible.length();i++){
+                String hash=visible.getString(i);
+                if(old!=null&&old.has(hash))confirmed.put(hash,true);
+            }
+            JSONArray ids=result.getJSONArray("read");
+            for(int i=0;i<ids.length();i++){
+                String hash=ids.getString(i);
+                if(hash.matches("[a-f0-9]{64}")){confirmed.put(hash,true);queue.remove(hash);}
+            }
+            write(scope,db.put("readQueue",queue).put("readNotices",confirmed));
+        }
     }
     JSONObject view(){
         synchronized(LOCK){try{
@@ -144,7 +191,15 @@ final class AccountStore {
             JSONArray all=new JSONArray();
             for(JSONObject group:new JSONObject[]{out,read("public")}) {
                 JSONArray notices=group.optJSONArray("notices");
-                if(notices!=null)for(int i=0;i<notices.length();i++)all.put(notices.get(i));
+                if(notices!=null)for(int i=0;i<notices.length();i++){
+                    JSONObject item=notices.getJSONObject(i);
+                    String hash=PublicStore.key(item.getString("id"));
+                    if(!scope.isEmpty() && (group!=out || !item.optBoolean("read"))){
+                        JSONObject confirmed=out.optJSONObject("readNotices"),queue=out.optJSONObject("readQueue");
+                        item.put("read",(confirmed!=null&&confirmed.has(hash))||(queue!=null&&queue.has(hash)));
+                    }
+                    all.put(item);
+                }
             }
             return out.put("notices",all);
         }catch(Exception e){return new JSONObject();}}
@@ -241,11 +296,16 @@ final class AccountStore {
     }
     void markRead(String id){
         synchronized(LOCK){try{
-            for(String scope:new String[]{guard(),"public"}){
-                if(scope.isEmpty())continue;
+            String owner=guard();
+            for(String scope:owner.isEmpty()?new String[]{"public"}:new String[]{owner,"public"}){
                 JSONObject data=read(scope);JSONArray list=data.optJSONArray("notices");if(list==null)continue;
                 for(int i=0;i<list.length();i++)if(id.equals(list.getJSONObject(i).optString("id"))){
-                    list.getJSONObject(i).put("read",true);write(scope,data);break;
+                    if(owner.isEmpty()){list.getJSONObject(i).put("read",true);write(scope,data);return;}
+                    JSONObject mine=scope.equals(owner)?data:read(owner),queue=mine.optJSONObject("readQueue");
+                    if(queue==null)queue=new JSONObject();
+                    queue.put(PublicStore.key(id),true);
+                    if(scope.equals(owner))list.getJSONObject(i).put("read",true);
+                    write(owner,mine.put("readQueue",queue));return;
                 }
             }
         }catch(Exception ignored){}}

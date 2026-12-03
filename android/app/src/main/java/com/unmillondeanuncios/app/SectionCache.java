@@ -20,7 +20,8 @@ final class SectionCache {
     static final List<String> PATHS=Arrays.asList("/","/planes-publicacion/","/directorios/","/comunidad-whatsapp/","/transporte/","/empleos/","/categorias/","/contacto/");
     final File dir;
     final SharedPreferences meta;
-    SectionCache(Context ctx){dir=new File(ctx.getFilesDir(),"wp-public-sections");dir.mkdirs();meta=ctx.getSharedPreferences("wp-public-sections",Context.MODE_PRIVATE);}
+    final OfflineAssets assets;
+    SectionCache(Context ctx){dir=new File(ctx.getFilesDir(),"wp-public-sections");dir.mkdirs();meta=ctx.getSharedPreferences("wp-public-sections",Context.MODE_PRIVATE);assets=new OfflineAssets(ctx);}
     private static String id(String path,String lang){return PublicStore.key(path+" "+PublicStore.language(lang));}
     String get(String path,String lang){
         if(!PATHS.contains(path))return "";
@@ -44,9 +45,9 @@ final class SectionCache {
             String dest=link.absUrl("href");link.removeAttr("href");
             if(PublicStore.siteUrl(dest))link.attr("href","#").attr("data-link",dest);
         }
-        for(Element img:main.select("img")){String src=img.absUrl("src");img.clearAttributes();if(PublicStore.siteUrl(src))img.attr("data-original",src);}
+        for(Element img:main.select("img")){String src=img.hasAttr("data-src")?img.absUrl("data-src"):img.absUrl("src");String alt=img.attr("alt");img.clearAttributes();img.attr("alt",alt);if(PublicStore.siteUrl(src))img.attr("data-original",src);}
         Safelist allow=new Safelist().addTags("main","section","article","header","footer","div","p","span","strong","b","small","a","ul","li","ol","h1","h2","h3","h4","h5","h6","img","i","em","br","table","thead","tr","th","td","tbody","details","summary","figure","figcaption","nav","time","button","label")
-            .addAttributes(":all","class","id","aria-label","role").addAttributes("a","href","data-link").addAttributes("img","data-original");
+            .addAttributes(":all","class","id","aria-label","role").addAttributes("a","href","data-link").addAttributes("img","data-original","alt");
         Document shell=Document.createShell(url);shell.body().appendChild(main);
         return new Cleaner(allow).clean(shell).body().html();
     }
@@ -68,18 +69,21 @@ final class SectionCache {
             }
         }catch(Exception ignored){}finally{manifest.disconnect();}
         boolean changed=!revision.isEmpty()&&!revision.equals(meta.getString("revision-"+code,""));
-        if(!force && !changed && now-meta.getLong("checked-"+code,0)<6*3600000L)return;
-        boolean all=true;
+        boolean designPending=!meta.getBoolean("design-ready-"+code,false);
+        long retryAfter=designPending?15*60000L:6*3600000L;
+        if(!force && !changed && now-meta.getLong("checked-"+code,0)<retryAfter)return;
+        boolean all=true,designComplete=true;
         for(String path:PATHS){
             if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
             String key=id(path,code),url=PublicStore.SITE+path+"?mv_lang="+code+(revision.isEmpty()?"":"&uma_content="+revision);
             HttpURLConnection c=PublicStore.connect(url);
             try{
-                String etag=meta.getString("etag-"+key,"");if(!changed&&!etag.isEmpty())c.setRequestProperty("If-None-Match",etag);
-                long modified=meta.getLong("modified-"+key,0);if(!changed&&modified>0)c.setIfModifiedSince(modified);
+                String etag=meta.getString("etag-"+key,"");if(!force&&!designPending&&!changed&&!etag.isEmpty())c.setRequestProperty("If-None-Match",etag);
+                long modified=meta.getLong("modified-"+key,0);if(!force&&!designPending&&!changed&&modified>0)c.setIfModifiedSince(modified);
                 int status=c.getResponseCode();if(status==304)continue;
                 if(status!=200 || c.getContentType()==null||!c.getContentType().contains("text/html")){all=false;continue;}
-                String page=extract(new String(bytes(c.getInputStream(),6_000_000),StandardCharsets.UTF_8),url);
+                String raw=new String(bytes(c.getInputStream(),6_000_000),StandardCharsets.UTF_8);
+                String page=extract(raw,url);
                 if(page.isEmpty()||page.length()>800_000){all=false;continue;}
                 String hash=PublicStore.key(page);
                 if(!hash.equals(meta.getString("hash-"+key,""))){
@@ -87,8 +91,11 @@ final class SectionCache {
                     try{out.write(page.getBytes(StandardCharsets.UTF_8));file.finishWrite(out);}catch(IOException e){file.failWrite(out);throw e;}
                 }
                 meta.edit().putString("hash-"+key,hash).putString("etag-"+key,c.getHeaderField("ETag")).putLong("modified-"+key,c.getLastModified()).putLong("updated-"+key,now).apply();
+                String generation=revision+"-"+now/(6*3600000L);
+                try{designComplete &= assets.refresh(Jsoup.parse(raw,url),path,code,generation);}catch(IOException incomplete){designComplete=false;}
             }catch(IOException e){all=false;}finally{c.disconnect();}
         }
+        meta.edit().putBoolean("design-ready-"+code,all&&designComplete).apply();
         if(all){
             HttpURLConnection c=PublicStore.connect(PublicStore.SITE+"/wp-content/themes/uma2268/style.css?ver="+activeTheme);
             try{

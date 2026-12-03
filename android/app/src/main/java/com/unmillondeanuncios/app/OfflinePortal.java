@@ -11,7 +11,7 @@ import java.util.Collections;
 final class OfflinePortal {
     private static final String ORIGIN="uma-offline.invalid";
     interface Host{
-        JSONObject state(); void visit(String url); void retry(); void language(String lang);
+        JSONObject state(); void visit(String url); void retry(); void syncAccount(); void language(String lang);
         void wifi(boolean only); void night(boolean enabled); void clean(); void notices(); void attach(String id); void catalog();
     }
     final WebView view;
@@ -30,6 +30,10 @@ final class OfflinePortal {
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
             @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
                 Uri u=r.getUrl();String path=u.getPath();
+                if("https".equals(u.getScheme())&&ORIGIN.equals(u.getHost())&&"GET".equals(r.getMethod())&&path!=null&&path.startsWith("/design/")){
+                    try{return new WebResourceResponse(path.endsWith(".css")?"text/css":"image/webp",path.endsWith(".css")?"UTF-8":null,200,"OK",Collections.singletonMap("Cache-Control","no-store"),cache.assets.open(path.substring(8)));}
+                    catch(IOException missing){return new WebResourceResponse("text/plain","UTF-8",404,"Unavailable",Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));}
+                }
                 if("https".equals(u.getScheme())&&ORIGIN.equals(u.getHost())&&"GET".equals(r.getMethod())&&path!=null &&
                     path.matches("/(index\\.html|wordpress\\.css|offline\\.css|offline\\.js|form\\.json|bundle\\.json|img/[a-f0-9]{24}\\.webp|logo\\.png)")){
                     String mime=path.endsWith("html")?"text/html":path.endsWith("css")?"text/css":path.endsWith("js")?"application/javascript":path.endsWith("json")?"application/json":path.endsWith("png")?"image/png":"image/webp";
@@ -42,6 +46,7 @@ final class OfflinePortal {
     }
     void open(String url){location=url;if(!loaded){loaded=true;view.loadUrl("https://"+ORIGIN+"/index.html");}else update(true);}
     void update(boolean route){if(loaded)view.evaluateJavascript(route?"window.routeFromDevice?.()":"window.connectionChanged?.()",null);}
+    void refreshedNotices(){if(loaded)view.evaluateJavascript("window.noticesUpdated?.()",null);}
     void close(){view.removeJavascriptInterface("Device");view.destroy();}
     private final class Actions{
         @JavascriptInterface public String url(){return location;}
@@ -49,6 +54,8 @@ final class OfflinePortal {
         @JavascriptInterface public String state(){return host.state().toString();}
         @JavascriptInterface public String personal(){return account.view().toString();}
         @JavascriptInterface public String page(String p,String lang){return cache.get(p,lang);}
+        @JavascriptInterface public String image(String url){return cache.assets.image(url);}
+        @JavascriptInterface public String style(String path,String lang){String s=cache.assets.style(path,lang);return s.isEmpty()?cache.assets.style("/",lang):s;}
         @JavascriptInterface public String packaged(String section){
             if(section==null||!section.matches("[a-z][a-z0-9-]{0,64}"))return "";
             try{return new String(SectionCache.bytes(view.getContext().getAssets().open("offline/pages/"+section+".html"),900000),java.nio.charset.StandardCharsets.UTF_8);}
@@ -59,7 +66,8 @@ final class OfflinePortal {
             String state=account.enqueue(id);if("queued".equals(state))view.post(host::retry);return state;
         }
         @JavascriptInterface public void attach(String id){view.post(()->host.attach(id));}
-        @JavascriptInterface public void read(String id){account.markRead(id);}
+        @JavascriptInterface public void read(String id){account.markRead(id);view.post(host::syncAccount);}
+        @JavascriptInterface public void syncReads(){view.post(host::syncAccount);}
         @JavascriptInterface public void notices(){view.post(host::notices);}
         @JavascriptInterface public void sync(){view.post(host::retry);}
         @JavascriptInterface public void language(String lang){view.post(()->host.language(PublicStore.language(lang)));}

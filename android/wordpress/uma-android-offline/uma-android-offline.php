@@ -2,10 +2,22 @@
 /**
  * Plugin Name: UMA Android · Sincronización offline
  * Description: Estado privado de los envíos de la aplicación y versión del contenido público.
- * Version: 1.0.2
+ * Version: 1.0.5
  * Requires PHP: 7.4
  */
 defined('ABSPATH') || exit;
+require_once __DIR__ . '/notice-reads.php';
+require_once __DIR__ . '/google-signin.php';
+// A static file served by the web server takes precedence.
+add_action('parse_request', function () {
+    if (wp_parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) !== '/.well-known/assetlinks.json') return;
+    if (!in_array($_SERVER['REQUEST_METHOD'] ?? '', array('GET','HEAD'), true)) return;
+    status_header(200);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: public, max-age=3600');
+    if ($_SERVER['REQUEST_METHOD'] === 'GET') readfile(__DIR__ . '/assetlinks.json');
+    exit;
+}, 0);
 
 function uma_android_request_key($uid, $uuid) {
     return 'uma_android_req_' . hash('sha256', $uid . ':' . $uuid);
@@ -24,7 +36,7 @@ function uma_android_version() {
     $probe = (int) get_option('uma_android_probe', 0);
     $revision = get_option('uma_android_content_revision', 'initial');
     return array('theme' => $theme, 'revision' => hash('sha256', $theme . ':' . $revision . ':' . $probe),
-        'probe' => $probe, 'submission_protocol' => 2, 'plugin' => '1.0.2');
+        'probe' => $probe, 'submission_protocol' => 2, 'plugin' => '1.0.5');
 }
 function uma_android_submit_rest($r) {
     $uid=get_current_user_id();$id=$r->get_url_params()['uuid'];

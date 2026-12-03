@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.unmillondeanuncios.app",
+      "sha256_cert_fingerprints": [
+        "43:F5:7C:31:A9:83:13:F5:BD:A2:3A:7B:08:3F:B5:F8:A2:9D:6A:EF:60:55:B4:33:4A:B4:34:6D:C3:4B:B8:AC",
+        "1B:6C:7F:28:A9:6E:1F:F4:AF:CA:5A:6A:49:64:23:FC:EF:2D:18:49:CB:AB:5A:9D:D1:3A:4A:7D:A5:AB:49:F6"
+      ]
+    }
+  }
+]

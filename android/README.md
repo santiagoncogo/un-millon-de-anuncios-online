@@ -4,7 +4,7 @@ El paquete de Google Play es `com.unmillondeanuncios.app`. WordPress suministra 
 
 ## Compilar una actualización
 
-Usa JDK 17, Android SDK 36 y el Gradle Wrapper incluido. En Firebase, descarga la configuración de la app Android con ese mismo identificador y guárdala como `app/google-services.json`. La copia local de las fuentes entregadas ya incluye esa configuración de cliente.
+Usa JDK 17, Android SDK 36 y el Gradle Wrapper incluido. En Firebase, descarga la configuración de la app Android con ese mismo identificador y guárdala como `app/google-services.json`. El archivo de configuración de cliente se obtiene en la consola de Firebase.
 
 Incrementa `versionCode` y `versionName` en `app/build.gradle`. Para firmar una actualización del mismo paquete, facilita al proceso de compilación la ruta del almacén de la clave de subida en `UMA_UPLOAD_STORE` y su contraseña en `UMA_UPLOAD_PASSWORD`. El alias es `uma-upload`. La clave privada se conserva fuera del proyecto.
 

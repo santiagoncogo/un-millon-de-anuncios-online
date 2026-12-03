@@ -236,7 +236,7 @@ public final class MainActivity extends ComponentActivity {
         String stamp=cookies==null?"":PublicStore.key(cookies);
         if(stamp.equals(lastSession)&&System.currentTimeMillis()-lastAccountCheck<300000)return;
         lastSession=stamp;lastAccountCheck=System.currentTimeMillis();
-        if(online())data.execute(()->{try{account.sync();}catch(Exception ignored){}});
+        if(online())data.execute(()->{try{account.sync();runOnUiThread(()->{if(!isDestroyed()&&portal!=null)portal.refreshedNotices();});}catch(Exception ignored){}});
     }
     private void syncSections(boolean force){
         if(isDestroyed()||!online())return;
@@ -252,6 +252,7 @@ public final class MainActivity extends ComponentActivity {
     private void ensurePortal(){
         if(portal!=null)return;
         portal=new OfflinePortal(this,account,sections,new OfflinePortal.Host(){
+            @Override public void syncAccount(){lastAccountCheck=0;checkAccount();}
             @Override public JSONObject state(){
                 SharedPreferences p=getPreferences(MODE_PRIVATE);
                 return obj("lang",lang,"online",online(),"syncing",syncing.get(),"confirmed",syncConfirmed,"wifi",p.getBoolean("wifiOnly",false),"night",p.getBoolean("night",false),

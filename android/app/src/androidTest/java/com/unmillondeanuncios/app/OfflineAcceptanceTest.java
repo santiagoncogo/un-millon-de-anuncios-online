@@ -32,7 +32,15 @@ public class OfflineAcceptanceTest {
         if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){WebView w=find(g.getChildAt(i),label);if(w!=null)return w;}
         return null;
     }
-    private void screen(String label){test.runOnMainSync(()->screen=find(main.findViewById(android.R.id.content),label));assertNotNull(label,screen);}
+    private void screen(String label){
+        long until=SystemClock.elapsedRealtime()+45000;
+        do{
+            test.runOnMainSync(()->screen=find(main.findViewById(android.R.id.content),label));
+            if(screen!=null)return;
+            SystemClock.sleep(250);
+        }while(SystemClock.elapsedRealtime()<until);
+        fail(label);
+    }
     private String js(String expression)throws Exception{
         CompletableFuture<String> result=new CompletableFuture<>();test.runOnMainSync(()->screen.evaluateJavascript(expression,result::complete));return result.get(35,TimeUnit.SECONDS);
     }

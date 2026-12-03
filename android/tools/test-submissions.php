@@ -34,6 +34,7 @@ $save(99,$post,false);expect(get_option($key)['state']==='processing');
 $post->post_author=7;$save(21,$post,false);expect(get_option($key)['post_id']===21);
 try {$reserve();throw new RuntimeException('duplicate');}catch(RuntimeException $e){expect($e->getMessage()==='received');}
 $_POST['uma_android_request']='21c0d9a1-bee2-4651-ad4b-fe2744aa9f29';
-$reserve();$actions['wp_redirect'][0]('https://example.test/publicar/?mv_notice=error&mv_message=Falta+un+campo');
+$reserve();$redirect='https://example.test/publicar/?mv_notice=error&mv_message=Falta+un+campo';
+foreach ($actions['wp_redirect'] as $callback) $redirect=$callback($redirect);
 expect(get_option(uma_android_request_key(7,$_POST['uma_android_request']))['state']==='rejected');
 echo "OK: reservation, owner, retry, receipt and rejection\n";

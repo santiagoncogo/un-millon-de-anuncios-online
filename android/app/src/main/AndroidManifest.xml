@@ -22,9 +22,7 @@
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="https" android:host="unmillondeanuncios.online" android:pathPrefix="/perfil/"/>
-                <data android:pathPrefix="/directorios/"/><data android:pathPrefix="/empleos/"/>
-                <data android:pathPrefix="/transporte/"/><data android:pathPrefix="/planes-publicacion/"/>
+                <data android:scheme="https" android:host="unmillondeanuncios.online"/>
             </intent-filter>
         </activity>
         <service android:name=".OfflineSyncJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/>

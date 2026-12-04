@@ -27,6 +27,7 @@ public final class OfflineSyncJob extends JobService {
         long request = ++generation;
         running = worker.submit(()->{
             boolean retry = false;
+            Avisos.retry(this);
             try {
                 new AccountStore(this).sync();
             } catch (Exception unavailable) {

@@ -25,12 +25,15 @@ public final class MainActivity extends ComponentActivity {
     private FrameLayout viewport;
     private View welcome;
     private boolean launchPending;
-    private String offlineLaunchTarget;
+    private final LaunchRecovery launchRecovery=new LaunchRecovery();
+    private final Runnable retryStartup=this::recoverStartup;
     private final Runnable recoverSlowLaunch=()->{
         if(welcome!=null && !isFinishing() && !isDestroyed() && !this.networkFallback){
             String target=this.requestedPage;
-            if(pages.live!=null)pages.live.stopLoading();
             displayOffline(target);
+            // Keep the original request alive underneath the saved page. A touch cancels recovery.
+            launchRecovery.await(target,true);
+            if(pages.live!=null)pages.live.setVisibility(View.INVISIBLE);
         }
     };
     private WelcomeGuide guide;
@@ -105,12 +108,27 @@ public final class MainActivity extends ComponentActivity {
 
         pages=new MobilePages(this,new MobilePages.Host(){
             @Override public void external(Uri u){openExternal(u);}
-            @Override public void unavailable(String u){displayOffline(u);}
+            @Override public void openSaved(String u){displayOffline(u);}
+            @Override public void unavailable(String u){
+                if(networkFallback){
+                    if(launchRecovery.pending()){
+                        launchRecovery.failed();
+                        main.removeCallbacks(retryStartup);
+                        main.postDelayed(retryStartup,15000);
+                    }
+                    return;
+                }
+                boolean startup=welcome!=null;
+                displayOffline(u);
+                if(startup){launchRecovery.await(u,false);main.postDelayed(retryStartup,15000);}
+            }
             @Override public boolean connected(){return online() && !networkFallback;}
-            @Override public void visible(String u){if(!networkFallback){if(portal!=null)portal.view.setVisibility(View.GONE);contentVisible();}}
+            @Override public boolean awaitingReveal(){return welcome!=null||launchRecovery.pending();}
+            @Override public void visible(String u){
+                if(networkFallback){if(launchRecovery.canReveal(active,online()))revealRecoveredPage();}
+                else {if(portal!=null)portal.hide();contentVisible();}
+            }
             @Override public void visited(String u,String code){
-                if(!networkFallback && portal!=null)portal.view.setVisibility(View.GONE);
-                if(!networkFallback){pages.live.setVisibility(View.VISIBLE);contentVisible();}
                 checkAccount(false);
                 if(!lang.equals(code)){lang=code;getPreferences(MODE_PRIVATE).edit().putString("language",lang).apply();event("language",obj("lang",lang));snapshot(lang);refresh(false,false);}
                 data.execute(()->{try{store.visitUrl(u,code);event("feed",obj("lang",code,"feed",store.feed(code),"recent",store.recent()));}catch(Exception ignored){}});
@@ -118,6 +136,11 @@ public final class MainActivity extends ComponentActivity {
             @Override public boolean canArchive(String u,String code){return store.archivable(u,code);}
             @Override public void notices(){noticeDialog();}
             @Override public void storage(){displayOffline(PublicStore.SITE+"/app-almacenamiento/");}
+            @Override public void logout(){
+                if(portal!=null)portal.flushDraft();
+                account.explicitLogout();Avisos.clearAccount(MainActivity.this);
+                if(portal!=null)portal.refreshedAccount();
+            }
         });
         offlineBar.setVisibility(View.GONE);setContentView(layout);
         if(Build.VERSION.SDK_INT>=30){
@@ -169,7 +192,7 @@ public final class MainActivity extends ComponentActivity {
                         openSite(requestedPage);
                     }else{
                         displayOffline(requestedPage);
-                        offlineLaunchTarget=requestedPage;
+                        launchRecovery.await(requestedPage,false);
                     }
                     if(introduce)guide.firstVisit();
                 });
@@ -179,8 +202,27 @@ public final class MainActivity extends ComponentActivity {
         main.postDelayed(()->{if(!isDestroyed())OfflineSyncJob.schedule(this,getPreferences(MODE_PRIVATE).getBoolean("wifiOnly",false));},12000);
     }
     @Override public boolean dispatchTouchEvent(MotionEvent event){
-        if(event.getActionMasked()==MotionEvent.ACTION_DOWN)offlineLaunchTarget=null;
+        if(event.getActionMasked()==MotionEvent.ACTION_DOWN&&launchRecovery.pending()){
+            if(launchRecovery.loading())pages.cancelPending();
+            launchRecovery.cancel();main.removeCallbacks(retryStartup);
+        }
         return super.dispatchTouchEvent(event);
+    }
+    private void recoverStartup(){
+        if(isDestroyed()||!networkFallback||!launchRecovery.canReveal(active,online()))return;
+        if(pages.readyForCurrent()){revealRecoveredPage();return;}
+        if(!launchRecovery.beginRetry(active,online()))return;
+        ensureLive();
+        pages.live.setVisibility(View.INVISIBLE);
+        pages.open(launchRecovery.target(),lang);
+    }
+    private void revealRecoveredPage(){
+        launchRecovery.cancel();main.removeCallbacks(retryStartup);
+        networkFallback=false;
+        if(portal!=null)portal.hide();
+        if(web!=null)web.setVisibility(View.GONE);
+        pages.hideSaved();offlineBar.setVisibility(View.GONE);pages.live.setVisibility(View.VISIBLE);
+        contentVisible();
     }
     private void contentVisible(){
         main.removeCallbacks(recoverSlowLaunch);
@@ -222,10 +264,10 @@ public final class MainActivity extends ComponentActivity {
         CookieManager.getInstance().setAcceptThirdPartyCookies(pages.live,false);
     }
     private void openSite(String u){
-        offlineLaunchTarget=null;main.removeCallbacks(recoverSlowLaunch);
+        launchRecovery.cancel();main.removeCallbacks(retryStartup);main.removeCallbacks(recoverSlowLaunch);
         ensureLive();
         if(!PublicStore.siteUrl(u))u=pages.home(lang);
-        if(portal!=null)portal.view.setVisibility(View.GONE);
+        if(portal!=null)portal.hide();
         networkFallback=false;requestedPage=u;if(web!=null)web.setVisibility(View.GONE);pages.hideSaved();
         offlineBar.setVisibility(View.GONE);pages.live.setVisibility(View.VISIBLE);pages.open(u,lang);
         if(welcome!=null){
@@ -236,12 +278,12 @@ public final class MainActivity extends ComponentActivity {
     }
     private void displayOffline(String u){
         if(isDestroyed())return;
-        main.removeCallbacks(recoverSlowLaunch);offlineLaunchTarget=null;
+        main.removeCallbacks(recoverSlowLaunch);main.removeCallbacks(retryStartup);launchRecovery.cancel();
         networkFallback=true;offlineUrl=PublicStore.siteUrl(u)?u:pages.home(lang);
         if(pages.live!=null)pages.live.setVisibility(View.GONE);offlineBar.setVisibility(View.GONE);
         String path=Uri.parse(offlineUrl).getPath();
         if(path!=null && !SectionCache.PATHS.contains(path) && store.listed(offlineUrl,lang)!=null && pages.showSaved(offlineUrl,lang)){
-            if(portal!=null)portal.view.setVisibility(View.GONE);
+            if(portal!=null)portal.hide();
             if(web!=null)web.setVisibility(View.GONE);if(pages.saved.getParent()==null)viewport.addView(pages.saved);pages.saved.setVisibility(View.VISIBLE);contentVisible();
         }else {
             if(web!=null)web.setVisibility(View.GONE);pages.hideSaved();
@@ -276,7 +318,7 @@ public final class MainActivity extends ComponentActivity {
     }
     private void localCatalog(){
         ensureCatalog();
-        if(portal!=null)portal.view.setVisibility(View.GONE);
+        if(portal!=null)portal.hide();
         networkFallback=true;if(pages.live!=null)pages.live.setVisibility(View.GONE);pages.hideSaved();
         web.setVisibility(View.VISIBLE);offlineBar.setVisibility(View.VISIBLE);
         catalogButton.setText("Sin conexión · Ver página guardada");status();
@@ -300,15 +342,18 @@ public final class MainActivity extends ComponentActivity {
             try{
                 CookieManager.getInstance().flush();
                 account.reconcile();
+                main.post(()->{if(!isDestroyed()&&portal!=null)portal.refreshedAccount();});
+                if(!account.hasSessionCookie())Avisos.clearAccount(MainActivity.this);
                 String cookies=CookieManager.getInstance().getCookie(PublicStore.SITE+"/");
                 String stamp=cookies==null?"":PublicStore.key(cookies);
                 long now=SystemClock.elapsedRealtime();
                 if(!online() || (!force && stamp.equals(lastSession) && lastAccountCheck>0 && now-lastAccountCheck<300000))return;
                 account.sync();
+                if(account.currentIdentity()!=null)Avisos.retry(MainActivity.this);
                 lastSession=stamp;
                 lastAccountCheck=now;
-                main.post(()->{if(!isDestroyed() && portal!=null)portal.refreshedNotices();});
-            }catch(Exception ignored){}
+                main.post(()->{if(!isDestroyed() && portal!=null)portal.refreshedAccount();});
+            }catch(Exception ignored){main.post(()->{if(!isDestroyed()&&portal!=null)portal.refreshedAccount();});}
         });
     }
     private void syncSections(boolean force){
@@ -317,7 +362,7 @@ public final class MainActivity extends ComponentActivity {
         if(!syncing.compareAndSet(false,true))return;
         String code=lang;syncConfirmed=false;if(portal!=null)portal.update(false);
         sectionsWorker.execute(()->{
-            try{sections.sync(code,force);syncConfirmed=System.currentTimeMillis()-sections.meta.getLong("checked-"+code,0)<6*3600000L;}
+            try{sections.sync(code,force);syncConfirmed=sections.meta.getBoolean("design-ready-"+code,false)&&System.currentTimeMillis()-sections.meta.getLong("checked-"+code,0)<6*3600000L;}
             catch(IOException ignored){}finally{syncing.set(false);main.post(()->{if(!isDestroyed()&&portal!=null)portal.update(false);});}
         });
     }
@@ -331,6 +376,7 @@ public final class MainActivity extends ComponentActivity {
             @Override public JSONObject state(){
                 SharedPreferences p=getPreferences(MODE_PRIVATE);
                 return obj("lang",lang,"online",online(),"syncing",syncing.get(),"confirmed",syncConfirmed,"wifi",p.getBoolean("wifiOnly",false),"night",p.getBoolean("night",false),
+                    "revision",sections.meta.getString("revision-"+lang,""),"designReady",sections.meta.getBoolean("design-ready-"+lang,false),"contentUpdated",sections.meta.getLong("checked-"+lang,0),
                     "theme",sections.meta.getString("theme",""),"probe",sections.meta.getLong("probe-"+lang,-1),"updated",Math.max(store.feed(lang).optLong("updated"),sections.meta.getLong("checked-"+lang,0)),"recent",store.recent(),"bytes",size(sections.dir)+size(store.photos));
             }
             @Override public void visit(String url){if(online())openSite(url);else displayOffline(url);}
@@ -395,11 +441,15 @@ public final class MainActivity extends ComponentActivity {
         runOnUiThread(()->{
             if(isDestroyed() || pages==null || online()!=connected)return;
             if(connected){
-                if(active && offlineLaunchTarget!=null && networkFallback)openSite(offlineLaunchTarget);
+                recoverStartup();
                 if(portal!=null)portal.update(false);
                 syncSections(false);checkAccount(true);
             }
-            if(!connected && !networkFallback)displayOffline(pages.current());
+            if(!connected && !networkFallback){
+                boolean startup=welcome!=null;
+                String target=pages.current();displayOffline(target);
+                if(startup)launchRecovery.await(target,false);
+            }
         });
         status();
         if(connected && active){refresh(false,true);Avisos.retry(this);}
@@ -468,8 +518,8 @@ public final class MainActivity extends ComponentActivity {
             Toast.makeText(this,"Este anuncio aún no se ha descargado.",Toast.LENGTH_LONG).show();
         }
     }
-    @Override protected void onResume(){super.onResume();active=true;verifyNetwork.run();if(offlineLaunchTarget!=null && networkFallback && online())openSite(offlineLaunchTarget);main.postDelayed(checkPublicRevision,12000);if(pages!=null){status();main.postDelayed(()->{if(!isDestroyed()&&active){refresh(false,false);Avisos.retry(this);}},1500);}}
-    @Override protected void onPause(){active=false;main.removeCallbacks(verifyNetwork);main.removeCallbacks(checkPublicRevision);super.onPause();}
+    @Override protected void onResume(){super.onResume();active=true;verifyNetwork.run();recoverStartup();checkAccount(false);main.postDelayed(checkPublicRevision,12000);if(pages!=null){status();main.postDelayed(()->{if(!isDestroyed()&&active){refresh(false,false);Avisos.retry(this);}},1500);}}
+    @Override protected void onPause(){if(portal!=null)portal.flushDraft();active=false;main.removeCallbacks(verifyNetwork);main.removeCallbacks(checkPublicRevision);super.onPause();}
     private String incoming(Intent i){
         String u=i.getStringExtra("umaUrl");return u!=null?u:(Intent.ACTION_VIEW.equals(i.getAction())&&PublicStore.siteUrl(i.getDataString())?i.getDataString():null);
     }

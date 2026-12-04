@@ -47,6 +47,10 @@ final class OfflinePortal {
     void open(String url){location=url;if(!loaded){loaded=true;view.loadUrl("https://"+ORIGIN+"/index.html");}else update(true);}
     void update(boolean route){if(loaded)view.evaluateJavascript(route?"window.routeFromDevice?.()":"window.connectionChanged?.()",null);}
     void refreshedNotices(){if(loaded)view.evaluateJavascript("window.noticesUpdated?.()",null);}
+    void refreshedAccount(){if(loaded)view.evaluateJavascript("window.accountChanged?.()",null);}
+    // This queues a final flush; Android cannot guarantee delivery if the process is killed first.
+    void flushDraft(){if(loaded)view.evaluateJavascript("window.flushDraft?.()",null);}
+    void hide(){flushDraft();view.setVisibility(android.view.View.GONE);}
     void close(){view.removeJavascriptInterface("Device");view.destroy();}
     private final class Actions{
         @JavascriptInterface public void rendered(){view.post(host::visible);}
@@ -74,11 +78,11 @@ final class OfflinePortal {
             try{return new String(SectionCache.bytes(view.getContext().getAssets().open("offline/pages/"+section+".html"),900000),java.nio.charset.StandardCharsets.UTF_8);}
             catch(IOException unavailable){return "";}
         }
-        @JavascriptInterface public String saveDraft(String s){return account.saveDraft(s);}
-        @JavascriptInterface public String enqueue(String id){
-            String state=account.enqueue(id);if("queued".equals(state))view.post(host::retry);return state;
+        @JavascriptInterface public String saveDraft(String s,String identity){return account.saveDraft(s,identity==null?"":identity);}
+        @JavascriptInterface public String enqueue(String id,String identity){
+            String state=account.enqueue(id,identity==null?"":identity);if("queued".equals(state))view.post(host::retry);return state;
         }
-        @JavascriptInterface public void attach(String id){view.post(()->host.attach(id));}
+        @JavascriptInterface public void attach(String id,String identity){view.post(()->{if(account.matchesEditor(identity))host.attach(id);});}
         @JavascriptInterface public void read(String id){account.markRead(id);view.post(host::syncAccount);}
         @JavascriptInterface public void syncReads(){view.post(host::syncAccount);}
         @JavascriptInterface public void notices(){view.post(host::notices);}

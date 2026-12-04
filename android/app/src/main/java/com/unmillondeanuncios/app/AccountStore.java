@@ -20,13 +20,40 @@ import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
-/** First-party cookies stay in WebView. Offline records use a key bound to the last verified session. */
+/** Cookies authorize access; encrypted records belong to an identity verified by WordPress. */
 final class AccountStore {
     private static final String PREFIX="uma-offline-v1-";
     private static final Object LOCK=new Object();
+    private static final Object VERIFY_LOCK=new Object();
+    private static final Map<String,Identity> credentials=new java.util.HashMap<>();
     private final SharedPreferences prefs;
     private final Context app;
-    AccountStore(Context context){app=context.getApplicationContext();prefs=app.getSharedPreferences("offline-account-v1",Context.MODE_PRIVATE);}
+    private final String storageName;
+    interface Cookies{String get();}
+    interface Remote{String get(String path,String cookie,String nonce)throws Exception;}
+    private final Cookies cookies;
+    private final Remote remote;
+    /** Never persist or log this object: cookie and nonce are short-lived request credentials. */
+    static final class Identity{
+        final long userId;
+        final String cookie,nonce,scope;
+        private final String fingerprint,storage;
+        private final long generation;
+        private Identity(long userId,String cookie,String nonce,String scope,String fingerprint,long generation,String storage){
+            this.userId=userId;this.cookie=cookie;this.nonce=nonce;this.scope=scope;
+            this.fingerprint=fingerprint;this.generation=generation;this.storage=storage;
+        }
+    }
+    static final class AuthenticationException extends java.io.IOException{
+        final int status;
+        AuthenticationException(int status){super("authentication required");this.status=status;}
+    }
+    AccountStore(Context context){this(context,"offline-account-v1",()->CookieManager.getInstance().getCookie(PublicStore.SITE+"/"),AccountStore::get);}
+    /** Package-private dependency seam for isolated Android Keystore tests; production uses the constructor above. */
+    AccountStore(Context context,String storageName,Cookies cookies,Remote remote){
+        app=context.getApplicationContext();this.storageName=storageName;
+        prefs=app.getSharedPreferences(storageName,Context.MODE_PRIVATE);this.cookies=cookies;this.remote=remote;
+    }
     private static String fingerprint(String cookies){
         if(cookies!=null)for(String part:cookies.split(";")){
             String c=part.trim();
@@ -34,7 +61,8 @@ final class AccountStore {
         }
         return "";
     }
-    private String current(){return fingerprint(CookieManager.getInstance().getCookie(PublicStore.SITE+"/"));}
+    private String current(){return fingerprint(cookies.get());}
+    boolean hasSessionCookie(){return !current().isEmpty();}
     private static KeyStore keys() throws Exception {
         KeyStore k=KeyStore.getInstance("AndroidKeyStore");k.load(null);return k;
     }
@@ -62,25 +90,31 @@ final class AccountStore {
         String data=Base64.encodeToString(c.getIV(),Base64.NO_WRAP)+"."+Base64.encodeToString(c.doFinal(plain),Base64.NO_WRAP);
         if(!prefs.edit().putString("data-"+scope,data).commit())throw new IllegalStateException("storage");
     }
-    private String guard() throws Exception {
-        String old=prefs.getString("session",""),now=current();
-        if(!old.isEmpty() && !old.equals(now)){
-            keys().deleteEntry(PREFIX+old);
-            java.io.File folder=new java.io.File(app.getFilesDir(),"draft-media-"+old);
-            java.io.File[] files=folder.listFiles();if(files!=null)for(java.io.File f:files)f.delete();
-            folder.delete();
-            prefs.edit().remove("session").remove("data-"+old).commit();
-            return "";
-        }
-        return old;
+    private IdentityPolicy policy(){return new IdentityPolicy(prefs.getString("auth-observed",""),prefs.getString("auth-cookie",""),
+        prefs.getString("auth-scope",""),prefs.getLong("auth-user",0),prefs.getLong("auth-generation",0),prefs.getString("auth-logout",""));}
+    private void savePolicy(IdentityPolicy p,SharedPreferences.Editor edit)throws java.io.IOException{
+        if(!edit.putString("auth-observed",p.observed).putString("auth-cookie",p.verifiedCookie).putString("auth-scope",p.scope)
+            .putLong("auth-user",p.userId).putLong("auth-generation",p.generation).putString("auth-logout",p.logoutCookie).commit())throw new java.io.IOException("storage");
     }
+    private IdentityPolicy observed()throws java.io.IOException{
+        IdentityPolicy p=policy();
+        if(p.observe(current())){credentials.remove(storageName);savePolicy(p,prefs.edit());}
+        return p;
+    }
+    private String guard()throws Exception{IdentityPolicy p=observed();return p.access(p.observed);}
+    private String editorToken(IdentityPolicy p){return p.access(p.observed).isEmpty()?"":PublicStore.key(p.scope+":"+p.verifiedCookie+":"+p.generation);}
+    boolean matchesEditor(String token){synchronized(LOCK){try{return token!=null&&!token.isEmpty()&&token.equals(editorToken(observed()));}catch(Exception ignored){return false;}}}
+    /** Explicit logout locks the current cookie even if WebView has not removed it yet; records remain encrypted. */
+    void explicitLogout(){synchronized(LOCK){try{IdentityPolicy p=policy();p.logout(current());credentials.remove(storageName);savePolicy(p,prefs.edit());}catch(Exception ignored){}}}
     void reconcile(){synchronized(LOCK){try{guard();}catch(Exception ignored){}}}
     private static String get(String path,String cookie,String nonce) throws Exception {
         HttpURLConnection c=PublicStore.connect(PublicStore.SITE+path);
         try{
             c.setRequestProperty("Cookie",cookie);
             if(nonce!=null)c.setRequestProperty("X-WP-Nonce",nonce);
-            if(c.getResponseCode()!=200)throw new java.io.IOException("session");
+            int status=c.getResponseCode();
+            if(status==401||status==403)throw new AuthenticationException(status);
+            if(status!=200)throw new java.io.IOException("identity response");
             try(InputStream in=c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
                 byte[] block=new byte[8192];int n;
                 while((n=in.read(block))!=-1){if(out.size()+n>300_000)throw new java.io.IOException("size");out.write(block,0,n);}
@@ -88,37 +122,95 @@ final class AccountStore {
             }
         }finally{c.disconnect();}
     }
-    void sync() throws Exception {
-        String cookie=CookieManager.getInstance().getCookie(PublicStore.SITE+"/"), scope=fingerprint(cookie);
-        synchronized(LOCK){guard();if(scope.isEmpty())return;}
-        String nonce=get("/wp-admin/admin-ajax.php?action=rest-nonce",cookie,null).trim();
-        if(!nonce.matches("[a-zA-Z0-9]{8,16}"))return;
-        JSONObject me=new JSONObject(get("/wp-json/wp/v2/users/me?context=edit&_fields=id,name,slug,email,roles",cookie,nonce));
-        if(me.optLong("id")<1)return;
-        JSONObject profile=new JSONObject();
-        for(String k:new String[]{"id","name","slug","email","roles"})if(me.has(k))profile.put(k,me.get(k));
-        synchronized(LOCK){
-            guard();if(!scope.equals(current()))return;
-            JSONObject data=read(scope);data.put("profile",profile).put("confirmed",System.currentTimeMillis());
-            write(scope,data);prefs.edit().putString("session",scope).commit();
+    private String ownerKey(long user){return "owner-"+PublicStore.key(PublicStore.SITE+":"+user);}
+    private boolean ownedBy(String scope,long user)throws Exception{
+        if(!scope.matches("[a-f0-9]{64}"))return false;
+        JSONObject profile=read(scope).optJSONObject("profile");return profile!=null&&profile.optLong("id")==user;
+    }
+    private String ownerScope(long user)throws Exception{
+        String mapped=prefs.getString(ownerKey(user),"");
+        if(!mapped.isEmpty()){
+            if(!ownedBy(mapped,user))throw new java.io.IOException("identity storage");
+            return mapped;
         }
+        // Legacy aliases and attachment directories are retained. Association happens only after /users/me succeeds.
+        String legacy=prefs.getString("session","");
+        try{if(!legacy.isEmpty()&&ownedBy(legacy,user))return legacy;}catch(Exception unavailable){/* Keep the archive locked. */}
+        for(String entry:prefs.getAll().keySet())if(entry.startsWith("data-")){
+            String candidate=entry.substring(5);if(!candidate.matches("[a-f0-9]{64}"))continue;
+            try{if(ownedBy(candidate,user))return candidate;}catch(Exception unavailable){/* Preserve an unreadable archive; never reassign it. */}
+        }
+        String scope=PublicStore.key("account-v2:"+storageName+":"+PublicStore.SITE+":"+user);
+        if(prefs.contains("data-"+scope)&&!ownedBy(scope,user))throw new java.io.IOException("identity storage");
+        return scope;
+    }
+    /** Only identity verification, without fetching private extras or submitting drafts. Null means no cookie. */
+    Identity verifyIdentity()throws Exception{
+        synchronized(VERIFY_LOCK){
+            String cookie,stamp;IdentityPolicy.Ticket ticket;
+            synchronized(LOCK){
+                cookie=cookies.get();stamp=fingerprint(cookie);
+                IdentityPolicy p=observed();
+                if(!stamp.equals(p.observed))throw new java.io.IOException("session changed");
+                if(stamp.isEmpty())return null;
+                ticket=p.begin(stamp);
+                if(ticket==null)throw new AuthenticationException(401);
+            }
+            try{
+                String nonce=remote.get("/wp-admin/admin-ajax.php?action=rest-nonce",cookie,null).trim();
+                if("0".equals(nonce)||"-1".equals(nonce))throw new AuthenticationException(401);
+                if(!nonce.matches("[a-zA-Z0-9]{8,16}"))throw new java.io.IOException("identity response");
+                JSONObject me=new JSONObject(remote.get("/wp-json/wp/v2/users/me?context=edit&_fields=id,name,slug,email,roles",cookie,nonce));
+                long user=me.optLong("id");if(user<1)throw new AuthenticationException(401);
+                JSONObject profile=new JSONObject();
+                for(String k:new String[]{"id","name","slug","email","roles"})if(me.has(k))profile.put(k,me.get(k));
+                synchronized(LOCK){
+                    IdentityPolicy p=observed();
+                    if(!p.accepts(ticket,current()))throw new java.io.IOException("session changed");
+                    String scope=ownerScope(user);JSONObject data=read(scope);
+                    data.put("profile",profile).put("confirmed",System.currentTimeMillis());write(scope,data);
+                    if(!p.bind(ticket,current(),user,scope)){savePolicy(p,prefs.edit());throw new java.io.IOException("session changed");}
+                    savePolicy(p,prefs.edit().putString(ownerKey(user),scope));
+                    Identity identity=new Identity(user,cookie,nonce,scope,stamp,p.generation,storageName);
+                    credentials.put(storageName,identity);return identity;
+                }
+            }catch(AuthenticationException rejected){
+                synchronized(LOCK){IdentityPolicy p=observed();if(p.reject(ticket,current())){credentials.remove(storageName);savePolicy(p,prefs.edit());}}
+                throw rejected;
+            }
+        }
+    }
+    Identity currentIdentity(){synchronized(LOCK){Identity identity=credentials.get(storageName);return isCurrent(identity)?identity:null;}}
+    boolean isCurrent(Identity identity){synchronized(LOCK){try{
+        if(identity==null||!storageName.equals(identity.storage))return false;
+        IdentityPolicy p=observed();return identity.userId==p.userId&&identity.scope.equals(p.scope)
+            &&identity.fingerprint.equals(p.verifiedCookie)&&identity.generation==p.generation;
+    }catch(Exception ignored){return false;}}}
+    void authenticationRejected(Identity identity){synchronized(LOCK){try{
+        if(!isCurrent(identity)||credentials.get(storageName)!=identity)return;
+        IdentityPolicy p=observed();p.reject(new IdentityPolicy.Ticket(identity.fingerprint,identity.generation),current());
+        credentials.remove(storageName);savePolicy(p,prefs.edit());
+    }catch(Exception ignored){}}}
+    void sync() throws Exception {
+        Identity identity=verifyIdentity();if(identity==null)return;
+        String scope=identity.scope;
         JSONObject extras=new JSONObject();
         try{
-            JSONObject stats=new JSONObject(get("/wp-json/msv/v1/stats",cookie,nonce));
+            JSONObject stats=new JSONObject(getAuthenticated(identity,"/wp-json/msv/v1/stats"));
             JSONObject body=stats.optJSONObject("data");if(body==null)body=stats;
             JSONObject counts=body.optJSONObject("listings");
             if(counts!=null){JSONObject summary=new JSONObject();for(String k:new String[]{"active","pending","rejected","expired"})if(counts.has(k))summary.put(k,counts.optInt(k));extras.put("listingCounts",summary);}
         }catch(Exception ignored){}
         try{
-            JSONArray ids=new JSONObject(get("/wp-json/mv/v1/favorites",cookie,nonce)).getJSONArray("ids"),kept=new JSONArray();
+            JSONArray ids=new JSONObject(getAuthenticated(identity,"/wp-json/mv/v1/favorites")).getJSONArray("ids"),kept=new JSONArray();
             for(int i=0;i<Math.min(ids.length(),100);i++)if(ids.optLong(i)>0)kept.put(ids.optLong(i));
             extras.put("favoriteIds",kept);
         }catch(Exception ignored){}
         try{
-            JSONArray records=new JSONArray(get("/wp-json/wp/v2/mv_listing?per_page=40&author="+me.getLong("id")+"&_fields=id,author,title,status,link",cookie,nonce)),items=new JSONArray();
+            JSONArray records=new JSONArray(getAuthenticated(identity,"/wp-json/wp/v2/mv_listing?per_page=40&author="+identity.userId+"&_fields=id,author,title,status,link")),items=new JSONArray();
             for(int i=0;i<records.length();i++){
                 JSONObject x=records.getJSONObject(i);
-                if(x.optLong("author")!=me.getLong("id"))continue;
+                if(x.optLong("author")!=identity.userId)continue;
                 String url=x.optString("link");if(!PublicStore.siteUrl(url))continue;
                 items.put(new JSONObject().put("id",x.optLong("id")).put("title",org.jsoup.Jsoup.parseBodyFragment(x.getJSONObject("title").optString("rendered")).text())
                     .put("url",url).put("state",x.optString("status")));
@@ -126,24 +218,34 @@ final class AccountStore {
             extras.put("listings",items);
         }catch(Exception ignored){}
         try{
-            JSONObject own=new JSONObject(get("/wp-json/uma-offline/v1/account",cookie,nonce));
-            if(own.optLong("id")==me.getLong("id"))for(String k:new String[]{"listings","requests","bookings","moderation"})
+            JSONObject own=new JSONObject(getAuthenticated(identity,"/wp-json/uma-offline/v1/account"));
+            if(own.optLong("id")==identity.userId)for(String k:new String[]{"listings","requests","bookings","moderation"})
                 if(own.has(k))extras.put(k,own.get(k));
         }catch(Exception ignored){}
         synchronized(LOCK){
-            if(!scope.equals(guard()))return;
+            if(!isCurrent(identity))return;
             JSONObject data=read(scope);
             for(java.util.Iterator<String> i=extras.keys();i.hasNext();){String k=i.next();data.put(k,extras.get(k));}
             write(scope,data);
         }
-        try { syncNoticeReads(scope,cookie,nonce,me.getLong("id")); } catch (java.io.IOException ignored) { /* Offline reads remain queued. */ }
-        sendQueued(scope,cookie,nonce);
+        try { syncNoticeReads(identity); } catch (java.io.IOException ignored) { /* Offline reads remain queued. */ }
+        sendQueued(identity);
     }
-    private void syncNoticeReads(String scope,String cookie,String nonce,long user) throws Exception {
+    private String getAuthenticated(Identity identity,String path)throws Exception{
+        if(!isCurrent(identity))throw new java.io.IOException("session changed");
+        try{return remote.get(path,identity.cookie,identity.nonce);}
+        catch(AuthenticationException rejected){
+            // Optional account endpoints can deny a feature with 403. A 401 revokes local access.
+            if(rejected.status==401)authenticationRejected(identity);
+            throw rejected;
+        }
+    }
+    private void syncNoticeReads(Identity identity) throws Exception {
+        String scope=identity.scope,cookie=identity.cookie,nonce=identity.nonce;long user=identity.userId;
         JSONObject pending;
         JSONArray visible=new JSONArray();
         synchronized(LOCK){
-            if(!scope.equals(guard()))return;
+            if(!isCurrent(identity))return;
             JSONObject db=read(scope);
             pending=db.optJSONObject("readQueue");
             if(pending==null)pending=new JSONObject();
@@ -165,12 +267,14 @@ final class AccountStore {
             byte[] body=new JSONObject().put("query",visible).put("seen",seen).toString().getBytes(StandardCharsets.UTF_8);
             connection.setFixedLengthStreamingMode(body.length);
             try(java.io.OutputStream output=connection.getOutputStream()){output.write(body);}
-            if(connection.getResponseCode()!=200)throw new java.io.IOException("notice receipt");
+            int response=connection.getResponseCode();
+            if(response==401||response==403){authenticationRejected(identity);throw new AuthenticationException(response);}
+            if(response!=200)throw new java.io.IOException("notice receipt");
             result=new JSONObject(new String(SectionCache.bytes(connection.getInputStream(),32000),StandardCharsets.UTF_8));
         }finally{connection.disconnect();}
         if(result.optLong("user_id")!=user)return;
         synchronized(LOCK){
-            if(!scope.equals(guard()))return;
+            if(!isCurrent(identity))return;
             JSONObject db=read(scope),queue=db.optJSONObject("readQueue"),old=db.optJSONObject("readNotices"),confirmed=new JSONObject();
             if(queue==null)queue=new JSONObject();
             for(int i=0;i<visible.length();i++){
@@ -187,7 +291,8 @@ final class AccountStore {
     }
     JSONObject view(){
         synchronized(LOCK){try{
-            String scope=guard();JSONObject out=scope.isEmpty()?new JSONObject():read(scope);
+            IdentityPolicy identity=observed();String scope=identity.access(identity.observed);JSONObject out=scope.isEmpty()?new JSONObject():read(scope);
+            out.put("identity",editorToken(identity)).put("sessionPending",scope.isEmpty()&&hasSessionCookie());
             JSONArray all=new JSONArray();
             for(JSONObject group:new JSONObject[]{out,read("public")}) {
                 JSONArray notices=group.optJSONArray("notices");
@@ -201,12 +306,17 @@ final class AccountStore {
                     all.put(item);
                 }
             }
+            if(!out.optString("identity").equals(editorToken(observed()))){
+                JSONArray notices=read("public").optJSONArray("notices");
+                return new JSONObject().put("identity","").put("sessionPending",hasSessionCookie()).put("notices",notices==null?new JSONArray():notices);
+            }
             return out.put("notices",all);
         }catch(Exception e){return new JSONObject();}}
     }
-    String saveDraft(String content){
+    String saveDraft(String content){return saveDraft(content,null);}
+    String saveDraft(String content,String expectedIdentity){
         synchronized(LOCK){try{
-            String scope=guard();if(scope.isEmpty())return "login";
+            String scope=guard();if(scope.isEmpty()||(expectedIdentity!=null&&!matchesEditor(expectedIdentity)))return "login";
             if(content.length()>64_000)return "limit";
             JSONObject input=new JSONObject(content),record=new JSONObject();
             String id=input.optString("id");
@@ -224,9 +334,10 @@ final class AccountStore {
             drafts.put(id,record);write(scope,data.put("drafts",drafts));return id;
         }catch(Exception e){return "error";}}
     }
-    String enqueue(String id){
+    String enqueue(String id){return enqueue(id,null);}
+    String enqueue(String id,String expectedIdentity){
         synchronized(LOCK){try{
-            String scope=guard();if(scope.isEmpty())return "login";
+            String scope=guard();if(scope.isEmpty()||(expectedIdentity!=null&&!matchesEditor(expectedIdentity)))return "login";
             JSONObject db=read(scope),d=db.getJSONObject("drafts").getJSONObject(id),fields=d.getJSONObject("formFields");
             if(!"draft".equals(d.optString("state")))return "locked";
             for(String k:new String[]{"title","content","category_id","mv_city","mv_phone","mv_accept_responsibility"})
@@ -239,29 +350,32 @@ final class AccountStore {
         }catch(Exception e){return "error";}}
     }
     private static final java.util.concurrent.atomic.AtomicBoolean sending=new java.util.concurrent.atomic.AtomicBoolean();
-    private void sendQueued(String scope,String cookie,String nonce)throws Exception{
+    private void sendQueued(Identity identity)throws Exception{
+        String scope=identity.scope,cookie=identity.cookie,nonce=identity.nonce;
         if(!sending.compareAndSet(false,true))return;
         try{
             JSONObject drafts;
-            synchronized(LOCK){if(!scope.equals(guard()))return;drafts=read(scope).optJSONObject("drafts");}
+            synchronized(LOCK){if(!isCurrent(identity))return;drafts=read(scope).optJSONObject("drafts");}
             if(drafts==null)return;
             for(java.util.Iterator<String> it=drafts.keys();it.hasNext();){
                 String id=it.next();JSONObject d=drafts.getJSONObject(id);
                 if(!"queued".equals(d.optString("state"))||d.optLong("next")>System.currentTimeMillis())continue;
                 try{
-                    JSONObject receipt=new JSONObject(get("/wp-json/uma-offline/v1/submissions/"+id+"?check="+System.currentTimeMillis(),cookie,nonce));
-                    if("unseen".equals(receipt.optString("state")) && scope.equals(verifiedScope())){
+                    JSONObject receipt=new JSONObject(getAuthenticated(identity,"/wp-json/uma-offline/v1/submissions/"+id+"?check="+System.currentTimeMillis()));
+                    if("unseen".equals(receipt.optString("state")) && isCurrent(identity)){
                         DraftUpload.post(d,cookie,nonce,app,scope,key(scope,false));
-                        receipt=new JSONObject(get("/wp-json/uma-offline/v1/submissions/"+id+"?check="+System.currentTimeMillis(),cookie,nonce));
+                        receipt=new JSONObject(getAuthenticated(identity,"/wp-json/uma-offline/v1/submissions/"+id+"?check="+System.currentTimeMillis()));
                     }
-                    recordAttempt(scope,id,receipt);
-                }catch(Exception unavailable){recordAttempt(scope,id,new JSONObject());}
+                    recordAttempt(identity,id,receipt);
+                }catch(AuthenticationException rejected){authenticationRejected(identity);return;}
+                catch(Exception unavailable){recordAttempt(identity,id,new JSONObject());}
             }
         }finally{sending.set(false);}
     }
-    private void recordAttempt(String scope,String id,JSONObject receipt)throws Exception{
+    private void recordAttempt(Identity identity,String id,JSONObject receipt)throws Exception{
+        String scope=identity.scope;
         synchronized(LOCK){
-            if(!scope.equals(guard()))return;
+            if(!isCurrent(identity))return;
             JSONObject db=read(scope),d=db.getJSONObject("drafts").getJSONObject(id);
             int attempts=d.optInt("attempts")+1;
             d.put("attempts",attempts).put("next",System.currentTimeMillis()+Math.min(3600000L,15000L<<Math.min(8,attempts-1)));
@@ -271,28 +385,29 @@ final class AccountStore {
             write(scope,db);
         }
     }
-    void receive(Map<String,String> message,String tag,String title,String body,String url){
+    boolean receive(Map<String,String> message,String tag,String title,String body,String url){
         synchronized(LOCK){try{
-            String account=guard(),scope="public";
+            IdentityPolicy identity=observed();String account=identity.access(identity.observed),token=editorToken(identity),scope="public";
             String target=message.get("user_id");
             if(target!=null && !"0".equals(target)){
-                if(account.isEmpty())return;
+                if(account.isEmpty())return false;
                 JSONObject profile=read(account).optJSONObject("profile");
-                if(profile==null || !profile.optString("id").equals(target))return;
+                if(profile==null || !profile.optString("id").equals(target))return false;
                 scope=account;
         }else if(!"public".equals(message.get("audience")) && !"new_listing".equals(message.get("type"))
-                    && !tag.startsWith("uma-lab-") && !tag.startsWith("uma-android-test-"))return;
+                    && !tag.startsWith("uma-lab-") && !tag.startsWith("uma-android-test-"))return false;
             JSONObject data=read(scope);JSONArray prior=data.optJSONArray("notices"),list=new JSONArray();
             JSONObject n=new JSONObject().put("id",tag).put("title",title).put("body",body).put("url",PublicStore.siteUrl(url)?url:"")
                 .put("type",message.get("type")).put("category",message.get("category")).put("time",System.currentTimeMillis()).put("read",false);
             list.put(n);
             if(prior!=null)for(int i=0;i<prior.length()&&list.length()<80;i++){
                 JSONObject item=prior.getJSONObject(i);
-                if(tag.equals(item.optString("id")))return;
+                if(tag.equals(item.optString("id")))return "public".equals(scope)||token.equals(editorToken(observed()));
                 list.put(item);
             }
-            write(scope,data.put("notices",list));
-        }catch(Exception ignored){}}
+            if(!"public".equals(scope)&&!token.equals(editorToken(observed())))return false;
+            write(scope,data.put("notices",list));return true;
+        }catch(Exception ignored){return false;}}
     }
     void markRead(String id){
         synchronized(LOCK){try{

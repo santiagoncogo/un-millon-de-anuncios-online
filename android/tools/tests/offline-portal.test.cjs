@@ -25,7 +25,8 @@ function fixture({style='design/a.css',image=false}={}){
   const w=dom.window;
   let x=0,y=0,url='https://unmillondeanuncios.online/',rendered=0,saveCount=0;
   const state={lang:'es',online:true,syncing:false,confirmed:false,designReady:true,revision:'one',contentUpdated:1,updated:1,bytes:0,recent:[]};
-  const personal={profile:{name:'Test account'},notices:[],drafts:{}};
+  const personal={identity:'account-a-session-one',profile:{id:101,name:'Test account'},notices:[],drafts:{}};
+  const saved=[];let saveResult='';
   const content={'/':'<main><h1>Home one</h1>'+ (image?'<img data-original="https://unmillondeanuncios.online/wp-content/uploads/test.webp">':'')+'</main>','/planes-publicacion/':'<main><h1>Plans one</h1></main>'};
   const styles={'/':style,'/planes-publicacion/':style};
   const info={paths:{home:'/',plans:'/planes-publicacion/',publish:'/publicar/'},pages:{home:true,plans:true},header:'<button id="uma2266-menu-trigger">Menu</button>',nav:'<a data-link="https://unmillondeanuncios.online/">Home</a><a data-link="https://unmillondeanuncios.online/planes-publicacion/">Plans</a>',images:[],imageMap:{},version:'23.51.44',captured:1,bytes:0};
@@ -45,14 +46,19 @@ function fixture({style='design/a.css',image=false}={}){
     state:()=>JSON.stringify(state),personal:()=>JSON.stringify(personal),url:()=>url,
     remember:value=>{url=value;},page:p=>content[p]||'',style:p=>styles[p]||styles['/']||'',
     packaged:key=>'<main><h1>Packaged '+key+'</h1></main>',images:()=>JSON.stringify({'https://unmillondeanuncios.online/wp-content/uploads/test.webp':'design/test.webp'}),
-    rendered:()=>{rendered++;},saveDraft:row=>{saveCount++;return '00000000-0000-0000-0000-000000000001';},
+    rendered:()=>{rendered++;},saveDraft:(text,identity)=>{
+      saveCount++;if(saveResult)return saveResult;
+      if(identity!==personal.identity||!identity)return 'login';
+      const row=JSON.parse(text);row.id||='00000000-0000-0000-0000-000000000001';row.state='draft';
+      saved.push({row:structuredClone(row),identity});personal.drafts[row.id]=row;return row.id;
+    },
     sync(){},syncReads(){},language(code){state.lang=code;},night(){},catalog(){},clean(){},wifi(){},guide(){},read(){},notices(){},attach(){},visit(){},enqueue(){throw Error('No draft may be submitted by a refresh');}
   };
   function releaseStyle(name,css='body{color:rgb(1,2,3)}'){
     assert.ok(sheets.has(name),'Stylesheet request exists: '+name);sheets.get(name).resolve(Buffer.from(css));sheets.delete(name);
   }
   function start(){w.eval(script);}
-  return {dom,w,state,personal,content,styles,images,sheets,start,releaseStyle,get rendered(){return rendered;},get saves(){return saveCount;},get url(){return url;},set url(v){url=v;},get scroll(){return [x,y];},close(){dom.window.close();}};
+  return {dom,w,state,personal,content,styles,images,sheets,start,releaseStyle,saved,set saveResult(value){saveResult=value;},get rendered(){return rendered;},get saves(){return saveCount;},get url(){return url;},set url(v){url=v;},get scroll(){return [x,y];},close(){dom.window.close();}};
 }
 
 test('initial readiness waits for the selected CSS and visible image decoding',async t=>{
@@ -169,4 +175,97 @@ test('the actual native readiness probe rejects loading documents and unfinished
     assert.equal(w.eval(probe),false);ready='complete';assert.equal(w.eval(probe),false);
     complete=true;fontStatus='loading';assert.equal(w.eval(probe),false);fontStatus='loaded';assert.equal(w.eval(probe),true);
   }finally{dom.window.close();}
+});
+
+
+test('typing saves the current text and identity before blur, without submitting',async t=>{
+  const f=fixture({style:''});t.after(()=>f.close());f.start();await until(()=>f.rendered===1,'Initial render');
+  f.url='https://unmillondeanuncios.online/publicar/';await f.w.routeFromDevice();
+  const title=f.w.document.querySelector('#field-title');title.focus();title.value='Primer texto';
+  title.dispatchEvent(new f.w.Event('input',{bubbles:true}));
+  assert.equal(f.saved.length,1);assert.equal(f.saved[0].row.title,'Primer texto');
+  assert.equal(f.saved[0].identity,'account-a-session-one');
+  title.value='Primer texto y una corrección';title.dispatchEvent(new f.w.Event('input',{bubbles:true}));
+  assert.equal(f.saved.length,2);assert.equal(f.saved[1].row.id,f.saved[0].row.id);
+  assert.equal(f.saved[1].row.title,'Primer texto y una corrección');
+  assert.equal(f.w.document.activeElement,title,'Saving does not rebuild or blur the editor');
+  title.dispatchEvent(new f.w.Event('change',{bubbles:true}));f.w.flushDraft();
+  assert.equal(f.saved.length,2,'An unchanged successful snapshot is not written again');
+});
+
+test('visibility, pagehide and the native pause hook flush a changed draft without publishing',async t=>{
+  const f=fixture({style:''});t.after(()=>f.close());f.start();await until(()=>f.rendered===1,'Initial render');
+  f.url='https://unmillondeanuncios.online/publicar/';await f.w.routeFromDevice();
+  const title=f.w.document.querySelector('#field-title');
+  title.value='Texto al ocultar';Object.defineProperty(f.w.document,'hidden',{configurable:true,get:()=>true});
+  f.w.document.dispatchEvent(new f.w.Event('visibilitychange'));
+  assert.equal(f.saved.at(-1).row.title,'Texto al ocultar');
+  title.value='Texto al salir';f.w.dispatchEvent(new f.w.Event('pagehide'));
+  assert.equal(f.saved.at(-1).row.title,'Texto al salir');
+  title.value='Texto al pausar';assert.equal(f.w.flushDraft(),true);
+  assert.equal(f.saved.at(-1).row.title,'Texto al pausar');
+});
+
+test('a connection refresh never submits or replaces an actively autosaved draft',async t=>{
+  const f=fixture({style:''});t.after(()=>f.close());f.start();await until(()=>f.rendered===1,'Initial render');
+  f.url='https://unmillondeanuncios.online/publicar/';await f.w.routeFromDevice();
+  const title=f.w.document.querySelector('#field-title');title.value='Guardado mientras escribo';title.focus();
+  title.dispatchEvent(new f.w.Event('input',{bubbles:true}));const writes=f.saved.length;
+  Object.assign(f.state,{revision:'new',contentUpdated:12,confirmed:true});f.w.connectionChanged();await pause(60);
+  assert.equal(f.w.document.querySelector('#field-title'),title);assert.equal(title.value,'Guardado mientras escribo');
+  assert.equal(f.saved.length,writes);assert.equal(f.personal.drafts[f.saved[0].row.id].state,'draft');
+});
+
+test('a stale account editor cannot save or expose its text after another account signs in',async t=>{
+  const f=fixture({style:''});t.after(()=>f.close());f.start();await until(()=>f.rendered===1,'Initial render');
+  f.url='https://unmillondeanuncios.online/publicar/';await f.w.routeFromDevice();
+  const title=f.w.document.querySelector('#field-title');title.value='Texto privado de A';title.dispatchEvent(new f.w.Event('input',{bubbles:true}));
+  const aDraft=structuredClone(f.saved[0].row);
+  Object.assign(f.personal,{identity:'account-b-session',profile:{id:202,name:'B'},drafts:{}});
+  title.value='Evento tardío de A';title.dispatchEvent(new f.w.Event('input',{bubbles:true}));await pause(70);
+  assert.equal(f.saved.length,1,'The old identity was rejected instead of saving into B');
+  assert.equal(aDraft.title,'Texto privado de A','Already saved work belongs to A');
+  assert.equal(Object.keys(f.personal.drafts).length,0);assert.doesNotMatch(f.w.document.body.textContent,/Texto privado de A|Evento tardío de A/);
+  const bTitle=f.w.document.querySelector('#field-title');assert.notEqual(bTitle,title);assert.equal(bTitle.value,'');
+  bTitle.value='Borrador de B';bTitle.dispatchEvent(new f.w.Event('input',{bubbles:true}));
+  assert.equal(f.saved.at(-1).identity,'account-b-session');assert.equal(f.saved.at(-1).row.title,'Borrador de B');
+});
+
+test('pending reauthentication clears private pixels before a delayed stylesheet can load',async t=>{
+  const f=fixture({style:''});t.after(()=>f.close());f.start();await until(()=>f.rendered===1,'Initial render');
+  f.url='https://unmillondeanuncios.online/publicar/';await f.w.routeFromDevice();
+  const title=f.w.document.querySelector('#field-title');title.value='Borrador cifrado';title.dispatchEvent(new f.w.Event('input',{bubbles:true}));
+  const savedDraft=structuredClone(f.saved[0].row);
+  Object.assign(f.personal,{identity:'',profile:null,drafts:{},sessionPending:true});f.styles['/']='design/auth.css';
+  const pending=f.w.accountChanged();
+  assert.equal(f.w.document.querySelector('#field-title'),null,'Private controls disappear synchronously');
+  await until(()=>f.sheets.has('design/auth.css'),'Delayed design');f.releaseStyle('design/auth.css');await pending;
+  assert.equal(f.w.document.querySelector('#field-title'),null);
+  Object.assign(f.personal,{identity:'account-a-session-two',profile:{id:101,name:'A'},drafts:{[savedDraft.id]:savedDraft},sessionPending:false});
+  await f.w.accountChanged();
+  const draftButton=[...f.w.document.querySelectorAll('#local-content button')].find(b=>b.textContent.includes('Borrador cifrado'));
+  assert.ok(draftButton,'The restored identity exposes its saved draft');draftButton.click();await pause(70);
+  assert.equal(f.w.document.querySelector('#field-title').value,'Borrador cifrado');
+});
+
+test('failed persistence is not acknowledged or treated as an unchanged saved snapshot',async t=>{
+  const f=fixture({style:''});t.after(()=>f.close());f.start();await until(()=>f.rendered===1,'Initial render');
+  f.url='https://unmillondeanuncios.online/publicar/';await f.w.routeFromDevice();
+  const title=f.w.document.querySelector('#field-title');title.value='Debe reintentarse';f.saveResult='error';
+  title.dispatchEvent(new f.w.Event('input',{bubbles:true}));assert.equal(f.saved.length,0);
+  assert.equal(f.w.flushDraft(),false);f.saveResult='';assert.equal(f.w.flushDraft(),true);
+  assert.equal(f.saved[0].row.title,'Debe reintentarse');
+});
+
+
+test('a failed save keeps the edited text open when navigation is requested',async t=>{
+  const f=fixture({style:''});t.after(()=>f.close());f.start();await until(()=>f.rendered===1,'Initial render');
+  f.url='https://unmillondeanuncios.online/publicar/';await f.w.routeFromDevice();
+  const title=f.w.document.querySelector('#field-title');title.value='Todavía pendiente de guardar';f.saveResult='error';
+  title.dispatchEvent(new f.w.Event('input',{bubbles:true}));
+  f.url='https://unmillondeanuncios.online/planes-publicacion/';await f.w.routeFromDevice();
+  assert.equal(f.w.document.querySelector('#field-title'),title);assert.equal(title.value,'Todavía pendiente de guardar');
+  assert.equal(f.url,'https://unmillondeanuncios.online/publicar/');assert.equal(f.saved.length,0);
+  f.saveResult='';f.url='https://unmillondeanuncios.online/planes-publicacion/';await f.w.routeFromDevice();
+  assert.equal(f.saved[0].row.title,'Todavía pendiente de guardar');assert.match(f.w.document.querySelector('#local-content').textContent,/Plans one/);
 });

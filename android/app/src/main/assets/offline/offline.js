@@ -11,7 +11,7 @@ const lines={
 const words=Object.fromEntries(Object.entries(lines).map(([k,v])=>[k,Object.fromEntries(v.split('|').map((s,i)=>[names[i],s]))]));
 const $=id=>document.getElementById(id), el=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;};
 let info,device,personal,lang='es',route='home',stack=[],draftId='',timer,alertTimer,editing=false;
-let viewGeneration=0,displayedRevision='',refreshRequested='';
+let viewGeneration=0,displayedRevision='',refreshRequested='',editorIdentity='',lastSavedDraft='',draftSaveFailed=false;
 const t=k=>words[lang]?.[k]||words.es[k]||k;
 const keys=['home','plans','directories','community','publish','transport','jobs','account'];
 const extra={notices:'/notificaciones/',storage:'/app-almacenamiento/',settings:'/configuracion/',profile:'/mi-perfil/',favorites:'/favoritos/',requests:'/mis-solicitudes/',bookings:'/mis-reservas/',listings:'/mis-publicaciones/',history:'/actividad/',help:'/ayuda/',terms:'/terminos-y-condiciones/',rules:'/normas-de-publicacion/'};
@@ -21,10 +21,10 @@ function tell(text){const f=$('feedback');f.textContent=text;f.hidden=false;clea
 function panel(title,items){const box=$('panel-content');box.replaceChildren(el('h2',title),...items);if(!$('panel').open)$('panel').showModal();}
 function choose(k){$('panel').close();go(k);}
 function listMenu(){panel(t('menu'),[...keys,'categories','notices','settings','storage','contact','help','terms','privacy','rules'].map(k=>button(t(k),()=>choose(k))).concat(button(t('lang'),languages),button(t('theme'),()=>{document.body.classList.toggle('offline-night');Device.night(document.body.classList.contains('offline-night'));}),button(t('catalog'),()=>Device.catalog())));}
-function languages(){panel(t('lang'),Object.entries({es:'Español',fr:'Français',en:'English',pt:'Português',zh:'中文',ar:'العربية'}).map(([k,v])=>button(v,()=>{if(editing)persist(false);lang=k;Device.language(k);$('panel').close();render();})));}
+function languages(){panel(t('lang'),Object.entries({es:'Español',fr:'Français',en:'English',pt:'Português',zh:'中文',ar:'العربية'}).map(([k,v])=>button(v,()=>{if(!saveBeforeLeaving())return;lang=k;Device.language(k);$('panel').close();render();})));}
 function routeFor(url){const u=new URL(url,site);const p=u.pathname.replace(/\/+$/,'')+'/';if(['/login/','/mi-cuenta/','/perfil/'].includes(p))return 'account';const sector=u.searchParams.get('sector');if(p==='/directorios/'&&sector&&paths()['sector-'+sector])return 'sector-'+sector;return Object.keys(paths()).find(k=>paths()[k]===p)||p;}
 function addr(k){return site+(paths()[k]||k);}
-function go(k,push=true){if(editing && k!==route)persist(false);if(k!==route&&push)stack.push(route);route=k;if(k==="notices")Device.syncReads();Device.remember(addr(k));return render().then(()=>window.scrollTo(0,0));}
+function go(k,push=true){if(!saveBeforeLeaving()){Device.remember(addr(route));return Promise.resolve(false);}if(k!==route&&push)stack.push(route);route=k;if(k==="notices")Device.syncReads();Device.remember(addr(k));return render().then(()=>window.scrollTo(0,0));}
 window.routeFromDevice=()=>{if(info)return go(routeFor(Device.url()),false);};
 window.portalBack=()=>{if($('panel').open){$('panel').close();return true;}if(stack.length){go(stack.pop(),false);return true;}if(route!=='home'){go('home',false);return true;}return false;};
 const photoMap=new Map(),originalByFile=new Map();
@@ -88,6 +88,7 @@ function refreshAllowed(){
  return !editing&&!$('panel').open&&!(focused&&(focused.matches('input,textarea,select')||focused.isContentEditable));
 }
 async function render(keepScroll=false){
+ readPersonal();
  const request=++viewGeneration,target=route,language=lang;
  const scroll=keepScroll?[window.scrollX,window.scrollY]:null;
  const path=paths()[target];
@@ -119,6 +120,7 @@ const more=$('offline-header').querySelector('details.uma523-more summary');if(m
 function connection(){device=JSON.parse(Device.state());$('connection').hidden=!!device.online&&!device.syncing;$('net-title').textContent=device.online?t('recover'):'⌁ '+t('offline');$('net-body').textContent=device.online?'':t('hint');$('net-date').textContent=t('last')+' · '+new Date(device.updated||info.captured).toLocaleString(lang);$('retry').setAttribute('aria-label',t('retry'));}
 window.connectionChanged=()=>{
  if(!info)return;
+ if(readPersonal()){render();return;}
  connection();
  const revision=revisionKey(device),path=paths()[route];
  const publicPage=!!info.pages[route]||!!(path&&Device.page(path,lang));
@@ -128,6 +130,20 @@ window.connectionChanged=()=>{
 };
 $('panel').addEventListener('close',()=>window.connectionChanged());
 
+// An editor is bound to the verified identity that opened it. A later account must never receive its text.
+function readPersonal(){
+ const next=JSON.parse(Device.personal());next.notices||=[];
+ const changed=!!personal&&(personal.identity||'')!==(next.identity||'');
+ personal=next;
+ if(changed){editing=false;draftId='';editorIdentity='';lastSavedDraft='';draftSaveFailed=false;++viewGeneration;$('local-content').replaceChildren();if(info)header();}
+ return changed;
+}
+window.accountChanged=()=>{
+ if(!info)return;
+ const changed=readPersonal();
+ if(changed||!editing&&['notices','account','profile','listings','favorites','requests','bookings','publish'].includes(route))return render();
+ header();
+};
 function card(title){const c=el('section');c.className='offline-card';c.append(el('h1',title));return c;}
 function links(c,values){for(const k of values)c.append(button(t(k),()=>go(k)));}
 window.noticesUpdated=()=>{if(route==="notices")render();};
@@ -144,6 +160,8 @@ const formStatus={
  zh:['提交审核','请填写必填项并确认责任。','请添加主图。','请联网确认此选项。','已保存到设备','等待发送','WordPress 已接收','检查提交','新草稿','请先选择主图，再添加图库和视频。'],
  ar:['إرسال للمراجعة','أكمل الحقول المطلوبة ووافق على المسؤولية.','أضف صورة رئيسية.','راجع هذا الخيار عبر الإنترنت.','محفوظ على هذا الجهاز','بانتظار الإرسال','استلمه ووردبريس','مراجعة الإرسال','مسودة جديدة','اختر الصورة الرئيسية أولاً ثم صور المعرض ومقاطع الفيديو.']
 };
+const saveFailure={es:'No se pudo guardar el último cambio. Mantén abierto el borrador y vuelve a intentarlo.',en:'The latest change could not be saved. Keep the draft open and try again.',fr:'La dernière modification n’a pas pu être enregistrée. Gardez le brouillon ouvert et réessayez.',pt:'Não foi possível guardar a última alteração. Mantenha o rascunho aberto e tente novamente.',zh:'无法保存最新更改。请保持草稿打开并重试。',ar:'تعذر حفظ آخر تعديل. أبقِ المسودة مفتوحة وأعد المحاولة.'};
+function saveBeforeLeaving(){if(editing)persist(false);return !draftSaveFailed;}
 function persist(notify=true){
  if(!editing)return false;
  const row={id:draftId,formFields:{}};
@@ -151,19 +169,25 @@ function persist(notify=true){
    const key=input.dataset.field,v=input.type==='checkbox'?(input.checked?'1':''):input.value;
    row.formFields[key]=v;row[mapped[key]||key]=v;
  }
- if(!row.title&&!row.description&&!draftId&&!Object.entries(row.formFields).some(([k,v])=>v&&!['mv_currency','mv_is_offer'].includes(k)))return false;
- const id=Device.saveDraft(JSON.stringify(row));
- if(!/^[\da-f-]{36}$/.test(id)){if(notify)tell(id==='login'?t('login'):t('missing'));return false;}
- draftId=id;if(notify)tell(formStatus[lang][4]);return true;
+ if(!row.title&&!row.description&&!draftId&&!Object.entries(row.formFields).some(([k,v])=>v&&!['mv_currency','mv_is_offer'].includes(k))){draftSaveFailed=false;return false;}
+ const value=JSON.stringify(row);
+ if(value===lastSavedDraft)return true;
+ const id=Device.saveDraft(value,editorIdentity);
+ if(!/^[\da-f-]{36}$/.test(id)){draftSaveFailed=true;if(id==='login')window.accountChanged();tell(id==='login'?t('login'):saveFailure[lang]);return false;}
+ draftId=id;row.id=id;lastSavedDraft=JSON.stringify(row);draftSaveFailed=false;if(notify)tell(formStatus[lang][4]);return true;
 }
+window.flushDraft=()=>{if(readPersonal())return false;return persist(false);};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)window.flushDraft();});
+window.addEventListener('pagehide',()=>window.flushDraft());
 function editor(c){
+ editorIdentity=personal.identity||'';lastSavedDraft='';draftSaveFailed=false;
  if(!personal.profile){c.append(el('p',t('login')));return;}
  const drafts=personal.drafts||{},old=drafts[draftId]||{},labels=fieldText[lang].split('|'),s=formStatus[lang];
  for(const d of Object.values(drafts)){
    const state={draft:s[4],queued:s[5],received:s[6],rejected:s[7]}[d.state]||'';
-   c.append(button((d.title||t('draft'))+' · '+state,()=>{persist(false);draftId=d.id;render();}));
+   c.append(button((d.title||t('draft'))+' · '+state,()=>{if(!saveBeforeLeaving())return;draftId=d.id;render();}));
  }
- if(draftId)c.append(button(s[8],()=>{persist(false);draftId='';render();}));
+ if(draftId)c.append(button(s[8],()=>{if(!saveBeforeLeaving())return;draftId='';render();}));
  editing=!old.state||old.state==='draft';
  for(const f of formSchema){
    if(f.type==='file')continue;
@@ -173,7 +197,7 @@ function editor(c){
    for(const opt of f.options||[])input.add(new Option(opt.label,opt.value));
    input.id='field-'+key;input.dataset.field=f.name;label.htmlFor=input.id;input.required=f.required;input.disabled=!editing;
    const prior=old.formFields?.[f.name]??old[key];if(input.type==='checkbox')input.checked=prior==='1';else if(prior!=null)input.value=prior;
-   input.onchange=()=>persist(false);c.append(label,input);
+   input.oninput=()=>persist(false);input.onchange=()=>persist(false);c.append(label,input);
  }
  const parent=$('field-category'),child=$('field-subcategory'),groups=formSchema.find(f=>f.name==='subcategory_id')?.byCategory;
  if(parent&&child&&groups){
@@ -183,14 +207,14 @@ function editor(c){
  }
  if(old.attachments)c.append(el('p',t('media')+' · '+old.attachments.length));
  if(!editing){c.append(el('p',old.receipt?.post_id?'WordPress #'+old.receipt.post_id+' · '+old.receipt.post_status:(old.receipt?.message||s[5])));return;}
- c.append(el('p',s[9]),button(t('media'),()=>{if(persist(false))Device.attach(draftId);}),button(t('save'),()=>persist()),button(s[0],()=>{
+ c.append(el('p',s[9]),button(t('media'),()=>{if(persist(false))Device.attach(draftId,editorIdentity);}),button(t('save'),()=>persist()),button(s[0],()=>{
    if(!persist(false)){tell(s[1]);return;}
-   const result=Device.enqueue(draftId);
+   const result=Device.enqueue(draftId,editorIdentity);
    tell(({queued:s[5],required:s[1],image:s[2],online:s[3]})[result]||s[7]);if(result==='queued')render();
  }));
 }
 function storage(c){for(const [name,v] of [[t('bytes'),((device.bytes+info.bytes)/1048576).toFixed(1)+' MB'],[t('photos'),info.images.length],[t('notices'),personal.notices.length],[t('draft'),Object.keys(personal.drafts||{}).length],['WordPress',device.theme||info.version],...(device.probe>=0?[['Revisión',device.probe]]:[]),[t('last'),new Date(device.updated||info.captured).toLocaleString(lang)]])c.append(el('p',name+' · '+v));const label=el('label',t('wifi'));const cb=el('input');cb.type='checkbox';cb.checked=device.wifi;cb.onchange=()=>Device.wifi(cb.checked);label.prepend(cb);c.append(label,button(t('sync'),()=>Device.sync()),button(t('clean'),()=>Device.clean()),button(t('draft'),()=>go('publish')));}
-function renderBody(useDownloaded,snapshot){device=snapshot.state;personal=JSON.parse(Device.personal());personal.notices||=[];document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.body.classList.toggle('offline-night',!!device.night);header();connection();clearInterval(timer);editing=false;const main=$('local-content');main.replaceChildren();
+function renderBody(useDownloaded,snapshot){device=snapshot.state;readPersonal();document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.body.classList.toggle('offline-night',!!device.night);header();connection();clearInterval(timer);editing=false;const main=$('local-content');main.replaceChildren();
  const path=paths()[route];const fresh=useDownloaded?snapshot.page:'';if(info.pages[route]||fresh){trustedMarkup(main,fresh||Device.packaged(route));const slides=[...main.querySelectorAll('.uma519-mobile .uma515-slide')];if(slides.length){let index=0;slides[0].classList.add('offline-active');timer=setInterval(()=>{slides[index].classList.remove('offline-active');index=(index+1)%slides.length;slides[index].classList.add('offline-active');},5000);}return;}
  const c=card(t(route.startsWith('/')?decodeURIComponent(route.replaceAll('/',' ').replaceAll('-',' ')).trim():route));main.append(c);
  if(route==='notices')notices(c);else if(route==='storage'||route==='settings'){storage(c);c.append(button(t('help'),()=>Device.guide()));}else if(route==='publish')editor(c);

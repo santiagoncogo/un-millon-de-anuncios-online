@@ -24,6 +24,7 @@ final class MobilePages {
         boolean canArchive(String url,String language);
         void notices();
         void storage();
+        default void logout(){}
         boolean connected();
         boolean awaitingReveal();
     }
@@ -77,7 +78,11 @@ final class MobilePages {
                     if(r.hasGesture() && PublicStore.siteUrl(v.getUrl()))host.notices();
                     return true;
                 }
-                if(PublicStore.siteUrl(u.toString()))return false;
+                if(PublicStore.siteUrl(u.toString())){
+                    if(r.hasGesture()&&"/wp-login.php".equals(u.getPath())&&"logout".equals(u.getQueryParameter("action"))
+                        &&u.getQueryParameter("_wpnonce")!=null)host.logout();
+                    return false;
+                }
                 if(r.hasGesture() || (r.isRedirect() && "https".equals(u.getScheme())))host.external(u);
                 return true;
             }

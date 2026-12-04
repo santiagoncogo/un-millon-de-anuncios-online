@@ -1,10 +1,10 @@
 # Un Millón de Anuncios para Windows
 
-**Versión 0.1.0 · primera versión de desarrollo · 4 de diciembre de 2026**
+**Versión 0.1.0 · primera versión · 4 de diciembre de 2026**
 
-Aplicación de escritorio para Windows 11 x64 que abre una interfaz incluida en el equipo, conserva borradores y permite consultar contenido guardado sin internet. Cuando dispone de conexión, actualiza el catálogo y puede enviar las operaciones que el usuario haya autorizado.
+Aplicación de escritorio destinada a Windows 11 x64 que abre una interfaz incluida en el equipo, conserva borradores y permite consultar contenido guardado sin internet. Cuando dispone de conexión, actualiza el catálogo y puede enviar las operaciones que el usuario haya autorizado.
 
-El código de la aplicación y del complemento de WordPress está preparado. La prueba de arranque real de Electron se ha superado en Linux. **La instalación y las funciones nativas en Windows siguen pendientes de comprobación.** El complemento de conexión con WordPress no se ha desplegado en el sitio, y esta versión no tiene firma digital ni está publicada en una tienda. El registro detallado está en [ACCEPTANCE.md](docs/ACCEPTANCE.md).
+**El instalador x64 está generado y verificado.** La compilación automática aprobó 35 pruebas y tres ensayos reales de Electron —desarrollo, aplicación empaquetada y aplicación instalada— en Windows Server 2025 Datacenter 10.0.26100. La instalación NSIS terminó correctamente y la aplicación instalada abrió su contenido offline, reabrió SQLite y recuperó su clave mediante DPAPI real. El modo de ensayo simula la desconexión; sigue pendiente una instalación en Windows 11 limpio con la red físicamente desconectada. El complemento de conexión con WordPress está instalado y activo; quedan pendientes la autorización de una cuenta real y la publicación integrada desde el ejecutable. Esta versión no tiene firma digital ni está publicada en una tienda. Los resultados y sus límites están en [ACCEPTANCE.md](docs/ACCEPTANCE.md).
 
 ## Qué permite hacer sin conexión
 
@@ -28,7 +28,7 @@ Los documentos incluidos son una **copia pública fechada** del tema 23.51.49: 2
 5. Completa los campos obligatorios, añade una imagen principal y elige enviar a revisión. La cola distingue entre guardado, pendiente, enviando, recibido y error.
 6. Usa **Sincronizar ahora** para solicitar una comprobación inmediata. Con la aplicación ejecutándose también se realizan comprobaciones periódicas.
 
-Si WordPress todavía no tiene el complemento UMA Windows Bridge activo, se muestra esa condición y los borradores locales siguen disponibles. La caducidad de una sesión conserva el trabajo; para enviarlo será necesario iniciar sesión de nuevo.
+Si UMA Windows Bridge no está disponible, se muestra esa condición y los borradores locales siguen disponibles. La caducidad de una sesión conserva el trabajo; para enviarlo será necesario iniciar sesión de nuevo.
 
 Los adjuntos admiten hasta 12 archivos, 64 MiB por archivo y 100 MiB en conjunto. WordPress o su servidor pueden imponer límites menores, que se comprueban cuando están disponibles y durante el envío.
 
@@ -45,13 +45,15 @@ La carpeta de datos se crea dentro del perfil de usuario que devuelve Electron m
 
 La protección de la clave pertenece al perfil de Windows. Copiar la carpeta de datos a otro ordenador no constituye por sí solo un procedimiento de recuperación compatible. La desinstalación está configurada para conservar los datos de la aplicación; no elimina silenciosamente los borradores.
 
-El ensayo automático de arranque utiliza datos temporales y una clave de prueba. La verificación de DPAPI con un perfil real de Windows figura como pendiente en el registro de aceptación.
+Los ensayos de Windows usaron datos temporales y la protección real del perfil de Windows: los tres registraron `keyProtection: "windows-dpapi"` y `protectedKeyReopened: true`. En Linux se utiliza una clave de prueba aleatoria; ese resultado no acredita DPAPI. La reapertura comprobada no incluye un reinicio completo del sistema operativo.
 
 ## Conectar el sitio de WordPress
 
-El componente del servidor es **UMA Windows Bridge 0.1.0**, ubicado en `wordpress/uma-windows-bridge`. Es independiente del ejecutable y todavía requiere instalación en el sitio.
+El componente del servidor es **UMA Windows Bridge 0.1.0**, ubicado en `wordpress/uma-windows-bridge`. Es independiente del ejecutable y **está instalado y activo en el sitio de destino**. El 4 de diciembre de 2026, WordPress confirmó su activación y `GET /wp-json/uma-windows/v1/status` respondió HTTP 200 con versión 0.1.0, autorización `device-authorization`, protocolo de envíos 2 y `offline_plugin_available`, `publisher_available` y `notices_available` verdaderos.
 
-Antes de activarlo deben estar disponibles:
+La respuesta confirma que el puente detecta el complemento offline, el publicador y su tabla de avisos. El servidor declara un máximo de 2147483648 bytes por archivo, 104857600 bytes en conjunto y 12 archivos. La aplicación mantiene su límite propio de 64 MiB por archivo y 100 MiB en conjunto. Quedan pendientes la autorización de una cuenta real, el envío integrado desde el ejecutable y la recuperación de avisos de esa cuenta.
+
+Para funcionar requiere:
 
 - WordPress 6.0 o posterior, PHP 7.4 o posterior y HTTPS.
 - El complemento `uma-android-offline` 1.0.7, o una versión compatible con su protocolo 2.
@@ -61,6 +63,8 @@ Antes de activarlo deben estar disponibles:
 La versión de Windows reutiliza las reglas actuales de anuncios, planes, permisos y moderación de ese publicador. El tema completo que implementa la publicación no está incluido en este repositorio.
 
 ### Instalación del complemento ZIP
+
+El sitio de destino ya tiene esta versión activa. Este procedimiento permite instalarla en otro entorno o volver a desplegar el mismo paquete cuando sea necesario.
 
 1. Obtén `UMA-Windows-Bridge-0.1.0.zip` del artefacto de compilación. Para prepararlo manualmente desde `windows` en PowerShell:
 
@@ -76,7 +80,7 @@ El complemento solicita una aprobación expresa en el navegador y entrega un tok
 
 ## Notificaciones y ejecución en segundo plano
 
-La aplicación conserva su historial de avisos y utiliza notificaciones nativas de Windows para los eventos implementados. El puente suministra cambios del estado de las publicaciones del usuario y confirmaciones de recepción de sus envíos.
+La aplicación conserva su historial de avisos e implementa notificaciones nativas de Windows para los eventos previstos; su visualización real sigue pendiente de comprobación. El puente activo dispone de su tabla de avisos y está preparado para suministrar cambios del estado de las publicaciones del usuario y confirmaciones de recepción de sus envíos. La recuperación integrada de estos eventos con una cuenta real sigue pendiente de prueba.
 
 La recepción remota se realiza mediante consultas autenticadas periódicas mientras la aplicación está ejecutándose. La comprobación se programa cada 60 segundos; una sincronización en curso o una conexión lenta pueden demorarla. Activar **Mantener en segundo plano** permite dejar el proceso en la bandeja del sistema al cerrar la ventana. **Salir** termina el proceso y detiene las consultas.
 
@@ -98,6 +102,29 @@ Las hojas CSS se mantienen separadas porque la web define numerosos bloques inde
 
 Hay textos de interfaz en español, francés, inglés, portugués, chino y árabe, con dirección RTL para árabe. La copia pública inicial está en español. Cuando un documento todavía no está descargado en el idioma elegido, se identifica su idioma original. No se considera terminada una revisión completa de las traducciones de todas las páginas.
 
+## Instalador y archivos verificados
+
+La [ejecución de Windows aprobada](https://github.com/santiagoncogo/un-millon-de-anuncios-online/actions/runs/47318579707) corresponde al commit `d9779457d613b323498a2f74ca77f1906d628910`. El artefacto `UMA-Windows-0.1.0-x64`, identificador `15831329390`, contiene el instalador, el complemento y los registros. Se contrastaron las huellas del artefacto completo y del instalador con GitHub Actions, y se calculó la huella individual del complemento extraído.
+
+| Archivo | Tamaño verificado |
+| --- | --- |
+| `UMA-Windows-Setup-x64-0.1.0.exe` | 128196049 bytes; 122,26 MiB; 128,20 MB. |
+| `UMA-Windows-Bridge-0.1.0.zip` | 11591 bytes. |
+
+SHA-256 del instalador:
+
+```text
+60fc3c0bbdc57aa53146767b9489cb37d05a0421969ae2618b4d398a9040bfd4
+```
+
+SHA-256 del complemento ZIP:
+
+```text
+79b83b03b38ccd49e70b72921c0aa673a2e75a3d0d037bff8f6e11a7c723fbc4
+```
+
+En Windows puede comprobarse el archivo recibido con `Get-FileHash .\UMA-Windows-Setup-x64-0.1.0.exe -Algorithm SHA256`. El hash identifica el archivo entregado; el instalador todavía no dispone de firma digital de producción.
+
 ## Compilar y verificar
 
 Para desarrollar o compilar se necesitan **Windows, Node.js 24, npm y Python con Pillow**. Estas herramientas son necesarias en el equipo de desarrollo; el instalador completo está diseñado para incluir el entorno que utiliza el usuario final.
@@ -115,7 +142,7 @@ npm run dist:win
 
 `npm test` compila y ejecuta las pruebas de persistencia, sincronización y seguridad. `npm run test:smoke` abre Electron en modo de ensayo, comprueba el arranque offline y la persistencia, y guarda resultados en `test-results`. `npm run dist:win` vuelve a ejecutar las pruebas y compila el instalador sin publicarlo.
 
-La salida configurada para una compilación correcta es:
+El instalador generado por esta versión se encuentra en:
 
 ```text
 release/UMA-Windows-Setup-x64-0.1.0.exe
@@ -123,7 +150,7 @@ release/UMA-Windows-Setup-x64-0.1.0.exe
 
 Para abrir el proyecto durante el desarrollo, usa `npm start`. `npm run pack:win` prepara la carpeta de aplicación; `npm run dist:portable` es un destino adicional que requiere sus propias verificaciones antes de distribuirse. La edición portátil no se declara probada.
 
-El workflow [UMA Windows Offline](../.github/workflows/windows-offline.yml) ejecuta la compilación en un runner Windows, comprueba también la aplicación empaquetada y publica un artefacto llamado `UMA-Windows-0.1.0-x64`. Incluye el instalador que se haya generado, el ZIP del puente, hashes SHA-256 y resultados de pruebas. Los artefactos están configurados con conservación de 14 días. Una ejecución pendiente o fallida no acredita un instalador funcional.
+El workflow [UMA Windows Offline](../.github/workflows/windows-offline.yml) ejecuta las pruebas en Windows, compila el instalador y comprueba Electron en desarrollo, empaquetado y después de instalarlo mediante NSIS `/S` en un directorio nuevo. Publica el artefacto `UMA-Windows-0.1.0-x64` con el instalador, el ZIP del puente, hashes SHA-256 y resultados de pruebas. Los artefactos están configurados con conservación de 14 días. La ejecución enlazada arriba completó estos pasos; no sustituye la aceptación manual pendiente en Windows 11.
 
 ### Actualizar la copia pública incluida
 

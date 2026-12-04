@@ -89,18 +89,24 @@ final class SectionCache {
                 Document document=Jsoup.parse(raw,url);
                 String page=extract(document);
                 if(page.isEmpty()||page.length()>800_000){all=false;continue;}
+                String generation=revision+"-"+now/(6*3600000L);
+                String preparedStyle;
+                try{
+                    preparedStyle=assets.prepare(document,generation);
+                    if(preparedStyle.isEmpty()){designComplete=false;continue;}
+                }catch(IOException incomplete){designComplete=false;continue;}
                 String hash=PublicStore.key(page);
                 if(!hash.equals(meta.getString("hash-"+key,""))){
                     AtomicFile file=new AtomicFile(new File(dir,key));FileOutputStream out=file.startWrite();
                     try{out.write(page.getBytes(StandardCharsets.UTF_8));file.finishWrite(out);}catch(IOException e){file.failWrite(out);throw e;}
                 }
+                // Publish the matching stylesheet only after the HTML write has succeeded.
+                assets.activate(path,code,preparedStyle);
                 meta.edit().putString("hash-"+key,hash).putString("etag-"+key,c.getHeaderField("ETag")).putLong("modified-"+key,c.getLastModified()).putLong("updated-"+key,now).apply();
-                String generation=revision+"-"+now/(6*3600000L);
-                try{designComplete &= assets.refresh(document,path,code,generation);}catch(IOException incomplete){designComplete=false;}
             }catch(IOException e){all=false;}finally{c.disconnect();}
         }
         meta.edit().putBoolean("design-ready-"+code,all&&designComplete).apply();
-        if(all){
+        if(all&&designComplete){
             HttpURLConnection c=PublicStore.connect(PublicStore.SITE+"/wp-content/themes/uma2268/style.css?ver="+activeTheme);
             try{
                 c.setRequestProperty("Range","bytes=0-4095");

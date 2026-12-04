@@ -18,12 +18,14 @@ final class MobilePages {
     interface Host {
         void external(Uri uri);
         void unavailable(String url);
+        void openSaved(String url);
         void visited(String url,String language);
         void visible(String url);
         boolean canArchive(String url,String language);
         void notices();
         void storage();
         boolean connected();
+        boolean awaitingReveal();
     }
     WebView live;
     WebView saved;
@@ -34,6 +36,21 @@ final class MobilePages {
     private static final Set<String> ACCOUNT=new HashSet<>(Arrays.asList("login","registro","perfil","mi-cuenta","publicar","favoritos","mensajes","checkout","carrito","wp-login.php","wp-admin","wp-json","recuperar-contrasena","editar-anuncio","panel","dashboard","restablecer-contrasena"));
     private String location=PublicStore.SITE+"/", language="es", savedUrl="";
     private boolean failed,disposed;
+    private long navigation;
+    private String readyUrl="";
+    private boolean readinessPending;
+    // No bridge is exposed to WordPress. Only the document's visual readiness is queried.
+    static final String VISIBLE_DOCUMENT = """
+        (() => {
+            if(document.readyState!=='complete'||!document.body)return false;
+            if(document.fonts&&document.fonts.status==='loading')return false;
+            return Array.from(document.images).filter(image=>{
+                const box=image.getBoundingClientRect();
+                return box.width>0&&box.height>0&&box.bottom>0&&box.right>0
+                    &&box.top<innerHeight&&box.left<innerWidth;
+            }).every(image=>image.complete);
+        })()
+        """;
     MobilePages(Context context,Host host){
         this.host=host;this.context=context;
         directory=new File(context.getFilesDir(),"mobile-public-pages");
@@ -66,26 +83,57 @@ final class MobilePages {
             }
             @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){
                 if(!PublicStore.siteUrl(url)){v.stopLoading();return;}
+                navigation++;readyUrl="";readinessPending=false;
                 location=url;failed=false;String l=Uri.parse(url).getQueryParameter("mv_lang");
                 if(l!=null && PublicStore.LANGS.contains(l))language=l;
             }
             @Override public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e){
-                if(r.isForMainFrame()){failed=true;host.unavailable(r.getUrl().toString());}
+                if(r.isForMainFrame()&&!failed){failed=true;host.unavailable(r.getUrl().toString());}
             }
             @Override public void onPageCommitVisible(WebView v,String url){
-                if(!disposed&&!failed&&PublicStore.siteUrl(url)&&url.equals(v.getUrl()))host.visible(url);
+                awaitVisible(url);
             }
             @Override public void onReceivedHttpError(WebView v,WebResourceRequest r,WebResourceResponse e){
-                if(r.isForMainFrame() && e.getStatusCode()>=500){failed=true;host.unavailable(r.getUrl().toString());}
+                if(r.isForMainFrame()&&!failed && e.getStatusCode()>=500){failed=true;host.unavailable(r.getUrl().toString());}
             }
             @Override public void onPageFinished(WebView v,String url){
                 if(disposed || failed || !PublicStore.siteUrl(url) || !url.equals(v.getUrl()))return;
 
                 host.visited(url,language);
+                awaitVisible(url);
                 v.evaluateJavascript("(()=>{const menu=document.querySelector('.uma523-more-menu');if(menu&&!menu.querySelector('[data-uma-storage]')){const a=document.createElement('a');a.dataset.umaStorage='1';a.href='uma-offline://storage';a.textContent='Almacenamiento y funcionamiento offline';menu.append(a)}})()",null);
                 // Android WebView does not implement Web Push. Keep the site's own control and native consent.
                 v.evaluateJavascript("(function(){var b=document.getElementById('uma2320-push-enable');if(b&&!b.dataset.umaAndroid){b.dataset.umaAndroid='1';b.addEventListener('click',function(e){if(e.isTrusted){e.preventDefault();e.stopImmediatePropagation();location.href='uma-notices://settings';}},true);}})()",null);
                 captureLater(url,language);
+            }
+        });
+    }
+    boolean readyForCurrent(){return live!=null&&!failed&&!readyUrl.isEmpty()&&readyUrl.equals(live.getUrl());}
+    private void awaitVisible(String url){
+        if(disposed||failed||readinessPending||live==null||!PublicStore.siteUrl(url)||!url.equals(live.getUrl())||readyForCurrent())return;
+        // Ordinary navigation is already visible and must not be displaced while the user types.
+        if(!host.awaitingReveal()){host.visible(url);return;}
+        readinessPending=true;
+        final long request=navigation;
+        final Runnable timeout=()->{
+            if(disposed||failed||request!=navigation||readyForCurrent()||!url.equals(live.getUrl()))return;
+            failed=true;readinessPending=false;live.stopLoading();host.unavailable(url);
+        };
+        // A stalled image, font or compositor must not keep a hidden WebView polling forever.
+        main.postDelayed(timeout,60000);
+        main.post(new Runnable(){
+            @Override public void run(){
+                if(disposed||failed||request!=navigation||!url.equals(live.getUrl()))return;
+                live.evaluateJavascript(VISIBLE_DOCUMENT,result->{
+                    if(disposed||failed||request!=navigation||!url.equals(live.getUrl()))return;
+                    if(!"true".equals(result)){main.postDelayed(this,120);return;}
+                    live.postVisualStateCallback(request,new WebView.VisualStateCallback(){
+                        @Override public void onComplete(long id){
+                            if(disposed||failed||id!=navigation||!url.equals(live.getUrl()))return;
+                            main.removeCallbacks(timeout);readyUrl=url;readinessPending=false;host.visible(url);
+                        }
+                    });
+                });
             }
         });
     }
@@ -101,7 +149,7 @@ final class MobilePages {
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
                 if(r.isForMainFrame() && publicPage(r.getUrl().toString())){
                     String u=r.getUrl().toString();
-                    if(host.connected())open(u,language);else host.unavailable(u);
+                    if(host.connected())open(u,language);else host.openSaved(u);
                 }
                 return true;
             }
@@ -125,7 +173,8 @@ final class MobilePages {
         for(String k:Uri.parse(url).getQueryParameterNames())if(!k.equals("mv_lang"))return false;
         return true;
     }
-    void open(String url,String lang){if(PublicStore.siteUrl(url)){language=lang;location=url;live.loadUrl(url);}}
+    void open(String url,String lang){if(PublicStore.siteUrl(url)){navigation++;readyUrl="";readinessPending=false;failed=false;language=lang;location=url;live.loadUrl(url);}}
+    void cancelPending(){if(live!=null){navigation++;readyUrl="";readinessPending=false;failed=true;live.stopLoading();}}
     String current(){return location;}
     String home(String lang){return PublicStore.SITE+("/".equals(path(location)) && "es".equals(lang)?"/":"/?mv_lang="+lang);}
     boolean showSaved(String url,String lang){

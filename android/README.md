@@ -24,7 +24,7 @@ El complemento `wordpress/uma-android-offline` proporciona la revisión del cont
 
 La 1.2.4 muestra primero la bienvenida local y abre directamente el enlace recibido. En la primera instalación se puede omitir la introducción. Para volver a consultarla, abre la ayuda en Almacenamiento. Mientras la app permanece en primer plano comprueba la revisión a los doce segundos y después cada cinco minutos. Android también conserva la tarea periódica en segundo plano, sujeta a las restricciones del dispositivo.
 
-Compila `assembleReleaseAndroidTest` con la firma del APK. El ejecutor predeterminado usa `Release124Test` para abrir Contacto mediante el resolvedor de Android y esperar la descarga automática de una revisión pública de WordPress. Para ensayar la actualización utiliza una instalación limpia o cambia el marcador de prueba en WordPress antes de abrir una instalación sincronizada. La prueba compara el identificador publicado, el marcador y la portada guardada. Usa una sesión de prueba distinta para las verificaciones de perfiles y cuentas.
+Compila `assembleReleaseAndroidTest` con la firma del APK. El ejecutor predeterminado usa `Release125Test` para medir la portada y comprobar un arranque sin red seguido de recuperación. `Release124Test` se puede seleccionar para abrir Contacto mediante el resolvedor de Android y esperar la descarga automática de una revisión pública de WordPress. Para ensayar la actualización utiliza una instalación limpia o cambia el marcador de prueba en WordPress antes de abrir una instalación sincronizada. La prueba compara el identificador publicado, el marcador y la portada guardada. Usa una sesión de prueba distinta para las verificaciones de perfiles y cuentas.
 
 El ensayo de modo avión usa la clase `com.unmillondeanuncios.app.OfflineRevisionDeviceTest`. Primero descarga la revisión por el flujo normal y luego abre Almacenamiento sin conexión, comprueba el marcador y recorre las ocho secciones y los idiomas. Para seleccionarlo en la consola web de Test Lab, crea un archivo vacío llamado `app/build/private-test-assets/uma-lab-offline-revision.flag` antes de compilar únicamente el APK de pruebas. Retira el archivo al terminar.
 
@@ -33,3 +33,15 @@ Para probar notificaciones, selecciona explícitamente la clase `com.unmillondea
 Durante el ensayo, el emisor autorizado envía únicamente a los temas de ese ensayo terminados en `-fg` y `-bg`. El mensaje de datos debe llevar el título `Prueba de entrega UMA` y el campo `tag` igual al tema. El teléfono comprueba el registro en WordPress y consulta las notificaciones que Android mostró en primer y segundo plano. Al terminar se da de baja de los temas.
 
 Para los ensayos locales de navegación, compila el APK de pruebas con `-PumaCatalogRunner`. El ejecutor `com.unmillondeanuncios.app.test/.CatalogChecks` admite las fases `mobile`, `catalog`, `connected`, `offline`, `reconnect` y `notices` mediante `am instrument -w -e phase`. Ejecuta primero la fase conectada, reinicia la app sin red para la fase sin conexión y restablece la red antes de probar la sincronización.
+
+## Versión 1.2.6 (13)
+
+Si el arranque tarda más de quince segundos, se presenta la copia guardada y se conserva la petición original. La aplicación puede mostrar la web cuando termine de prepararse, mientras el usuario no haya empezado a utilizar la copia local. Cualquier toque cancela ese cambio automático. Un fallo permite como máximo dos reintentos. La comprobación visual del arranque tiene un límite de sesenta segundos y no desplaza una página normal donde el usuario ya esté trabajando.
+
+La bienvenida espera al documento preparado y a la confirmación visual del WebView. En el portal local se espera a la hoja de estilos y a la decodificación de las imágenes visibles, con una espera limitada para que un recurso defectuoso no bloquee la aplicación. Una nueva hoja se carga antes de sustituir la que se está mostrando.
+
+Después de completar una revisión, el portal actualiza la sección pública visible conservando la ruta y la posición. Aplaza ese cambio cuando hay un menú abierto o un campo en uso. No reconstruye los borradores durante la sincronización. El descargador prepara el CSS y solo publica su asociación después de guardar correctamente el HTML; una revisión con recursos incompletos no se anuncia como terminada.
+
+Los recursos iniciales de WordPress incluidos en esta versión conservan la revisión 23.51.44 y las excepciones de origen declaradas en `bundle.json`. Esta actualización no incorpora diseños de un tema que todavía no esté desplegado. La cabecera y navegación empaquetadas necesitan regenerarse y compilarse cuando se apruebe una nueva base visual. Algunos textos de diálogos nativos siguen pendientes de traducción.
+
+Las pruebas locales y sus límites se describen en `tools/tests/README.md`. Esas pruebas no sustituyen la compilación Android, la revisión visual en un teléfono, la comprobación de firma ni las pruebas instrumentadas.

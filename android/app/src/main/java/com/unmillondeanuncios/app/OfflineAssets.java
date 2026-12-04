@@ -109,13 +109,13 @@ final class OfflineAssets {
         }
         return m.appendTail(out).toString();
     }
-    boolean refresh(Document doc,String path,String lang,String revision)throws IOException{
-        if(doc.body().hasClass("logged-in")||doc.selectFirst("#wpadminbar")!=null)return false;
+    String prepare(Document doc,String revision)throws IOException{
+        if(doc.body().hasClass("logged-in")||doc.selectFirst("#wpadminbar")!=null)return "";
         Set<String> sheets=new LinkedHashSet<>(),photos=new LinkedHashSet<>();
         for(Element e:doc.select("link[rel~=^(?i:stylesheet)$][href]")){
             String u=e.absUrl("href");if(allowed(u,true))sheets.add(u);
         }
-        if(sheets.size()>64)return false;
+        if(sheets.size()>64)return "";
         boolean cssReady=download(sheets,true,revision);
         StringBuilder joined=new StringBuilder();
         for(Element e:doc.select("link[href],style")){
@@ -137,13 +137,16 @@ final class OfflineAssets {
             if(allowed(u,false)&&photos.size()<240)photos.add(u);
         }
         boolean imagesReady=download(photos,false,revision);
-        if(cssReady && joined.length()>0){
+        if(cssReady && imagesReady && joined.length()>0){
             String style=joined.toString(),name=PublicStore.key(style)+".css";
             if(!file(name).isFile())write(file(name),style.getBytes(StandardCharsets.UTF_8));
-            meta.edit().putString("style-"+PublicStore.key(path+" "+lang),name).apply();
+            return name;
         }
+        return "";
+    }
+    void activate(String path,String lang,String name){
+        meta.edit().putString("style-"+PublicStore.key(path+" "+PublicStore.language(lang)),name).apply();
         trim();
-        return cssReady&&imagesReady;
     }
     private void trim(){
         File[] files=dir.listFiles();if(files==null)return;

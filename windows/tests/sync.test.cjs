@@ -4,11 +4,12 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const os=require('node:os');
+const http=require('node:http');
 const {randomBytes,randomUUID}=require('node:crypto');
 const {Store}=require('../dist/main/store.js');
 const {Vault}=require('../dist/main/vault.js');
 const {SyncEngine}=require('../dist/main/sync.js');
-const {HTTPError}=require('../dist/main/network.js');
+const {Client,HTTPError}=require('../dist/main/network.js');
 
 function fixture(t){
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'uma-sync-'));
@@ -24,7 +25,7 @@ function fixture(t){
   t.after(()=>{store.close();fs.rmSync(root,{recursive:true,force:true});});
   const f={root,vault,client,calls,notifications,get store(){return store;},get auth(){return current;},set auth(value){current=value;},
     reopen(){store.close();store=new Store(root,vault.codec());},
-    engine(){return new SyncEngine({root,store,vault,client,auth:()=>current,changed:()=>{},notify:(notice,owner)=>notifications.push({notice,owner}),paths:{home:'/'}});},
+    engine(options={}){return new SyncEngine({root,store,vault,client,auth:()=>current,changed:()=>{},notify:(notice,owner)=>notifications.push({notice,owner}),paths:{home:'/'},...options});},
     draft(){
       const owner=String(current.profile.id);
       const draft=store.saveDraft(owner,{fields:{title:'Prueba offline',content:'Texto persistente de la prueba',category_id:'19',mv_city:'Malabo',mv_phone:'555000000',mv_currency:'XAF',mv_accept_responsibility:'1'}});
@@ -166,4 +167,154 @@ test('saved public HTML removes executable content and never retains private acc
   assert.ok(saved);assert.doesNotMatch(saved.html,/<script|<iframe|<form|<input|onclick=|onerror=|href="javascript:/i);assert.match(saved.html,/data-original=/);assert.doesNotMatch(saved.html,/<img[^>]+\ssrc=/);
   f.client.request=async()=>({body:Buffer.from('<html><body class="logged-in"><main>Datos privados</main></body></html>'),response:new Response('',{headers:{'content-type':'text/html'}})});
   await assert.rejects(()=>engine.refreshPage('home','es',signal()),/privados/);assert.equal(engine.getPage('home','es').html,saved.html);
+});
+
+test('the real HTTP client resolves the outbox and commits catalog text before a slow optional image', {timeout:5000}, async t=>{
+  const f=fixture(t),draft=f.draft();f.store.updateSettings({downloadImages:true});f.store.setMeta('pagesAt:es',Date.now());
+  const requests=[];let releaseImage,announceImage;
+  const imageStarted=new Promise(resolve=>{announceImage=resolve;});
+  const server=http.createServer((req,res)=>{
+    const pathname=new URL(req.url,'http://localhost').pathname;requests.push({pathname,method:req.method});
+    const json=data=>{res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify(data));};
+    if(pathname==='/wp-json/uma-offline/v1/version')return json({revision:'controlled-http'});
+    if(pathname==='/wp-json/uma-windows/v1/account')return json(f.auth.profile);
+    if(pathname===`/wp-json/uma-windows/v1/submissions/${draft.id}`){
+      if(req.method==='GET')return json({state:'unseen'});
+      req.resume();req.on('end',()=>json({state:'received',post_id:444,post_status:'pending'}));return;
+    }
+    if(pathname==='/wp-json/uma-windows/v1/notices')return json({items:[],next_cursor:'0',has_more:false});
+    if(pathname==='/wp-json/uma-windows/v1/status')return json({authentication:'device-authorization',submission_protocol:2,max_file_bytes:64000000,max_total_bytes:100000000});
+    if(pathname==='/wp-json/uma/v1/listings')return json(complete([{...publicItem(),images:[{url:'https://unmillondeanuncios.online/wp-content/uploads/slow.png'}]}]));
+    if(pathname==='/wp-content/uploads/slow.png'){
+      releaseImage=()=>{res.writeHead(200,{'content-type':'image/png'});res.end(Buffer.from([137,80,78,71,13,10,26,10]));};announceImage();return;
+    }
+    res.writeHead(404);res.end();
+  });
+  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+  t.after(()=>new Promise(resolve=>{server.closeAllConnections();server.close(resolve);}));
+  const local=`http://127.0.0.1:${server.address().port}`;
+  // Only the test transport targets loopback. Production Client still validates
+  // the original official HTTPS URL, redirect policy and response sizes.
+  const client=new Client((url,init)=>{const target=new URL(url);assert.equal(target.origin,'https://unmillondeanuncios.online');return fetch(local+target.pathname+target.search,init);});
+  const engine=f.engine({client});const run=engine.run();
+  await imageStarted;
+  try{
+    assert.equal(f.store.getDraft('101',draft.id).state,'received');
+    assert.equal(f.store.getCatalog('es')[0].id,'12');
+    assert.equal(f.store.getCatalog('es')[0].localImage,undefined);
+    const submission=requests.findIndex(row=>row.method==='POST'&&row.pathname.includes('/submissions/'));
+    const catalog=requests.findIndex(row=>row.pathname==='/wp-json/uma/v1/listings');
+    assert.ok(submission>=0&&submission<catalog);
+  }finally{releaseImage();await run;}
+  assert.match(f.store.getCatalog('es')[0].localImage,/^uma:\/\/cache\/[a-f0-9]{64}\.img$/);
+  assert.equal(engine.state.authRequired,false);assert.equal(engine.state.bridgeAvailable,true);
+});
+
+test('local session expiry marks queued work for login even while entirely offline',async t=>{
+  const f=fixture(t),draft=f.draft();f.auth={...f.auth,expiresAt:Date.now()-1};
+  f.client.json=async()=>{throw new HTTPError(0,'Sin conexión');};
+  f.client.api=async route=>{f.calls.push(route);throw new Error('No private operation is allowed');};
+  const engine=f.engine();await engine.run();
+  const saved=f.store.getDraft('101',draft.id);
+  assert.equal(saved.state,'auth_required');assert.equal(saved.attempts,0);assert.equal(saved.attachments.length,1);
+  assert.equal(engine.state.authRequired,true);assert.equal(engine.state.bridgeAvailable,null);assert.match(engine.state.lastError,/renovarse/);assert.deepEqual(f.calls,[]);
+});
+
+test('guest bridge discovery distinguishes compatible, missing and unverified servers',async t=>{
+  for(const [name,response,expected] of [
+    ['available',{authentication:'device-authorization',submission_protocol:2,max_file_bytes:123456,max_total_bytes:654321},true],
+    ['missing',new HTTPError(404,'Ruta inexistente'),false],
+    ['unverified',new Error('Conexión interrumpida'),null]
+  ])await t.test(name,async t=>{
+    const f=fixture(t);f.auth=null;f.store.setMeta('publicAt:es',Date.now());f.store.setMeta('pagesAt:es',Date.now());
+    f.client.json=async()=>({revision:'controlled'});
+    f.client.api=async(route,token)=>{assert.equal(route,'status');assert.equal(token,'');if(response instanceof Error)throw response;return response;};
+    const engine=f.engine();await engine.run();assert.equal(engine.state.bridgeAvailable,expected);assert.equal(engine.state.authRequired,false);
+    if(expected)assert.deepEqual(f.store.getMeta('uploadLimits'),{max_file_bytes:123456,max_total_bytes:654321});
+  });
+});
+
+test('withdrawing an item during receipt lookup does not submit it or interrupt the next item',async t=>{
+  for(const remove of [false,true])await t.test(remove?'removed after withdrawal':'withdrawn',async t=>{
+    const f=fixture(t);f.draft();f.draft();const [withdrawn,next]=f.store.getDrafts('101');
+    f.client.api=async(route,_token,options={})=>{
+      f.calls.push({route,method:options.method||'GET'});
+      if(route===`submissions/${withdrawn.id}`){
+        assert.notEqual(options.method,'POST');f.store.unqueueDraft('101',withdrawn.id);
+        if(remove){f.store.deleteDraft('101',withdrawn.id);throw new Error('GET interrupted after withdrawal');}
+        return {state:'unseen'};
+      }
+      assert.equal(route,`submissions/${next.id}`);
+      return options.method==='POST'?{state:'received',post_id:445,post_status:'pending'}:{state:'unseen'};
+    };
+    await f.engine().sendPending(f.auth,signal());
+    assert.equal(f.store.getDraft('101',withdrawn.id)?.state,remove?undefined:'draft');
+    assert.equal(f.store.getDraft('101',next.id).state,'received');
+    assert.equal(f.calls.filter(row=>row.method==='POST').length,1);
+  });
+});
+
+test('cancelling the final public response preserves the previously committed catalog',async t=>{
+  const f=fixture(t),controller=new AbortController();
+  f.store.replaceCatalog([{id:'1',title:'Anterior',url:'https://unmillondeanuncios.online/anterior/'}],'es');
+  f.client.json=async()=>{controller.abort();return complete([publicItem()]);};
+  await assert.rejects(()=>f.engine().publicCatalog('es',controller.signal),{name:'AbortError'});
+  assert.equal(f.store.getCatalog('es')[0].id,'1');
+});
+
+const imageReply=body=>({body:Buffer.from(body),response:new Response('',{headers:{'content-type':'image/png'}})});
+const cachedPath=(f,url)=>path.join(f.root,'cache',new URL(url).pathname.slice(1));
+
+test('image batches are bounded, continue beyond failures and retain bundled source metadata',async t=>{
+  const f=fixture(t);f.store.updateSettings({downloadImages:true});
+  const captured=123456789;
+  f.store.replaceCatalog(Array.from({length:30},(_,i)=>({id:String(i+1),title:`Anuncio ${i+1}`,url:`https://unmillondeanuncios.online/anuncio-${i+1}/`,image:`https://unmillondeanuncios.online/wp-content/uploads/image-${i+1}.png`,bundled:true,downloadedAt:captured})),'es');
+  f.client.request=async url=>{f.calls.push(url);if(Number(/image-(\d+)/.exec(url)[1])<=24)throw new HTTPError(503,'Imagen temporalmente no disponible');return imageReply('image');};
+  const engine=f.engine();await engine.refreshImages('es',signal());
+  assert.equal(f.calls.length,24);assert.equal(f.store.getCatalog('es').filter(row=>row.localImage).length,0);
+  await engine.refreshImages('es',signal());
+  const catalog=f.store.getCatalog('es');
+  assert.ok(f.calls.length<=48);assert.equal(catalog.filter(row=>row.localImage).length,6);
+  assert.ok(catalog.every(row=>row.bundled===true&&row.downloadedAt===captured));
+});
+
+test('expired images refresh at the same URL and retain the previous file if renewal fails',async t=>{
+  const f=fixture(t),engine=f.engine(),url='https://unmillondeanuncios.online/wp-content/uploads/reused.png';
+  let body='original',fail=false,requests=0;
+  f.client.request=async()=>{requests++;if(fail)throw new Error('Connection lost');return imageReply(body);};
+  const local=await engine.cacheImage(url,signal()),file=cachedPath(f,local);
+  await engine.cacheImage(url,signal());assert.equal(requests,1);
+  const expire=()=>fs.utimesSync(file,new Date(0),new Date(0));
+  expire();body='replacement';assert.equal(await engine.cacheImage(url,signal()),local);
+  assert.equal(requests,2);assert.equal(fs.readFileSync(file,'utf8'),'replacement');
+  expire();fail=true;assert.equal(await engine.cacheImage(url,signal()),local);
+  assert.equal(requests,3);assert.equal(fs.readFileSync(file,'utf8'),'replacement');
+});
+
+test('cache cleanup removes only orphan images and preserves all-language pages and private attachments',async t=>{
+  const f=fixture(t),engine=f.engine(),draft=f.draft();
+  f.client.request=async()=>imageReply('image');
+  const urls=['catalog','page','orphan'].map(name=>`https://unmillondeanuncios.online/wp-content/uploads/${name}.png`);
+  const images=[];for(const url of urls)images.push(await engine.cacheImage(url,signal()));
+  f.store.replaceCatalog([{id:'5',title:'Autre langue',url:'https://unmillondeanuncios.online/fr/',image:urls[0],localImage:images[0]}],'fr');
+  const firstPictures='<img data-original="https://unmillondeanuncios.online/wp-content/uploads/placeholder.png">'.repeat(60);
+  // A picture beyond the per-page download budget still has to be protected.
+  f.store.setMeta('page:es:home',{html:`<main>${firstPictures}<img data-original="${urls[1]}"></main>`,updatedAt:Date.now(),language:'es'});
+  const unrelated=path.join(f.root,'cache','unrelated.txt'),directory=path.join(f.root,'cache','d'.repeat(64)+'.img');
+  fs.writeFileSync(unrelated,'preserve');fs.mkdirSync(directory);
+  engine.pruneCache();
+  assert.ok(fs.existsSync(cachedPath(f,images[0])));assert.ok(fs.existsSync(cachedPath(f,images[1])));assert.equal(fs.existsSync(cachedPath(f,images[2])),false);
+  assert.equal(fs.readFileSync(unrelated,'utf8'),'preserve');assert.ok(fs.statSync(directory).isDirectory());
+  assert.ok(fs.existsSync(draft.attachments[0].path));assert.equal(f.store.getDraft('101',draft.id).attachments.length,1);
+  f.store.replaceCatalog([],'fr');f.store.setMeta('page:es:home',null);engine.pruneCache();
+  assert.equal(fs.existsSync(cachedPath(f,images[0])),false);assert.equal(fs.existsSync(cachedPath(f,images[1])),false);
+});
+
+test('public page image links follow local availability after download and cache cleanup',async t=>{
+  const f=fixture(t),engine=f.engine(),url='https://unmillondeanuncios.online/wp-content/uploads/page-image.png';
+  f.store.setMeta('page:es:home',{html:`<main><h1>Copia guardada</h1><img data-original="${url}" data-local="uma://cache/${'a'.repeat(64)}.img"></main>`,updatedAt:12345,language:'es'});
+  assert.doesNotMatch(engine.getPage('home','es').html,/data-local/);
+  f.client.request=async()=>imageReply('image');const local=await engine.cacheImage(url,signal());
+  assert.ok(engine.getPage('home','es').html.includes(local));assert.equal(engine.getPage('home','es').updatedAt,12345);
+  fs.rmSync(cachedPath(f,local));assert.doesNotMatch(engine.getPage('home','es').html,/data-local/);assert.match(engine.getPage('home','es').html,/Copia guardada/);
 });

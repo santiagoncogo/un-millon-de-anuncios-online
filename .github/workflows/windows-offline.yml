@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   windows:
     runs-on: windows-latest
@@ -41,31 +42,22 @@ jobs:
           $env:UMA_TEST_OUTPUT = Join-Path $PWD 'test-results/unpacked'
           npm run test:smoke
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Instalar NSIS y verificar aplicación instalada
+      - name: Actualizar desde 0.1.0 y reiniciar la aplicación instalada
         shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          UMA_TEST_OUTPUT: ${{ github.workspace }}/windows/test-results/upgrade
         run: |
-          $installers = @(Get-ChildItem 'release/UMA-Windows-Setup-x64-*.exe')
-          if ($installers.Count -ne 1) { throw 'Debe existir exactamente un instalador NSIS.' }
-          $installDir = Join-Path $env:RUNNER_TEMP ('UMA-installed-' + [guid]::NewGuid().ToString('N'))
-          $resultDir = Join-Path $PWD 'test-results/installed'
-          New-Item -ItemType Directory -Path $resultDir -Force | Out-Null
-          # NSIS requires /D= last and unquoted, including paths containing spaces.
-          # The assisted installer does not launch the app in silent mode without --force-run.
-          $installer = Start-Process -FilePath $installers[0].FullName -ArgumentList "/S /D=$installDir" -Wait -PassThru
-          $installedExe = Join-Path $installDir 'UnMillonDeAnuncios.exe'
-          @{ exitCode = $installer.ExitCode; executableFound = (Test-Path $installedExe -PathType Leaf); installDirectory = $installDir } | ConvertTo-Json | Set-Content (Join-Path $resultDir 'installation-result.json')
-          if ($installer.ExitCode -ne 0) { throw "La instalación NSIS terminó con código $($installer.ExitCode)." }
-          if (-not (Test-Path $installedExe -PathType Leaf)) { throw 'No se encontró el ejecutable en el directorio de instalación solicitado.' }
-          $env:UMA_SMOKE_EXE = $installedExe
-          $env:UMA_TEST_OUTPUT = $resultDir
-          npm run test:smoke
+          # First install the authentic 0.1.0 baseline, then replace it with 0.2.0.
+          # Installing the new version first would not be an upgrade acceptance test.
+          node scripts/electron-upgrade.cjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Get-FileHash release/UMA-Windows-Setup-x64-*.exe -Algorithm SHA256 | Format-List | Out-File release/SHA256SUMS.txt
           Compress-Archive -Path wordpress/uma-windows-bridge -DestinationPath release/UMA-Windows-Bridge-0.1.0.zip
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: UMA-Windows-0.1.0-x64
+          name: UMA-Windows-0.2.0-x64
           path: |
             windows/release/UMA-Windows-Setup-x64-*.exe
             windows/release/UMA-Windows-Bridge-*.zip

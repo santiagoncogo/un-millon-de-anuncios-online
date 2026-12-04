@@ -1,5 +1,51 @@
 # Registro de cambios
 
+## 0.2.0 — 4 de diciembre de 2026
+
+Catálogo incluido desde el primer inicio, mejoras de reconexión y nuevos ensayos de conservación de datos. El cliente 0.2.0 conserva **UMA Windows Bridge 0.1.0 sin modificaciones del backend**. La nueva aceptación de Windows está preparada y pendiente de ejecución; sus resultados se registran en [docs/ACCEPTANCE-0.2.0.md](docs/ACCEPTANCE-0.2.0.md).
+
+### Incorporado
+
+- Catálogo inicial de 37 anuncios en español con sus 37 fotografías disponibles sin conexión. Se conservan fecha, idioma y procedencia del contenido incluido.
+- Recursos del tema 23.51.49: 22 páginas públicas, 345 hojas CSS independientes y 126 imágenes en total.
+- Incorporación inicial del catálogo cuando falta contenido del idioma, conservando después las descargas existentes y los resultados vacíos confirmados por el servidor.
+- Búsqueda disponible desde la primera apertura y alternativa en español identificada cuando todavía no hay un catálogo del idioma elegido.
+- Acción **Renovar conexión** para autorizar de nuevo la cuenta sin cerrar sesión ni descartar borradores, archivos o avisos locales.
+- Estado del puente con tres posibilidades: disponible, no disponible y todavía no confirmado. La falta de red conserva el estado no confirmado.
+- Ensayo Windows con dos procesos independientes sobre el mismo perfil y protección DPAPI real. Cubre borrador, envío en cola, adjunto cifrado, favoritos, ajustes, catálogo y aviso leído.
+- Ensayo de instalación sobre el EXE auténtico 0.1.0: descarga autenticada del artefacto, comprobación de sus hashes, conservación de los archivos de datos durante la instalación y recuperación del borrador cifrado antiguo desde 0.2.0.
+- Informe conjunto de aceptación con identificador único, versión, sistema observado y evidencia por proceso. Las comprobaciones nuevas todavía deben ejecutarse en Windows.
+
+### Corregido y mejorado
+
+- La actualización de la lista de anuncios conserva el texto de búsqueda, el foco y la selección, sin exigir volver a abrir la pantalla.
+- Retirar o eliminar un borrador durante la consulta de su recibo conserva la decisión del usuario y permite continuar los otros envíos de la cola.
+- La caducidad local de la sesión se muestra también sin conexión; las solicitudes de autorización distinguen espera, finalización, caducidad y error.
+- La sincronización atiende cuenta, envíos, recibos y avisos antes de descargar el catálogo, las páginas y las imágenes públicas.
+- Las descargas públicas utilizan presupuestos de tiempo y cantidad. Las imágenes se reutilizan durante 24 horas antes de intentar renovarlas y se conserva la copia anterior cuando una renovación falla.
+- La limpieza automática de imágenes conserva las referencias utilizadas por otros idiomas y páginas y no recorre los directorios de adjuntos.
+- La limpieza manual espera la cancelación de la sincronización, elimina referencias obsoletas y permite volver a las páginas incluidas, conservando borradores y cola.
+- Las fotografías ausentes muestran una imagen de sustitución identificada en la interfaz.
+
+### Verificado localmente
+
+- 52 pruebas JavaScript aprobadas.
+- Compilación TypeScript sin errores.
+- Ensayo Electron en Linux aprobado con arranque offline, búsqueda del catálogo incluido y actualización de la lista conservando la consulta, el foco y la selección.
+- Validación estática de los nuevos scripts y del workflow de Windows.
+
+El ensayo Linux simula la desconexión y utiliza una clave aleatoria de prueba. Estos resultados no acreditan DPAPI, instalación Windows, actualización instalada ni reinicio entre procesos Windows. La ejecución nativa de 0.2.0 debe realizarse antes de dar esas comprobaciones por aprobadas.
+
+### Pendiente de la entrega
+
+- Compilar y ejecutar la aceptación nativa de Windows 0.2.0, incluida la actualización desde 0.1.0 y el reinicio entre procesos; registrar instalador, tamaño, SHA-256 y resultados observados.
+- Instalación en Windows 11 limpio sin red física, recuperación después de reiniciar el sistema operativo y visualización real de las notificaciones.
+- Autorización de una cuenta real, publicación integrada desde el ejecutable y recuperación de sus avisos.
+- Firma digital, actualización automática firmada y distribución en una tienda.
+- Sincronización de favoritos con la web y revisión completa de traducciones.
+
+El fixture generado por el binario 0.1.0 contiene un borrador y no contiene favoritos guardados. La conservación de favoritos, adjuntos y cola se comprueba por separado entre procesos 0.2.0. La versión del complemento del servidor sigue siendo 0.1.0.
+
 ## 0.1.0 — 4 de diciembre de 2026
 
 Primera versión de Un Millón de Anuncios destinada a Windows 11 x64. Instalador generado y comprobado en Windows Server 2025 Datacenter 10.0.26100. La aceptación en un equipo Windows 11 limpio y físicamente desconectado sigue pendiente.
@@ -40,6 +86,15 @@ Primera versión de Un Millón de Anuncios destinada a Windows 11 x64. Instalado
 - Recursos locales sin hojas faltantes ni URL externas de red en CSS.
 
 La [ejecución aprobada](https://github.com/santiagoncogo/un-millon-de-anuncios-online/actions/runs/47318579707) probó el commit `d9779457d613b323498a2f74ca77f1906d628910` y produjo el artefacto `15831329390`. El detalle, los hashes y los límites de estas comprobaciones están en [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md).
+
+### Referencia histórica del binario 0.1.0
+
+| Archivo histórico | Tamaño | SHA-256 |
+| --- | --- | --- |
+| `UMA-Windows-Setup-x64-0.1.0.exe` | 128196049 bytes | `60fc3c0bbdc57aa53146767b9489cb37d05a0421969ae2618b4d398a9040bfd4` |
+| `UMA-Windows-Bridge-0.1.0.zip` | 11591 bytes | `79b83b03b38ccd49e70b72921c0aa673a2e75a3d0d037bff8f6e11a7c723fbc4` |
+
+Estos datos corresponden a la entrega 0.1.0. El instalador antiguo también sirve como referencia autenticada para el ensayo de actualización a 0.2.0. El artefacto original se llamó `UMA-Windows-0.1.0-x64` y tenía una conservación configurada de 14 días.
 
 ### Pendiente de verificar o conectar
 

@@ -341,6 +341,18 @@ export class Store {
     const rows = this.db.prepare('SELECT payload FROM catalog WHERE language=? ORDER BY ordinal,id').all(language(lang)) as { payload: string }[];
     return rows.map(row => JSON.parse(row.payload) as Listing);
   }
+  hasCatalog(lang: Language): boolean {
+    language(lang);
+    // Recognize pre-0.2 downloads, including an authoritative empty result.
+    return this.getMeta<boolean>(`catalogInitialized:${lang}`) === true
+      || (this.getMeta<number>(`publicAt:${lang}`) || 0) > 0
+      || !!this.db.prepare('SELECT 1 FROM catalog WHERE language=? LIMIT 1').get(lang);
+  }
+  seedCatalog(listings: Listing[], lang: Language): boolean {
+    if (this.hasCatalog(lang)) return false;
+    this.replaceCatalog(listings, lang);
+    return true;
+  }
   replaceCatalog(listings: Listing[], lang: Language): void {
     language(lang);
     if (!Array.isArray(listings) || listings.length > 10000) fail('INVALID_CATALOG', 'La descarga del catálogo no es válida.');
@@ -357,6 +369,7 @@ export class Store {
       const insert = this.db.prepare('INSERT INTO catalog(language,id,ordinal,payload) VALUES(?,?,?,?)');
       let order = 0;
       for (const [listingId, payload] of encoded) insert.run(lang, listingId, order++, payload);
+      this.setMeta(`catalogInitialized:${lang}`, true);
     });
   }
   getFavorites(accountId: string): string[] {

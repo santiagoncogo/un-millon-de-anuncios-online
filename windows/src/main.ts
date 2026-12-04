@@ -5,6 +5,8 @@ import os from 'node:os';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { Store } from './store';
+import { seedBundledCatalog, visibleCatalog } from './bundled-catalog';
+import { resolveSmokeProfile, runAcceptancePhase } from './acceptance';
 import { Vault, atomicWrite } from './vault';
 import { Client, HTTPError } from './network';
 import { SyncEngine, Authentication } from './sync';
@@ -29,11 +31,12 @@ let updateClient:import('electron-updater').AppUpdater|null=null;
 let bundle:{version:string;captured:number;paths:Record<string,string>;images:string[]};
 let syncTimer:ReturnType<typeof setInterval>|undefined;
 let smokeLinuxKey:Buffer|undefined;
+let bundledCatalogLanguage:Language='es';
 
 app.setName('Un Millón de Anuncios');
 app.setAppUserModelId(APP_ID);
 protocol.registerSchemesAsPrivileged([{scheme:'uma',privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true}}]);
-if(SMOKE)app.setPath('userData',fs.mkdtempSync(path.join(os.tmpdir(),'uma-smoke-')));
+if(SMOKE)app.setPath('userData',resolveSmokeProfile());
 if(!SMOKE&&!app.requestSingleInstanceLock())app.quit();
 else {
   app.on('second-instance',()=>{window?.show();window?.focus();});
@@ -63,8 +66,8 @@ function bytesIn(root:string):number {
   }return total;
 }
 function snapshot():AppSnapshot {
-  const owner=accountId(),drafts=store.getDrafts(owner).map(publicDraft),catalog=store.getCatalog();
-  return {version:app.getVersion(),accountId:owner,profile:auth?store.getProfile(owner):null,settings:store.getSettings(),connection:{...sync.state},drafts,notices:store.getNotices(owner),favorites:store.getFavorites(owner),catalog,stats:{bytes:bytesIn(dataRoot),catalogCount:catalog.length,draftCount:drafts.length},bundleVersion:bundle.version,guestDrafts:owner==='guest'?[]:store.getDrafts('guest').map(publicDraft)};
+  const owner=accountId(),drafts=store.getDrafts(owner).map(publicDraft),catalogView=visibleCatalog(store,bundledCatalogLanguage);
+  return {version:app.getVersion(),accountId:owner,profile:auth?store.getProfile(owner):null,sessionExpiresAt:auth?.expiresAt,settings:store.getSettings(),connection:{...sync.state,authRequired:!!auth&&(auth.expiresAt<=Date.now()||!!sync.state.authRequired)},drafts,notices:store.getNotices(owner),favorites:store.getFavorites(owner),...catalogView,stats:{bytes:bytesIn(dataRoot),catalogCount:catalogView.catalog.length,draftCount:drafts.length},bundleVersion:bundle.version,guestDrafts:owner==='guest'?[]:store.getDrafts('guest').map(publicDraft)};
 }
 function changed():void {
   if(window&&!window.isDestroyed()&&!window.webContents.isDestroyed())window.webContents.send('uma:state',snapshot());
@@ -98,8 +101,9 @@ async function start():Promise<void> {
     const stored=JSON.parse(vault.read(sessionFile).toString());
     if(typeof stored.token==='string'&&Number.isSafeInteger(stored.profile?.id)&&stored.profile.id>0)auth=stored;
   }
-  if(auth){store.setProfile(auth.profile);store.recoverInterrupted(accountId());}
+  if(auth){if(!store.getProfile(accountId()))store.setProfile(auth.profile);store.recoverInterrupted(accountId());}
   bundle=JSON.parse(fs.readFileSync(path.join(UI_ROOT,'assets/bundle.json'),'utf8'));
+  bundledCatalogLanguage=seedBundledCatalog(store,path.join(UI_ROOT,'assets')).language;
   const networkSession=session.fromPartition('uma-network',{cache:false});
   networkSession.setPermissionRequestHandler((_contents,_permission,done)=>done(false));
   client=new Client(((url,options)=>networkSession.fetch(url as string,{...options,credentials:'omit'})) as typeof fetch,SMOKE);
@@ -227,6 +231,7 @@ async function handle(action:unknown,raw:unknown):Promise<unknown> {
     case 'auth:start':return startLogin();
     case 'auth:logout': {
       const previous=auth;authFlow++;sync.cancel();auth=null;saveAuth();
+      sync.state.authRequired=false;sync.state.authorizationState='idle';
       if(previous)void client.api('auth/revoke',previous.token,{method:'POST'}).catch(()=>{});
       break;
     }
@@ -237,7 +242,13 @@ async function handle(action:unknown,raw:unknown):Promise<unknown> {
       sync.cancel();await sync.idle();
       const cache=path.join(dataRoot,'cache');
       for(const name of fs.readdirSync(cache))if(/^[a-f0-9]{64}\.img$/.test(name))fs.rmSync(path.join(cache,name),{force:true});
-      for(const lang of LANGUAGES){store.replaceCatalog(store.getCatalog(lang).map(({localImage,...row})=>row),lang);store.setMeta(`publicAt:${lang}`,0);store.setMeta(`pagesAt:${lang}`,0);}
+      for(const lang of LANGUAGES){
+        if(store.hasCatalog(lang))store.replaceCatalog(store.getCatalog(lang).map(({localImage,...row})=>row),lang);
+        store.setMeta(`publicAt:${lang}`,0);store.setMeta(`pagesAt:${lang}`,0);
+        // A downloaded page may contain data-local references to the removed cache.
+        // Drop that copy so offline navigation immediately uses the bundled page.
+        for(const route of Object.keys(bundle.paths))store.setMeta(`page:${lang}:${route}`,null);
+      }
       break;
     }
     case 'page:get': {
@@ -287,23 +298,33 @@ async function startLogin():Promise<unknown> {
   if(flow!==authFlow||quitting)throw new Error('La autorización anterior se ha cancelado.');
   const uri=siteURL(grant.verification_uri).href;
   sync.state.bridgeAvailable=true;
-  await shell.openExternal(uri);
+  try{await shell.openExternal(uri);}catch(error){if(flow===authFlow&&!quitting){sync.state.authorizationState='error';sync.state.lastError=message(error);changed();}throw error;}
+  if(flow!==authFlow||quitting)throw new Error('La autorización anterior se ha cancelado.');
+  sync.state.authorizationState='waiting';changed();
   const deadline=Date.now()+Math.min(600,Number(grant.expires_in))*1000;
   const interval=Math.max(5,Math.min(60,Number(grant.interval)||5))*1000;
   const poll=async()=>{
-    if(flow!==authFlow||Date.now()>=deadline||quitting)return;
+    if(flow!==authFlow||quitting)return;
+    if(Date.now()>=deadline){sync.state.authorizationState='expired';sync.state.lastError='La autorización terminó. Puedes volver a iniciar sesión.';changed();return;}
     try {
       const result=await client.api<any>('auth/poll','',{method:'POST',body:{device_code:grant.device_code}});
-      if(flow!==authFlow||quitting)return;
+      if(flow!==authFlow||quitting){
+        if(result.status==='approved'&&typeof result.token==='string')void client.api('auth/revoke',result.token,{method:'POST'}).catch(()=>{});
+        return;
+      }
       if(result.status==='approved'&&typeof result.token==='string'&&Number.isSafeInteger(result.profile?.id)&&result.profile.id>0) {
         const expiresAt=Number(result.expires_at)*1000;
         if(!Number.isFinite(expiresAt)||expiresAt<=Date.now())throw new Error('La autorización ha caducado.');
         sync.cancel();await sync.idle();
         if(flow!==authFlow||quitting){void client.api('auth/revoke',result.token,{method:'POST'}).catch(()=>{});return;}
-        auth={token:result.token,profile:result.profile,expiresAt};store.setProfile(auth.profile);saveAuth();
+        const previous=auth;
+        auth={token:result.token,profile:result.profile,expiresAt};
+        store.setProfile({...store.getProfile(accountId()),...auth.profile});saveAuth();
+        if(previous&&previous.token!==auth.token)void client.api('auth/revoke',previous.token,{method:'POST'}).catch(()=>{});
+        sync.state.authRequired=false;sync.state.authorizationState='idle';sync.state.lastError='';
         store.recoverInterrupted(accountId());changed();window?.show();void sync.run(true);return;
       }
-      if(result.status==='expired'){sync.state.lastError='La autorización terminó. Puedes volver a iniciar sesión.';changed();return;}
+      if(result.status==='expired'){sync.state.authorizationState='expired';sync.state.lastError='La autorización terminó. Puedes volver a iniciar sesión.';changed();return;}
     }catch(error){if(!(error instanceof HTTPError&&error.status===429)){sync.state.lastError=message(error);changed();}}
     setTimeout(()=>void poll(),interval);
   };
@@ -331,7 +352,7 @@ function smokeDirectory():string {
   return path.resolve(process.env.UMA_TEST_OUTPUT||path.join(os.tmpdir(),'uma-smoke-results'));
 }
 function finishSmoke(passed:boolean,details:Record<string,unknown>):void {
-  const result:Record<string,unknown>={...details,passed,runId:process.env.UMA_SMOKE_RUN_ID||null,platform:process.platform,packaged:app.isPackaged,executable:process.execPath,keyProtection:process.platform==='win32'?'windows-dpapi':process.platform==='linux'?'test-key':'system-keystore',node:process.versions.node,electron:process.versions.electron};
+  const result:Record<string,unknown>={...details,passed,runId:process.env.UMA_SMOKE_RUN_ID||null,version:app.getVersion(),processId:process.pid,platform:process.platform,packaged:app.isPackaged,executable:process.execPath,keyProtection:process.platform==='win32'?'windows-dpapi':process.platform==='linux'?'test-key':'system-keystore',node:process.versions.node,electron:process.versions.electron};
   try {
     // Packaged Windows GUI processes may not inherit stdout/stderr pipes.
     atomicWrite(path.join(smokeDirectory(),'smoke-runtime.json'),JSON.stringify(result,null,2));
@@ -349,13 +370,63 @@ async function smoke():Promise<void> {
     const screen=await window!.webContents.capturePage();
     const resultDir=smokeDirectory();
     fs.mkdirSync(resultDir,{recursive:true});fs.writeFileSync(path.join(resultDir,'windows-offline-startup.png'),screen.toPNG());
-    const saved=store.saveDraft('guest',{fields:{title:'Prueba local sin internet',content:'Persistencia comprobada'}});
+    const offlineCatalog=await smokeCatalog();
+    const acceptance=runAcceptancePhase({store,vault,dataRoot,version:app.getVersion()});
+    const saved=acceptance?null:store.saveDraft('guest',{fields:{title:'Prueba local sin internet',content:'Persistencia comprobada'}});
     store.close();
     // Reopen the protected key as well as SQLite; reusing the existing Vault would miss DPAPI failures.
     vault=await initializeVault();store=new Store(dataRoot,vault.codec());
-    if(store.getDraft('guest',saved.id)?.fields.title!=='Prueba local sin internet')throw new Error('No se conservó el borrador tras reabrir SQLite.');
+    if(saved&&store.getDraft('guest',saved.id)?.fields.title!=='Prueba local sin internet')throw new Error('No se conservó el borrador tras reabrir SQLite.');
     const protectedKeyReopened=process.platform!=='linux'&&fs.statSync(path.join(dataRoot,'key.protected')).size>0;
     if(process.platform==='win32'&&!protectedKeyReopened)throw new Error('No se ha reabierto una clave protegida por Windows.');
-    finishSmoke(true,{runtime,persistence:true,vaultReopened:true,protectedKeyReopened});
+    finishSmoke(true,{runtime,offlineCatalog,persistence:true,vaultReopened:true,protectedKeyReopened,...(acceptance?{acceptance}:{})});
   }catch(error){finishSmoke(false,{error:message(error)});}
+}
+
+async function smokeCatalog():Promise<Record<string,unknown>> {
+  const first=await window!.webContents.executeJavaScript(`(async()=>{
+    const state=await window.uma.call('state');
+    const label=window.UMA_I18N.words[state.settings.language]?.catalog||window.UMA_I18N.words.es.catalog;
+    const entry=state.catalog.find(row=>row.title);
+    if(!entry)throw new Error('No hay catálogo en el primer arranque offline.');
+    [...document.querySelectorAll('#desktop-tools button')].find(b=>b.textContent===label)?.click();
+    for(let i=0;i<100&&!document.querySelector('#catalog-query');i++)await new Promise(r=>setTimeout(r,50));
+    const query=document.querySelector('#catalog-query');
+    if(!query)throw new Error('No se pudo abrir la búsqueda local.');
+    query.value=entry.title.slice(0,24);query.focus();query.setSelectionRange(1,3);query.dispatchEvent(new Event('input',{bubbles:true}));
+    await new Promise(r=>setTimeout(r,150));
+    const titles=[...document.querySelectorAll('.desktop-listing h2')].map(n=>n.textContent);
+    if(!titles.includes(entry.title))throw new Error('La búsqueda offline no encontró una ficha incluida.');
+    const image=document.querySelector('.desktop-listing img');
+    if(image&&!image.complete)await new Promise(resolve=>{image.addEventListener('load',resolve,{once:true});image.addEventListener('error',resolve,{once:true});setTimeout(resolve,1500);});
+    return {count:state.catalog.length,language:state.catalogLanguage,bundled:state.catalogBundled,search:true,localImage:!!image?.naturalWidth,query:query.value};
+  })()`);
+  if(!first.localImage)throw new Error('No se pudo abrir una imagen del catálogo sin red.');
+  let refreshed=false;
+  // Exercise renderer updates with a deterministic local fixture only in the basic
+  // smoke. Persistent acceptance phases must observe their saved data untouched.
+  if(!process.env.UMA_SMOKE_PHASE) {
+    const view=visibleCatalog(store,bundledCatalogLanguage);
+    const title=String(first.query)+' · comprobación de actualización';
+    const fixture={id:'uma-smoke-catalog',title,url:SITE+'/prueba-local/',language:view.catalogLanguage,downloadedAt:Date.now()};
+    store.replaceCatalog([...view.catalog,fixture],view.catalogLanguage);changed();
+    try {
+      refreshed=await window!.webContents.executeJavaScript(`(async()=>{
+        for(let i=0;i<80;i++){
+          const titles=[...document.querySelectorAll('.desktop-listing h2')].map(n=>n.textContent);
+          if(titles.includes(${JSON.stringify(title)})){
+            const q=document.querySelector('#catalog-query');
+            return q?.value===${JSON.stringify(first.query)}&&document.activeElement===q&&q.selectionStart===1&&q.selectionEnd===3;
+          }
+          await new Promise(r=>setTimeout(r,50));
+        }
+        return false;
+      })()`);
+      if(!refreshed)throw new Error('El catálogo no se actualizó conservando la búsqueda y el foco.');
+    } finally {store.replaceCatalog(view.catalog,view.catalogLanguage);changed();}
+  }
+  const screen=await window!.webContents.capturePage();
+  fs.writeFileSync(path.join(smokeDirectory(),'windows-offline-catalog.png'),screen.toPNG());
+  const {query:_query,...proof}=first;
+  return {...proof,...(!process.env.UMA_SMOKE_PHASE?{refreshPreservesSearchAndFocus:refreshed}:{})};
 }

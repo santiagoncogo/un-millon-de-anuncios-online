@@ -8,7 +8,7 @@ export class Client {
     if (this.offline) throw new HTTPError(0,'Sin conexión. El trabajo permanece guardado en el ordenador.');
     let target = siteURL(url).href;
     const headers = new Headers(init.headers);
-    headers.set('User-Agent','UMA-Windows/0.1.0');
+    headers.set('User-Agent','UMA-Windows/0.2.0');
     const timeout = AbortSignal.timeout(init.body instanceof FormData ? 5*60_000 : 25_000);
     const signal = init.signal ? AbortSignal.any([init.signal,timeout]) : timeout;
     for (let hop=0;hop<4;hop++) {

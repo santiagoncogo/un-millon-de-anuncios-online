@@ -23,11 +23,19 @@ export interface Listing {
   location?: string; downloadedAt?: number; language?: Language; [key: string]: unknown;
 }
 export interface Notice { id: string; title: string; body: string; url?: string; time: number; read: boolean; [key: string]: unknown }
-export interface ConnectionState { online: boolean; syncing: boolean; lastSync: number; lastError: string; bridgeAvailable: boolean }
+export interface ConnectionState {
+  online: boolean; syncing: boolean; lastSync: number; lastError: string;
+  bridgeAvailable: boolean | null; authRequired?: boolean;
+  authorizationState?: 'idle' | 'waiting' | 'expired' | 'error';
+}
 export interface AppSnapshot {
   version: string; accountId: string; profile: Profile | null; settings: Settings;
   connection: ConnectionState; drafts: Draft[]; notices: Notice[]; favorites: string[];
   catalog: Listing[]; stats: { bytes: number; catalogCount: number; draftCount: number };
   bundleVersion: string;
+  sessionExpiresAt?: number;
+  catalogLanguage: Language;
+  catalogCapturedAt: number;
+  catalogBundled: boolean;
   guestDrafts?: Draft[];
 }

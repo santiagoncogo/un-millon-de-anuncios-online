@@ -1,6 +1,6 @@
 # Puente WordPress para Un Millón de Anuncios en Windows
 
-El plugin `uma-windows-bridge` conecta el cliente de escritorio con las cuentas y el publicador existentes. **Este código no está instalado automáticamente en el sitio.** Instalarlo requiere acceso al WordPress de destino y comprobar sus dependencias en ese sitio.
+El plugin `uma-windows-bridge` conecta el cliente de escritorio con las cuentas y el publicador existentes. **La versión 0.1.0 está instalada y activa en unmillondeanuncios.online desde el 4 de diciembre de 2026.** Su ruta de estado responde HTTP 200 y confirma el complemento offline, el publicador y la tabla de avisos disponibles. Instalar el ejecutable de Windows no instala este componente en otros sitios: cada despliegue del servidor requiere acceso a WordPress y comprobación de sus dependencias. La autorización y la publicación integradas desde el ejecutable siguen pendientes de una prueba con cuenta real; véase [el registro de aceptación](../docs/ACCEPTANCE.md).
 
 ## Dependencias y preparación
 

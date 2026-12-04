@@ -1,0 +1,145 @@
+
+/* El banner completo, incluidos contenedores y capas laterales, adopta el modo noche. */
+html.mv-dark body .mv-global-ad-fixed,
+html[data-mv-theme="dark"] body .mv-global-ad-fixed,
+html.mv-dark body .mv-global-ad-track,
+html[data-mv-theme="dark"] body .mv-global-ad-track,
+html.mv-dark body .mv-global-ad-item,
+html[data-mv-theme="dark"] body .mv-global-ad-item,
+html.mv-dark body .mv-global-ad-fg,
+html[data-mv-theme="dark"] body .mv-global-ad-fg{
+  background:#0b1411!important;
+  color:#f7fbf8!important;
+  border-color:#2f473c!important;
+}
+html.mv-dark body .mv-global-ad-bg,
+html[data-mv-theme="dark"] body .mv-global-ad-bg{
+  background-color:#0b1411!important;
+}
+html.mv-dark body .mv-global-ad-bg:after,
+html[data-mv-theme="dark"] body .mv-global-ad-bg:after{
+  background:rgba(0,0,0,.22)!important;
+}
+html.mv-dark body .mv-global-ad-side-logo,
+html[data-mv-theme="dark"] body .mv-global-ad-side-logo{opacity:.16!important;}
+html.mv-dark body .mv-global-ad-sponsor,
+html[data-mv-theme="dark"] body .mv-global-ad-sponsor{background:rgba(0,0,0,.72)!important;color:#fff!important;}
+
+/* Auditoría global de superficies: ningún panel claro queda con texto claro. */
+@media(max-width:1023px){
+  html.mv-dark body .mv-mobile-header-final,
+  html.mv-dark body .mv-mobile-header-final > *,
+  html.mv-dark body .mv-bar2-brand,
+  html.mv-dark body .mv-bar2-inner,
+  html.mv-dark body .mv-bar2-inner-v2,
+  html[data-mv-theme="dark"] body .mv-mobile-header-final,
+  html[data-mv-theme="dark"] body .mv-mobile-header-final > *{
+    background:#0b1411!important;color:#f7fbf8!important;border-color:#2f473c!important;
+  }
+  html.mv-dark body .mv-mobile-header-final *,
+  html[data-mv-theme="dark"] body .mv-mobile-header-final *{
+    color:#f7fbf8!important;-webkit-text-fill-color:#f7fbf8!important;
+    fill:#f7fbf8!important;stroke:#f7fbf8!important;
+  }
+  html.mv-dark body .mv-mobile-final-logo,
+  html[data-mv-theme="dark"] body .mv-mobile-final-logo{background:transparent!important;border-color:transparent!important;}
+
+  /* Menú lateral completamente oscuro, incluidos elementos que antes heredaban blanco. */
+  html.mv-dark body .mv-mobile-overlay,
+  html.mv-dark body .mv-mobile-overlay-panel,
+  html.mv-dark body .mv-mobile-overlay-head,
+  html.mv-dark body .mv-mobile-overlay-nav,
+  html.mv-dark body .mv-mobile-overlay-quick,
+  html.mv-dark body .mv-mobile-overlay-list,
+  html.mv-dark body .mv-mobile-overlay-cats,
+  html.mv-dark body .mv-mobile-overlay-cat,
+  html[data-mv-theme="dark"] body .mv-mobile-overlay,
+  html[data-mv-theme="dark"] body .mv-mobile-overlay-panel{
+    background:#0b1411!important;color:#f7fbf8!important;border-color:#2f473c!important;
+  }
+  html.mv-dark body .mv-mobile-overlay a,
+  html.mv-dark body .mv-mobile-overlay button,
+  html.mv-dark body .mv-mobile-overlay-cat-row,
+  html[data-mv-theme="dark"] body .mv-mobile-overlay a,
+  html[data-mv-theme="dark"] body .mv-mobile-overlay button{
+    background:#111c17!important;color:#f7fbf8!important;-webkit-text-fill-color:#f7fbf8!important;border-color:#2f473c!important;
+  }
+
+  /* Barra inferior: celdas libres, sin contenedores blancos/redondeados. */
+  .mv-app-bottombar.mv-app-bottombar--complete{grid-template-columns:repeat(9,minmax(0,1fr))!important;gap:0!important;}
+  .mv-app-bottombar .mv-abn-item,
+  .mv-app-bottombar .mv-abn-item:nth-child(n){border-radius:0!important;border:0!important;box-shadow:none!important;}
+  html.mv-dark body .mv-app-bottombar,
+  html[data-mv-theme="dark"] body .mv-app-bottombar{background:#0b1411!important;border-top:1px solid #2f473c!important;}
+  html.mv-dark body .mv-app-bottombar .mv-abn-item,
+  html[data-mv-theme="dark"] body .mv-app-bottombar .mv-abn-item{background:transparent!important;color:#edf6f1!important;border:0!important;border-radius:0!important;box-shadow:none!important;}
+  html.mv-dark body .mv-app-bottombar .mv-abn-ico,
+  html.mv-dark body .mv-app-bottombar .mv-abn-lbl,
+  html[data-mv-theme="dark"] body .mv-app-bottombar .mv-abn-ico,
+  html[data-mv-theme="dark"] body .mv-app-bottombar .mv-abn-lbl{color:#edf6f1!important;-webkit-text-fill-color:#edf6f1!important;}
+  .mv-app-bottombar .mv-abn-ico{width:18px!important;height:18px!important;flex-basis:18px!important;font-size:15px!important;}
+  .mv-app-bottombar .mv-abn-lbl{font-size:clamp(5.6px,1.65vw,7px)!important;line-height:1!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important;letter-spacing:-.02em!important;}
+  .mv-app-bottombar .mv-abn-item{padding-left:0!important;padding-right:0!important;}
+  .mv-app-bottombar .mv-abn-publish{border-radius:0!important;transform:none!important;}
+}
+
+/* Importaciones: eliminar marcos laterales anidados y conservar solo una separación mínima. */
+@media(max-width:700px){
+  body .mv-v1046-import,
+  body .mv-v1046-import .mv-container,
+  body .mv-v1046-import .mv-v1045-page,
+  body .mv-v1046-import .mv-v1045-hero,
+  body .mv-v1046-import .mv-v1045-block,
+  body .mv-v1046-import .mv-v1046-form-wrap{
+    width:100%!important;max-width:none!important;margin-left:0!important;margin-right:0!important;
+    box-sizing:border-box!important;
+  }
+  body .mv-v1046-import{padding:0 1px!important;}
+  body .mv-v1046-import .mv-v1045-hero{padding:9px 8px!important;border-left:0!important;border-right:0!important;box-shadow:none!important;}
+  body .mv-v1046-import .mv-v1045-block{padding:0 2px!important;}
+  body .mv-v1046-import .mv-v1046-form-wrap{padding:7px 5px!important;border-left:0!important;border-right:0!important;box-shadow:none!important;}
+  html.mv-dark body .mv-v1046-import,
+  html.mv-dark body .mv-v1046-import .mv-v1045-page,
+  html.mv-dark body .mv-v1046-import .mv-v1045-hero,
+  html.mv-dark body .mv-v1046-import .mv-v1045-block,
+  html.mv-dark body .mv-v1046-import .mv-v1046-form-wrap{
+    background:#0b1411!important;color:#f7fbf8!important;border-color:#2f473c!important;
+  }
+}
+
+/* Modo noche para superficies que suelen heredar fondos blancos inline. */
+html.mv-dark body .mv-profile-card *,html.mv-dark body .mv-activity-card *,html.mv-dark body .mv-stat-card *,
+html.mv-dark body .mv-dashboard-card *,html.mv-dark body .mv-block *,html.mv-dark body .mv-section-card *,
+html.mv-dark body .mv-form-card *,html.mv-dark body .mv-search-card *,html.mv-dark body .mv-panel *,
+html[data-mv-theme="dark"] body .mv-profile-card *,html[data-mv-theme="dark"] body .mv-activity-card *,
+html[data-mv-theme="dark"] body .mv-stat-card *,html[data-mv-theme="dark"] body .mv-dashboard-card *{
+  border-color:#2f473c;
+}
+html.mv-dark body .mv-profile-card,html.mv-dark body .mv-activity-card,html.mv-dark body .mv-stat-card,
+html.mv-dark body .mv-dashboard-card,html.mv-dark body .mv-block,html.mv-dark body .mv-section-card,
+html.mv-dark body .mv-form-card,html.mv-dark body .mv-search-card,html.mv-dark body .mv-panel{
+  background:#111c17!important;color:#f7fbf8!important;
+}
+html.mv-dark body .mv-profile-card h1,html.mv-dark body .mv-profile-card h2,html.mv-dark body .mv-profile-card h3,
+html.mv-dark body .mv-activity-card h1,html.mv-dark body .mv-activity-card h2,html.mv-dark body .mv-activity-card h3,
+html.mv-dark body .mv-stat-card h1,html.mv-dark body .mv-stat-card h2,html.mv-dark body .mv-stat-card h3,
+html.mv-dark body .mv-dashboard-card h1,html.mv-dark body .mv-dashboard-card h2,html.mv-dark body .mv-dashboard-card h3,
+html.mv-dark body .mv-block h1,html.mv-dark body .mv-block h2,html.mv-dark body .mv-block h3{
+  color:#f7fbf8!important;-webkit-text-fill-color:#f7fbf8!important;
+}
+html.mv-dark body .mv-profile-card [style*="background:#fff"],html.mv-dark body .mv-profile-card [style*="background: #fff"],
+html.mv-dark body .mv-activity-card [style*="background:#fff"],html.mv-dark body .mv-stat-card [style*="background:#fff"],
+html.mv-dark body .mv-dashboard-card [style*="background:#fff"]{background:#111c17!important;color:#f7fbf8!important;}
+
+/* Filtros de búsqueda: el botón abre/cierra siempre el panel en móvil y el panel queda visible. */
+@media(max-width:1023px){
+  .mv-search-layout .mv-filter-toggle{display:inline-flex!important;position:relative!important;z-index:5!important;pointer-events:auto!important;}
+  .mv-search-layout .mv-filter-panel{position:relative!important;z-index:4!important;}
+  .mv-search-layout .mv-filter-panel.is-collapsed{display:none!important;}
+  .mv-search-layout .mv-filter-panel:not(.is-collapsed){display:block!important;visibility:visible!important;opacity:1!important;max-height:none!important;overflow:visible!important;}
+  html.mv-dark body .mv-search-layout .mv-filter-panel{background:#111c17!important;color:#f7fbf8!important;border-color:#2f473c!important;}
+  html.mv-dark body .mv-search-layout .mv-filter-panel label{color:#f7fbf8!important;}
+  html.mv-dark body .mv-search-layout .mv-filter-panel input,
+  html.mv-dark body .mv-search-layout .mv-filter-panel select,
+  html.mv-dark body .mv-search-layout .mv-filter-panel textarea{background:#0b1411!important;color:#f7fbf8!important;border-color:#385548!important;}
+}

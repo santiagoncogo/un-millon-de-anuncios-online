@@ -1,0 +1,67 @@
+
+@media (max-width:1023.98px) {
+  /* Una sola barra inferior: descartar navegaciones antiguas que se superponen. */
+  html body nav.mv-mnav,
+  html body nav.mv-mnav-primary,
+  html body nav.mv-mnav-secondary,
+  html body nav.mv-mnav-bottom5,
+  html body nav.mv-mnav-bottom6,
+  html body .mv-mnav-primary,
+  html body .mv-mnav-secondary { display:none!important; visibility:hidden!important; pointer-events:none!important; }
+
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete {
+    display:grid!important; position:fixed!important; inset:auto 0 0 0!important;
+    width:100%!important; height:72px!important; min-height:72px!important; max-height:72px!important;
+    grid-template-columns:repeat(8,minmax(0,1fr))!important; grid-template-rows:1fr!important;
+    grid-auto-flow:column!important; gap:0!important; padding:5px 3px max(4px,env(safe-area-inset-bottom,0px))!important;
+    box-sizing:border-box!important; overflow:hidden!important; z-index:2147483600!important;
+    background:linear-gradient(105deg,rgba(8,119,61,.88),rgba(219,62,137,.88) 53%,rgba(12,126,70,.9))!important;
+    border:1px solid rgba(255,255,255,.42)!important; border-bottom:0!important; border-radius:17px 17px 0 0!important;
+    -webkit-backdrop-filter:blur(25px) saturate(185%)!important; backdrop-filter:blur(25px) saturate(185%)!important;
+    box-shadow:0 -8px 26px rgba(10,40,28,.2),inset 0 1px 0 rgba(255,255,255,.4)!important;
+  }
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-item { display:none!important; }
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-home,
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-plans,
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-directories,
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-whatsapp,
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-publish,
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-transport,
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-offers,
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-profile { display:flex!important; }
+
+  /* Orden visual izquierda→derecha: Inicio…Cuenta. Cuenta queda en el extremo derecho. */
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-home { grid-column:1!important; order:1!important; }
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-plans { grid-column:2!important; order:2!important; }
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-directories { grid-column:3!important; order:3!important; }
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-whatsapp { grid-column:4!important; order:4!important; }
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-publish { grid-column:5!important; order:5!important; }
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-transport { grid-column:6!important; order:6!important; }
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-offers { grid-column:7!important; order:7!important; }
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-profile { grid-column:8!important; order:8!important; }
+
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-item {
+    min-width:0!important; width:100%!important; height:62px!important; min-height:62px!important;
+    margin:0!important; padding:4px 1px!important; flex-direction:column!important; align-items:center!important;
+    justify-content:center!important; gap:3px!important; border:0!important; border-radius:9px!important;
+    background:transparent!important; color:#fff!important; text-decoration:none!important; transform:none!important;
+    box-shadow:none!important; overflow:hidden!important;
+  }
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete .mv-abn-ico { font-size:18px!important; line-height:1!important; color:#fff!important; }
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete .mv-abn-lbl { display:block!important; width:100%!important; max-width:100%!important; font-size:clamp(7px,1.9vw,9px)!important; line-height:1.05!important; font-weight:850!important; color:#fff!important; text-align:center!important; white-space:normal!important; overflow:hidden!important; }
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete .mv-abn-lbl-multiline { font-size:clamp(6px,1.65vw,8px)!important; }
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-publish { background:rgba(255,255,255,.2)!important; border:1px solid rgba(255,255,255,.5)!important; border-radius:11px!important; }
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-profile { justify-self:stretch!important; }
+  html body { padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))!important; }
+
+  /* Cabecera: marca mayor y controles siempre por encima de capas decorativas. */
+  html body header.mv-desktop-master-header .mv-mobile-final-logo { width:56px!important; height:56px!important; flex-basis:56px!important; }
+  html body header.mv-desktop-master-header .mv-mobile-final-logo img,
+  html body header.mv-desktop-master-header .mv-mobile-final-logo svg { width:56px!important; height:56px!important; max-width:56px!important; max-height:56px!important; }
+  html body header.mv-desktop-master-header .uma2218-bell-wrap--mobile,
+  html body header.mv-desktop-master-header .uma2218-bell-button,
+  html body header.mv-desktop-master-header .mv-mobile-final-theme,
+  html body header.mv-desktop-master-header .mv-mobile-final-menu { position:relative!important; z-index:2147483601!important; pointer-events:auto!important; touch-action:manipulation!important; }
+  html body .uma2218-bell-panel:not([hidden]) { position:fixed!important; top:98px!important; right:8px!important; left:auto!important; width:min(380px,calc(100vw - 16px))!important; max-width:calc(100vw - 16px)!important; max-height:65vh!important; overflow:auto!important; z-index:2147483640!important; }
+}
+@media (min-width:1024px) { html body nav.mv-app-bottombar.mv-app-bottombar--complete { display:none!important; } }

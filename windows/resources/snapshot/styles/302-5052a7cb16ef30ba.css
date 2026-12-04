@@ -1,0 +1,17 @@
+
+@media(max-width:1024px){
+html body :is(main,.mv-main,.site-main,#uma528-main):not(:is(main,.mv-main,.site-main) :is(main,.mv-main,.site-main)){box-sizing:border-box!important;width:100%!important;max-width:100%!important;margin-inline:0!important;padding-inline:max(4px,env(safe-area-inset-left,0px)) max(4px,env(safe-area-inset-right,0px))!important;}
+html body :is(main,.mv-main,.site-main) :is(.mv-container,.mv-section,.mv-page-shell,.mv-content-shell,.mv-archive-shell,.mv-single-shell,.entry-content,.mv-entry-content,.mv-shortcode-page-content,.mv-content,.uma529-publish,.uma527-plans,.uma531,.uma532,.uma33-create,.mv-v1174-wrap,.mv-v1177-form-wrap,.mv-v1167-wrap,.uma-t-wrap,.uma2219-notifications-page,.uma2335-contact-page,.uma2337-contact-cta-wrap,.uma1510-wrap,.uma1610-country-page,.uma1800-country-page,.uma1820-country-page,.uma2278-sub-wrap,.uma2333-request-wrap,.mv-auth-shell,.uma-auth-shell,.mv-legal-page,.mv-about-page,.mv-v1038-page,.mv-v1043-page,.mv-v1045-page,.mv-v1134-advertising-page,.mv-v1136-ad-page,.mv-v1140-wrap,.mv-v1142-wrap,.mv-v1175-wrap,.mv-v1177-video-wrap,.mv-v1178-form-shell,.mv-v1179-form-shell,.uma2084-directory-page,.uma-inmo-page,.mv-service-request-page,.mv-pmpage,.mv-analytics-shell,.mv-reaction-dashboard-page){box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;margin-inline:0!important;padding-inline:0!important;}
+html body #uma528-main .uma527-plans,html body .mv-main .uma529-publish{width:100%!important;max-width:100%!important;margin-inline:0!important;padding-inline:0!important;}
+html body :is(.uma33-layout,.uma33-main,.u531layout,.u532main,.u532side,.uma529-layout,.mv-single-layout){min-width:0!important;max-width:100%!important;margin-inline:0!important;}
+html body :is(.uma35-card,.uma529-fields,.mv-panel,.mv-form-shell,.mv-v1174-form,.mv-v1177-form){box-sizing:border-box;min-width:0;max-width:100%;}
+html body :is(main,.mv-main,.site-main) img{max-width:100%;}
+
+/* One gutter owner; nested main and structural wrappers never add a second one. */
+html body :is(main,.mv-main,.site-main) :is(main,.mv-main,.site-main){box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;margin-inline:0!important;padding-inline:0!important;}
+html body :is(main,.mv-main,.site-main) :is(.mv-content,.mv-entry-content,.mv-shortcode-page-content,.mv-content>article,.mv-entry-content>article){box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;margin-inline:0!important;padding-inline:0!important;}
+html body .uma33-create,html body .uma33-create :is(.uma33-layout,.uma33-main,.uma33-side,.mv-v1174-form,.mv-v1177-form,.uma35-pair){box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;margin-inline:0!important;padding-inline:0!important;}
+html body .uma33-create .uma33-main,html body .uma33-create .mv-v1174-form{border:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important;}
+html body .uma33-create :is(.uma35-card,.mv-v1174-specific,.mv-v1174-type-nav,.uma35-hero,.uma33-side>section){box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;margin-inline:0!important;}
+html body .uma33-create .uma35-pair{grid-template-columns:minmax(0,1fr)!important;}
+}

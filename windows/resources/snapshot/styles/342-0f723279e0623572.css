@@ -1,0 +1,42 @@
+
+/* Homepage limpia: ocultar solo accesos inyectados, no footer. */
+body.home .mv-v1080-desktop-shortcuts{display:none!important}
+body.home .mv-owner-reactions,body.home [data-mv-owner-reactions]{display:none!important}
+
+/* Cards never inherit artificial vertical stretching. */
+.mv-listings-grid .mv-card,.mv-listings-grid.is-carousel .mv-card{height:auto!important;min-height:0!important;align-self:stretch!important;aspect-ratio:auto!important;grid-row:auto!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}
+.mv-listings-grid .mv-card-body{height:auto!important;min-height:0!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;flex:0 0 auto!important}
+.mv-card-title,.mv-card-description,.mv-card-price,.mv-card-metrics{text-align:left!important}
+.mv-card-title,.mv-card-description{display:block!important;visibility:visible!important;opacity:1!important;max-height:none!important;overflow:visible!important}
+.mv-listings-grid .mv-card,.mv-related-grid .mv-card,.mv-carousel .mv-card{max-width:100%!important}
+.mv-card-price:empty{display:none!important}
+.mv-card-description{margin:0!important;display:block!important;line-height:1.45!important}
+.mv-card-metrics{display:flex!important;flex-wrap:wrap!important;gap:8px!important;align-items:center!important;color:var(--mv-text,#172033)!important;opacity:1!important}
+.mv-card-metric{display:inline-flex!important;align-items:center!important;gap:4px!important;padding:5px 8px!important;border:1px solid var(--mv-border,#dbe4df)!important;border-radius:999px!important;background:var(--mv-card,#fff)!important;color:var(--mv-text,#172033)!important;font-weight:700!important;opacity:1!important}
+html.mv-dark .mv-card-metric,html[data-theme="dark"] .mv-card-metric{background:var(--mv-card,#172019)!important;color:var(--mv-foreground,#f4f7f5)!important;border-color:var(--mv-border,#3d5144)!important}
+.mv-reaction-module--compact{margin:0!important;width:100%!important;grid-template-columns:repeat(5,minmax(42px,1fr))!important}
+/* Homepage compact cards: exactly five icon buttons + their real counters; no text labels. */
+.mv-reaction-module--compact .mv-reaction-name{display:none!important}
+.mv-reaction-module--compact .mv-reaction-tile{min-height:42px!important;justify-content:center!important;gap:2px!important}
+
+/* Mobile More Options: final ordered stack. */
+.mv-v1111-copy-menu{display:none!important}
+@media(max-width:700px){
+  body.mv-v1050-fab-open .mv-v1111-copy-menu{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;position:fixed!important;right:8px!important;left:auto!important;bottom:calc(118px + env(safe-area-inset-bottom,0px))!important;width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;border-radius:50%!important;z-index:2147483640!important;align-items:center!important;justify-content:center!important;margin:0!important;padding:0!important;background:var(--mv-card,#fff)!important;color:var(--mv-primary,#176b3a)!important;border:1px solid var(--mv-border,#dbe4df)!important;box-shadow:0 10px 24px rgba(0,0,0,.18)!important}
+  body.mv-v1050-fab-open .mv-v1088-primary-wa,body.mv-v1050-fab-open .mv-wa-float,body.mv-v1050-fab-open .mv-wa-float-left,body.mv-v1050-fab-open .mv-whatsapp-float{bottom:calc(168px + env(safe-area-inset-bottom,0px))!important}
+  body.mv-v1050-fab-open .mv-v1080-realestate{bottom:calc(218px + env(safe-area-inset-bottom,0px))!important}
+  body.mv-v1050-fab-open .mv-v1044-social-fab-wrap{bottom:calc(268px + env(safe-area-inset-bottom,0px))!important;width:42px!important;height:42px!important;overflow:visible!important}
+  body.mv-v1050-fab-open .mv-v1042-theme-fab{bottom:calc(318px + env(safe-area-inset-bottom,0px))!important}
+  /* social panel grows strictly upward while main button stays at bottom */
+  body.mv-v1050-fab-open .mv-v1044-social-fab-wrap.is-open .mv-v1044-social-panel{position:absolute!important;right:0!important;bottom:calc(100% + 8px)!important;top:auto!important;width:42px!important;max-width:42px!important;max-height:none!important;padding:4px!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:5px!important;overflow:visible!important;transform:translateY(8px)!important;transform-origin:bottom center!important}
+  body.mv-v1050-fab-open .mv-v1044-social-fab-wrap.is-open .mv-v1044-social-links-row{display:flex!important;flex-direction:column!important;align-items:center!important;gap:5px!important;width:100%!important;overflow:visible!important}
+  body.mv-v1050-fab-open .mv-v1044-social-fab-wrap .mv-v1044-social-link{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;flex:0 0 34px!important;border-radius:50%!important;opacity:0!important;transform:translateY(10px)!important}
+  body.mv-v1050-fab-open .mv-v1044-social-fab-wrap.is-open .mv-v1044-social-link{opacity:1!important;transform:translateY(0)!important;transition-delay:calc(var(--mv-i,1) * 55ms)!important}
+  body.mv-v1050-fab-open .mv-v1044-social-fab{position:relative!important;z-index:3!important;width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important}
+  html.mv-dark body.mv-v1050-fab-open .mv-v1111-copy-menu,html[data-theme="dark"] body.mv-v1050-fab-open .mv-v1111-copy-menu{background:#172019!important;color:#f4f7f5!important;border-color:#3d5144!important}
+}
+/* Desktop copy remains separate and above WhatsApp. */
+@media(min-width:701px){
+  .mv-v1111-copy-menu{display:inline-flex!important;position:fixed!important;right:12px!important;bottom:calc(128px + env(safe-area-inset-bottom,0px))!important;z-index:2147482600!important;align-items:center!important;justify-content:center!important;width:46px!important;height:46px!important;border-radius:50%!important;background:var(--mv-card,#fff)!important;color:var(--mv-primary,#176b3a)!important;border:1px solid var(--mv-border,#dbe4df)!important;box-shadow:0 10px 24px rgba(0,0,0,.18)!important}
+  .mv-v1111-copy-menu[data-copied="1"]{width:auto!important;padding:0 12px!important;border-radius:999px!important}
+}

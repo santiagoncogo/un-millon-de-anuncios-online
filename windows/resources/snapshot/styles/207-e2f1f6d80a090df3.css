@@ -1,0 +1,74 @@
+
+      /* Base: elimina las causas más comunes de overflow sin alterar la geometría
+       * funcional de los componentes existentes. */
+      html,body{max-width:100%;overflow-x:hidden!important}
+      *,*::before,*::after{box-sizing:border-box}
+      img,video,iframe,svg,canvas{max-width:100%}
+      table{max-width:100%}
+      :where(.mv-page-shell,.mv-content-shell,.mv-archive-shell,.mv-single-shell,.mv-section,.mv-form-card,.mv-form-wrap,.mv-card,.mv-listing-card,.mv-plan-card,.mv-pmpage,.mv-1065-commercial,.mv-v1124-plans){min-width:0!important;max-width:100%!important}
+      :where(.mv-card,.mv-listing-card,.mv-feature-card,.mv-recent-mobile-card,.mv-v1124-plan-card,.mv-1065-card) *{min-width:0}
+      :where(h1,h2,h3,h4,h5,h6,p,li,dt,dd,label,legend,td,th,.mv-card-title,.mv-card-description,.mv-card-price){writing-mode:horizontal-tb!important;text-orientation:mixed!important;word-break:normal!important;overflow-wrap:anywhere!important;hyphens:auto}
+      :where(.mv-card-title,.mv-card-description,.mv-card-price,.mv-v1124-plan-card dd){white-space:normal!important}
+      :where(input,select,textarea,button){max-width:100%;min-width:0;box-sizing:border-box}
+      :where(form,.mv-form,.mv-form-card,.mv-form-wrap) :where(input,select,textarea){width:100%;max-width:100%}
+      :where(.mv-form-actions,.mv-is-actions,.mv-quick-actions,.mv-actions,.mv-commercial-buttons){display:flex;flex-wrap:wrap;gap:10px;min-width:0}
+      :where(.mv-form-actions,.mv-is-actions,.mv-quick-actions,.mv-actions,.mv-commercial-buttons)>:where(a,button,input[type=submit]){min-width:0;max-width:100%}
+
+      /* Planes: misma información en escritorio, tablet y móvil. */
+      .mv-v1124-plan-card{height:auto!important;min-height:0!important;overflow:hidden!important}
+      .mv-v1124-plan-card dl{min-width:0!important}
+      .mv-v1124-plan-card dd{overflow-wrap:anywhere!important}
+      .mv-v1124-plan-card .mv-btn{white-space:normal!important;min-height:44px!important}
+      .mv-v1124-selected-grid{min-width:0!important}
+
+      /* Móvil estrecho: 360/375/390/393/412/430. */
+      @media (max-width:430px){
+        :where(.mv-page-shell,.mv-content-shell,.mv-archive-shell,.mv-single-shell){padding-left:10px!important;padding-right:10px!important}
+        :where(.mv-form-grid,.mv-form-grid-2,.mv-grid-2,.mv-is-grid-2){grid-template-columns:minmax(0,1fr)!important}
+        :where(.mv-form-actions,.mv-is-actions,.mv-quick-actions,.mv-actions){display:grid!important;grid-template-columns:minmax(0,1fr)!important}
+        :where(.mv-form-actions,.mv-is-actions,.mv-quick-actions,.mv-actions)>:where(a,button,input[type=submit]){width:100%!important}
+        .mv-v1124-selected-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+        .mv-v1124-plan-grid,.mv-1065-grid{grid-template-columns:minmax(0,1fr)!important}
+        .mv-v1124-plan-card{padding:14px!important;border-radius:15px!important}
+        .mv-v1124-price{font-size:1.25rem!important}
+      }
+      @media (max-width:380px){
+        .mv-v1124-selected-grid{grid-template-columns:minmax(0,1fr)!important}
+        :where(.mv-btn,.mv-reaction-tile,.mv-reaction){font-size:.82rem!important}
+      }
+      /* Tablet 768/820 and intermediate desktop 1024: no cramped 3/4-column cards. */
+      @media (min-width:431px) and (max-width:1050px){
+        :where(.mv-form-grid,.mv-form-grid-2,.mv-grid-2,.mv-is-grid-2){grid-template-columns:repeat(2,minmax(0,1fr))}
+        .mv-v1124-plan-grid,.mv-1065-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+        .mv-v1124-selected-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+      }
+      @media (min-width:1051px){
+        .mv-v1124-plan-grid,.mv-1065-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+      }
+      @media (min-width:1280px){
+        .mv-v1124-plans{padding-left:18px!important;padding-right:18px!important}
+      }
+
+      /* Día: asegurar que componentes con variables incompletas siguen legibles. */
+      :root{--mv-focus-ring:0 0 0 3px rgba(23,107,58,.22)}
+      :where(a,button,input,select,textarea):focus-visible{outline:3px solid rgba(23,107,58,.35)!important;outline-offset:2px!important}
+
+      /* Noche: superficies y controles usan el sistema real html.mv-dark/data-mv-theme.
+       * Se evita el parche global color:#fff que podía convertir texto de botones en
+       * texto oscuro sobre un botón oscuro. */
+      html.mv-dark,html[data-mv-theme="dark"]{--mv-background:#0d1511!important;--mv-foreground:#f3f8f5!important;--mv-card:#151e19!important;--mv-card-foreground:#f3f8f5!important;--mv-secondary:#202c25!important;--mv-secondary-foreground:#f3f8f5!important;--mv-muted:#202b25!important;--mv-muted-foreground:#c4d0c8!important;--mv-border:#34463b!important;color-scheme:dark}
+      html.mv-dark body,html[data-mv-theme="dark"] body{background:var(--mv-background)!important;color:var(--mv-foreground)!important}
+      html.mv-dark :where(.mv-card,.mv-listing-card,.mv-feature-card,.mv-recent-mobile-card,.mv-plan-card,.mv-1065-card,.mv-v1124-plan-card,.mv-v1124-selected-plan,.mv-v1124-selected-grid>div,.mv-form-card,.mv-form-wrap,.mv-pmpage,.mv-box,.mv-panel,.card,.panel,.box,.modal-content),html[data-mv-theme="dark"] :where(.mv-card,.mv-listing-card,.mv-feature-card,.mv-recent-mobile-card,.mv-plan-card,.mv-1065-card,.mv-v1124-plan-card,.mv-v1124-selected-plan,.mv-v1124-selected-grid>div,.mv-form-card,.mv-form-wrap,.mv-pmpage,.mv-box,.mv-panel,.card,.panel,.box,.modal-content){background:var(--mv-card)!important;color:var(--mv-foreground)!important;border-color:var(--mv-border)!important}
+      html.mv-dark :where(h1,h2,h3,h4,h5,h6,p,li,dt,dd,label,legend,td,th,strong,span,a),html[data-mv-theme="dark"] :where(h1,h2,h3,h4,h5,h6,p,li,dt,dd,label,legend,td,th,strong,span,a){color:var(--mv-foreground)}
+      html.mv-dark :where(.mv-muted,.mv-field-help,.mv-help,.mv-form-help,.description,.description-text,small),html[data-mv-theme="dark"] :where(.mv-muted,.mv-field-help,.mv-help,.mv-form-help,.description,.description-text,small){color:var(--mv-muted-foreground)!important}
+      html.mv-dark :where(input,select,textarea),html[data-mv-theme="dark"] :where(input,select,textarea){background:#1b2720!important;color:#f3f8f5!important;border-color:var(--mv-border)!important;-webkit-text-fill-color:#f3f8f5!important}
+      html.mv-dark :where(input,select,textarea)::placeholder,html[data-mv-theme="dark"] :where(input,select,textarea)::placeholder{color:#aebdb4!important;opacity:1!important}
+      html.mv-dark :where(.mv-btn-outline,.mv-btn-secondary,.mv-v1124-selected-grid>div),html[data-mv-theme="dark"] :where(.mv-btn-outline,.mv-btn-secondary,.mv-v1124-selected-grid>div){background:var(--mv-secondary)!important;color:var(--mv-foreground)!important;border-color:var(--mv-border)!important}
+      html.mv-dark :where(.mv-btn-primary,.mv-btn-accent,.mv-btn-success,.mv-v1124-plan-card .mv-btn),html[data-mv-theme="dark"] :where(.mv-btn-primary,.mv-btn-accent,.mv-btn-success,.mv-v1124-plan-card .mv-btn){color:#fff!important;-webkit-text-fill-color:#fff!important}
+      html.mv-dark :where(.mv-price,.mv-card-price,.mv-v1124-price,.mv-pmpage-pill),html[data-mv-theme="dark"] :where(.mv-price,.mv-card-price,.mv-v1124-price,.mv-pmpage-pill){color:#7ee7a5!important}
+      html.mv-dark :where(.mv-notice,.notice,.alert,.message),html[data-mv-theme="dark"] :where(.mv-notice,.notice,.alert,.message){color:var(--mv-foreground)!important;border-color:var(--mv-border)!important}
+      html.mv-dark :where(.mv-v1124-free-note,.mv-v1124-process-note,.mv-1065-note,.mv-1065-example),html[data-mv-theme="dark"] :where(.mv-v1124-free-note,.mv-v1124-process-note,.mv-1065-note,.mv-1065-example){background:var(--mv-secondary)!important;color:var(--mv-foreground)!important;border-color:var(--mv-border)!important}
+      /* Inline white surfaces: only backgrounds are normalized. White text on buttons is
+       * explicitly preserved above. */
+      html.mv-dark :where([style*="background:#fff"],[style*="background: #fff"],[style*="background-color:#fff"],[style*="background-color: #fff"]):not(button):not(.mv-btn),html[data-mv-theme="dark"] :where([style*="background:#fff"],[style*="background: #fff"],[style*="background-color:#fff"],[style*="background-color: #fff"]):not(button):not(.mv-btn){background:var(--mv-card)!important}
+    

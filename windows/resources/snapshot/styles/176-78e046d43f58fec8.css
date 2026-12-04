@@ -1,0 +1,41 @@
+
+      .uma1520-world-map .uma1520-map-pin,
+      .uma1520-world-map .uma1590-real-flag,
+      .uma1520-world-map .uma1580-active-flag,
+      .uma1520-world-map .uma1590-preserved-flag{
+        background:transparent!important;
+        border:0!important;
+        border-radius:0!important;
+        box-shadow:none!important;
+        padding:0!important;
+        width:auto!important;
+        height:auto!important;
+        min-width:0!important;
+        min-height:0!important;
+        font-size:15px!important;
+        line-height:1!important;
+        opacity:1!important;
+        filter:none!important;
+        text-shadow:0 1px 2px rgba(0,0,0,.20)!important;
+      }
+      .uma1520-world-map .uma1520-map-pin.is-selected-country{
+        border:2px solid #176b3a!important;
+        border-radius:50%!important;
+        padding:3px!important;
+        background:transparent!important;
+        box-shadow:0 0 0 2px rgba(23,107,58,.18)!important;
+      }
+      .uma1520-world-map .uma1520-map-pin:hover,
+      .uma1520-world-map .uma1520-map-pin:focus-visible{
+        background:transparent!important;
+        box-shadow:none!important;
+        transform:translate(-50%,-50%) scale(1.12)!important;
+      }
+      @media(max-width:560px){
+        .uma1520-world-map .uma1520-map-pin,
+        .uma1520-world-map .uma1590-real-flag,
+        .uma1520-world-map .uma1580-active-flag,
+        .uma1520-world-map .uma1590-preserved-flag{font-size:12px!important}
+        .uma1520-world-map .uma1520-map-pin.is-selected-country{padding:2px!important}
+      }
+    

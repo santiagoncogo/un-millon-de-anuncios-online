@@ -1,0 +1,5 @@
+
+      .uma1520-map-pin{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important;width:auto!important;height:auto!important;font-size:15px!important;line-height:1!important;text-shadow:0 1px 2px rgba(0,0,0,.2)!important}
+      .uma1520-map-pin.is-selected-country{border:2px solid #176b3a!important;border-radius:50%!important;padding:2px!important;background:transparent!important;box-shadow:0 0 0 2px rgba(23,107,58,.18)!important}
+      @media(max-width:560px){.uma1520-map-pin{font-size:12px!important}.uma1520-map-pin.is-selected-country{padding:2px!important}}
+    

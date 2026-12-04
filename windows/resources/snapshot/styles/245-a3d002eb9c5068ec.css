@@ -1,0 +1,113 @@
+
+    @media (min-width:1024px) {
+      html body .mv-sticky-stack, html body .mv-bar2-brand, html body .mv-bar3-menu,
+      html body .mv-mnav, html body .mv-mnav-primary, html body .mv-mnav-secondary,
+      html body .mv-desktop-header-shell, html body .mv-desktop-header-top,
+      html body .mv-b11-header, html body #mv-b11-wrap {
+        display:none!important; visibility:hidden!important; opacity:0!important;
+        pointer-events:none!important; height:0!important; min-height:0!important;
+        max-height:0!important; overflow:hidden!important;
+      }
+      html body header.mv-desktop-master-header {
+        display:block!important; visibility:visible!important; opacity:1!important;
+        position:fixed!important; top:0!important; left:0!important; right:0!important;
+        width:100%!important; z-index:2147483600!important; transform:none!important;
+        overflow:visible!important; pointer-events:auto!important;
+      }
+      html body header.mv-desktop-master-header .mv-desktop-master-nav {
+        display:flex!important; flex-flow:row nowrap!important; align-items:center!important;
+        justify-content:flex-start!important; gap:2px!important; width:100%!important;
+        max-width:none!important; min-width:0!important; padding:5px 8px!important;
+        box-sizing:border-box!important; overflow:visible!important; white-space:nowrap!important;
+      }
+      html body header.mv-desktop-master-header .mv-desktop-master-nav>a:not(.mv-desktop-master-social-link) {
+        display:inline-flex!important; flex:0 1 auto!important; min-width:0!important;
+        max-width:none!important; height:29px!important; padding:0 4px!important;
+        align-items:center!important; justify-content:center!important; gap:3px!important;
+        font-size:clamp(7.5px,.62vw,9.5px)!important; line-height:1!important;
+        letter-spacing:-.025em!important; white-space:nowrap!important; overflow:visible!important;
+      }
+      html body header.mv-desktop-master-header .mv-desktop-master-nav>a.mv-desktop-master-social-link[aria-label="Facebook"] {margin-left:auto!important}
+      html body header.mv-desktop-master-header .mv-desktop-master-nav>a.mv-desktop-master-social-link {
+        display:inline-flex!important; visibility:visible!important; opacity:1!important;
+        position:static!important; flex:0 0 27px!important; width:27px!important;
+        min-width:27px!important; max-width:27px!important; height:27px!important;
+        margin:0!important; padding:4px!important; align-items:center!important;
+        justify-content:center!important; border-radius:50%!important; pointer-events:auto!important;
+      }
+      html body header.mv-desktop-master-header .mv-desktop-master-nav>a.mv-desktop-master-social-link svg {
+        display:block!important; width:18px!important; height:18px!important; flex:0 0 18px!important;
+      }
+      html body header.mv-desktop-master-header .mv-desktop-master-clock {
+        display:flex!important; flex-flow:row nowrap!important; align-items:center!important;
+        justify-self:center!important; gap:5px!important; min-width:max-content!important;
+        width:max-content!important; max-width:none!important; overflow:visible!important; white-space:nowrap!important;
+      }
+      html body header.mv-desktop-master-header .mv-desktop-master-clock strong {
+        display:inline-flex!important; flex:0 0 auto!important; width:max-content!important;
+        min-width:max-content!important; max-width:none!important; overflow:visible!important;
+        text-overflow:clip!important; white-space:nowrap!important; padding:0 8px!important;
+        font-size:10px!important; letter-spacing:0!important;
+      }
+      html body header.mv-desktop-master-header .mv-desktop-master-clock span {flex:0 0 auto!important;white-space:nowrap!important}
+      html body header.mv-desktop-master-header .mv-mobile-header-final {display:none!important}
+    }
+    @media (max-width:1023.98px) {
+      html body .mv-sticky-stack, html body .mv-bar2-brand, html body .mv-bar3-menu,
+      html body .mv-desktop-header-shell, html body .mv-desktop-header-top,
+      html body .mv-b11-header, html body #mv-b11-wrap {
+        display:none!important; visibility:hidden!important; opacity:0!important;
+        pointer-events:none!important; height:0!important; max-height:0!important; overflow:hidden!important;
+      }
+      html body header.mv-desktop-master-header {
+        display:block!important; visibility:visible!important; opacity:1!important;
+        position:fixed!important; top:0!important; left:0!important; right:0!important;
+        width:100%!important; height:64px!important; min-height:64px!important;
+        max-height:64px!important; z-index:2147483600!important; overflow:visible!important;
+        transform:none!important; pointer-events:none!important;
+      }
+      html body header.mv-desktop-master-header>.mv-desktop-master-promo,
+      html body header.mv-desktop-master-header>.mv-desktop-master-main,
+      html body header.mv-desktop-master-header>.mv-desktop-master-nav {display:none!important}
+      html body header.mv-desktop-master-header .mv-mobile-header-final {
+        display:flex!important; visibility:visible!important; opacity:1!important;
+        position:absolute!important; inset:0!important; width:100%!important; height:64px!important;
+        min-height:64px!important; max-height:64px!important; box-sizing:border-box!important;
+        align-items:center!important; pointer-events:auto!important; z-index:2147483601!important;
+      }
+      html body header.mv-desktop-master-header .mv-mobile-final-menu {
+        display:inline-flex!important; flex:0 0 46px!important; width:46px!important;
+        min-width:46px!important; height:46px!important; min-height:46px!important;
+        position:relative!important; z-index:2147483647!important; pointer-events:auto!important;
+        touch-action:pan-y!important; cursor:pointer!important; -webkit-tap-highlight-color:transparent!important;
+        align-items:center!important; justify-content:center!important; flex-direction:column!important;
+        gap:5px!important; padding:8px!important; margin:0 5px!important;
+        background:#087b47!important; border:1px solid #087b47!important; border-radius:11px!important;
+      }
+      html body header.mv-desktop-master-header .mv-mobile-final-menu span {
+        display:block!important; width:21px!important; height:2px!important; min-height:2px!important;
+        border-radius:3px!important; background:#fff!important; pointer-events:none!important;
+      }
+      html body #mv-mobile-menu-overlay[hidden] {display:none!important}
+      html body #mv-mobile-menu-overlay.uma2255-open {
+        display:block!important; visibility:visible!important; opacity:1!important;
+        position:fixed!important; inset:0!important; width:100vw!important;
+        height:100vh!important; height:100dvh!important; z-index:2147483647!important;
+        pointer-events:auto!important; overflow:hidden!important;
+      }
+      html body #mv-mobile-menu-overlay.uma2255-open .mv-mobile-overlay-backdrop {
+        display:block!important; position:absolute!important; inset:0!important;
+        background:rgba(4,18,11,.64)!important; z-index:0!important;
+      }
+      html body #mv-mobile-menu-overlay.uma2255-open .mv-mobile-overlay-panel {
+        display:flex!important; flex-direction:column!important; position:absolute!important;
+        top:0!important; left:0!important; right:auto!important; bottom:0!important;
+        width:min(88vw,390px)!important; max-width:calc(100vw - 20px)!important;
+        height:100%!important; max-height:100%!important; overflow-x:hidden!important;
+        overflow-y:auto!important; overscroll-behavior:contain!important;
+        transform:translateX(0)!important; visibility:visible!important; opacity:1!important;
+        pointer-events:auto!important; background:#fff!important; z-index:1!important;
+      }
+      html body.uma2255-menu-lock {overflow:hidden!important; touch-action:none!important}
+    }
+    

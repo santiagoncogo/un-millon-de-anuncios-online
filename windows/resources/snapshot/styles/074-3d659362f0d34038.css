@@ -1,0 +1,15 @@
+
+	@media (min-width: 1024px) {
+		.mv-header, .site-header { min-height: 64px; }
+		.mv-topbar { padding-block: 6px; }
+		.home-hero, .mv-hero { padding-top: clamp(1.5rem, 2.5vw, 3rem); padding-bottom: clamp(1.5rem, 2.5vw, 3rem); }
+		.mv-hero .mv-hero-slider, .home-hero .mv-hero-slider { max-height: 460px; }
+		.site-content, main.site-main, .mv-page, .mv-section--first { scroll-margin-top: 88px; }
+		main.site-main > :first-child, .mv-page > :first-child { margin-top: 0 !important; }
+		body.admin-bar .mv-header.is-fixed { top: 32px; }
+		.mv-floating-stack, .mv-floating-buttons { bottom: 16px !important; right: 16px !important; }
+	}
+	@media (min-width: 1280px) {
+		.mv-container, .mv-wrap { max-width: 1240px; }
+	}
+	

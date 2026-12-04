@@ -1,0 +1,161 @@
+
+@media (min-width: 1024px) {
+  /* 1. Sin espacios transparentes encima del header */
+  html, body { margin-top: 0 !important; padding-top: 0 !important; }
+  body.admin-bar { margin-top: 0 !important; }
+  #wpadminbar { display: none !important; }
+  body::before, body::after { content: none !important; }
+
+  /* Stack pegado al borde superior, sin huecos */
+  .mv-sticky-stack.mv-stack-v3 {
+    position: fixed !important;
+    top: 0 !important; left: 0 !important; right: 0 !important;
+    z-index: 9000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: var(--mv-card, #fff) !important;
+    box-shadow: 0 2px 14px -6px rgba(0,0,0,.18) !important;
+    backdrop-filter: none !important;
+  }
+  /* Empujar el contenido de la página para no quedar oculto detrás del header fijo */
+  body { padding-top: var(--mv-header-h, 168px) !important; }
+
+  /* 2. BARRA 1 — promo slider compacto, sin transparencias */
+  .mv-bar1-promoslider {
+    background: linear-gradient(135deg, hsl(330 65% 45%), hsl(340 70% 50%)) !important;
+    color: #fff !important;
+    min-height: 28px !important;
+    padding: 4px 12px !important;
+    border: 0 !important;
+  }
+  .mv-bar1-promoslide { color: #fff !important; font-weight: 600; }
+
+  /* 3. BARRA 2 — brand + datetime + acciones, compacta */
+  .mv-bar2-brand {
+    background: var(--mv-card, #fff) !important;
+    border-bottom: 1px solid var(--mv-border, #e5e7eb) !important;
+    padding: 0 !important;
+  }
+  .mv-bar2-inner-v2 {
+    display: flex !important;
+    align-items: center !important;
+    min-height: 64px !important;
+    padding: 6px 18px !important;
+  }
+  .mv-desktop-header-shell { width: 100%; }
+  .mv-desktop-header-top {
+    display: grid !important;
+    grid-template-columns: auto 1fr auto auto !important;
+    align-items: center !important;
+    gap: 18px !important;
+    width: 100% !important;
+  }
+
+  /* Logo + nombre alineados */
+  .mv-header-brand-row--premium { display: flex; align-items: center; }
+  .mv-brand-premium-img { height: 44px !important; width: auto !important; display: block; }
+  .mv-desktop-header-title {
+    display: flex; align-items: center;
+    min-width: 0;
+  }
+  .mv-desktop-header-name {
+    font-family: 'Poppins', sans-serif !important;
+    font-weight: 800 !important;
+    font-size: clamp(14px, 1.15vw, 18px) !important;
+    letter-spacing: .02em !important;
+    color: var(--mv-foreground, #0f172a) !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    line-height: 1.1 !important;
+  }
+  html.mv-dark .mv-desktop-header-name { color: #fff !important; }
+
+  /* Fecha / hora / ubicación: limpio, sin caja transparente */
+  .mv-hdr-datetime-wrap {
+    display: flex; flex-direction: column; align-items: flex-end;
+    gap: 2px; line-height: 1.15;
+  }
+  .mv-hdr-datetime, .mv-hdr-datetime--minimal {
+    background: transparent !important;
+    border: 0 !important; box-shadow: none !important;
+    padding: 0 !important; margin: 0 !important;
+    font-size: 12px; font-weight: 600;
+    color: var(--mv-muted-foreground, #64748b) !important;
+  }
+  .mv-hdr-locationline {
+    font-size: 11.5px; color: var(--mv-muted-foreground, #64748b) !important;
+    background: transparent !important;
+  }
+
+  /* Acciones (modo, idioma, perfil) — limpias, sin duplicar */
+  .mv-desktop-header-actions {
+    display: inline-flex !important; align-items: center; gap: 8px;
+  }
+  .mv-desktop-action {
+    background: var(--mv-secondary, #f1f5f9) !important;
+    border: 1px solid var(--mv-border, #e5e7eb) !important;
+    border-radius: 10px !important;
+    height: 38px; min-width: 38px; padding: 0 10px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    color: var(--mv-foreground, #0f172a) !important;
+    cursor: pointer;
+  }
+  .mv-desktop-action:hover { background: var(--mv-muted, #e2e8f0) !important; }
+  .mv-desktop-profile-pill {
+    background: linear-gradient(135deg, hsl(145 63% 32%), hsl(145 63% 22%)) !important;
+    color: #fff !important;
+    border-radius: 10px !important;
+    padding: 0 14px; height: 38px;
+    display: inline-flex; align-items: center; gap: 6px;
+    font-weight: 700;
+    box-shadow: 0 4px 12px -4px rgba(30,140,69,.4);
+  }
+  .mv-desktop-profile-pill svg { stroke: #fff !important; }
+
+  /* 6. Eliminar duplicados de Mi Perfil en escritorio */
+  .mv-mhdr-profile, .mv-mobile-headerbtns,
+  .mv-mobile-datetime, .mv-mobile-datetime--minimal,
+  .mv-mnav, .mv-mnav-secondary, .mv-mnav-bottom6 {
+    display: none !important;
+  }
+  /* Solo una instancia visible del perfil escritorio */
+  .mv-desktop-header-actions .mv-desktop-profile-pill ~ .mv-desktop-profile-pill { display: none !important; }
+
+  /* 4-5. BARRA 3 — menú + ticker integrados al ancho */
+  .mv-bar3-menu {
+    background: var(--mv-card, #fff) !important;
+    border-top: 1px solid var(--mv-border, #e5e7eb) !important;
+    border-bottom: 1px solid var(--mv-border, #e5e7eb) !important;
+  }
+  .mv-bar3-inner {
+    display: flex !important; align-items: center !important;
+    gap: 14px !important; padding: 8px 18px !important;
+    min-height: 48px;
+  }
+  .mv-bar3-links {
+    display: flex !important; flex-wrap: nowrap !important;
+    gap: 6px !important; flex: 1 1 auto; min-width: 0; overflow: hidden;
+  }
+  .mv-bar3-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 11px !important;
+    border-radius: 9px !important;
+    font-size: 13px !important; font-weight: 600 !important;
+    white-space: nowrap !important; overflow: visible !important;
+    background: transparent !important;
+    color: var(--mv-foreground, #0f172a) !important;
+    border: 1px solid transparent !important;
+  }
+  .mv-bar3-link:hover {
+    background: var(--mv-secondary, #f1f5f9) !important;
+    border-color: var(--mv-border, #e5e7eb) !important;
+  }
+  .mv-bar3-cta {
+    background: linear-gradient(135deg, hsl(145 63% 32%), hsl(145 63% 22%)) !important;
+    color: #fff !important;
+  }
+  /* Eliminar capas/sombras transparentes residuales del header */
+  .mv-bar2-brand::before, .mv-bar2-brand::after,
+  .mv-bar3-menu::before, .mv-bar3-menu::after { content: none !important; }
+}

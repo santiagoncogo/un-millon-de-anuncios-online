@@ -1,0 +1,92 @@
+
+    @media (max-width:1023.98px) {
+      html body header.mv-desktop-master-header > .mv-mobile-header-final {
+        display:flex!important;flex-direction:column!important;align-items:stretch!important;
+        justify-content:flex-start!important;gap:0!important;
+        height:auto!important;min-height:0!important;max-height:none!important;
+        padding:0 6px 2px!important;margin:0!important;overflow:visible!important;
+        box-sizing:border-box!important;background:#fff!important;
+      }
+      html body header.mv-desktop-master-header > .mv-mobile-header-final > .uma2261-mobile-socials {
+        display:flex!important;flex:0 0 24px!important;align-items:center!important;justify-content:center!important;
+        width:100%!important;height:24px!important;min-height:24px!important;max-height:24px!important;
+        gap:clamp(4px,1.2vw,8px)!important;margin:0!important;padding:2px 0!important;
+        box-sizing:border-box!important;overflow:visible!important;white-space:nowrap!important;
+      }
+      html body header.mv-desktop-master-header .uma2261-mobile-socials > a {
+        display:inline-flex!important;align-items:center!important;justify-content:center!important;
+        flex:0 0 auto!important;min-width:0!important;height:20px!important;min-height:20px!important;
+        margin:0!important;padding:0 2px!important;line-height:1.1!important;
+        box-sizing:border-box!important;overflow:visible!important;
+      }
+      html body header.mv-desktop-master-header .uma2261-mobile-socials > a:not(.uma2263-whatsapp-contact) {
+        width:20px!important;min-width:20px!important;max-width:20px!important;
+      }
+      html body header.mv-desktop-master-header .uma2261-mobile-socials > a:not(.uma2263-whatsapp-contact) svg {
+        display:block!important;width:15px!important;height:15px!important;max-width:15px!important;max-height:15px!important;
+      }
+      html body header.mv-desktop-master-header .uma2261-mobile-socials > .uma2263-whatsapp-contact {
+        flex:0 1 auto!important;width:auto!important;max-width:none!important;
+        min-width:0!important;padding:0 5px!important;white-space:nowrap!important;
+        font-size:9px!important;line-height:1.1!important;overflow:visible!important;
+      }
+      html body header.mv-desktop-master-header .uma2261-mobile-socials > .uma2263-whatsapp-contact span {
+        display:inline!important;white-space:nowrap!important;line-height:1.1!important;
+      }
+      html body header.mv-desktop-master-header > .mv-mobile-header-final > .uma2276-mobile-identity-row {
+        display:flex!important;flex:0 0 48px!important;flex-direction:row!important;
+        align-items:center!important;justify-content:space-between!important;
+        width:100%!important;height:48px!important;min-height:48px!important;max-height:48px!important;
+        gap:5px!important;margin:0!important;padding:1px 8px 2px 0!important;
+        box-sizing:border-box!important;overflow:visible!important;
+      }
+      html body header.mv-desktop-master-header .uma2276-mobile-identity-row > .mv-mobile-final-brand {
+        display:flex!important;flex:1 1 auto!important;align-items:center!important;justify-content:flex-start!important;
+        gap:5px!important;min-width:0!important;max-width:calc(100% - 72px)!important;
+        height:100%!important;margin:0!important;padding:0!important;overflow:visible!important;
+        white-space:nowrap!important;text-decoration:none!important;
+      }
+      html body header.mv-desktop-master-header .uma2276-mobile-identity-row .mv-mobile-final-logo {
+        display:flex!important;flex:0 0 34px!important;width:34px!important;min-width:34px!important;
+        height:34px!important;min-height:34px!important;max-height:34px!important;
+        align-items:center!important;justify-content:center!important;margin:0!important;padding:0!important;
+        overflow:visible!important;background:transparent!important;
+      }
+      html body header.mv-desktop-master-header .uma2276-mobile-identity-row .mv-mobile-final-logo img,
+      html body header.mv-desktop-master-header .uma2276-mobile-identity-row .mv-mobile-final-logo svg {
+        display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;
+      }
+      html body header.mv-desktop-master-header .uma2276-mobile-identity-row .uma2261-brand-copy {
+        display:flex!important;flex:1 1 auto!important;flex-direction:column!important;align-items:flex-start!important;
+        justify-content:center!important;gap:2px!important;min-width:0!important;max-width:100%!important;
+        height:auto!important;max-height:none!important;margin:0!important;padding:1px 0!important;
+        overflow:visible!important;white-space:normal!important;
+      }
+      html body header.mv-desktop-master-header .uma2276-mobile-identity-row .uma2261-brand-copy strong {
+        display:block!important;width:100%!important;height:auto!important;max-height:none!important;
+        margin:0!important;padding:0!important;font-size:clamp(10px,3vw,13px)!important;
+        line-height:1.18!important;letter-spacing:-.1px!important;font-weight:800!important;
+        white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;
+      }
+      html body header.mv-desktop-master-header .uma2276-mobile-identity-row .uma2261-brand-copy small {
+        display:block!important;width:100%!important;height:auto!important;max-height:none!important;
+        margin:0!important;padding:0!important;font-size:clamp(7px,2vw,9px)!important;
+        line-height:1.2!important;font-weight:600!important;white-space:nowrap!important;
+        overflow:visible!important;text-overflow:clip!important;
+      }
+      html body header.mv-desktop-master-header .uma2276-mobile-identity-row > .uma2263-mobile-actions {
+        display:flex!important;flex:0 0 64px!important;width:64px!important;min-width:64px!important;max-width:64px!important;
+        flex-direction:row!important;align-items:center!important;justify-content:flex-end!important;
+        gap:4px!important;height:36px!important;min-height:36px!important;margin:0!important;padding:0!important;
+      }
+      html body header.mv-desktop-master-header .uma2276-mobile-identity-row .uma2263-mobile-actions > * {
+        display:inline-flex!important;flex:0 0 30px!important;width:30px!important;min-width:30px!important;
+        height:30px!important;min-height:30px!important;margin:0!important;padding:0!important;
+        align-items:center!important;justify-content:center!important;
+      }
+      html body header.mv-desktop-master-header #uma2266-menu-trigger {
+        display:inline-flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;
+        touch-action:manipulation!important;cursor:pointer!important;position:relative!important;z-index:2147483647!important;
+      }
+    }
+    

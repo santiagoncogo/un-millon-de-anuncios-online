@@ -1,0 +1,84 @@
+
+	/* --- 1) "Copiar enlace" eliminado por completo (sin hueco) ------------ */
+	html body .mv-share-fab,html body .mv-copy-link,html body .mv-share-button,
+	html body .mv-floating-share,html body [data-mv-share]{display:none!important;visibility:hidden!important;
+		width:0!important;height:0!important;margin:0!important;padding:0!important;
+		pointer-events:none!important}
+
+	/* --- 2) Pila flotante móvil: WhatsApp → tema → redes ----------------- */
+	.mv-v1044-social-fab-wrap{position:fixed;right:10px;z-index:2147482520;display:none;
+		align-items:center;justify-content:flex-end;gap:8px;
+		bottom:calc(170px + env(safe-area-inset-bottom,0px))}
+	@media(max-width:1023px){
+		.mv-v1044-social-fab-wrap{display:flex}
+		html body .mv-wa-float,html body .mv-whatsapp-float{right:10px!important;left:auto!important;
+			bottom:calc(70px + env(safe-area-inset-bottom,0px))!important;
+			width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important}
+		html body .mv-v1042-theme-fab{right:10px!important;left:auto!important;
+			bottom:calc(122px + env(safe-area-inset-bottom,0px))!important;
+			width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important}
+		html body .mv-wa-btn,html body .mv-wa-btn--mini{width:46px!important;height:46px!important;min-width:46px!important}
+		html body .mv-support-fab{bottom:calc(222px + env(safe-area-inset-bottom,0px))!important;right:10px!important}
+	}
+	.mv-v1044-social-fab{width:46px;height:46px;flex:0 0 auto;display:inline-flex;align-items:center;
+		justify-content:center;padding:0;border-radius:999px;cursor:pointer;
+		border:1px solid var(--mv-border,#dbe4df);background:var(--mv-card,#fff);
+		color:var(--mv-primary,#176b3a);box-shadow:0 10px 26px -12px rgba(0,0,0,.45);
+		transition:transform .18s ease,background-color .18s ease,color .18s ease}
+	.mv-v1044-social-fab:active{transform:scale(.94)}
+	.mv-v1044-social-fab-wrap.is-open .mv-v1044-social-fab{
+		background:var(--mv-primary,#176b3a);color:#fff;border-color:var(--mv-primary,#176b3a)}
+	html.mv-dark .mv-v1044-social-fab{background:var(--mv-card);color:var(--mv-foreground);border-color:var(--mv-border)}
+	html.mv-dark .mv-v1044-social-fab-wrap.is-open .mv-v1044-social-fab{background:var(--mv-primary);color:#fff}
+
+	/* Panel compacto: iconos dentro y etiqueta debajo. */
+	.mv-v1044-social-panel{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 7px 5px;border-radius:12px;
+		width:max-content;max-width:calc(100vw - 70px);overflow:hidden;
+		border:1px solid var(--mv-border,#dbe4df);background:var(--mv-card,#fff);
+		box-shadow:0 12px 28px -14px rgba(0,0,0,.45);
+		opacity:0;transform:translateX(14px) scale(.96);transform-origin:right center;
+		transition:opacity .2s ease,transform .22s cubic-bezier(.2,.7,.3,1)}
+	.mv-v1044-social-links-row{display:flex;align-items:center;justify-content:center;gap:5px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+	.mv-v1044-social-links-row::-webkit-scrollbar{display:none}
+	.mv-v1044-social-title{font-size:7px;font-weight:800;line-height:1.1;white-space:nowrap;color:var(--mv-foreground,#22332a);text-align:center}
+	.mv-v1044-social-fab-wrap.is-open .mv-v1044-social-panel{opacity:1;transform:translateX(0) scale(1)}
+	.mv-v1044-social-link{width:34px;height:34px;flex:0 0 34px;display:inline-flex;align-items:center;
+		justify-content:center;border-radius:999px;text-decoration:none;
+		border:1px solid var(--mv-border,#dbe4df);background:var(--mv-secondary,#f2f7f4);
+		color:var(--mv-primary,#176b3a);
+		opacity:0;transform:translateX(-10px);
+		transition:opacity .18s ease,transform .18s ease;
+		transition-delay:0s}
+	.mv-v1044-social-fab-wrap.is-open .mv-v1044-social-link{opacity:1;transform:translateX(0);
+		transition-delay:calc(var(--mv-i,1) * 40ms)}
+	.mv-v1044-social-link svg{width:18px;height:18px;display:block;fill:currentColor}
+	.mv-v1044-social-link:active{transform:scale(.94)}
+	html.mv-dark .mv-v1044-social-panel{background:var(--mv-card);border-color:var(--mv-border)}
+	html.mv-dark .mv-v1044-social-link{background:var(--mv-secondary);color:var(--mv-foreground);border-color:var(--mv-border)}
+	@media(prefers-reduced-motion:reduce){
+		.mv-v1044-social-panel,.mv-v1044-social-link{transition:none!important}
+	}
+
+	/* --- 3) Escritorio: los iconos sociales existentes, algo más grandes -- */
+	@media(min-width:1024px){
+		.mv-v1042-social{gap:12px}
+		.mv-v1042-social a{width:44px;height:44px}
+		.mv-v1042-social a svg{width:22px;height:22px}
+		.mv-v1043-social-menu a,.mv-social-links a,.mv-footer-social a,.mv-social a{gap:8px}
+		.mv-social-links a svg,.mv-footer-social a svg,.mv-social a svg,
+		.mv-v1043-social-ico svg{width:22px!important;height:22px!important}
+		.mv-social-links a,.mv-footer-social a,.mv-social a{min-width:42px;min-height:42px;
+			display:inline-flex;align-items:center;justify-content:center}
+	}
+
+	/* --- 4) Sin desbordes horizontales por la pila flotante --------------- */
+	.mv-v1044-social-fab-wrap *{max-width:100%}
+	
+	/* v10.0.47 — el panel cerrado no puede conservar ninguna zona táctil invisible. */
+	.mv-v1044-social-panel[hidden]{display:none!important;width:0!important;height:0!important;min-width:0!important;
+		max-width:0!important;padding:0!important;margin:0!important;overflow:hidden!important;
+		opacity:0!important;pointer-events:none!important;transform:none!important}
+	.mv-v1044-social-panel:not([hidden]) .mv-v1044-social-link{pointer-events:auto!important}
+	.mv-v1044-social-panel[hidden] .mv-v1044-social-link{pointer-events:none!important}
+	.mv-v1044-social-fab-wrap:not(.is-open) .mv-v1044-social-panel{pointer-events:none!important}
+	.mv-v1044-social-fab-wrap.is-open .mv-v1044-social-panel{pointer-events:auto!important}

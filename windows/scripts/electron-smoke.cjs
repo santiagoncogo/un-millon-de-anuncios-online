@@ -1,0 +1,15 @@
+'use strict';
+const {spawn}=require('node:child_process');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.resolve(__dirname,'..');
+const output=path.join(root,'test-results');fs.mkdirSync(output,{recursive:true});
+const executable=process.env.UMA_SMOKE_EXE||require('electron');
+const args=process.env.UMA_SMOKE_EXE?['--uma-smoke-test']:[root,'--uma-smoke-test'];
+if(process.platform==='linux')args.push('--ozone-platform=headless','--disable-gpu');
+const child=spawn(executable,args,{cwd:root,env:{...process.env,UMA_TEST_OUTPUT:output},stdio:['ignore','pipe','pipe']});
+let logs='';const timer=setTimeout(()=>{child.kill();console.error('El arranque offline excedió 45 segundos.');process.exitCode=1;},45000);
+child.stdout.on('data',data=>{logs+=data.toString();process.stdout.write(data);});
+child.stderr.on('data',data=>{logs+=data.toString();process.stderr.write(data);});
+child.on('error',error=>{clearTimeout(timer);console.error(error.message);process.exitCode=1;});
+child.on('close',code=>{clearTimeout(timer);fs.writeFileSync(path.join(output,'smoke.log'),logs);const passed=code===0&&logs.includes('UMA_SMOKE_OK');fs.writeFileSync(path.join(output,'smoke-result.json'),JSON.stringify({passed,exitCode:code,platform:process.platform,packaged:!!process.env.UMA_SMOKE_EXE},null,2));process.exitCode=passed?0:1;});

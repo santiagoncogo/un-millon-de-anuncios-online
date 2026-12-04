@@ -1,0 +1,30 @@
+
+/* Pill buttons en menú móvil — Buscar + Publicar Gratis arriba */
+.mv-b11-drawer-pillbar{display:grid;grid-template-columns:1fr;gap:10px;padding:14px 14px 8px;border-bottom:1px solid rgba(15,90,44,.14);}
+.mv-b11-pill{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:44px;padding:12px 14px;border-radius:13px;font-family:'Space Grotesk','Plus Jakarta Sans',sans-serif;
+  font-weight:900;font-size:13.5px;text-decoration:none;letter-spacing:0;
+  box-shadow:0 8px 18px -10px rgba(0,0,0,.35);transition:transform .18s ease,box-shadow .18s ease;}
+.mv-b11-pill:active{transform:scale(.97);}
+.mv-b11-pill-search{background:#fff;color:#0f5a2c;border:2px solid #1E8C45;}
+.mv-b11-pill-publish{background:linear-gradient(135deg,#A3295A,#d63d78);color:#fff;border:0;
+  box-shadow:0 12px 28px -12px rgba(163,41,90,.75),0 0 0 3px rgba(163,41,90,.12);}
+.mv-b11-pill-publish:hover{transform:translateY(-2px);}
+
+/* Modal confirmación publicación */
+#mv-publish-confirm{position:fixed;inset:0;z-index:100050;display:none;align-items:center;justify-content:center;
+  background:rgba(8,20,12,.6);backdrop-filter:blur(4px);padding:20px;}
+#mv-publish-confirm.is-open{display:flex;}
+#mv-publish-confirm .mv-pc-card{background:#fff;border-radius:18px;max-width:460px;width:100%;
+  padding:28px 24px;box-shadow:0 30px 60px -20px rgba(0,0,0,.4);text-align:center;
+  font-family:'Plus Jakarta Sans',system-ui,sans-serif;animation:mvPcIn .35s ease;}
+@keyframes mvPcIn{from{opacity:0;transform:scale(.92) translateY(10px);}to{opacity:1;transform:none;}}
+#mv-publish-confirm .mv-pc-icon{font-size:54px;line-height:1;margin-bottom:10px;}
+#mv-publish-confirm h3{font-family:'Space Grotesk',sans-serif;font-weight:800;color:#0f5a2c;
+  font-size:22px;margin:6px 0 10px;}
+#mv-publish-confirm p{color:#3a4a42;font-size:15px;line-height:1.55;margin:0 0 18px;}
+#mv-publish-confirm .mv-pc-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+#mv-publish-confirm .mv-pc-btn{display:inline-flex;align-items:center;gap:6px;padding:11px 18px;
+  border-radius:12px;font-weight:800;text-decoration:none;font-size:14px;cursor:pointer;border:0;font-family:inherit;}
+#mv-publish-confirm .mv-pc-primary{background:linear-gradient(135deg,#1E8C45,#0f5a2c);color:#fff;}
+#mv-publish-confirm .mv-pc-secondary{background:#f3f8f4;color:#0f5a2c;border:1.5px solid rgba(15,90,44,.2);}

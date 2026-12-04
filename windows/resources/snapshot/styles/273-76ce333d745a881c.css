@@ -1,0 +1,27 @@
+
+    @media(min-width:1024px){
+      html body header.mv-desktop-master-header .mv-desktop-master-main{display:grid!important;grid-template-columns:48px minmax(205px,270px) minmax(220px,1fr) minmax(155px,max-content) max-content!important;align-items:center!important;gap:clamp(7px,.75vw,12px)!important;width:100%!important;max-width:1600px!important;margin:0 auto!important;padding:9px clamp(12px,1.6vw,24px)!important;box-sizing:border-box!important;overflow:visible!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-main>*{min-width:0!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-logo{width:48px!important;height:48px!important;justify-self:start!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-title{min-width:0!important;width:100%!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-title strong{font-size:clamp(15px,1.35vw,21px)!important;white-space:nowrap!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-title span{font-size:clamp(8px,.65vw,10px)!important;white-space:nowrap!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-search{display:flex!important;grid-column:auto!important;width:100%!important;min-width:0!important;max-width:none!important;box-sizing:border-box!important;gap:6px!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-search input{flex:1 1 auto!important;width:1px!important;min-width:0!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-search .mv-v1130-search-submit{display:inline-flex!important;flex:0 0 auto!important;height:34px!important;padding:0 12px!important;white-space:nowrap!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-clock{display:flex!important;flex-direction:row!important;align-items:center!important;justify-self:center!important;gap:7px!important;min-width:0!important;white-space:nowrap!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-clock strong{max-width:185px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-actions{display:flex!important;grid-column:auto!important;justify-self:end!important;align-items:center!important;justify-content:flex-end!important;gap:6px!important;min-width:max-content!important;flex-wrap:nowrap!important;white-space:nowrap!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-btn{height:36px!important;padding:0 clamp(8px,.7vw,12px)!important;font-size:clamp(10px,.75vw,12px)!important;white-space:nowrap!important;}
+      html body header.mv-desktop-master-header .uma2089-theme-toggle{display:inline-flex!important;flex:0 0 36px!important;align-items:center!important;justify-content:center!important;width:36px!important;height:36px!important;padding:0!important;border:1px solid hsl(140 15% 86%)!important;border-radius:50%!important;background:hsl(140 20% 96%)!important;color:hsl(150 30% 10%)!important;cursor:pointer!important;font-size:16px!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-nav{display:flex!important;flex-flow:row wrap!important;align-items:center!important;justify-content:center!important;gap:6px!important;width:100%!important;max-width:none!important;min-height:44px!important;padding:6px 12px 8px!important;box-sizing:border-box!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-nav .mv-desktop-master-social-link{display:inline-flex!important;position:static!important;align-items:center!important;justify-content:center!important;flex:0 0 27px!important;width:27px!important;height:27px!important;min-width:27px!important;margin:0!important;padding:4px!important;border-radius:50%!important;}
+    }
+    @media(min-width:1024px) and (max-width:1280px){
+      html body header.mv-desktop-master-header .mv-desktop-master-main{grid-template-columns:42px minmax(160px,1fr) minmax(180px,1.2fr) minmax(125px,max-content) max-content!important;gap:6px!important;padding-left:9px!important;padding-right:9px!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-title strong{font-size:clamp(13px,1.1vw,16px)!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-title span{display:none!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-btn{height:34px!important;padding:0 7px!important;font-size:10px!important;}
+      html body header.mv-desktop-master-header .uma2089-theme-toggle{width:33px!important;height:33px!important;flex-basis:33px!important;}
+    }
+    

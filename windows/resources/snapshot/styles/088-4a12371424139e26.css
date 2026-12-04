@@ -1,0 +1,96 @@
+
+/* === 1. PÁGINA PUBLICAR — eliminar TODO bloque de métodos de pago / textos antiguos === */
+body.page-publicar .mv-payment-methods,
+body.page-publicar .mv-payments-block,
+body.page-publicar .mv-payments-section,
+body.page-publicar .mv-payments-cash,
+body.page-publicar .mv-payments-transfer,
+body.page-publicar .mv-payments-mobile,
+body.page-publicar .mv-payment-card,
+body.page-publicar .mv-publish-payments,
+body.page-publicar .mv-publish-info,
+body.page-publicar .mv-publish-commercial,
+body.page-publicar .mv-publish-old-text,
+body.page-publicar .mv-publish-legacy,
+body.page-publicar [data-mv-block="payments"],
+body.page-publicar [data-mv-block="publish-info"],
+body.page-publicar [class*="payment-method"],
+body.page-publicar [class*="metodo-pago"],
+body.page-publicar [class*="publique-lo-que"],
+body.page-template-publicar .mv-payment-methods,
+body.page-template-publicar .mv-payments-block,
+body.page-template-publicar [class*="payment-method"]{
+  display:none !important;visibility:hidden !important;height:0 !important;overflow:hidden !important;
+}
+
+/* === 4. PERFIL — conservar exactamente la misma jerarquía tipográfica del header === */
+@media (min-width:901px){
+  body.page-perfil .mv-b11-header-inner,body.page-mi-perfil .mv-b11-header-inner{padding:12px 28px !important;}
+  body.page-perfil .mv-b11-logoBox,body.page-mi-perfil .mv-b11-logoBox{width:64px !important;height:64px !important;}
+  body.page-perfil .mv-b11-brand-text strong,body.page-mi-perfil .mv-b11-brand-text strong{font-size:25px !important;}
+  body.page-perfil .mv-b11-brand-text em,body.page-mi-perfil .mv-b11-brand-text em{display:block !important;font-size:13px !important;}
+  body.page-perfil .mv-b11-strip,body.page-mi-perfil .mv-b11-strip{padding:0 !important;font-size:14px !important;}
+  body.page-perfil .mv-b11-nav-inner,body.page-mi-perfil .mv-b11-nav-inner{padding:6px 24px !important;}
+  body.page-perfil .mv-b11-nav-item,body.page-mi-perfil .mv-b11-nav-item{padding:13px 18px !important;font-size:14.5px !important;}
+  body.page-perfil,body.page-mi-perfil{padding-top:138px !important;}
+}
+
+/* === 6. MODO NOCHE solo en header/nav (no afecta cards/contenido) === */
+.mv-b11[data-mv-theme="dark"] ~ *,
+body[data-mv-theme="dark"]:not(.mv-b11) main,
+body[data-mv-theme="dark"] .mv-content,
+body[data-mv-theme="dark"] article,
+body[data-mv-theme="dark"] section.mv-section,
+body[data-mv-theme="dark"] .card,
+body[data-mv-theme="dark"] .mv-card,
+body[data-mv-theme="dark"] form{
+  background:#fff !important;color:#0d1f15 !important;
+}
+body{background:#fff !important;}
+main,article,.mv-content,.card,.mv-card,form{background:transparent !important;}
+
+/* === 7. CTA "PUBLICAR" destacado (escritorio) === */
+.mv-b11-cta-publicar{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:11px 22px;border-radius:12px;
+  background:linear-gradient(135deg,#A3295A,#c43a73);
+  color:#fff !important;text-decoration:none;
+  font-family:'Space Grotesk',sans-serif;font-weight:800;font-size:14px;
+  letter-spacing:.05em;text-transform:uppercase;
+  box-shadow:0 8px 22px -8px rgba(163,41,90,.55);
+  transition:transform .2s ease, box-shadow .2s ease;
+}
+.mv-b11-cta-publicar:hover{transform:translateY(-2px);box-shadow:0 12px 28px -8px rgba(163,41,90,.7);}
+@media (max-width:900px){.mv-b11-cta-publicar{display:none !important;}}
+
+/* === 8-9. PLANES DE PUBLICIDAD/PUBLICACIÓN — limpiar overlays/badges/textos repetidos === */
+.mv-plan-card .mv-plan-overlay,
+.mv-plan-card .mv-plan-transparent,
+.plan-card .overlay,
+.plan-card .badge-corporativo,
+.plan-card .badge-grandes-empresas,
+.plan-card .label-corporativo,
+.plan-card .tag-corporativo,
+.plan-card [class*="corporativo"],
+.plan-card [class*="grandes-empresas"],
+.mv-plan-card [class*="corporativo"],
+.mv-plan-card [class*="grandes-empresas"],
+[class*="planes"] .overlay-tag,
+[class*="planes"] [class*="bg-green-transparent"],
+[class*="planes"] [class*="opacity-"]{display:none !important;}
+.plan-card,.mv-plan-card{background:#fff !important;}
+
+/* === 10. MENÚ MÓVIL — botón idiomas más pequeño y barra búsqueda alineada === */
+@media (max-width:900px){
+  .mv-b11-mlangsel{font-size:12px !important;padding:6px 8px !important;min-width:90px !important;}
+  .mv-b11-drawer-langli{padding:8px 10px !important;font-size:13px !important;}
+  .mv-b11-drawer-search{padding:10px 12px !important;}
+  .mv-b11-drawer-search input{padding:8px 10px !important;font-size:13px !important;}
+  .mv-b11-drawer-panel{transition:transform .22s ease !important;}
+  .mv-b11-drawer-list a{padding:10px 12px !important;}
+}
+
+/* === 11. RESPONSIVE TOTAL — nada fuera de pantalla === */
+*,*::before,*::after{max-width:100vw;}
+img,video,iframe,table{max-width:100% !important;}
+body{overflow-x:hidden !important;}

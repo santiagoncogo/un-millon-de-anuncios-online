@@ -1,0 +1,37 @@
+
+      /* Main real-estate CTA: keep the requested green, explicit label. */
+      #mv-inmobiliarias-destacadas .mv-pill-accent{
+        background:var(--mv-primary,#19743a)!important;color:#fff!important;border-color:var(--mv-primary,#19743a)!important;
+      }
+      #mv-inmobiliarias-destacadas .mv-inmo-featured-cta{border-radius:999px!important}
+
+      /* Video Stock is a real rounded navigation control, not decorative text. */
+      .mv-video-stock-home-link{
+        text-decoration:none!important;cursor:pointer!important;display:inline-flex!important;
+        background:#d92828!important;color:#fff!important;border-color:#d92828!important;
+        border-radius:999px!important;padding:7px 12px!important;box-shadow:0 8px 18px -12px rgba(217,40,40,.8);
+      }
+      .mv-video-stock-home-link:hover{color:#fff!important;transform:translateY(-1px)}
+
+      /* Floating language: show flag + language name on every viewport. */
+      .mv-floating-lang--v96 .mv-floating-lang-trigger{
+        width:auto!important;min-width:92px!important;height:42px!important;padding:5px 10px!important;
+        gap:6px!important;border-radius:999px!important;white-space:nowrap!important;
+      }
+      .mv-floating-lang--v96 .mv-floating-lang-title{font-size:10px!important;font-weight:900!important;line-height:1!important}
+      .mv-floating-lang--v96 .mv-lang-flag{font-size:15px!important;line-height:1!important;flex:0 0 auto}
+      .mv-floating-lang--v96 .mv-floating-lang-label{display:inline!important;font-size:10px!important;font-weight:900!important;line-height:1.05!important;max-width:78px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+      @media(max-width:480px){
+        .mv-floating-lang--v96 .mv-floating-lang-trigger{min-width:88px!important;padding:5px 8px!important}
+        .mv-floating-lang--v96 .mv-floating-lang-title{font-size:9px!important}
+        .mv-floating-lang--v96 .mv-lang-flag{font-size:14px!important}
+        .mv-floating-lang--v96 .mv-floating-lang-label{font-size:9px!important;max-width:64px!important}
+      }
+
+      /* Three quick-access pills fit without horizontal scrolling. */
+      @media(max-width:768px){
+        .mv-mqa-track{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;overflow:hidden!important;white-space:normal!important}
+        .mv-mqa-link{width:100%!important;max-width:none!important;min-width:0!important;justify-content:center!important}
+        .mv-mqa-link:first-child{background:#d92828!important;border-color:#d92828!important;color:#fff!important}
+      }
+    

@@ -1,0 +1,103 @@
+
+      /* Floating stack: only WhatsApp/message, copy link and language remain. */
+      body .mv-support-fab,
+      body .mv-quicklinks-float,
+      body .mv-fab,
+      body .mv-floating-btn,
+      body .mv-fab--duplicate,
+      body .mv-floating-top,
+      body .mv-back-to-top,
+      body .mv-scroll-top,
+      body .back-to-top,
+      body #back-to-top,
+      body [data-mv-back-to-top],
+      body [data-mv-scroll-top]{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;width:0!important;height:0!important;}
+
+      /* Language: title + flag + real language name are always visible. */
+      .mv-floating-lang--v96 .mv-floating-lang-trigger{
+        flex-direction:column!important;align-items:center!important;justify-content:center!important;
+        gap:2px!important;height:auto!important;min-height:50px!important;padding:5px 6px!important;
+        border-radius:12px!important;
+      }
+      .mv-floating-lang--v96 .mv-floating-lang-title,
+      .mv-floating-lang--v96 .mv-floating-lang-label{display:block!important;visibility:visible!important;}
+      .mv-floating-lang--v96 .mv-floating-lang-title{font-size:8px!important;line-height:1!important;font-weight:900!important;}
+      .mv-floating-lang--v96 .mv-floating-lang-label{font-size:8px!important;line-height:1.05!important;font-weight:800!important;max-width:76px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;}
+      @media(min-width:701px){
+        .mv-floating-lang--v96 .mv-floating-lang-trigger{min-width:66px!important;}
+        .mv-floating-lang--v96 .mv-floating-lang-title{font-size:9px!important;}
+        .mv-floating-lang--v96 .mv-floating-lang-label{font-size:9px!important;}
+      }
+
+      /* The inmobiliarias landing CTA is intentionally distinct from the general site cards. */
+      .mv-inmo-featured-cta{
+        display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;
+        width:min(100%,980px)!important;margin:0 auto!important;padding:14px 16px!important;
+        border:1px solid rgba(24,114,58,.18)!important;border-radius:22px!important;
+        background:linear-gradient(135deg,#f2fbf5 0%,#ffffff 55%,#fff7fb 100%)!important;
+        box-shadow:0 14px 32px -20px rgba(24,114,58,.35)!important;text-decoration:none!important;color:inherit!important;
+      }
+      .mv-inmo-featured-cta .mv-inmo-house{font-size:28px!important;line-height:1;flex:0 0 auto;}
+      .mv-inmo-featured-cta strong{display:block;font-size:1rem!important;line-height:1.1!important;color:#12652f!important;}
+      .mv-inmo-featured-cta small{display:block;margin-top:3px;font-size:.78rem!important;line-height:1.25!important;color:#53655b!important;}
+      .mv-inmo-featured-cta .mv-inmo-arrow{font-size:20px!important;font-weight:900;color:#18723a!important;}
+
+      /* All mobile panels/forms use the compact inmobiliaria density. */
+      @media(max-width:860px){
+        html,body{overflow-x:hidden!important;}
+        .mv-main,.mv-page-shell,.mv-content,.mv-entry-content,.mv-shortcode-page-content,.site-main,#primary,#content{padding-left:0!important;padding-right:0!important;}
+        .mv-container,.container,.wrap,.mv-admin-fe,.mv-admin-fe-card,.mv-admin-fe-section,.mv-admin-fe-panel,
+        .mv-admin-fe form,.mv-admin-fe .mv-admin-grid,.mv-admin-fe .mv-form-grid,.mv-admin-fe .mv-admin-fe-table,
+        .mv-publish-form,.mv-publish-form-card,.mv-form-card,.mv-settings-card,.mv-profile-card,
+        .mv-single-card,.mv-section-card,.mv-content-card{
+          max-width:none!important;width:100%!important;box-sizing:border-box!important;
+        }
+        .mv-container,.container,.wrap,.mv-admin-fe,.mv-admin-fe-card,.mv-admin-fe-section,.mv-admin-fe-panel,
+        .mv-admin-fe form,.mv-publish-form,.mv-publish-form-card,.mv-form-card,.mv-settings-card,.mv-profile-card,
+        .mv-single-card,.mv-section-card,.mv-content-card{margin-left:0!important;margin-right:0!important;padding-left:6px!important;padding-right:6px!important;}
+        .mv-admin-fe h1,.mv-admin-fe h2,.mv-admin-fe h3,.mv-admin-fe h4,
+        .mv-publish-form h1,.mv-publish-form h2,.mv-publish-form h3,
+        .mv-profile-card h1,.mv-profile-card h2,.mv-section-head h1,.mv-section-head h2,.mv-section-head h3{
+          font-size:1rem!important;line-height:1.15!important;margin:.2rem 0 .4rem!important;
+        }
+        .mv-admin-fe p,.mv-admin-fe small,.mv-admin-fe .description,.mv-profile-card p,.mv-muted{font-size:.74rem!important;line-height:1.28!important;}
+        .mv-admin-fe label,.mv-publish-form label,.mv-form-field label{font-size:.76rem!important;line-height:1.18!important;gap:3px!important;}
+        .mv-admin-fe input,.mv-admin-fe select,.mv-admin-fe textarea,.mv-publish-form input,.mv-publish-form select,.mv-publish-form textarea,
+        .mv-form-field input,.mv-form-field select,.mv-form-field textarea{
+          font-size:13px!important;line-height:1.2!important;min-height:35px!important;padding:6px 8px!important;border-radius:8px!important;box-sizing:border-box!important;
+        }
+        .mv-admin-fe textarea,.mv-publish-form textarea,.mv-form-field textarea{min-height:72px!important;}
+        .mv-admin-fe button,.mv-admin-fe .mv-btn,.mv-publish-form button,.mv-publish-form .mv-btn{font-size:.75rem!important;min-height:34px!important;padding:7px 9px!important;}
+        .mv-admin-fe table{font-size:.72rem!important;}
+        .mv-admin-fe th,.mv-admin-fe td{padding:5px 4px!important;}
+        .mv-admin-fe .mv-admin-fe-table{overflow-x:auto!important;}
+        .mv-admin-fe .mv-admin-fe-table table{min-width:0!important;width:100%!important;}
+        fieldset{padding:7px!important;margin:0 0 7px!important;border-radius:9px!important;}
+        fieldset legend{font-size:.76rem!important;line-height:1.12!important;padding:0 3px!important;}
+        .uma-property-form-grid fieldset{padding:7px!important;gap:7px!important;}
+        .uma-property-form-grid legend{font-size:.76rem!important;}
+        .uma-property-form-grid label{font-size:.76rem!important;}
+        .uma-property-form-grid input,.uma-property-form-grid select,.uma-property-form-grid textarea{font-size:13px!important;min-height:35px!important;padding:6px 8px!important;}
+        .uma-inmo-page .mv-container,.uma-inmo-operation .mv-container,.uma-inmo-manage .mv-container{padding-left:6px!important;padding-right:6px!important;}
+        .uma-inmo-page .mv-section,.uma-inmo-operation .mv-section,.uma-inmo-manage .mv-section{padding-left:0!important;padding-right:0!important;}
+        .uma-inmo-page .mv-section-head,.uma-inmo-operation .mv-section-head{margin-left:0!important;margin-right:0!important;}
+        .uma-inmo-option{margin-left:0!important;margin-right:0!important;}
+        .mvx-search,.mv-desktop-header-search{margin-left:0!important;margin-right:0!important;}
+        .mv-app-bottombar{left:0!important;right:0!important;width:100%!important;}
+        .mv-share-fab{right:10px!important;bottom:calc(118px + env(safe-area-inset-bottom,0px))!important;}
+        .mv-wa-float,.mv-wa-float-left,.mv-whatsapp-float{right:10px!important;bottom:calc(66px + env(safe-area-inset-bottom,0px))!important;}
+        .mv-floating-lang,.mv-floating-lang--v96{right:10px!important;bottom:calc(170px + env(safe-area-inset-bottom,0px))!important;}
+        .mv-floating-lang--v96 .mv-floating-lang-trigger{min-width:50px!important;}
+      }
+
+      /* No visual page-transition / logo splash, including browser View Transitions. */
+      html,body{view-transition-name:none!important;}
+      ::view-transition-old(root),::view-transition-new(root),::view-transition-group(root),::view-transition-image-pair(root){animation:none!important;transition:none!important;}
+      .mv-page-transition,.mv-route-overlay,.mv-loading-overlay,.mv-page-loader,.page-transition,.route-overlay,#page-loader,
+      .preloader,.loader-overlay,.pace,.pace-progress,.nprogress,#nprogress,.barba-leave,.barba-enter,.swup-transition,
+      .transition-overlay,.site-loader,.mv-splash,.mv-intro-overlay,.mv-logo-overlay,.mv-loading-screen,
+      [class*="page-transition"],[id*="page-transition"],[class*="route-overlay"],[id*="route-overlay"],
+      [class*="preloader"],[id*="preloader"],[class*="page-loader"],[id*="page-loader"],[class*="splash"],[id*="splash"]{
+        display:none!important;opacity:0!important;visibility:hidden!important;pointer-events:none!important;animation:none!important;transition:none!important;
+      }
+    

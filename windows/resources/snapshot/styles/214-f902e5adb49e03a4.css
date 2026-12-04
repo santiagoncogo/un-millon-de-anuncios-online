@@ -1,0 +1,109 @@
+
+      body.single-mv_listing{overflow-x:hidden!important}
+      body.single-mv_listing .mv-single-layout,
+      body.single-mv_listing .mv-single-layout *{box-sizing:border-box!important;min-width:0!important;max-width:100%!important}
+
+      /* Escritorio: dos columnas principales, pero el bloque de contacto y mapa
+       * queda limpio y legible, sin forzar palabras ni botones fuera del ancho. */
+      @media (min-width:1024px){
+        body.single-mv_listing .mv-single-layout{
+          width:calc(100% - 32px)!important;
+          max-width:1440px!important;
+          margin-left:auto!important;margin-right:auto!important;
+          display:grid!important;
+          grid-template-columns:minmax(0,1.28fr) minmax(360px,.92fr)!important;
+          gap:24px!important;
+          align-items:start!important;
+        }
+        body.single-mv_listing .mv-sidebar{
+          display:block!important;width:100%!important;
+        }
+        body.single-mv_listing .mv-sidebar .mv-single-sidebar{
+          display:block!important;width:100%!important;margin:0!important;
+        }
+        body.single-mv_listing .mv-sidebar .mv-quick-contact{
+          display:flex!important;flex-direction:column!important;gap:10px!important;
+          width:100%!important;padding:14px!important;margin:0!important;
+        }
+        body.single-mv_listing .mv-sidebar .mv-quick-contact .mv-btn,
+        body.single-mv_listing .mv-sidebar .mv-catalog-public-btn{
+          display:flex!important;width:100%!important;min-width:0!important;
+          min-height:46px!important;align-items:center!important;justify-content:center!important;
+          text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;
+          writing-mode:horizontal-tb!important;
+        }
+        /* El mapa aparece una sola vez, debajo del bloque de contacto. */
+        body.single-mv_listing .mv-sidebar .mv-v1172-map-desktop{
+          display:block!important;width:100%!important;margin:14px 0 0!important;
+        }
+        body.single-mv_listing .mv-sidebar .mv-v1172-map-desktop .mv-v1172-map-card{
+          width:100%!important;margin:0!important;
+        }
+        body.single-mv_listing .mv-sidebar .mv-v1172-map-desktop iframe{
+          display:block!important;width:100%!important;height:360px!important;min-height:300px!important;
+        }
+        body.single-mv_listing .mv-sidebar>form{
+          width:100%!important;margin-top:14px!important;
+        }
+      }
+
+      /* Portátiles/tablets: nunca crear una segunda columna demasiado estrecha. */
+      @media (min-width:701px) and (max-width:1023px){
+        body.single-mv_listing .mv-single-layout{
+          width:calc(100% - 24px)!important;margin-left:auto!important;margin-right:auto!important;
+          display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:16px!important;
+        }
+        body.single-mv_listing .mv-sidebar{display:block!important;width:100%!important}
+        body.single-mv_listing .mv-quick-contact{display:flex!important;flex-direction:column!important;gap:9px!important;width:100%!important}
+        body.single-mv_listing .mv-quick-contact .mv-btn{width:100%!important;min-height:46px!important;white-space:normal!important;overflow-wrap:anywhere!important}
+        body.single-mv_listing .mv-v1172-map-desktop{display:block!important;width:100%!important;margin-top:12px!important}
+        body.single-mv_listing .mv-v1172-map-desktop iframe{width:100%!important;height:320px!important}
+      }
+
+      /* Móvil: solo unos 10–12 px laterales; el contenido aprovecha la pantalla. */
+      @media (max-width:700px){
+        body.single-mv_listing .mv-single-layout{
+          width:calc(100% - 20px)!important;max-width:none!important;
+          margin-left:10px!important;margin-right:10px!important;
+          display:block!important;padding-left:0!important;padding-right:0!important;
+        }
+        body.single-mv_listing .mv-single-layout>section,
+        body.single-mv_listing .mv-sidebar,
+        body.single-mv_listing .mv-sidebar .mv-single-sidebar,
+        body.single-mv_listing .mv-sidebar .mv-quick-contact{
+          width:100%!important;max-width:100%!important;
+        }
+        body.single-mv_listing .mv-sidebar{display:block!important;margin-top:12px!important}
+        body.single-mv_listing .mv-quick-contact{
+          display:flex!important;flex-direction:column!important;gap:9px!important;
+          padding:11px!important;margin:0!important;border-radius:12px!important;
+        }
+        body.single-mv_listing .mv-quick-contact .mv-btn,
+        body.single-mv_listing .mv-quick-contact .mv-catalog-public-btn{
+          display:flex!important;width:100%!important;min-height:46px!important;
+          align-items:center!important;justify-content:center!important;
+          padding:10px 12px!important;text-align:center!important;
+          white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;
+          writing-mode:horizontal-tb!important;text-orientation:mixed!important;
+        }
+        body.single-mv_listing .mv-v1172-map-desktop{display:block!important;width:100%!important;margin:12px 0 0!important}
+        body.single-mv_listing .mv-v1172-map-desktop .mv-v1172-map-card{width:100%!important;margin:0!important}
+        body.single-mv_listing .mv-v1172-map-desktop iframe{width:100%!important;height:270px!important;min-height:220px!important}
+        body.single-mv_listing .mv-v1172-map-mobile{display:none!important}
+        body.single-mv_listing .mv-single-google-map,
+        body.single-mv_listing .mv-single-location{display:none!important}
+        body.single-mv_listing .mv-mobile-contact-fab{display:none!important}
+        body.single-mv_listing .mv-sidebar>form{width:100%!important;margin:12px 0 0!important}
+      }
+      @media (max-width:380px){
+        body.single-mv_listing .mv-single-layout{width:calc(100% - 16px)!important;margin-left:8px!important;margin-right:8px!important}
+        body.single-mv_listing .mv-quick-contact{padding:9px!important}
+        body.single-mv_listing .mv-quick-contact .mv-btn{min-height:44px!important;font-size:13px!important;padding:9px 10px!important}
+      }
+
+      body.single-mv_listing .mv-quick-contact strong,
+      body.single-mv_listing .mv-quick-contact span,
+      body.single-mv_listing .mv-quick-contact p{
+        max-width:100%!important;overflow-wrap:anywhere!important;word-break:normal!important;white-space:normal!important;
+      }
+    

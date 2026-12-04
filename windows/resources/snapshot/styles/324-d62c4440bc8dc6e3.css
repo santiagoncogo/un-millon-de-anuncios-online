@@ -1,0 +1,13 @@
+
+      /* Las publicaciones conservan el mapa. Solo el mapa antiguo duplicado permanece oculto. */
+      body.single-mv_listing .mv-v1172-map-desktop,
+      body.single-mv_listing .mv-v1172-map-mobile { display:block!important; visibility:visible!important; }
+      body.single-mv_listing .mv-v1172-map-desktop .mv-v1172-map-card,
+      body.single-mv_listing .mv-v1172-map-mobile .mv-v1172-map-card { display:block!important; }
+      .mv-v1188-map-tools{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--mv-border,#dbe4df);background:linear-gradient(180deg,rgba(0,0,0,.01),rgba(0,0,0,.035))}
+      .mv-v1188-map-tools a,.mv-v1188-map-tools button{min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--mv-border,#dbe4df);border-radius:10px;padding:8px 12px;background:var(--mv-card,#fff);color:inherit;text-decoration:none;font-weight:700;cursor:pointer}
+      .mv-v1188-map-tools .mv-v1188-map-primary{background:#176b3a;color:#fff;border-color:#176b3a}
+      .mv-v1188-map-destination{padding:0 12px 10px;font-size:13px;line-height:1.45;opacity:.82}
+      @media(max-width:700px){.mv-v1188-map-tools{display:grid;grid-template-columns:1fr 1fr}.mv-v1188-map-tools a,.mv-v1188-map-tools button{width:100%}.mv-v1188-map-destination{font-size:12px}}
+      html.mv-dark .mv-v1188-map-tools{background:rgba(255,255,255,.025)}
+    

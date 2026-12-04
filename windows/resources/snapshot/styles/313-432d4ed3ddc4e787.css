@@ -1,0 +1,10 @@
+
+      @media(min-width:701px){
+        .mv-single-layout > .mv-sidebar{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:12px!important;align-items:start!important}
+        .mv-single-layout > .mv-sidebar > .mv-single-card:first-child{grid-column:1;grid-row:1}
+        .mv-single-layout > .mv-sidebar > .mv-v1172-map-desktop{grid-column:2;grid-row:1}
+        .mv-single-layout > .mv-sidebar > form{grid-column:1 / -1!important;grid-row:2}
+        .mv-v1172-map-desktop .mv-v1172-map-card{margin-top:0!important}
+      }
+      @media(max-width:700px){.mv-single-layout > .mv-sidebar{display:block!important}.mv-v1172-map-desktop{display:none!important}}
+    

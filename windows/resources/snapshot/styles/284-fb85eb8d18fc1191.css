@@ -1,0 +1,14 @@
+
+html body .mv-listings-grid.is-carousel > article.mv-card.uma505-card[data-post-id],html body #mv-home-vistas .mv-listings-grid.is-carousel > article.mv-card.uma505-card[data-post-id]{flex:0 0 220px!important;width:220px!important;max-width:220px!important;min-width:0!important}
+html body article.mv-card.uma505-card[data-post-id] > a.mv-card-media,html body #mv-home-vistas article.mv-card.uma505-card[data-post-id] > a.mv-card-media{aspect-ratio:16/10!important;height:auto!important;min-height:0!important;max-height:none!important}
+html body article.mv-card.uma505-card[data-post-id] .mv-card-body{padding:7px!important;gap:3px!important;min-height:0!important;height:auto!important;display:flex!important;flex-direction:column!important}
+html body article.mv-card.uma505-card[data-post-id] .mv-card-title{font-size:13px!important;line-height:1.25!important;margin:0!important;min-height:0!important;overflow:hidden!important;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+html body article.mv-card.uma505-card[data-post-id] .mv-card-price{font-size:14px!important;line-height:1.2!important;margin:0!important;color:#168344!important}
+html body article.mv-card.uma505-card[data-post-id] .mv-card-meta{padding:3px 0!important;gap:1px!important;margin:0!important}
+html body article.mv-card.uma505-card[data-post-id] .mv-card-meta-row{min-height:0!important;line-height:1.2!important}
+html body article.mv-card.uma505-card[data-post-id] .mv-card-meta-item{font-size:10px!important;line-height:1.2!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+html body article.mv-card.uma505-card[data-post-id] .mv-reaction-module--compact{padding:2px 0!important;margin:0!important;gap:1px!important}
+html body article.mv-card.uma505-card[data-post-id] .mv-reaction-module--compact button.mv-reaction-tile{min-height:24px!important;flex-direction:row!important;padding:1px!important;gap:1px!important}
+html body article.mv-card.uma505-card[data-post-id] .uma512-open{padding:4px!important;font-size:10px!important;margin:0!important;min-height:0!important;line-height:1.3!important}
+html body article.mv-card.uma505-card[data-post-id] .uma512-views{font-size:10px!important;line-height:1.2!important}
+@media(max-width:768px){html body .mv-listings-grid.is-carousel > article.mv-card.uma505-card[data-post-id],html body #mv-home-vistas .mv-listings-grid.is-carousel > article.mv-card.uma505-card[data-post-id]{flex-basis:clamp(136px,43vw,190px)!important;width:clamp(136px,43vw,190px)!important;max-width:190px!important}}

@@ -1,0 +1,60 @@
+
+    /* Cargar desde el primer pintado: evita que el SVG de WhatsApp use dimensiones globales. */
+    .uma2337-contact-cta .uma2337-cta-wa,
+    button.uma2337-contact-cta svg.uma2337-cta-wa{
+      display:block!important;width:25px!important;height:25px!important;min-width:25px!important;max-width:25px!important;
+      min-height:25px!important;max-height:25px!important;flex:0 0 25px!important;overflow:visible!important;
+      position:static!important;transform:none!important;opacity:1!important;visibility:visible!important;
+    }
+    .uma2337-contact-cta{box-sizing:border-box!important;max-width:100%!important;}
+
+    /* Escritorio: columnas explícitas y contenidas para impedir que el carrusel se expanda. */
+    @media (min-width:1024px){
+      .mv-hero-with-sides{display:grid!important;grid-template-columns:minmax(0,1fr)!important;align-items:start!important;gap:0!important;min-width:0!important;}
+      body.mv-has-side-ad .mv-hero-with-sides{grid-template-columns:minmax(140px,200px) minmax(0,1fr) minmax(140px,200px)!important;gap:clamp(14px,1.5vw,24px)!important;}
+      body:not(.mv-has-side-ad) .mv-hero-with-sides>.mv-hero-side{display:none!important;}
+      .mv-hero-with-sides>.mv-hero-split-grid{width:100%!important;max-width:100%!important;min-width:0!important;display:grid!important;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr)!important;gap:clamp(20px,2.4vw,42px)!important;align-items:center!important;}
+      .mv-hero-split-left,.mv-hero-split-right{min-width:0!important;width:100%!important;max-width:100%!important;}
+      .mv-hero-split-right{overflow:hidden!important;}
+      .mv-hero-rect,.mv-hero-rect-v54{width:100%!important;max-width:100%!important;min-width:0!important;overflow:hidden!important;}
+      .mv-hero-rect-v54 .mv-hero-rect-stage{display:block!important;position:relative!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:16/9!important;overflow:hidden!important;box-sizing:border-box!important;}
+      .mv-hero-rect-v54 .mv-hero-rect-imglink{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:100%!important;overflow:hidden!important;}
+      .mv-hero-rect-v54 .mv-hero-rect-img{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:cover!important;object-position:center!important;}
+      .mv-hero-rect-v54 .mv-hero-rect-img--logo{object-fit:contain!important;padding:7%!important;}
+      .mv-hero-rect-caption-v54{left:0!important;right:0!important;bottom:0!important;max-width:100%!important;box-sizing:border-box!important;}
+      .mv-hero-rect-caption-v54 .mv-rect-title,.mv-hero-rect-caption-v54 .mv-rect-desc{overflow-wrap:anywhere!important;}
+      .mv-rect-arrow{z-index:8!important;}
+      .mv-rect-dots{position:relative!important;z-index:9!important;}
+    }
+
+    /* Diálogo: capa superior real, con su propio scroll y sin quedar bajo barras fijas. */
+    .uma2337-contact-overlay[hidden]{display:none!important;}
+    .uma2337-contact-overlay{z-index:2147483646!important;box-sizing:border-box!important;}
+    .uma2337-contact-dialog-card{box-sizing:border-box!important;overscroll-behavior:contain!important;scrollbar-gutter:stable!important;}
+    .uma2337-contact-dialog-card *{box-sizing:border-box;}
+    .uma2337-contact-dialog-card .uma2335-contact-page{max-width:100%!important;width:100%!important;overflow:visible!important;}
+    .uma2337-contact-dialog-card .uma2335-contact-options{min-width:0!important;}
+    .uma2337-contact-dialog-card .uma2335-contact-card{min-width:0!important;overflow-wrap:anywhere!important;}
+    .uma2337-contact-dialog-card .uma2335-wa-list a,.uma2337-contact-dialog-card .uma2335-form-link{max-width:100%!important;overflow-wrap:anywhere!important;}
+    @media(max-width:700px){
+      /* Reservar la franja inferior para la navegación fija: el diálogo termina antes de ella. */
+      .uma2337-contact-overlay{position:fixed!important;inset:0 0 calc(76px + env(safe-area-inset-bottom)) 0!important;width:100vw!important;height:auto!important;max-height:none!important;padding:max(7px,env(safe-area-inset-top)) 8px 7px!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;}
+      .uma2337-contact-dialog-card{width:100%!important;max-width:560px!important;max-height:100%!important;height:auto!important;min-height:0!important;margin:0 auto!important;padding:13px 12px 12px!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;}
+      .uma2337-contact-dialog-heading{align-items:flex-start!important;gap:8px!important;padding-right:34px!important;}
+      .uma2337-contact-dialog-heading>span{font-size:23px!important;line-height:1!important;flex:0 0 auto!important;}
+      .uma2337-contact-dialog-heading h2{font-size:clamp(18px,4.8vw,22px)!important;line-height:1.16!important;overflow-wrap:anywhere!important;}
+      .uma2337-contact-dialog-heading small{font-size:10px!important;}
+      .uma2337-contact-intro{font-size:12px!important;line-height:1.32!important;margin:7px 0 9px!important;}
+      .uma2337-contact-dialog-card .uma2335-contact-options{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important;}
+      .uma2337-contact-dialog-card .uma2335-contact-card{padding:10px!important;border-radius:11px!important;}
+      .uma2337-contact-dialog-card .uma2335-contact-icon{font-size:21px!important;line-height:1!important;}
+      .uma2337-contact-dialog-card .uma2335-contact-card h2{font-size:15px!important;line-height:1.18!important;margin:5px 0 3px!important;}
+      .uma2337-contact-dialog-card .uma2335-contact-card p{font-size:11px!important;line-height:1.28!important;margin:3px 0!important;}
+      .uma2337-contact-dialog-card .uma2335-wa-list{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:6px!important;margin-top:7px!important;}
+      .uma2337-contact-dialog-card .uma2335-wa-list a{padding:7px 9px!important;min-height:0!important;gap:2px!important;}
+      .uma2337-contact-dialog-card .uma2335-wa-list strong{font-size:12px!important;line-height:1.2!important;}
+      .uma2337-contact-dialog-card .uma2335-wa-list small,.uma2337-contact-dialog-card .uma2335-wa-list span{font-size:10px!important;line-height:1.2!important;}
+      .uma2337-contact-dialog-card .uma2335-form-link{display:flex!important;width:100%!important;justify-content:center!important;text-align:center!important;white-space:normal!important;padding:9px 10px!important;margin-top:7px!important;font-size:12px!important;line-height:1.2!important;}
+      .uma2337-contact-close{position:sticky!important;float:right!important;top:0!important;right:0!important;margin:-2px -2px 0 7px!important;z-index:5!important;width:34px!important;height:34px!important;font-size:25px!important;}
+    }
+    

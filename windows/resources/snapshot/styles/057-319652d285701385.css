@@ -1,0 +1,54 @@
+
+/* Planes: fuera el verde */
+.mv-plan-card,
+.mv-payments-page .mv-plan,
+.mv-pricing-card,
+.mv-plans-grid > * {
+    background: #ffffff !important;
+    color: #111827 !important;
+    border: 1px solid #e5e7eb !important;
+    box-shadow: 0 6px 18px rgba(15,23,42,.06) !important;
+}
+.mv-plan-card *, .mv-pricing-card * { color: inherit !important; }
+.mv-plan-card .mv-plan-cta,
+.mv-pricing-card .mv-plan-cta {
+    background: hsl(330 65% 45%) !important;
+    color: #fff !important;
+}
+
+/* Botones legales más grandes en móvil */
+@media (max-width: 768px) {
+    .mv-legal-actions a,
+    .mv-legal-buttons a,
+    a.mv-legal-btn {
+        display: block !important;
+        width: 100% !important;
+        padding: 16px 20px !important;
+        font-size: 16px !important;
+        margin: 8px 0 !important;
+        border-radius: 12px !important;
+    }
+}
+
+/* Aviso de cupo agotado */
+.mv-b5-quota-notice {
+    background: linear-gradient(135deg, #fff7ed, #fde68a);
+    border: 1px solid #f59e0b;
+    color: #78350f;
+    padding: 14px 16px;
+    border-radius: 12px;
+    margin: 12px 0;
+    font-size: 14px;
+    line-height: 1.5;
+}
+.mv-b5-quota-notice a {
+    color: hsl(330 65% 45%);
+    font-weight: 700;
+    text-decoration: underline;
+}
+.mv-b5-pay-howto {
+    margin-top: 10px;
+    font-size: 13px;
+    color: #4b5563;
+}
+.mv-b5-pay-howto ol { padding-left: 18px; margin: 6px 0; }

@@ -1,0 +1,67 @@
+
+@media (max-width:700px){
+  /* Bottom labels: override the older nowrap rule with equal-or-higher specificity. */
+  .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-item span.mv-abn-lbl,
+  .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-item span:last-child{
+    white-space:normal!important;
+    display:block!important;
+    width:100%!important; max-width:100%!important; min-width:0!important;
+    overflow:visible!important; text-overflow:clip!important;
+    font-size:7px!important; line-height:1.02!important;
+    letter-spacing:-.03em!important; text-align:center!important;
+    word-break:normal!important; overflow-wrap:anywhere!important;
+    hyphens:none!important;
+  }
+  .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-item{
+    min-width:0!important; overflow:visible!important; padding:2px 1px 3px!important;
+  }
+  .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-item .mv-abn-ico{
+    width:12px!important;height:12px!important;font-size:10px!important;line-height:12px!important;
+  }
+  .mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-publish{
+    flex:0 0 11%!important;width:11%!important;min-width:11%!important;
+  }
+
+  /* Closed: ONLY the Más opciones launcher is visible. */
+  body:not(.mv-v1050-fab-open) .mv-v1042-theme-fab,
+  body:not(.mv-v1050-fab-open) .mv-wa-float,
+  body:not(.mv-v1050-fab-open) .mv-wa-float-left,
+  body:not(.mv-v1050-fab-open) .mv-whatsapp-float,
+  body:not(.mv-v1050-fab-open) .mv-v1044-social-fab-wrap{
+    display:none!important; visibility:hidden!important; opacity:0!important; pointer-events:none!important;
+  }
+
+  /* Open: WhatsApp, theme and social button form one vertical stack ABOVE launcher. */
+  body.mv-v1050-fab-open .mv-wa-float,
+  body.mv-v1050-fab-open .mv-wa-float-left,
+  body.mv-v1050-fab-open .mv-whatsapp-float{
+    display:inline-flex!important; visibility:visible!important; opacity:1!important; pointer-events:auto!important;
+    right:8px!important; left:auto!important;
+    bottom:calc(126px + env(safe-area-inset-bottom,0px))!important;
+    width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;
+  }
+  body.mv-v1050-fab-open .mv-v1042-theme-fab{
+    display:inline-flex!important; visibility:visible!important; opacity:1!important; pointer-events:auto!important;
+    right:8px!important; left:auto!important;
+    bottom:calc(176px + env(safe-area-inset-bottom,0px))!important;
+    width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;
+  }
+  body.mv-v1050-fab-open .mv-v1044-social-fab-wrap{
+    display:block!important; visibility:visible!important; opacity:1!important; pointer-events:auto!important;
+    position:fixed!important; right:8px!important; left:auto!important;
+    bottom:calc(226px + env(safe-area-inset-bottom,0px))!important;
+    width:42px!important;height:42px!important;
+    z-index:2147482601!important;
+  }
+  body.mv-v1050-fab-open .mv-v1044-social-fab-wrap .mv-v1044-social-panel{
+    pointer-events:none!important;
+  }
+  body.mv-v1050-fab-open .mv-v1044-social-fab-wrap.is-open .mv-v1044-social-panel{
+    display:flex!important; visibility:visible!important; opacity:1!important; pointer-events:auto!important;
+    position:absolute!important; right:48px!important; bottom:0!important;
+  }
+  body.mv-v1050-fab-open .mv-v1044-social-fab-wrap .mv-v1044-social-fab{
+    display:inline-flex!important; width:42px!important;height:42px!important;
+    min-width:42px!important;min-height:42px!important;
+  }
+}

@@ -1,0 +1,8 @@
+
+    @media(max-width:700px){
+      body.mv-v1050-fab-open .mv-v1044-social-fab-wrap{display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;}
+      body.mv-v1050-fab-open .mv-v1044-social-fab-wrap:not(.is-open) .mv-v1044-social-panel{display:none!important;}
+      body.mv-v1050-fab-open .mv-v1044-social-fab-wrap.is-open .mv-v1044-social-panel{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;}
+      body:not(.mv-v1050-fab-open) .mv-v1044-social-fab-wrap{display:none!important;visibility:hidden!important;pointer-events:none!important;}
+    }
+    

@@ -1,0 +1,49 @@
+
+@media (max-width:1023px){
+/* Header móvil: una sola superficie oscura y marca legible. */
+html.mv-dark body .mv-mobile-header-final,html[data-mv-theme="dark"] body .mv-mobile-header-final{background:#0b1411!important;color:#f7fbf8!important;border-color:#2f473c!important;}
+html.mv-dark body .mv-mobile-final-brand,html[data-mv-theme="dark"] body .mv-mobile-final-brand{background:transparent!important;color:#f7fbf8!important;}
+html.mv-dark body .mv-mobile-final-logo,html[data-mv-theme="dark"] body .mv-mobile-final-logo{background:transparent!important;border:0!important;box-shadow:none!important;}
+html.mv-dark body .mv-mobile-final-logo img,html[data-mv-theme="dark"] body .mv-mobile-final-logo img{display:block!important;width:28px!important;height:28px!important;object-fit:contain!important;background:transparent!important;filter:drop-shadow(0 0 2px rgba(255,255,255,.28))!important;opacity:1!important;}
+html.mv-dark body .mv-mobile-final-brand strong,html[data-mv-theme="dark"] body .mv-mobile-final-brand strong,html.mv-dark body .mv-mobile-final-clock,html[data-mv-theme="dark"] body .mv-mobile-final-clock,html.mv-dark body .mv-mobile-final-clock *{color:#f7fbf8!important;-webkit-text-fill-color:#f7fbf8!important;}
+html.mv-dark body .mv-mobile-final-theme,html.mv-dark body .mv-mobile-final-menu,html[data-mv-theme="dark"] body .mv-mobile-final-theme,html[data-mv-theme="dark"] body .mv-mobile-final-menu{background:#17251f!important;color:#fff!important;border:1px solid #496256!important;}
+html.mv-dark body .mv-mobile-final-menu span,html[data-mv-theme="dark"] body .mv-mobile-final-menu span{background:#fff!important;}
+/* Menú lateral */
+html.mv-dark body .mv-mobile-overlay,html.mv-dark body #mv-mobile-menu-overlay,html.mv-dark body .mv-mobile-overlay-panel,html.mv-dark body .mv-mobile-overlay-head,html.mv-dark body .mv-mobile-overlay-nav,html.mv-dark body .mv-mobile-overlay-list,html.mv-dark body .mv-mobile-overlay-cats,html.mv-dark body .mv-mobile-overlay-cat,html.mv-dark body .mv-mobile-overlay-subs,html[data-mv-theme="dark"] body .mv-mobile-overlay,html[data-mv-theme="dark"] body .mv-mobile-overlay-panel{background:#0b1411!important;color:#f5faf7!important;border-color:#2f473c!important;}
+html.mv-dark body .mv-mobile-overlay a,html.mv-dark body .mv-mobile-overlay button,html.mv-dark body .mv-mobile-overlay-cat-row a,html.mv-dark body .mv-mobile-overlay-subs a,html[data-mv-theme="dark"] body .mv-mobile-overlay a,html[data-mv-theme="dark"] body .mv-mobile-overlay button{background:#14221c!important;color:#f5faf7!important;-webkit-text-fill-color:#f5faf7!important;border-color:#334e41!important;}
+/* Barra inferior: nueve celdas iguales; una sola línea; Publicar es la excepción. */
+.mv-app-bottombar.mv-app-bottombar--complete{display:grid!important;grid-template-columns:repeat(9,minmax(0,1fr))!important;gap:1px!important;padding:3px 2px calc(3px + env(safe-area-inset-bottom,0px))!important;min-height:calc(58px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box!important;}
+.mv-app-bottombar .mv-abn-group{display:contents!important;}
+.mv-app-bottombar .mv-abn-item,.mv-app-bottombar .mv-abn-item:nth-child(n){width:100%!important;min-width:0!important;height:52px!important;min-height:52px!important;margin:0!important;padding:2px 0!important;border-radius:0!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;line-height:1!important;}
+.mv-app-bottombar .mv-abn-ico{width:18px!important;height:18px!important;flex:0 0 18px!important;display:flex!important;align-items:center!important;justify-content:center!important;font-size:15px!important;line-height:18px!important;}
+.mv-app-bottombar .mv-abn-lbl{width:100%!important;max-width:100%!important;display:block!important;overflow:hidden!important;text-overflow:clip!important;white-space:nowrap!important;font-size:6.2px!important;line-height:1!important;letter-spacing:-.01em!important;text-align:center!important;font-weight:800!important;}
+.mv-app-bottombar .mv-abn-publish{height:56px!important;min-height:56px!important;transform:translateY(-4px)!important;border-radius:8px!important;}
+html.mv-dark body .mv-app-bottombar{background:#0b1411!important;border-top:1px solid #2f473c!important;box-shadow:0 -8px 24px rgba(0,0,0,.45)!important;}
+html.mv-dark body .mv-app-bottombar .mv-abn-item{background:#111c17!important;color:#edf6f1!important;border:1px solid #263a31!important;border-radius:0!important;box-shadow:none!important;}
+html.mv-dark body .mv-app-bottombar .mv-abn-ico,html.mv-dark body .mv-app-bottombar .mv-abn-lbl{color:#edf6f1!important;-webkit-text-fill-color:#edf6f1!important;}
+html.mv-dark body .mv-app-bottombar .mv-abn-publish{background:linear-gradient(135deg,#15803d,#be185d)!important;color:#fff!important;border-color:#86efac!important;border-radius:8px!important;}
+/* Importaciones: elimina doble marco/margen lateral y conserva un único margen mínimo. */
+body .mv-v1046-import{width:100%!important;max-width:none!important;margin:0!important;padding:0 2px!important;box-sizing:border-box!important;}
+body .mv-v1046-import > *{max-width:none!important;box-sizing:border-box!important;}
+body .mv-v1046-import .mv-v1045-hero,body .mv-v1046-import .mv-v1045-block,body .mv-v1046-import .mv-v1046-form-wrap{width:100%!important;margin-left:0!important;margin-right:0!important;box-sizing:border-box!important;}
+body .mv-v1046-import .mv-v1045-hero{margin-top:0!important;margin-bottom:8px!important;padding:10px!important;border-radius:8px!important;}
+body .mv-v1046-import .mv-v1045-hero h1{font-size:1.18rem!important;line-height:1.15!important;margin:.1rem 0 .35rem!important;}
+body .mv-v1046-import .mv-v1045-hero p{font-size:.78rem!important;line-height:1.3!important;margin:.2rem 0 .45rem!important;}
+body .mv-v1046-import .mv-v1045-block{padding:0!important;margin:0 0 8px!important;}
+body .mv-v1046-import .mv-v1045-block-title{font-size:.98rem!important;margin:.25rem 0 .45rem!important;}
+body .mv-v1046-import .mv-v1045-cards{gap:6px!important;}
+body .mv-v1046-import .mv-v1045-card{padding:8px!important;border-radius:7px!important;box-shadow:none!important;}
+body .mv-v1046-import .mv-v1045-card h3{font-size:.88rem!important;margin:.25rem 0!important;}
+body .mv-v1046-import .mv-v1045-card p{font-size:.73rem!important;line-height:1.3!important;margin:.25rem 0!important;}
+body .mv-v1046-import .mv-v1046-form-wrap{margin:5px 0!important;padding:8px!important;border-radius:7px!important;}
+body .mv-v1046-import .mv-v1046-form-wrap h2{font-size:.98rem!important;margin:0 0 .25rem!important;}
+body .mv-v1046-import .mv-v1046-form label{font-size:.72rem!important;margin-bottom:.3rem!important;}
+body .mv-v1046-import .mv-v1046-form fieldset{padding:6px!important;margin:0 0 6px!important;border-radius:6px!important;}
+body .mv-v1046-import .mv-v1046-form input,body .mv-v1046-import .mv-v1046-form select,body .mv-v1046-import .mv-v1046-form textarea{padding:6px!important;margin-top:2px!important;border-radius:5px!important;font-size:.78rem!important;min-height:34px!important;}
+body .mv-v1046-import .mv-v1046-form textarea{min-height:64px!important;}
+body .mv-v1046-import .mv-btn{min-height:36px!important;padding:7px 9px!important;font-size:.74rem!important;}
+/* Bloques genéricos de perfil, actividad, estadísticas, publicar y buscar. */
+html.mv-dark body .mv-panel,html.mv-dark body .mv-card,html.mv-dark body .mv-section-card,html.mv-dark body .mv-form-card,html.mv-dark body .mv-search-card,html.mv-dark body .mv-stat-card,html.mv-dark body .mv-profile-card,html.mv-dark body .mv-activity-card,html.mv-dark body .mv-dashboard-card,html.mv-dark body .mv-block,html[data-mv-theme="dark"] body .mv-panel,html[data-mv-theme="dark"] body .mv-card,html[data-mv-theme="dark"] body .mv-form-card,html[data-mv-theme="dark"] body .mv-search-card{background:#111c17!important;color:#edf6f1!important;border-color:#2f473c!important;}
+html.mv-dark body .mv-panel h1,html.mv-dark body .mv-panel h2,html.mv-dark body .mv-panel h3,html.mv-dark body .mv-card h1,html.mv-dark body .mv-card h2,html.mv-dark body .mv-card h3,html.mv-dark body .mv-form-card label,html.mv-dark body .mv-stat-card strong{color:#f7fbf8!important;-webkit-text-fill-color:#f7fbf8!important;}
+html.mv-dark body input,html.mv-dark body select,html.mv-dark body textarea{background:#0b1411!important;color:#f7fbf8!important;border-color:#385548!important;}
+}

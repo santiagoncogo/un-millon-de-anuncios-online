@@ -1,0 +1,199 @@
+
+	html.mv-dark{color-scheme:dark}
+	html:not(.mv-dark){color-scheme:light}
+
+	/* --- Superficies base ------------------------------------------------ */
+	html.mv-dark body,
+	html.mv-dark .site,
+	html.mv-dark #page,
+	html.mv-dark main,
+	html.mv-dark .site-main,
+	html.mv-dark .mv-main,
+	html.mv-dark .mv-section,
+	html.mv-dark .mv-page-shell,
+	html.mv-dark .mv-archive-shell,
+	html.mv-dark .mv-single-shell,
+	html.mv-dark .mv-content-shell,
+	html.mv-dark #content,
+	html.mv-dark #primary{background:var(--mv-background)!important;color:var(--mv-foreground)!important}
+
+	/* --- Header, barras y menús ------------------------------------------ */
+	html.mv-dark .mv-desktop-master-header,
+	html.mv-dark .mv-desktop-master-main,
+	html.mv-dark .mv-desktop-master-nav,
+	html.mv-dark .mv-sticky-stack,
+	html.mv-dark .mv-b11,
+	html.mv-dark .mvh-top,html.mv-dark .mvh-main,html.mv-dark .mvh-nav,
+	html.mv-dark .mvx-topbar,html.mv-dark .mvx-mainbar,html.mv-dark .mvx-navbar,
+	html.mv-dark .mv-bar1,html.mv-dark .mv-bar2,html.mv-dark .mv-bar3,
+	html.mv-dark .mv-mqa,
+	html.mv-dark .mv-app-bottombar,
+	html.mv-dark .mv-mnav,
+	html.mv-dark .site-header,
+	html.mv-dark header,
+	html.mv-dark nav{background:var(--mv-card)!important;color:var(--mv-foreground)!important;border-color:var(--mv-border)!important}
+	html.mv-dark .mv-desktop-master-header{box-shadow:0 12px 34px -24px rgba(0,0,0,.9)!important}
+	html.mv-dark .mv-desktop-master-title,
+	html.mv-dark .mv-desktop-master-clock,
+	html.mv-dark .mv-desktop-master-clock strong,
+	html.mv-dark .mv-desktop-master-nav a,
+	html.mv-dark .mv-desktop-master-btn,
+	html.mv-dark .mv-desktop-master-lang .mv-lang-trigger,
+	html.mv-dark .mv-abn-item,
+	html.mv-dark .mv-mqa-link{color:var(--mv-foreground)!important}
+	html.mv-dark .mv-desktop-master-btn,
+	html.mv-dark .mv-desktop-master-clock strong,
+	html.mv-dark .mv-desktop-master-lang .mv-lang-trigger,
+	html.mv-dark .mv-desktop-master-search,
+	html.mv-dark .mv-desktop-master-logo{background:var(--mv-secondary)!important;border-color:var(--mv-border)!important}
+	html.mv-dark .mv-desktop-master-search input{color:var(--mv-foreground)!important}
+	html.mv-dark .mv-desktop-master-title strong{color:var(--mv-primary)!important}
+	html.mv-dark .mv-desktop-master-btn--publish,
+	html.mv-dark .mv-desktop-master-search button{color:#fff!important}
+
+	/* --- Tarjetas, paneles, tablas y formularios -------------------------- */
+	html.mv-dark .mv-card,html.mv-dark .mv-panel,html.mv-dark .mv-box,
+	html.mv-dark .mv-listing-card,html.mv-dark .mv-news-card,html.mv-dark .mv-cat-card,
+	html.mv-dark .mv-plan,html.mv-dark .mv-plan-card,html.mv-dark .mv-catalog-card,
+	html.mv-dark .mv-profile-card,html.mv-dark .mv-empty-state,html.mv-dark .mv-notice,
+	html.mv-dark .mv-modal,html.mv-dark .mv-modal-box,html.mv-dark .mv-dropdown-panel,
+	html.mv-dark .mv-lang-menu,html.mv-dark .mv-admin-fe-card,html.mv-dark .mv-admin-fe-table,
+	html.mv-dark .mv-quota-card,html.mv-dark .mv-filter-panel,html.mv-dark .mv-widget,
+	html.mv-dark .mv-v1038-hero,html.mv-dark .mv-v1038-card,html.mv-dark .mv-v1038-panel,
+	html.mv-dark .mv-v1038-offer,html.mv-dark .mv-v1038-plan,html.mv-dark .mv-v1038-empty,
+	html.mv-dark .mv-v1039-card,html.mv-dark .mv-v1042-card,
+	html.mv-dark article,html.mv-dark aside,html.mv-dark table,
+	html.mv-dark .mv-toast,html.mv-dark .mv-notification,
+	html.mv-dark footer,html.mv-dark .site-footer,html.mv-dark .mv-footer{
+		background:var(--mv-card)!important;color:var(--mv-foreground)!important;border-color:var(--mv-border)!important}
+	html.mv-dark th,html.mv-dark td{border-color:var(--mv-border)!important;color:var(--mv-foreground)!important}
+	html.mv-dark h1,html.mv-dark h2,html.mv-dark h3,html.mv-dark h4,html.mv-dark h5,
+	html.mv-dark h6,html.mv-dark p,html.mv-dark li,html.mv-dark dd,html.mv-dark dt,
+	html.mv-dark label,html.mv-dark strong,html.mv-dark span,html.mv-dark small,
+	html.mv-dark figcaption,html.mv-dark blockquote{color:var(--mv-foreground)}
+	html.mv-dark .mv-muted,html.mv-dark .mv-sub,html.mv-dark .mv-help,
+	html.mv-dark .description,html.mv-dark small.mv-muted{color:var(--mv-muted-foreground)!important;opacity:1}
+	html.mv-dark a{color:var(--mv-primary)}
+	html.mv-dark input,html.mv-dark select,html.mv-dark textarea{
+		background:var(--mv-secondary)!important;color:var(--mv-foreground)!important;border-color:var(--mv-border)!important}
+	html.mv-dark input::placeholder,html.mv-dark textarea::placeholder{color:var(--mv-muted-foreground)!important;opacity:1}
+	html.mv-dark input:focus,html.mv-dark select:focus,html.mv-dark textarea:focus{outline-color:var(--mv-primary)!important}
+	html.mv-dark option{background:var(--mv-card);color:var(--mv-foreground)}
+	html.mv-dark .mv-btn,html.mv-dark button:not(.mv-btn-primary):not(.mv-btn-accent){
+		border-color:var(--mv-border)}
+	html.mv-dark .mv-btn-outline,html.mv-dark .mv-btn-ghost,html.mv-dark .mv-btn-secondary{
+		background:var(--mv-secondary)!important;color:var(--mv-foreground)!important}
+	html.mv-dark .mv-btn-primary,html.mv-dark .mv-btn-accent,
+	html.mv-dark .mv-btn-primary *,html.mv-dark .mv-btn-accent *{color:#fff!important}
+	html.mv-dark .mv-btn:hover,html.mv-dark .mv-desktop-master-nav a:hover{background:var(--mv-secondary)!important}
+	html.mv-dark hr,html.mv-dark .mv-sep{border-color:var(--mv-border)!important}
+	/* Elementos con blanco forzado en línea (capas heredadas). */
+	html.mv-dark [style*="background:#fff"],
+	html.mv-dark [style*="background: #fff"],
+	html.mv-dark [style*="background:#ffffff"],
+	html.mv-dark [style*="background-color:#fff"],
+	html.mv-dark [style*="background:white"],
+	html.mv-dark [style*="rgb(255, 255, 255)"]{background:var(--mv-card)!important;color:var(--mv-foreground)!important}
+	html.mv-dark [style*="color:#000"],
+	html.mv-dark [style*="color: #000"],
+	html.mv-dark [style*="color:#111"],
+	html.mv-dark [style*="color:#222"],
+	html.mv-dark [style*="color:#333"]{color:var(--mv-foreground)!important}
+	/* Ajuste automático aplicado por el corrector de contraste. */
+	html.mv-dark .mv-v1042-fix-bg{background-color:var(--mv-card)!important}
+	html.mv-dark .mv-v1042-fix-fg{color:var(--mv-foreground)!important}
+
+	/* Modo día: nada blanco sobre claro. */
+	html:not(.mv-dark) .mv-v1042-fix-fg-light{color:var(--mv-foreground)!important}
+
+	/* --- Control de tema (escritorio y móvil): mismo componente ----------- */
+	.mv-v1042-theme-fab{
+		position:fixed;right:10px;bottom:calc(74px + env(safe-area-inset-bottom,0px));
+		z-index:2147482500;display:none;align-items:center;justify-content:center;gap:6px;
+		width:42px;height:42px;padding:0;border-radius:999px;cursor:pointer;
+		border:1px solid var(--mv-border,#dbe4df);background:var(--mv-card,#fff);
+		color:var(--mv-foreground,#102018);box-shadow:0 10px 26px -12px rgba(0,0,0,.45);font-size:18px;line-height:1}
+	.mv-v1042-theme-fab .mv-v1042-moon{display:none}
+	html.mv-dark .mv-v1042-theme-fab .mv-v1042-moon{display:inline}
+	html.mv-dark .mv-v1042-theme-fab .mv-v1042-sun{display:none}
+	@media(max-width:1023px){.mv-v1042-theme-fab{display:inline-flex}}
+
+	/* --- Menú móvil (tres barras) ---------------------------------------- */
+	.mv-v1042-burger{
+		position:fixed;right:10px;top:calc(8px + env(safe-area-inset-top,0px));
+		z-index:2147482600;display:none;align-items:center;justify-content:center;
+		width:42px;height:42px;border-radius:12px;cursor:pointer;
+		border:1px solid var(--mv-border,#dbe4df);background:var(--mv-card,#fff);color:var(--mv-foreground,#102018)}
+	body.admin-bar .mv-v1042-burger{top:calc(54px + env(safe-area-inset-top,0px))}
+	.mv-v1042-burger span{display:block;width:18px;height:2px;margin:2px 0;background:currentColor;border-radius:2px}
+	@media(max-width:1023px){.mv-v1042-burger{display:inline-flex;flex-direction:column}}
+	.mv-v1042-drawer{position:fixed;inset:0;z-index:2147482700;display:none}
+	.mv-v1042-drawer.is-open{display:block}
+	.mv-v1042-drawer-back{position:absolute;inset:0;background:rgba(6,18,12,.55)}
+	.mv-v1042-drawer-panel{
+		position:absolute;top:0;right:0;height:100%;width:min(86vw,340px);
+		display:flex;flex-direction:column;gap:0;background:var(--mv-card,#fff);color:var(--mv-foreground,#102018);
+		border-left:1px solid var(--mv-border,#dbe4df);box-shadow:-18px 0 40px -28px rgba(0,0,0,.7);
+		overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+		padding:calc(12px + env(safe-area-inset-top,0px)) 14px calc(18px + env(safe-area-inset-bottom,0px))}
+	.mv-v1042-drawer-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+	.mv-v1042-drawer-head strong{font-size:15px}
+	.mv-v1042-drawer-close{width:34px;height:34px;border-radius:10px;border:1px solid var(--mv-border,#dbe4df);
+		background:var(--mv-secondary,#f2f7f4);color:inherit;font-size:16px;cursor:pointer;flex:0 0 auto}
+	.mv-v1042-drawer-list{display:flex;flex-direction:column;gap:6px}
+	.mv-v1042-drawer-list a{display:flex;align-items:center;gap:10px;min-height:44px;padding:9px 11px;border-radius:12px;
+		border:1px solid var(--mv-border,#dbe4df);background:var(--mv-background,#f7faf8);color:inherit;
+		text-decoration:none;font-size:14px;font-weight:700;line-height:1.2}
+	.mv-v1042-drawer-list a span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+	.mv-v1042-drawer-foot{margin-top:14px;border-top:1px solid var(--mv-border,#dbe4df);padding-top:12px}
+	.mv-v1042-drawer-foot p{margin:0 0 8px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;
+		color:var(--mv-muted-foreground,#4d5b53)}
+	body.mv-v1042-nav-open{overflow:hidden}
+
+	/* --- Redes sociales (visibles también en móvil) ----------------------- */
+	.mv-v1042-social{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+	.mv-v1042-social a{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;
+		border-radius:999px;border:1px solid var(--mv-border,#dbe4df);background:var(--mv-secondary,#f2f7f4);
+		color:var(--mv-primary,#176b3a);text-decoration:none;flex:0 0 auto}
+	.mv-v1042-social a svg{width:18px;height:18px;display:block;fill:currentColor}
+	html.mv-dark .mv-v1042-social a{background:var(--mv-secondary);color:var(--mv-foreground)}
+	.mv-v1042-social-bar{display:none}
+	@media(max-width:1023px){
+		.mv-v1042-social-bar{display:block;padding:14px 12px calc(80px + env(safe-area-inset-bottom,0px));
+			background:var(--mv-card,#fff);border-top:1px solid var(--mv-border,#dbe4df)}
+		.mv-v1042-social-bar p{margin:0 0 8px;font-size:12px;font-weight:800;text-transform:uppercase;
+			letter-spacing:.06em;color:var(--mv-muted-foreground,#4d5b53);text-align:center}
+		.mv-v1042-social-bar .mv-v1042-social{justify-content:center}
+	}
+
+	/* --- Ofertas: estructura visual completa ------------------------------ */
+	.mv-v1042-offers-intro{display:grid;gap:14px;margin:18px 0}
+	.mv-v1042-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+	.mv-v1042-card{display:flex;flex-direction:column;gap:6px;padding:15px;border-radius:16px;
+		border:1px solid var(--mv-border,#dbe4df);background:var(--mv-card,#fff);color:var(--mv-foreground,#102018)}
+	.mv-v1042-card b{font-size:14.5px}
+	.mv-v1042-card span{font-size:13px;color:var(--mv-muted-foreground,#4d5b53)}
+	.mv-v1042-card .mv-v1042-step{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;
+		border-radius:999px;background:var(--mv-primary,#176b3a);color:#fff;font-weight:900;font-size:13px}
+	.mv-v1042-split{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:18px 0}
+	.mv-v1042-promo{padding:20px;border-radius:20px;border:1px solid var(--mv-border,#dbe4df);
+		background:var(--mv-card,#fff);display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+	.mv-v1042-promo h3{margin:0;font-size:19px}
+	.mv-v1042-promo p{margin:0;color:var(--mv-muted-foreground,#4d5b53)}
+	.mv-v1042-promo--accent{background:var(--mv-gradient-primary,linear-gradient(135deg,#176b3a,#0f4a28));border-color:transparent}
+	.mv-v1042-promo--accent h3,.mv-v1042-promo--accent p{color:#fff!important}
+	.mv-v1042-promo--accent .mv-btn{background:#fff!important;color:#0f4a28!important;border-color:#fff!important}
+	@media(max-width:768px){
+		.mv-v1042-promo{padding:16px;border-radius:16px}
+		.mv-v1042-card{padding:13px}
+		.mv-v1042-promo .mv-btn{width:100%;text-align:center;justify-content:center}
+	}
+
+	/* --- Higiene responsive global --------------------------------------- */
+	@media(max-width:768px){
+		html,body{max-width:100%;overflow-x:hidden}
+		img,video,iframe,table{max-width:100%;height:auto}
+		.mv-v1038-page{padding-left:12px;padding-right:12px;box-sizing:border-box}
+		.mv-v1038-grid,.mv-v1038-cards{grid-template-columns:1fr!important}
+	}
+	

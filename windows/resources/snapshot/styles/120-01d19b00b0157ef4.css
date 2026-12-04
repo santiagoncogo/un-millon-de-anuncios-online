@@ -1,0 +1,124 @@
+
+	/* --- Escritorio: botones de cabecera (Favoritos, Ofertas, Publicidad) --- */
+	html.mv-dark .mv-header, html.mv-dark .site-header, html.mv-dark .mv-topbar,
+	html.mv-dark .mv-header-inner, html.mv-dark .mv-nav, html.mv-dark .mv-mobile-header{
+		background:var(--mv-surface,#111827)!important;color:#f8fafc!important;border-color:rgba(255,255,255,.12)!important;
+	}
+	html.mv-dark .mv-header a, html.mv-dark .site-header a, html.mv-dark .mv-nav a,
+	html.mv-dark .mv-header button, html.mv-dark .mv-mobile-header a, html.mv-dark .mv-mobile-header button{
+		color:#f8fafc!important;
+	}
+	html.mv-dark .mv-header .mv-btn-outline, html.mv-dark .mv-nav .mv-btn-outline,
+	html.mv-dark .mv-header .mv-btn.is-ghost, html.mv-dark .mv-header .mv-header-action{
+		background:rgba(255,255,255,.08)!important;color:#f8fafc!important;border:1px solid rgba(255,255,255,.28)!important;
+	}
+	html.mv-dark .mv-header .mv-btn-outline:hover, html.mv-dark .mv-nav .mv-btn-outline:hover{
+		background:rgba(255,255,255,.16)!important;
+	}
+	html.mv-dark .mv-btn-primary{color:#fff!important}
+	/* Ningún texto oscuro sobre fondo oscuro */
+	html.mv-dark body, html.mv-dark p, html.mv-dark li, html.mv-dark span, html.mv-dark td, html.mv-dark th,
+	html.mv-dark h1, html.mv-dark h2, html.mv-dark h3, html.mv-dark h4, html.mv-dark h5, html.mv-dark label,
+	html.mv-dark legend, html.mv-dark figcaption, html.mv-dark dt, html.mv-dark dd{color:#f1f5f9}
+	html.mv-dark .mv-muted, html.mv-dark small, html.mv-dark .mv-v1045-lead, html.mv-dark .mv-v1046-lead{color:#cbd5e1!important}
+	html.mv-dark input, html.mv-dark select, html.mv-dark textarea{
+		background:#0f172a!important;color:#f1f5f9!important;border-color:rgba(255,255,255,.22)!important;
+	}
+	html.mv-dark input::placeholder, html.mv-dark textarea::placeholder{color:#94a3b8!important}
+	html.mv-dark .mv-card, html.mv-dark .mv-v1045-card, html.mv-dark .mv-v1046-item,
+	html.mv-dark .mv-admin-fe-card, html.mv-dark .mv-v1046-form-wrap, html.mv-dark .mv-v1043-card{
+		background:#111827!important;border-color:rgba(255,255,255,.12)!important;color:#f1f5f9!important;
+	}
+	html.mv-dark .mv-v1046-chip{background:rgba(255,255,255,.1)!important;border-color:rgba(255,255,255,.2)!important;color:#f1f5f9!important}
+	/* --- Modo día: nada de texto gris invisible --- */
+	html:not(.mv-dark) .mv-muted{color:#475569!important}
+	html:not(.mv-dark) .mv-header, html:not(.mv-dark) .mv-mobile-header{color:#0f172a}
+
+	/* --- Cabecera móvil: nunca en blanco sobre blanco --- */
+	@media (max-width:900px){
+		html.mv-dark .mv-mobile-header, html.mv-dark .mv-mobile-bar, html.mv-dark .mv-mobile-nav,
+		html.mv-dark .mv-mobile-panel, html.mv-dark .mv-v1045-megamenu{
+			background:#0f172a!important;color:#f8fafc!important;border-color:rgba(255,255,255,.12)!important;
+		}
+		html.mv-dark .mv-mobile-header svg, html.mv-dark .mv-mobile-header path{fill:currentColor!important;stroke:currentColor!important}
+		html.mv-dark .mv-v1045-megamenu a, html.mv-dark .mv-mobile-panel a{color:#f8fafc!important;background:rgba(255,255,255,.06)!important}
+	}
+
+	/* --- Redes sociales flotantes en móvil: SOLO iconos --- */
+	.mv-v1044-fab-social .mv-v1045-net-name,
+	.mv-v1044-social-panel .mv-v1045-net-name,
+	.mv-v1044-social-panel .mv-net-name,
+	.mv-v1044-social-panel .mv-social-label,
+	.mv-v1044-social-panel span:not([class*="ico"]):not([aria-hidden]){display:none!important}
+	.mv-v1044-social-panel a{width:44px;height:44px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;font-size:1.15rem;border-radius:50%}
+
+
+	/* v10.0.47 — Header maestro escritorio: evitar botones transparentes/invisibles en modo noche. */
+	html.mv-dark .mv-desktop-master-header,
+	html.mv-dark .mv-desktop-master-main,
+	html.mv-dark .mv-desktop-master-nav{
+		background:#0f172a!important;color:#f8fafc!important;border-color:rgba(255,255,255,.14)!important;
+	}
+	html.mv-dark .mv-desktop-master-header a,
+	html.mv-dark .mv-desktop-master-nav a,
+	html.mv-dark .mv-desktop-master-btn{
+		color:#f8fafc!important;
+		background:#111827!important;
+		border-color:rgba(255,255,255,.22)!important;
+		opacity:1!important;
+	}
+	html.mv-dark .mv-desktop-master-nav a:hover,
+	html.mv-dark .mv-desktop-master-nav a:focus-visible,
+	html.mv-dark .mv-desktop-master-nav a[aria-current="page"]{
+		background:#1e293b!important;color:#fff!important;
+	}
+	html.mv-dark .mv-desktop-master-search,
+	html.mv-dark .mv-desktop-master-search input{
+		background:#0b1220!important;color:#f8fafc!important;border-color:rgba(255,255,255,.22)!important;
+	}
+	@media(max-width:1023px){
+		html.mv-dark .mv-mobile-header-final,
+		html.mv-dark .mv-bar2-brand,
+		html.mv-dark .mv-bar2-inner,
+		html.mv-dark .mv-bar2-inner-v2{
+			background:#0f172a!important;color:#f8fafc!important;border-color:rgba(255,255,255,.14)!important;
+		}
+		html.mv-dark .mv-mobile-final-brand,
+		html.mv-dark .mv-mobile-final-brand strong,
+		html.mv-dark .mv-mobile-final-menu,
+		html.mv-dark .mv-mobile-final-clock,
+		html.mv-dark .mv-mobile-final-actions,
+		html.mv-dark .mv-mobile-header-final a,
+		html.mv-dark .mv-mobile-header-final button{
+			color:#f8fafc!important;fill:#f8fafc!important;stroke:#f8fafc!important;
+		}
+		html.mv-dark .mv-mobile-final-menu,
+		html.mv-dark .mv-mobile-final-actions > *{
+			background:#111827!important;border-color:rgba(255,255,255,.22)!important;
+		}
+	}
+
+
+	/* v10.0.48 — Corrección definitiva del header móvil en modo noche. */
+	@media(max-width:1023px){
+		html.mv-dark body .mv-mobile-header-final, html.mv-dark body .mv-bar2-brand,
+		html.mv-dark body .mv-bar2-inner, html.mv-dark body .mv-bar2-inner-v2{background:#0b1220!important;color:#f8fafc!important;border-color:rgba(255,255,255,.16)!important;box-shadow:0 8px 22px rgba(0,0,0,.28)!important;}
+		html.mv-dark body .mv-mobile-final-brand, html.mv-dark body .mv-mobile-final-brand strong,
+		html.mv-dark body .mv-mobile-final-clock, html.mv-dark body .mv-mobile-final-clock *,
+		html.mv-dark body .mv-mobile-final-theme, html.mv-dark body .mv-mobile-final-menu{color:#f8fafc!important;opacity:1!important;}
+		html.mv-dark body .mv-mobile-final-theme, html.mv-dark body .mv-mobile-final-menu{background:#111827!important;border:1px solid rgba(255,255,255,.24)!important;}
+		html.mv-dark body .mv-mobile-final-menu span{background:#f8fafc!important;}
+		html.mv-dark body .mv-mobile-final-logo, html.mv-dark body .mv-mobile-final-logo img, html.mv-dark body .mv-mobile-final-logo svg{background:transparent!important;filter:none!important;opacity:1!important;}
+		html.mv-dark body .mv-mobile-header-final *{text-shadow:none!important;}
+	}
+	/* --- Responsive general --- */
+	img,video,iframe{max-width:100%}
+	@media (max-width:640px){
+		.mv-v1045-hero{grid-template-columns:1fr!important}
+		.mv-v1045-cards{grid-template-columns:1fr!important}
+		table{font-size:.86rem}
+	}
+	@media (min-width:641px) and (max-width:1024px){
+		.mv-v1045-cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+	}
+	

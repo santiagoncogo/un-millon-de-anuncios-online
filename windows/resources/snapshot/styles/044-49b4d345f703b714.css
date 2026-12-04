@@ -1,0 +1,298 @@
+/**
+ * Lovable Desktop Experience — v6.0.7
+ * Clones the visual experience from the Lovable React app on desktop only.
+ * Mobile is intentionally untouched (gated under min-width: 1024px).
+ */
+
+@media (min-width: 1024px) {
+
+  /* ============ Tokens (mirror src/index.css) ============ */
+  :root {
+    --lv-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --lv-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --lv-shadow-soft: 0 4px 20px -4px hsl(145 63% 32% / 0.12);
+    --lv-shadow-card: 0 2px 12px -2px hsl(150 30% 10% / 0.08);
+    --lv-shadow-hover: 0 12px 36px -10px hsl(145 63% 32% / 0.28);
+    --lv-shadow-glass: 0 8px 32px -8px hsl(150 30% 10% / 0.18);
+    --lv-gradient-primary: linear-gradient(135deg, hsl(145 63% 32%), hsl(145 63% 22%));
+    --lv-gradient-accent: linear-gradient(135deg, hsl(330 65% 45%), hsl(340 70% 50%));
+    --lv-gradient-hero: linear-gradient(135deg, hsl(145 63% 32%), hsl(160 50% 28%), hsl(145 63% 22%));
+  }
+
+  /* ============ Smooth global motion ============ */
+  html { scroll-behavior: smooth; }
+  body {
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+  a, button, .button, input[type="submit"], .mv-btn, .mv-card {
+    transition:
+      transform .25s var(--lv-ease),
+      box-shadow .25s var(--lv-ease),
+      background-color .2s var(--lv-ease),
+      color .2s var(--lv-ease),
+      border-color .2s var(--lv-ease),
+      filter .2s var(--lv-ease);
+  }
+
+  /* ============ Reveal on scroll — DISABLED (v6.47.0) ============
+     Causaba "pantalla intermedia" / contenido invisible al cambiar de página.
+     Todo el contenido se muestra inmediatamente sin animación. */
+  .mv-reveal,
+  .mv-reveal[data-reveal],
+  .mv-reveal.is-visible,
+  .mv-stagger,
+  .mv-stagger > *,
+  .mv-stagger.is-visible > * {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    transition-delay: 0ms !important;
+    animation: none !important;
+    will-change: auto !important;
+  }
+
+  /* ============ Cards ============ */
+  .mv-card,
+  .mv-listing-card,
+  .mv-grid > article,
+  .widget {
+    box-shadow: var(--lv-shadow-card);
+    border-radius: 1rem;
+    overflow: hidden;
+  }
+  .mv-card:hover,
+  .mv-listing-card:hover,
+  .mv-grid > article:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--lv-shadow-hover);
+  }
+  .mv-card img,
+  .mv-listing-card img {
+    transition: transform .5s var(--lv-ease);
+  }
+  .mv-card:hover img,
+  .mv-listing-card:hover img {
+    transform: scale(1.04);
+  }
+
+  /* ============ Buttons (premium hover) ============ */
+  .mv-btn,
+  .button,
+  button[type="submit"],
+  input[type="submit"],
+  .wp-block-button__link {
+    border-radius: .75rem;
+    font-weight: 700;
+    letter-spacing: .01em;
+    box-shadow: var(--lv-shadow-card);
+    position: relative;
+    overflow: hidden;
+  }
+  .mv-btn:hover,
+  .button:hover,
+  button[type="submit"]:hover,
+  input[type="submit"]:hover,
+  .wp-block-button__link:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--lv-shadow-hover);
+    filter: brightness(1.04);
+  }
+  .mv-btn:active,
+  .button:active { transform: translateY(0); }
+
+  .mv-btn--primary,
+  .mv-btn-primary {
+    background: var(--lv-gradient-primary) !important;
+    color: #fff !important;
+    border: none !important;
+  }
+  .mv-btn--accent,
+  .mv-btn-accent {
+    background: var(--lv-gradient-accent) !important;
+    color: #fff !important;
+    border: none !important;
+  }
+
+  /* Shimmer sweep on primary CTAs */
+  .mv-btn--primary::after,
+  .mv-btn-primary::after {
+    content: "";
+    position: absolute; inset: 0;
+    background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,.25) 50%, transparent 70%);
+    transform: translateX(-120%);
+    transition: transform .7s var(--lv-ease);
+    pointer-events: none;
+  }
+  .mv-btn--primary:hover::after,
+  .mv-btn-primary:hover::after { transform: translateX(120%); }
+
+  /* ============ Header / Top bar ============ */
+  .mv-topbar { backdrop-filter: saturate(140%) blur(6px); }
+  .site-header,
+  .mv-header {
+    transition: box-shadow .3s var(--lv-ease), background-color .3s var(--lv-ease);
+  }
+  .mv-header.is-scrolled,
+  .site-header.is-scrolled {
+    box-shadow: var(--lv-shadow-soft);
+    backdrop-filter: saturate(160%) blur(10px);
+    background-color: hsl(0 0% 100% / .85);
+  }
+
+  .mv-sticky-stack,
+  .mv-stack-v3,
+  #mv-b11-wrap,
+  .mv-b11,
+  .site-header,
+  .mv-header {
+    z-index: var(--mv-header-zindex, 60) !important;
+  }
+
+  .mv-page-transition,
+  .mv-route-overlay,
+  .mv-logo-overlay,
+  .mv-loading-overlay,
+  .mv-splash,
+  .mv-intro-overlay,
+  .lovable-splash,
+  [class*="route-overlay"],
+  [class*="page-transition"] {
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  /* Nav link underline reveal (story-link) */
+  .mv-nav a,
+  .mv-header nav a {
+    position: relative;
+    padding-bottom: 2px;
+  }
+  .mv-nav a::after,
+  .mv-header nav a::after {
+    content: "";
+    position: absolute;
+    left: 0; bottom: -2px;
+    width: 100%; height: 2px;
+    background: var(--lv-gradient-primary);
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform .35s var(--lv-ease);
+  }
+  .mv-nav a:hover::after,
+  .mv-header nav a:hover::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+
+  /* ============ Glass / premium surfaces ============ */
+  .mv-glass {
+    background: hsl(0 0% 100% / .65);
+    backdrop-filter: saturate(160%) blur(14px);
+    -webkit-backdrop-filter: saturate(160%) blur(14px);
+    border: 1px solid hsl(0 0% 100% / .5);
+    box-shadow: var(--lv-shadow-glass);
+  }
+
+  /* ============ Hero ============ */
+  .mv-hero,
+  .home-hero {
+    background-image: var(--lv-gradient-hero);
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+  }
+  .mv-hero::before {
+    content: "";
+    position: absolute; inset: -20%;
+    background: radial-gradient(60% 50% at 30% 20%, rgba(255,255,255,.18), transparent 60%),
+                radial-gradient(40% 40% at 80% 80%, rgba(163,41,90,.25), transparent 70%);
+    animation: mv-hero-pan 18s var(--lv-ease) infinite alternate;
+    pointer-events: none;
+  }
+  @keyframes mv-hero-pan {
+    from { transform: translate3d(-3%, -2%, 0) scale(1); }
+    to   { transform: translate3d(3%, 2%, 0)  scale(1.08); }
+  }
+
+  /* ============ Forms (microinteractions) ============ */
+  input[type="text"], input[type="email"], input[type="password"],
+  input[type="search"], input[type="tel"], input[type="number"],
+  input[type="url"], select, textarea {
+    transition: border-color .2s var(--lv-ease), box-shadow .2s var(--lv-ease), background-color .2s var(--lv-ease);
+    border-radius: .65rem;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none !important;
+    border-color: hsl(145 63% 32%) !important;
+    box-shadow: 0 0 0 3px hsl(145 63% 32% / .18) !important;
+  }
+  label { transition: color .2s var(--lv-ease); }
+
+  /* ============ Modals & dropdowns ============ */
+  .mv-modal, .mv-dialog, dialog {
+    animation: mv-modal-in .35s var(--lv-ease-out) both;
+    border-radius: 1.25rem;
+    box-shadow: var(--lv-shadow-glass);
+  }
+  @keyframes mv-modal-in {
+    from { opacity: 0; transform: translateY(20px) scale(.97); }
+    to   { opacity: 1; transform: none; }
+  }
+  .mv-dropdown,
+  .menu-item-has-children > .sub-menu {
+    animation: mv-drop-in .25s var(--lv-ease-out) both;
+    box-shadow: var(--lv-shadow-soft);
+    border-radius: .85rem;
+    overflow: hidden;
+  }
+  @keyframes mv-drop-in {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  /* ============ Notifications panel slide ============ */
+  .mv-notifications-panel,
+  .mv-side-panel {
+    animation: mv-slide-in-right .35s var(--lv-ease-out) both;
+  }
+  @keyframes mv-slide-in-right {
+    from { transform: translateX(24px); opacity: 0; }
+    to   { transform: none; opacity: 1; }
+  }
+
+  /* ============ Section rhythm ============ */
+  main > section,
+  .site-main > section,
+  .mv-section {
+    padding-top: clamp(2.5rem, 4vw, 4.5rem);
+    padding-bottom: clamp(2.5rem, 4vw, 4.5rem);
+  }
+
+  /* ============ Floating action buttons ============ */
+  .mv-fab,
+  .mv-whatsapp-float {
+    transition: transform .25s var(--lv-ease), box-shadow .25s var(--lv-ease);
+    box-shadow: 0 10px 30px -8px hsl(145 63% 32% / .5);
+  }
+  .mv-fab:hover,
+  .mv-whatsapp-float:hover {
+    transform: translateY(-3px) scale(1.05);
+    box-shadow: 0 18px 40px -10px hsl(145 63% 32% / .6);
+  }
+
+  /* ============ Tables ============ */
+  table { border-radius: .75rem; overflow: hidden; }
+  table tbody tr { transition: background-color .2s var(--lv-ease); }
+  table tbody tr:hover { background-color: hsl(140 20% 96%); }
+
+  /* Reduce motion respect */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .001ms !important;
+      transition-duration: .001ms !important;
+    }
+  }
+}

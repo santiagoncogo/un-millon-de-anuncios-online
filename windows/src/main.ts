@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { Store } from './store';
 import { seedBundledCatalog, visibleCatalog } from './bundled-catalog';
 import { resolveSmokeProfile, runAcceptancePhase } from './acceptance';
+import { waitForPersistedWindowsKey } from './secure-startup';
 import { Vault, atomicWrite } from './vault';
 import { Client, HTTPError } from './network';
 import { SyncEngine, Authentication } from './sync';
@@ -90,7 +91,9 @@ async function initializeVault():Promise<Vault> {
     return new Vault(Buffer.from(decrypted.result,'base64'));
   }
   const key=randomBytes(32);
-  atomicWrite(file,await safeStorage.encryptStringAsync(key.toString('base64')));
+  const protectedKey=await safeStorage.encryptStringAsync(key.toString('base64'));
+  if(process.platform==='win32')await waitForPersistedWindowsKey(app.getPath('sessionData'));
+  atomicWrite(file,protectedKey);
   return new Vault(key);
 }
 async function start():Promise<void> {
@@ -359,7 +362,10 @@ function finishSmoke(passed:boolean,details:Record<string,unknown>):void {
   }catch(error){result.passed=false;result.error='No se pudo guardar el resultado de la prueba: '+message(error);}
   if(result.passed)console.log('UMA_SMOKE_OK '+JSON.stringify(result));
   else console.error('UMA_SMOKE_ERROR '+JSON.stringify(result));
-  app.exit(result.passed?0:1);
+  // A successful test must finish through Chromium's normal shutdown so its
+  // Local State preferences and the wrapped Windows key are committed.
+  if(result.passed){quitting=true;app.quit();}
+  else app.exit(1);
 }
 async function smoke():Promise<void> {
   try {

@@ -180,7 +180,7 @@ function verifyUpgrade(context: Context, manifest: UpgradeManifest): Record<stri
     legacyDraft: true, legacyDraftMetadata: true, legacyContentKey: true,
     legacyGuestFavoritesState: true, legacyFixtureContainsSavedFavorites: manifest.expected.guestFavorites.length > 0,
     verificationDidNotSeedData: true,
-    fixtureOrigin: 'installed-0.1.0-executable-smoke',
+    fixtureOrigin: 'installed-0.1.0-public-ipc',
   };
 }
 

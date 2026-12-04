@@ -4,7 +4,7 @@
 
 Aplicación de escritorio destinada a Windows 11 x64. Incluye la interfaz, las páginas públicas y un catálogo inicial de **37 anuncios en español con sus 37 fotografías**, disponibles desde la primera apertura sin internet. Conserva borradores y archivos en el ordenador y, cuando hay conexión, actualiza el contenido y tramita los envíos que el usuario haya autorizado.
 
-**La implementación 0.2.0 ha superado 52 pruebas JavaScript locales y el ensayo de Electron en Linux. La nueva aceptación nativa de Windows está pendiente de ejecución.** El ensayo local comprobó el arranque offline, la búsqueda del catálogo incluido y su actualización conservando la consulta, el foco y la selección. El workflow de Windows incorpora una instalación sobre 0.1.0 y una comprobación entre dos procesos independientes con el mismo perfil y DPAPI real; esos resultados todavía no se declaran aprobados. El registro de evidencia y sus límites está en [ACCEPTANCE-0.2.0.md](docs/ACCEPTANCE-0.2.0.md). La compilación Windows histórica de 0.1.0 se conserva en [CHANGELOG.md](CHANGELOG.md).
+**La implementación 0.2.0 ha superado 54 pruebas JavaScript locales y el ensayo de Electron en Linux. La nueva aceptación nativa de Windows está pendiente de ejecución.** El ensayo local comprobó el arranque offline, la búsqueda del catálogo incluido y su actualización conservando la consulta, el foco y la selección. El workflow de Windows incorpora una instalación sobre 0.1.0 y una comprobación entre dos procesos independientes con el mismo perfil y DPAPI real; esos resultados todavía no se declaran aprobados. El registro de evidencia y sus límites está en [ACCEPTANCE-0.2.0.md](docs/ACCEPTANCE-0.2.0.md). La compilación Windows histórica de 0.1.0 se conserva en [CHANGELOG.md](CHANGELOG.md).
 
 ## Qué permite hacer sin conexión
 
@@ -122,7 +122,7 @@ Hay textos de interfaz en español, francés, inglés, portugués, chino y árab
 
 | Comprobación | Estado registrado |
 | --- | --- |
-| Pruebas JavaScript locales | 52 aprobadas. |
+| Pruebas JavaScript locales | 54 aprobadas. |
 | Compilación TypeScript | Aprobada localmente. |
 | Electron en Linux | Arranque offline, búsqueda local y actualización del catálogo conservando consulta, foco y selección aprobados. |
 | Compilación e instalación Windows 0.2.0 | Pendiente de la nueva ejecución nativa. |
@@ -171,7 +171,7 @@ Este ensayo prepara un perfil sintético nuevo, ejecuta `seed`, espera su salida
 
 El workflow [UMA Windows Offline](../.github/workflows/windows-offline.yml) comprueba desarrollo y aplicación empaquetada, descarga el artefacto auténtico 0.1.0 mediante autenticación y exige sus hashes fijados. Después instala 0.1.0, obtiene un borrador cifrado de su propio proceso, instala 0.2.0 sobre la misma ruta y verifica que conserva esos datos. Finalmente ejecuta el ensayo de dos procesos con el EXE 0.2.0 instalado.
 
-La prueba de actualización utiliza el borrador que genera el modo de ensayo del binario 0.1.0. La persistencia de favoritos, adjuntos y cola se cubre por separado entre procesos 0.2.0. El informe conjunto queda en `test-results/upgrade/acceptance-result.json`, junto con los resultados individuales. El ejecutor de instalación se reserva a runners efímeros de GitHub Actions y se detiene si encuentra un perfil de datos previo.
+La prueba de actualización guarda un borrador y un favorito mediante la API local del binario 0.1.0 original en modo normal. Conserva el perfil completo, espera la escritura de su protección y solicita un cierre ordenado. No abre un puerto TCP ni modifica el ejecutable anterior. La persistencia de adjuntos y cola se cubre por separado entre procesos 0.2.0. El informe conjunto queda en `test-results/upgrade/acceptance-result.json`, junto con los resultados individuales. El ejecutor de instalación se reserva a runners efímeros de GitHub Actions y se detiene si encuentra un perfil de datos previo.
 
 El artefacto incluye instalador, ZIP del puente, hashes y evidencia, con conservación de 14 días. La descarga del artefacto anterior también depende de su disponibilidad; si falta o su hash no coincide, la aceptación se detiene.
 
@@ -184,10 +184,11 @@ Los recursos actuales ya están incluidos. Para regenerar deliberadamente la cap
 ```powershell
 python -m pip install lxml Pillow
 python scripts/refresh-snapshot.py
+python scripts/refresh-catalog.py
 npm run build
 ```
 
-El capturador utiliza páginas públicas sin cookies ni credenciales, conserva los recursos locales y registra versión y fecha. El catálogo incluido se mantiene en `resources/snapshot/catalog.json`; al renovarlo deben conservarse sus metadatos y las fotografías locales referenciadas. Esta operación afecta a los recursos de Windows.
+El capturador utiliza páginas públicas sin cookies ni credenciales, conserva los recursos locales y registra versión y fecha. `scripts/refresh-catalog.py` descarga el catálogo público completo sin credenciales, comprueba su paginación e incluye las fotografías antes de reemplazar `resources/snapshot/catalog.json`. Debe ejecutarse después de renovar las páginas para restaurar las referencias de las fotos del catálogo en el manifiesto. Esta operación afecta a los recursos de Windows.
 
 ## Actualizaciones y límites
 

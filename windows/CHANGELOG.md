@@ -18,6 +18,8 @@ Catálogo incluido desde el primer inicio, mejoras de reconexión y nuevos ensay
 
 ### Corregido y mejorado
 
+- El primer arranque Windows espera a que Electron haya guardado la protección del perfil antes de escribir la clave de datos privados. El ensayo termina con cierre ordenado para conservar también esas preferencias.
+
 - La actualización de la lista de anuncios conserva el texto de búsqueda, el foco y la selección, sin exigir volver a abrir la pantalla.
 - Retirar o eliminar un borrador durante la consulta de su recibo conserva la decisión del usuario y permite continuar los otros envíos de la cola.
 - La caducidad local de la sesión se muestra también sin conexión; las solicitudes de autorización distinguen espera, finalización, caducidad y error.
@@ -29,7 +31,7 @@ Catálogo incluido desde el primer inicio, mejoras de reconexión y nuevos ensay
 
 ### Verificado localmente
 
-- 52 pruebas JavaScript aprobadas.
+- 54 pruebas JavaScript aprobadas.
 - Compilación TypeScript sin errores.
 - Ensayo Electron en Linux aprobado con arranque offline, búsqueda del catálogo incluido y actualización de la lista conservando la consulta, el foco y la selección.
 - Validación estática de los nuevos scripts y del workflow de Windows.
@@ -44,7 +46,7 @@ El ensayo Linux simula la desconexión y utiliza una clave aleatoria de prueba. 
 - Firma digital, actualización automática firmada y distribución en una tienda.
 - Sincronización de favoritos con la web y revisión completa de traducciones.
 
-El fixture generado por el binario 0.1.0 contiene un borrador y no contiene favoritos guardados. La conservación de favoritos, adjuntos y cola se comprueba por separado entre procesos 0.2.0. La versión del complemento del servidor sigue siendo 0.1.0.
+El fixture generado por el binario 0.1.0 utiliza su API local para guardar un borrador y un favorito de invitado; la prueba conserva el perfil completo y espera una salida ordenada. Los adjuntos y la cola se comprueban por separado entre procesos 0.2.0. La versión del complemento del servidor sigue siendo 0.1.0.
 
 ## 0.1.0 — 4 de diciembre de 2026
 

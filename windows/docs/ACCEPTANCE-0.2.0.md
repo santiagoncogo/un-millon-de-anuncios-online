@@ -1,37 +1,63 @@
 # Registro de aceptación — Windows 0.2.0
 
-Fecha de referencia: 4 de diciembre de 2026 · Africa/Malabo.
+**Fecha: 4 de diciembre de 2026 · Africa/Malabo. Resultado: aprobado en Windows Server 2025 Datacenter.**
 
-## Evidencia disponible antes de la compilación Windows
+La [ejecución nativa 47332488848](https://github.com/santiagoncogo/un-millon-de-anuncios-online/actions/runs/47332488848) probó el commit `7ddbfa0908ed912aebf805f9e46478796a41e578` y terminó correctamente. El artefacto `UMA-Windows-0.2.0-x64`, identificador `15841360888`, contiene el instalador y los registros. El archivo descargado coincide con la huella registrada en la compilación.
 
-- TypeScript compila sin errores.
-- 54 pruebas JavaScript aprobadas: 3 del catálogo incluido, 16 de persistencia, 26 de sincronización (incluidos subcasos), 7 de seguridad y 2 de preparación durable de la protección Windows.
-- Arranque real de Electron 45.6.1 en Linux con el cliente forzado a offline: 37 anuncios incluidos, búsqueda por un título real, imagen local y actualización del catálogo manteniendo búsqueda, foco y selección.
-- Captura anónima del catálogo español: 37 fichas públicas con 37 fotografías locales, realizada el 4 de diciembre de 2026. Los recursos completos contienen 22 páginas, 126 imágenes y 345 hojas CSS independientes del tema 23.51.49.
-- La inicialización no reemplaza un catálogo sincronizado, incluso cuando la respuesta válida del servidor está vacía. El cambio de idioma usa la copia española identificada hasta que exista una descarga del idioma seleccionado.
+## Resultado observado
 
-## Aceptación nativa preparada
+| Comprobación | Evidencia |
+| --- | --- |
+| TypeScript | Compilación correcta. |
+| JavaScript | 54 pruebas aprobadas en Windows: 3 del catálogo incluido, 16 de persistencia, 26 de sincronización incluidos subcasos, 7 de seguridad y 2 de preparación durable de la protección Windows. |
+| Primer inicio offline | 37 anuncios públicos incluidos en español, búsqueda por título real, imagen local y actualización del catálogo conservando consulta, foco y selección. |
+| Electron | Desarrollo y aplicación empaquetada aprobados; Electron 45.6.1, Node 24.23.0, renderer sin Node. |
+| Instalación anterior | EXE auténtico 0.1.0 instalado; salida 0 y ProductVersion 0.1.0.0. |
+| Actualización | EXE 0.2.0 instalado sobre la misma carpeta; salida 0 y ProductVersion 0.2.0.0. |
+| Perfil durante la instalación | Los 65 archivos existentes conservan sus hashes, incluidos SQLite, su WAL, la clave protegida y Local State. |
+| Recuperación de 0.1.0 | Borrador cifrado, UUID, campos, metadatos y favorito de invitado recuperados con 0.2.0. |
+| Dos procesos 0.2.0 | Primer proceso PID 6444 terminado antes del segundo PID 8640. Borrador, cola, adjunto cifrado y contenido descifrado, ajustes, cuenta sintética, favoritos, catálogo y aviso leído conservados. |
+| Protección Windows | DPAPI real: reapertura de la clave y recuperación de datos cifrados por un proceso anterior. |
+| Archivo de entrega | SHA-256 del ZIP de CI y del EXE descargado contrastados con sus registros. |
 
-El workflow instala el EXE auténtico 0.1.0, comprueba su hash, crea un borrador cifrado y un favorito mediante la API local pública de ese ejecutable, espera a que persista la protección del perfil y lo cierra ordenadamente; luego instala 0.2.0 sobre el mismo directorio. La prueba compara los archivos de datos antes y después de instalar y exige que el proceso nuevo recupere UUID, campos y metadatos del borrador anterior mediante DPAPI.
+El identificador único de aceptación es `cd63ef6e-e0c6-4536-8ffc-a3896797a79d`. El informe principal `test-results/upgrade/acceptance-result.json` registra `passed: true` y enlaza los resultados de cada fase. La ejecución anterior de referencia es [47318579707](https://github.com/santiagoncogo/un-millon-de-anuncios-online/actions/runs/47318579707), artefacto `15831329390`, cuyo EXE 0.1.0 se verificó mediante su hash fijado.
 
-Otra prueba lanza dos procesos sucesivos del EXE instalado 0.2.0, con el mismo perfil. El segundo comprueba borrador invitado, envío en cola de una cuenta ficticia, adjunto cifrado y contenido descifrado, ajustes, favoritos, catálogo y aviso leído. La fase de verificación no regenera esos datos.
+## Actualización desde el ejecutable 0.1.0
 
-**Estado de esta compilación: pendiente de ejecución nativa.** No debe confundirse el código del ensayo con un resultado aprobado. El archivo principal de evidencia es `test-results/upgrade/acceptance-result.json`; incluye el identificador único del ensayo, commit y ejecución de GitHub, sistema observado y resultados individuales.
+El EXE anterior se ejecutó en modo normal, con un perfil nuevo en AppData. Mediante su API pública local se guardaron un borrador y un favorito de invitado. La automatización usó pipes privados entre padre e hijo, sin abrir un puerto TCP ni modificar el ejecutable; solicitó bloqueo de DNS y comprobó que no había una cuenta autorizada.
 
-La referencia anterior es el artefacto `15831329390`, de la ejecución [47318579707](https://github.com/santiagoncogo/un-millon-de-anuncios-online/actions/runs/47318579707). Su ZIP tiene SHA-256 `9f0cd0f5272e4cbe0e2308704a750315b20b2b6a32bb01f04196f3501933e15b`; el EXE 0.1.0 tiene SHA-256 `60fc3c0bbdc57aa53146767b9489cb37d05a0421969ae2618b4d398a9040bfd4`. La prueba falla explícitamente si ese artefacto ya no está disponible; no lo sustituye por una recompilación.
+Se esperó la escritura del archivo de protección del perfil y se solicitó una salida ordenada. El perfil permaneció en su ubicación original. Después se instaló 0.2.0 sobre la misma carpeta y se compararon los hashes de todos los archivos de ese perfil antes y después del instalador. La nueva aplicación recuperó los datos con la clave original: la verificación no los volvió a crear.
 
-## Alcance y límites
+El proceso anterior fue PID 9320 y el proceso de verificación de actualización fue PID 8060. Los adjuntos y la cola se probaron por separado en dos procesos 0.2.0 con otro perfil temporal; no se atribuye esa cobertura a datos que el fixture 0.1.0 no creó.
 
-El EXE 0.1.0 crea un borrador y un favorito de invitado mediante su API local, en un perfil nuevo del runner y sin cuentas reales. La actualización desde ese binario comprueba ambos datos y su clave. Los adjuntos y la cola se comprueban entre los dos procesos 0.2.0. La automatización del binario anterior usa únicamente pipes privados entre padre e hijo, sin abrir un puerto TCP ni modificar el ejecutable; solicita bloqueo de DNS y conserva el perfil completo en su ubicación normal.
+## Corrección de la preparación del perfil
 
-El cliente de red de la aplicación se fuerza a offline durante estos ensayos. No se desconecta físicamente la red ni se reinicia Windows. Se utilizan cuentas y datos sintéticos; no se autoriza una cuenta real ni se publican anuncios en producción.
+La primera ejecución de aceptación de 0.2.0 se detuvo al abrir la clave. Ese ensayo trasladaba únicamente `data` y utilizaba una salida inmediata del modo de prueba antiguo. Se sustituyó por la preparación con el ejecutable 0.1.0 en modo normal, el perfil completo en su ubicación original y un cierre ordenado. La ejecución definitiva descrita arriba superó la actualización.
 
-Siguen pendientes la aceptación manual en Windows 11 limpio, el reinicio completo del sistema, la autorización y publicación integradas con una cuenta real, la entrega visual de notificaciones y la firma de producción. Las actualizaciones automáticas permanecen condicionadas a la firma y al canal de distribución configurado.
+El cliente 0.2.0 espera a que la protección inicial de Windows haya llegado a `sessionData/Local State` antes de guardar su nueva clave privada. El smoke correcto termina mediante `app.quit()`. El [código oficial de Electron 45.6.1](https://github.com/electron/electron/blob/v45.6.1/shell/browser/browser_process_impl.cc) utiliza ese archivo para el estado local y confirma la escritura pendiente al cerrar. El riesgo de salida prematura en un perfil nuevo está descrito en la [incidencia 55978](https://github.com/electron/electron/issues/55978). Esta medida conserva la protección del sistema y no introduce una alternativa en texto plano.
+
+## Recursos iniciales
+
+Captura pública anónima del 4 de diciembre de 2026: 37 fichas en español con 37 fotografías locales. El paquete completo contiene 22 páginas, 126 imágenes y 345 hojas CSS independientes del tema 23.51.49.
+
+La inicialización no reemplaza un catálogo sincronizado, incluido un resultado vacío confirmado. Cuando todavía falta el catálogo del idioma elegido, la interfaz utiliza e identifica la copia española. Los precios, estadísticas y disponibilidad corresponden a la copia guardada hasta que se actualizan desde el servidor.
+
+## Archivo verificado
+
+| Dato | Valor |
+| --- | --- |
+| Archivo | `UMA-Windows-Setup-x64-0.2.0.exe` |
+| Tamaño | 132784496 bytes; 132.78 MB; 126.63 MiB. |
+| SHA-256 del EXE | `0716e8c4b1ee138d28a67a9207498621662fe6c0bbaadbf77a904f6addd432f5` |
+| SHA-256 del ZIP de CI | `86c6181aed18da994f1e5f23a783c312958afb20fd3f1501c65894014878020b` |
+| Commit de código probado | `7ddbfa0908ed912aebf805f9e46478796a41e578` |
+
+El instalador NSIS incluye el entorno y los recursos de la aplicación. Todavía no tiene firma digital de producción. El puente del servidor conserva su versión 0.1.0; el ZIP incluido en el artefacto corresponde a ese componente.
+
+## Límites de estas comprobaciones
+
+La aplicación 0.2.0 utiliza un cliente configurado sin conexión durante los ensayos. No se desconectó físicamente la red ni se reinició Windows. Los perfiles y cuentas son sintéticos; no se autorizó una cuenta real ni se publicaron anuncios en producción. La conservación de un aviso leído no acredita su entrega visual como notificación nativa. El campo `runtime.bridge` de los smokes se refiere al IPC local, no a una comprobación de WordPress.
+
+Permanecen pendientes la aceptación manual en Windows 11 limpio con red físicamente desconectada, el reinicio completo del sistema operativo, la autorización y publicación integradas con una cuenta real, la entrega visual de notificaciones, la firma de producción y el canal de actualización automática.
 
 La evidencia histórica de 0.1.0 se conserva en [ACCEPTANCE.md](ACCEPTANCE.md).
-
-## Preparación durable del perfil Windows
-
-La primera ejecución 0.2.0 detectó que el perfil usado para el ensayo anterior no podía volver a abrir su clave. Ese ensayo copiaba únicamente `data` y el modo antiguo salía inmediatamente. La prueba nueva utiliza el ejecutable 0.1.0 en modo normal, conserva el perfil completo en su ubicación original, espera el archivo de protección y solicita un cierre ordenado.
-
-El cliente 0.2.0 también espera a que la protección inicial de Windows haya llegado a `sessionData/Local State` antes de guardar su nueva clave privada. La salida correcta del smoke utiliza `app.quit()`. El [código oficial de Electron 45.6.1](https://github.com/electron/electron/blob/v45.6.1/shell/browser/browser_process_impl.cc) utiliza ese archivo para el estado local y confirma la escritura pendiente al cerrar; el riesgo de una salida prematura en un perfil nuevo se describe en la [incidencia 55978](https://github.com/electron/electron/issues/55978). Los resultados del nuevo ensayo nativo deben confirmar la corrección antes de declarar aprobada la actualización.

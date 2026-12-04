@@ -2,7 +2,7 @@
 
 ## 0.2.0 — 4 de diciembre de 2026
 
-Catálogo incluido desde el primer inicio, mejoras de reconexión y nuevos ensayos de conservación de datos. El cliente 0.2.0 conserva **UMA Windows Bridge 0.1.0 sin modificaciones del backend**. La nueva aceptación de Windows está preparada y pendiente de ejecución; sus resultados se registran en [docs/ACCEPTANCE-0.2.0.md](docs/ACCEPTANCE-0.2.0.md).
+Catálogo incluido desde el primer inicio, mejoras de reconexión y nuevos ensayos de conservación de datos. El cliente 0.2.0 conserva **UMA Windows Bridge 0.1.0 sin modificaciones del backend**. La [aceptación nativa de Windows](https://github.com/santiagoncogo/un-millon-de-anuncios-online/actions/runs/47332488848) está aprobada; sus resultados se registran en [docs/ACCEPTANCE-0.2.0.md](docs/ACCEPTANCE-0.2.0.md).
 
 ### Incorporado
 
@@ -14,7 +14,7 @@ Catálogo incluido desde el primer inicio, mejoras de reconexión y nuevos ensay
 - Estado del puente con tres posibilidades: disponible, no disponible y todavía no confirmado. La falta de red conserva el estado no confirmado.
 - Ensayo Windows con dos procesos independientes sobre el mismo perfil y protección DPAPI real. Cubre borrador, envío en cola, adjunto cifrado, favoritos, ajustes, catálogo y aviso leído.
 - Ensayo de instalación sobre el EXE auténtico 0.1.0: descarga autenticada del artefacto, comprobación de sus hashes, conservación de los archivos de datos durante la instalación y recuperación del borrador cifrado antiguo desde 0.2.0.
-- Informe conjunto de aceptación con identificador único, versión, sistema observado y evidencia por proceso. Las comprobaciones nuevas todavía deben ejecutarse en Windows.
+- Informe conjunto de aceptación con identificador único, versión, sistema observado y evidencia por proceso. Las comprobaciones nuevas fueron aprobadas en Windows Server 2025 Datacenter.
 
 ### Corregido y mejorado
 
@@ -36,11 +36,20 @@ Catálogo incluido desde el primer inicio, mejoras de reconexión y nuevos ensay
 - Ensayo Electron en Linux aprobado con arranque offline, búsqueda del catálogo incluido y actualización de la lista conservando la consulta, el foco y la selección.
 - Validación estática de los nuevos scripts y del workflow de Windows.
 
-El ensayo Linux simula la desconexión y utiliza una clave aleatoria de prueba. Estos resultados no acreditan DPAPI, instalación Windows, actualización instalada ni reinicio entre procesos Windows. La ejecución nativa de 0.2.0 debe realizarse antes de dar esas comprobaciones por aprobadas.
+El ensayo Linux simula la desconexión y utiliza una clave aleatoria de prueba. La protección DPAPI y la instalación se comprobaron por separado en Windows.
 
-### Pendiente de la entrega
+### Verificado en Windows
 
-- Compilar y ejecutar la aceptación nativa de Windows 0.2.0, incluida la actualización desde 0.1.0 y el reinicio entre procesos; registrar instalador, tamaño, SHA-256 y resultados observados.
+- 54 pruebas JavaScript, arranque en desarrollo y aplicación empaquetada aprobados.
+- Instalación del EXE 0.1.0 auténtico y actualización a 0.2.0 con salida 0; 65 archivos del perfil conservan sus hashes durante la instalación.
+- Borrador cifrado y favorito de 0.1.0 recuperados desde 0.2.0 con la clave original.
+- Dos procesos sucesivos de 0.2.0 conservan borrador, cola, adjunto cifrado, ajustes, favoritos, catálogo y aviso leído con DPAPI real.
+- Instalador descargado: 132784496 bytes, SHA-256 `0716e8c4b1ee138d28a67a9207498621662fe6c0bbaadbf77a904f6addd432f5`.
+
+La [ejecución 47332488848](https://github.com/santiagoncogo/un-millon-de-anuncios-online/actions/runs/47332488848) probó el commit `7ddbfa0908ed912aebf805f9e46478796a41e578` y produjo el artefacto `15841360888`.
+
+### Pendiente de verificar o conectar
+
 - Instalación en Windows 11 limpio sin red física, recuperación después de reiniciar el sistema operativo y visualización real de las notificaciones.
 - Autorización de una cuenta real, publicación integrada desde el ejecutable y recuperación de sus avisos.
 - Firma digital, actualización automática firmada y distribución en una tienda.

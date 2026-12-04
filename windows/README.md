@@ -4,7 +4,7 @@
 
 Aplicación de escritorio destinada a Windows 11 x64. Incluye la interfaz, las páginas públicas y un catálogo inicial de **37 anuncios en español con sus 37 fotografías**, disponibles desde la primera apertura sin internet. Conserva borradores y archivos en el ordenador y, cuando hay conexión, actualiza el contenido y tramita los envíos que el usuario haya autorizado.
 
-**La implementación 0.2.0 ha superado 54 pruebas JavaScript locales y el ensayo de Electron en Linux. La nueva aceptación nativa de Windows está pendiente de ejecución.** El ensayo local comprobó el arranque offline, la búsqueda del catálogo incluido y su actualización conservando la consulta, el foco y la selección. El workflow de Windows incorpora una instalación sobre 0.1.0 y una comprobación entre dos procesos independientes con el mismo perfil y DPAPI real; esos resultados todavía no se declaran aprobados. El registro de evidencia y sus límites está en [ACCEPTANCE-0.2.0.md](docs/ACCEPTANCE-0.2.0.md). La compilación Windows histórica de 0.1.0 se conserva en [CHANGELOG.md](CHANGELOG.md).
+**La versión 0.2.0 ha superado 54 pruebas JavaScript y la aceptación nativa en Windows Server 2025 Datacenter.** La [ejecución 47332488848](https://github.com/santiagoncogo/un-millon-de-anuncios-online/actions/runs/47332488848) comprobó el arranque offline, la búsqueda local, la instalación sobre el EXE auténtico 0.1.0 y la conservación de datos entre procesos con DPAPI real. El registro de evidencia, los hashes y sus límites están en [ACCEPTANCE-0.2.0.md](docs/ACCEPTANCE-0.2.0.md). Windows 11 sigue siendo el sistema de uso previsto y requiere la aceptación manual indicada más abajo.
 
 ## Qué permite hacer sin conexión
 
@@ -60,7 +60,7 @@ La carpeta de datos se crea dentro del perfil de usuario que devuelve Electron m
 
 La protección de la clave pertenece al perfil de Windows. Copiar la carpeta de datos a otro ordenador no constituye por sí solo un procedimiento de recuperación compatible. La desinstalación está configurada para conservar los datos de la aplicación.
 
-El ensayo Linux usa una clave aleatoria de prueba y no acredita DPAPI. La nueva aceptación de Windows comprobará la recuperación de datos cifrados entre procesos y después de instalar una versión sobre la anterior; todavía debe ejecutarse. El reinicio completo de Windows y la recuperación en un equipo Windows 11 siguen en la lista de aceptación manual.
+El ensayo Linux usa una clave aleatoria de prueba y no acredita DPAPI. La aceptación nativa en Windows Server 2025 comprobó la recuperación de datos cifrados entre procesos independientes y la conservación del perfil después de instalar 0.2.0 sobre el ejecutable auténtico 0.1.0, utilizando DPAPI real. El reinicio completo de Windows y la recuperación en un equipo Windows 11 siguen en la lista de aceptación manual.
 
 ## Conectar el sitio de WordPress
 
@@ -122,17 +122,17 @@ Hay textos de interfaz en español, francés, inglés, portugués, chino y árab
 
 | Comprobación | Estado registrado |
 | --- | --- |
-| Pruebas JavaScript locales | 54 aprobadas. |
+| Pruebas JavaScript | 54 aprobadas en Linux y Windows. |
 | Compilación TypeScript | Aprobada localmente. |
 | Electron en Linux | Arranque offline, búsqueda local y actualización del catálogo conservando consulta, foco y selección aprobados. |
-| Compilación e instalación Windows 0.2.0 | Pendiente de la nueva ejecución nativa. |
-| Actualización instalada desde 0.1.0 | Ensayo preparado; todavía no aprobado. |
-| Dos procesos Windows con el mismo perfil y DPAPI | Ensayo preparado; todavía no aprobado. |
+| Compilación e instalación Windows 0.2.0 | Aprobadas en Windows Server 2025 Datacenter. |
+| Actualización instalada desde 0.1.0 | Aprobada: perfil completo conservado, borrador y favorito recuperados. |
+| Dos procesos Windows con el mismo perfil y DPAPI | Aprobados: borrador, cola, adjunto, ajustes, favoritos, catálogo y aviso leído. |
 | Windows 11 limpio, red físicamente desconectada y reinicio del sistema | Pendiente de aceptación manual. |
 | Cuenta real, publicación y avisos integrados | Pendiente. |
 | Entrega visual de notificaciones, firma y actualización automática | Pendiente. |
 
-El nombre previsto del instalador es `UMA-Windows-Setup-x64-0.2.0.exe` y el del artefacto de CI, `UMA-Windows-0.2.0-x64`. El tamaño y el SHA-256 de 0.2.0 se registrarán después de generar y verificar ese binario. El paquete del backend conserva su nombre `UMA-Windows-Bridge-0.1.0.zip` porque el complemento no ha cambiado.
+El instalador verificado es `UMA-Windows-Setup-x64-0.2.0.exe`: **132784496 bytes (132.78 MB)**. Su SHA-256 es `0716e8c4b1ee138d28a67a9207498621662fe6c0bbaadbf77a904f6addd432f5`. El artefacto de CI es `UMA-Windows-0.2.0-x64`, identificador `15841360888`. El código probado corresponde a `7ddbfa0908ed912aebf805f9e46478796a41e578`. El paquete del backend conserva su nombre `UMA-Windows-Bridge-0.1.0.zip`.
 
 La referencia histórica del instalador anterior y sus hashes está en [CHANGELOG.md](CHANGELOG.md). Los resultados más recientes, la ejecución correspondiente y sus límites se registran en [ACCEPTANCE-0.2.0.md](docs/ACCEPTANCE-0.2.0.md).
 

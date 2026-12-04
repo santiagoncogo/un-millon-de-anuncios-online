@@ -29,6 +29,8 @@ jobs:
       - name: Pruebas de persistencia, sincronización y seguridad
         run: npm test
       - name: Arranque real sin internet
+        env:
+          UMA_TEST_OUTPUT: ${{ github.workspace }}/windows/test-results/development
         run: npm run test:smoke
       - name: Instalador completo Windows x64
         run: npx electron-builder --win nsis --x64 --publish never
@@ -36,6 +38,26 @@ jobs:
         shell: pwsh
         run: |
           $env:UMA_SMOKE_EXE = Join-Path $PWD 'release/win-unpacked/UnMillonDeAnuncios.exe'
+          $env:UMA_TEST_OUTPUT = Join-Path $PWD 'test-results/unpacked'
+          npm run test:smoke
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Instalar NSIS y verificar aplicación instalada
+        shell: pwsh
+        run: |
+          $installers = @(Get-ChildItem 'release/UMA-Windows-Setup-x64-*.exe')
+          if ($installers.Count -ne 1) { throw 'Debe existir exactamente un instalador NSIS.' }
+          $installDir = Join-Path $env:RUNNER_TEMP ('UMA-installed-' + [guid]::NewGuid().ToString('N'))
+          $resultDir = Join-Path $PWD 'test-results/installed'
+          New-Item -ItemType Directory -Path $resultDir -Force | Out-Null
+          # NSIS requires /D= last and unquoted, including paths containing spaces.
+          # The assisted installer does not launch the app in silent mode without --force-run.
+          $installer = Start-Process -FilePath $installers[0].FullName -ArgumentList "/S /D=$installDir" -Wait -PassThru
+          $installedExe = Join-Path $installDir 'UnMillonDeAnuncios.exe'
+          @{ exitCode = $installer.ExitCode; executableFound = (Test-Path $installedExe -PathType Leaf); installDirectory = $installDir } | ConvertTo-Json | Set-Content (Join-Path $resultDir 'installation-result.json')
+          if ($installer.ExitCode -ne 0) { throw "La instalación NSIS terminó con código $($installer.ExitCode)." }
+          if (-not (Test-Path $installedExe -PathType Leaf)) { throw 'No se encontró el ejecutable en el directorio de instalación solicitado.' }
+          $env:UMA_SMOKE_EXE = $installedExe
+          $env:UMA_TEST_OUTPUT = $resultDir
           npm run test:smoke
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Get-FileHash release/UMA-Windows-Setup-x64-*.exe -Algorithm SHA256 | Format-List | Out-File release/SHA256SUMS.txt

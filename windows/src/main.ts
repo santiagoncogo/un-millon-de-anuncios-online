@@ -28,6 +28,7 @@ let updateReady=false;
 let updateClient:import('electron-updater').AppUpdater|null=null;
 let bundle:{version:string;captured:number;paths:Record<string,string>;images:string[]};
 let syncTimer:ReturnType<typeof setInterval>|undefined;
+let smokeLinuxKey:Buffer|undefined;
 
 app.setName('Un Millón de Anuncios');
 app.setAppUserModelId(APP_ID);
@@ -37,7 +38,7 @@ if(!SMOKE&&!app.requestSingleInstanceLock())app.quit();
 else {
   app.on('second-instance',()=>{window?.show();window?.focus();});
   app.whenReady().then(start).catch(error=>{
-    if(SMOKE){console.error('UMA_SMOKE_ERROR',message(error));app.exit(1);return;}
+    if(SMOKE){finishSmoke(false,{error:message(error)});return;}
     dialog.showErrorBox('Un Millón de Anuncios',message(error));app.quit();
   });
 }
@@ -75,7 +76,8 @@ function saveAuth():void {
 }
 async function initializeVault():Promise<Vault> {
   const file=path.join(dataRoot,'key.protected');
-  if(SMOKE)return new Vault(Buffer.alloc(32,7));
+  // Linux CI has no desktop keyring. Windows smoke exercises the production DPAPI path.
+  if(SMOKE&&process.platform==='linux')return new Vault(smokeLinuxKey??=randomBytes(32));
   if(process.platform==='linux'&&safeStorage.getSelectedStorageBackend()==='basic_text')throw new Error('Este entorno no dispone de un almacén seguro de claves. La distribución está dirigida a Windows.');
   if(!await safeStorage.isAsyncEncryptionAvailable())throw new Error('Windows no ha permitido desbloquear el almacenamiento seguro. Vuelve a iniciar la aplicación con tu cuenta de Windows.');
   if(fs.existsSync(file)) {
@@ -325,6 +327,19 @@ async function checkUpdates():Promise<unknown> {
   if(!result||result.updateInfo.version===app.getVersion())return {available:false,message:'Tienes la versión disponible.'};
   await updateClient.downloadUpdate();return {available:true,ready:updateReady,version:result.updateInfo.version,message:'Actualización verificada y lista. Puedes instalarla desde Ajustes.'};
 }
+function smokeDirectory():string {
+  return path.resolve(process.env.UMA_TEST_OUTPUT||path.join(os.tmpdir(),'uma-smoke-results'));
+}
+function finishSmoke(passed:boolean,details:Record<string,unknown>):void {
+  const result:Record<string,unknown>={...details,passed,runId:process.env.UMA_SMOKE_RUN_ID||null,platform:process.platform,packaged:app.isPackaged,executable:process.execPath,keyProtection:process.platform==='win32'?'windows-dpapi':process.platform==='linux'?'test-key':'system-keystore',node:process.versions.node,electron:process.versions.electron};
+  try {
+    // Packaged Windows GUI processes may not inherit stdout/stderr pipes.
+    atomicWrite(path.join(smokeDirectory(),'smoke-runtime.json'),JSON.stringify(result,null,2));
+  }catch(error){result.passed=false;result.error='No se pudo guardar el resultado de la prueba: '+message(error);}
+  if(result.passed)console.log('UMA_SMOKE_OK '+JSON.stringify(result));
+  else console.error('UMA_SMOKE_ERROR '+JSON.stringify(result));
+  app.exit(result.passed?0:1);
+}
 async function smoke():Promise<void> {
   try {
     window!.showInactive();
@@ -332,12 +347,15 @@ async function smoke():Promise<void> {
     if(!runtime.bridge||!runtime.offline||runtime.assets<1||runtime.privateNode!=='undefined'||!runtime.header||runtime.navigation<8||runtime.bodyText<1000)throw new Error('El arranque offline no superó la comprobación: '+JSON.stringify(runtime));
     await window!.webContents.executeJavaScript(`(async()=>{await document.fonts.ready;await new Promise(r=>setTimeout(r,400));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));})()`);
     const screen=await window!.webContents.capturePage();
-    const resultDir=SMOKE?(process.env.UMA_TEST_OUTPUT||path.join(os.tmpdir(),'uma-smoke-results')):'';
+    const resultDir=smokeDirectory();
     fs.mkdirSync(resultDir,{recursive:true});fs.writeFileSync(path.join(resultDir,'windows-offline-startup.png'),screen.toPNG());
     const saved=store.saveDraft('guest',{fields:{title:'Prueba local sin internet',content:'Persistencia comprobada'}});
-    store.close();store=new Store(dataRoot,vault.codec());
+    store.close();
+    // Reopen the protected key as well as SQLite; reusing the existing Vault would miss DPAPI failures.
+    vault=await initializeVault();store=new Store(dataRoot,vault.codec());
     if(store.getDraft('guest',saved.id)?.fields.title!=='Prueba local sin internet')throw new Error('No se conservó el borrador tras reabrir SQLite.');
-    console.log('UMA_SMOKE_OK '+JSON.stringify({runtime,persistence:true,node:process.versions.node,electron:process.versions.electron,platform:process.platform}));
-    app.exit(0);
-  }catch(error){console.error('UMA_SMOKE_ERROR',message(error));app.exit(1);}
+    const protectedKeyReopened=process.platform!=='linux'&&fs.statSync(path.join(dataRoot,'key.protected')).size>0;
+    if(process.platform==='win32'&&!protectedKeyReopened)throw new Error('No se ha reabierto una clave protegida por Windows.');
+    finishSmoke(true,{runtime,persistence:true,vaultReopened:true,protectedKeyReopened});
+  }catch(error){finishSmoke(false,{error:message(error)});}
 }

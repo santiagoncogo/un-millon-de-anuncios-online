@@ -31,10 +31,10 @@ export class Vault {
 export function atomicWrite(file: string, data: Buffer | string): void {
   fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
   const temp = file + '.tmp-' + randomBytes(8).toString('hex');
+  // Keep the writable handle open through fsync: Windows cannot flush a read-only handle.
+  const fd = fs.openSync(temp, 'wx', 0o600);
   try {
-    fs.writeFileSync(temp, data, { mode: 0o600, flag: 'wx' });
-    const fd = fs.openSync(temp,'r');
-    try { fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+    try { fs.writeFileSync(fd, data); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
     fs.renameSync(temp,file);
   } finally { if (fs.existsSync(temp)) fs.unlinkSync(temp); }
 }

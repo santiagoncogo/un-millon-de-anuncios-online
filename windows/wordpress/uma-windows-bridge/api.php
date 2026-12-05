@@ -20,7 +20,12 @@ function uma_windows_account($request) {
     return uma_windows_as_user($request, function () {
         $ready = uma_windows_dependencies();
         if (is_wp_error($ready)) return $ready;
-        return uma_windows_inner_request('GET', '/uma-offline/v1/account');
+        // Choose by registered capability, never by the response status. A V2
+        // denial, failure or malformed response must not trigger an older route.
+        $routes = rest_get_server()->get_routes();
+        $route = isset($routes['/uma-offline/v2/account'])
+            ? '/uma-offline/v2/account' : '/uma-offline/v1/account';
+        return uma_windows_inner_request('GET', $route);
     });
 }
 

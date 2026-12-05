@@ -1,6 +1,6 @@
 # Puente WordPress para Un Millón de Anuncios en Windows
 
-El plugin `uma-windows-bridge` conecta el cliente de escritorio con las cuentas y el publicador existentes. **La versión 0.1.0 está instalada y activa en unmillondeanuncios.online desde el 4 de diciembre de 2026.** Su ruta de estado responde HTTP 200 y confirma el complemento offline, el publicador y la tabla de avisos disponibles. Instalar el ejecutable de Windows no instala este componente en otros sitios: cada despliegue del servidor requiere acceso a WordPress y comprobación de sus dependencias. La autorización y la publicación integradas desde el ejecutable siguen pendientes de una prueba con cuenta real; véase [el registro de aceptación](../docs/ACCEPTANCE.md).
+El plugin `uma-windows-bridge` conecta el cliente de escritorio con las cuentas y el publicador existentes. **Esta entrega prepara la versión 0.1.1; no se ha desplegado en WordPress.** La comprobación registrada el 4 de diciembre de 2026 correspondía a la versión 0.1.0 instalada: su ruta de estado respondió HTTP 200 y confirmó el complemento offline, el publicador y la tabla de avisos. Esa comprobación histórica no acredita la versión activa hoy. Instalar el ejecutable de Windows no instala este componente en otros sitios: cada despliegue del servidor requiere acceso a WordPress y comprobación de sus dependencias. La autorización y la publicación integradas desde el ejecutable siguen pendientes de una prueba con cuenta real; véase [el registro de aceptación](../docs/ACCEPTANCE.md).
 
 ## Dependencias y preparación
 
@@ -50,7 +50,9 @@ El plugin no altera `determine_current_user` ni `rest_authentication_errors`. Su
 
 ## Cuenta y publicaciones
 
-`GET /account` devuelve directamente el objeto del endpoint existente `/uma-offline/v1/account`: perfil y, según los tipos registrados, `listings`, `requests`, `bookings`, `moderation`. El contrato original limita a cuarenta elementos por sección; no representa necesariamente todo el historial.
+`GET /account` prefiere el endpoint `/uma-offline/v2/account` cuando está registrado en WordPress. Conserva su sobre de protocolo 2, `account_schema: 1`, propietario, fechas y estados de cada sección. Sólo usa `/uma-offline/v1/account` cuando V2 no está registrado. Una denegación 401/403, un error 404/500, un `WP_Error` o una respuesta incompleta de V2 se propagan sin probar V1. El cliente valida la forma y el propietario y conserva la última copia válida ante un error. La identidad de WordPress se restaura también si la delegación lanza una excepción.
+
+El contrato V1 devuelve perfil y, según los tipos registrados, `listings`, `requests`, `bookings`, `moderation`. V2 ofrece estados por sección. Ambos contratos limitan la consulta a cuarenta elementos por sección y no representan necesariamente todo el historial.
 
 `GET /submissions/<uuid-v4>` devuelve el recibo original de ese usuario:
 
@@ -113,7 +115,7 @@ php windows/wordpress/tests/bridge-tests.php
 
 El test aislado ejecuta el código del puente y el handler Android real contra un harness de WordPress y un publicador de prueba. Comprueba códigos, aprobación, privacidad de tokens, idempotencia, identidad, generación de nonces, rechazo delegado y revocación. No utiliza credenciales reales ni contacta un servidor. No acredita integración con el tema activo, subida multipart real, HTTPS/proxy, correo/OAuth, base de datos de avisos ni notificaciones de Windows.
 
-Verificación de desarrollo realizada: **33 assertions aisladas correctas**, ejecutadas mediante `@php-wasm/cli@3.1.67`. El lint del archivo principal también finalizó sin errores. Para reproducir la prueba cuando no exista PHP CLI instalado:
+La verificación histórica de 0.1.0 pasó 33 assertions aisladas mediante `@php-wasm/cli@3.1.67`. La versión 0.1.1 añade pruebas de preferencia V2, ausencia de degradación y restauración de identidad. Su resultado actualizado debe consultarse en el job `wordpress-bridge` del workflow Windows; esta documentación no presupone que ese job haya terminado. Para reproducir la prueba cuando no exista PHP CLI instalado:
 
 ```sh
 npm exec --yes --package=@php-wasm/cli@3.1.67 -- php-wasm-cli windows/wordpress/tests/bridge-tests.php

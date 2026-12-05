@@ -3,6 +3,8 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { load } from 'cheerio';
 import { Store } from './store';
+import { mergeAccountSnapshot, markAccountUnavailable } from './account-snapshot';
+import { PublicPageCache, type PublicPage } from './public-pages';
 import { Client, HTTPError } from './network';
 import { SITE, siteURL, message } from './security';
 import { Vault, atomicWrite } from './vault';
@@ -30,13 +32,16 @@ export class SyncEngine {
   private running: Promise<void> | null = null;
   private aborter: AbortController | null = null;
   private imageCursor=0;
+  readonly pages:PublicPageCache;
   constructor(private readonly o: SyncOptions) {
     fs.mkdirSync(path.join(o.root,'cache'),{recursive:true,mode:0o700});
+    this.pages=new PublicPageCache({root:o.root,client:o.client,maxBytes:()=>o.store.getSettings().maxCacheMb*1024*1024,otherBytes:()=>this.cacheFiles().reduce((sum,file)=>sum+file.size,0)});
     this.state={online:false,syncing:false,lastSync:o.store.getMeta<number>('lastSync')||0,lastError:'',bridgeAvailable:null,authRequired:false};
   }
   cancel():void { this.aborter?.abort(); }
   async idle():Promise<void> { if(this.running)await this.running; }
   run(force=false): Promise<void> {
+    if(!force&&this.o.store.getSettings().autoSync===false){this.expireLocalSession();return Promise.resolve();}
     if(this.running)return this.running;
     this.aborter=new AbortController();
     this.running=this.perform(force,this.aborter.signal).finally(()=>{
@@ -102,8 +107,8 @@ export class SyncEngine {
     if(auth && auth.expiresAt>Date.now()) {
       const owner=String(auth.profile.id);
       try {
-        const profile=await this.o.client.api<Profile>('account',auth.token,{signal});
-        if(profile.id!==auth.profile.id)throw new Error('La respuesta pertenece a otra cuenta.');
+        const raw=await this.o.client.api<unknown>('account',auth.token,{signal});
+        const profile=mergeAccountSnapshot(this.o.store.getProfile(owner),raw,auth.profile.id);
         if(!this.current(owner)||signal.aborted)return;
         this.o.store.setProfile(profile); this.state.bridgeAvailable=true;this.state.authRequired=false;
         this.o.store.recoverInterrupted(owner);
@@ -111,6 +116,7 @@ export class SyncEngine {
         if(!this.current(owner)||signal.aborted)return;
         await this.notices(auth,signal);
       } catch(error) {
+        if(this.o.auth()?.token===auth.token&&!signal.aborted){const previous=markAccountUnavailable(this.o.store.getProfile(owner),error instanceof HTTPError?'http_'+error.status:'network');if(previous)this.o.store.setProfile(previous);}
         if(error instanceof HTTPError && [401,403].includes(error.status)) {
           if(this.o.auth()?.token===auth.token)this.requireLogin(owner);
           errors.push(AUTH_MESSAGE);
@@ -135,8 +141,8 @@ export class SyncEngine {
       let all=true;
       for(const route of this.publicRoutes()) {
         if(publicSignal.aborted){all=false;break;}
-        const page=this.o.store.getMeta<Page>(`page:${language}:${route}`);
-        if(!force&&page&&Date.now()-page.updatedAt<6*3600_000)continue;
+        const page=this.pages.get(route,language);
+        if(!force&&page&&Date.now()-page.updatedAt<6*3600_000&&page.revision===this.o.store.getMeta<{revision:string}>('serverVersion')?.revision)continue;
         try { await this.refreshPage(route,language,publicSignal); }
         catch{all=false;}
       }
@@ -237,7 +243,7 @@ export class SyncEngine {
     if(previous&&Date.now()-previous.mtime<IMAGE_TTL)return local;
     try {
       signal?.throwIfAborted();
-      const used=entries.reduce((sum,entry)=>sum+entry.size,0),limit=this.o.store.getSettings().maxCacheMb*1024*1024;
+      const used=entries.reduce((sum,entry)=>sum+entry.size,0)+this.pages.bytesUsed(),limit=this.o.store.getSettings().maxCacheMb*1024*1024;
       if(used-(previous?.size||0)>=limit)throw new Error('Límite de descargas alcanzado.');
       const requestSignal=signal?AbortSignal.any([signal,AbortSignal.timeout(IMAGE_TIMEOUT)]):AbortSignal.timeout(IMAGE_TIMEOUT);
       const result=await this.o.client.request(url,{signal:requestSignal},4_000_000);
@@ -270,49 +276,14 @@ export class SyncEngine {
     // Retain source flags, content timestamps and all other listing data.
     if(changed){this.o.store.replaceCatalog(catalog,language);this.o.changed();}
   }
-  getPage(route:string,language:Language):Page|null {
-    if(!PUBLIC_ROUTES.includes(route)&&!/^sector-[a-z0-9-]{1,48}$/.test(route))return null;
-    const page=this.o.store.getMeta<Page>(`page:${language}:${route}`);if(!page)return null;
-    const $=load(page.html,undefined,false);
-    $('img').each((_,image)=>{
-      $(image).removeAttr('data-local');
-      const source=$(image).attr('data-original'),local=source?this.cachedImage(source):undefined;
-      if(local)$(image).attr('data-local',local);
-    });
-    return {...page,html:$.html()};
+  getPage(route:string,language:Language):PublicPage|null {
+    if(!Object.hasOwn(this.o.paths,route))return null;
+    return this.pages.get(route,language);
   }
   private async refreshPage(route:string,language:Language,signal:AbortSignal):Promise<void> {
-    const official=this.o.paths[route];if(!official)return;
-    const url=siteURL(official);url.searchParams.set('mv_lang',language);
-    const {body,response}=await this.o.client.request(url.href,{signal},6_000_000);
-    if(!(response.headers.get('content-type')||'').includes('text/html'))throw new Error('Página no válida.');
-    const $=load(body.toString('utf8'));
-    if($('body.logged-in, #wpadminbar').length)throw new Error('Los documentos privados no pueden guardarse en el catálogo público.');
-    const main=$('main#main, main, #primary').first();if(!main.length)throw new Error('Sección no disponible.');
-    main.find('script, style, iframe, object, embed, template, meta, link, form, input, textarea, select, .uma519-desktop').remove();
-    main.find('*').each((_,el)=>{
-      if(!('attribs' in el))return;
-      for(const key of Object.keys(el.attribs))if(/^on/i.test(key)||['style','srcset','src','href','action','formaction','srcdoc','data-src'].includes(key)) {
-        if(el.tagName==='a'&&key==='href'){
-          const original=el.attribs[key];$(el).removeAttr('href');
-          try{const link=new URL(original,SITE);if(link.protocol==='https:')$(el).attr('data-link',link.href).attr('href','#');}catch{}
-        }
-        if(el.tagName==='img'&&(key==='src'||key==='data-src')){
-          try{$(el).attr('data-original',siteURL(el.attribs[key]).href);}catch{}
-        }
-        if(!(el.tagName==='a'&&key==='href'))$(el).removeAttr(key);
-      }
-    });
-    // New snapshots include only local image URLs. The renderer sanitizes this HTML again.
-    const pictures=main.find('img[data-original]').toArray().slice(0,60);
-    for(const picture of pictures) {
-      const url=$(picture).attr('data-original')!;
-      const local=this.cachedImage(url);if(local)$(picture).attr('data-local',local);
-    }
-    const html=$.html(main);
-    if(html.length>800_000)throw new Error('Sección demasiado grande.');
-    signal.throwIfAborted();
-    this.o.store.setMeta(`page:${language}:${route}`,{html,updatedAt:Date.now(),language});
+    if(!Object.hasOwn(this.o.paths,route))return;
+    await this.pages.refresh(route,language,this.o.paths[route],{signal,downloadImages:this.o.store.getSettings().downloadImages,revision:this.o.store.getMeta<{revision:string}>('serverVersion')?.revision});
+    this.o.changed();
   }
   async sendPending(auth:Authentication,signal:AbortSignal):Promise<void> {
     const owner=String(auth.profile.id);

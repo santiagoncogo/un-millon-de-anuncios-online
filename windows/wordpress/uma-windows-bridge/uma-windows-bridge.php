@@ -2,13 +2,13 @@
 /**
  * Plugin Name: UMA Windows · Conexión segura
  * Description: Autoriza la aplicación de Windows y conecta sus envíos y avisos con WordPress.
- * Version: 0.1.0
+ * Version: 0.1.1
  * Requires at least: 6.0
  * Requires PHP: 7.4
  */
 defined('ABSPATH') || exit;
 
-define('UMA_WINDOWS_BRIDGE_VERSION', '0.1.0');
+define('UMA_WINDOWS_BRIDGE_VERSION', '0.1.1');
 define('UMA_WINDOWS_DEVICE_TTL', 600);
 define('UMA_WINDOWS_TOKEN_TTL', 30 * DAY_IN_SECONDS);
 

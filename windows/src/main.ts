@@ -2,9 +2,14 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, net, Notificati
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { Store } from './store';
+import { WelcomeGuide } from './onboarding';
+import { validatePublicationFields } from './form-schema';
+import { OfflineReminders } from './offline-reminders';
+import { accountViewFromProfile } from './account-snapshot';
+import { inspectDraftArchive, exportDraftArchive, importDraftArchive, DRAFT_ARCHIVE_LIMITS } from './draft-transfer';
 import { seedBundledCatalog, visibleCatalog } from './bundled-catalog';
 import { resolveSmokeProfile, runAcceptancePhase } from './acceptance';
 import { waitForPersistedWindowsKey } from './secure-startup';
@@ -56,6 +61,12 @@ let bundle:{version:string;captured:number;paths:Record<string,string>;images:st
 let syncTimer:ReturnType<typeof setInterval>|undefined;
 let smokeLinuxKey:Buffer|undefined;
 let bundledCatalogLanguage:Language='es';
+let reminders:OfflineReminders;
+let welcomeGuide:WelcomeGuide;
+let countryCodes=new Set<string>();
+let remindersError='';
+let reconnectTimer:ReturnType<typeof setTimeout>|undefined;
+let lastReconnectHint=0;
 
 app.setName('Un Millón de Anuncios');
 // Packaged AppModel activation supplies its own AUMID. Do not replace it with
@@ -74,7 +85,7 @@ else {
     dialog.showErrorBox('Un Millón de Anuncios',message(error));app.quit();
   });
 }
-app.on('before-quit',()=>{quitting=true;authFlow++;sync?.cancel();if(syncTimer)clearInterval(syncTimer);});
+app.on('before-quit',()=>{quitting=true;authFlow++;sync?.cancel();if(syncTimer)clearInterval(syncTimer);if(reconnectTimer)clearTimeout(reconnectTimer);});
 app.on('will-quit',()=>{try{store?.close();}catch{}});
 app.on('window-all-closed',()=>{if(!store?.getSettings().background)app.quit();});
 app.on('activate',()=>{if(window)window.show();else if(store)createWindow();});
@@ -96,7 +107,15 @@ function bytesIn(root:string):number {
 }
 function snapshot():AppSnapshot {
   const owner=accountId(),drafts=store.getDrafts(owner).map(publicDraft),catalogView=visibleCatalog(store,bundledCatalogLanguage);
-  return {version:app.getVersion(),distribution,accountId:owner,profile:auth?store.getProfile(owner):null,sessionExpiresAt:auth?.expiresAt,settings:store.getSettings(),connection:{...sync.state,authRequired:!!auth&&(auth.expiresAt<=Date.now()||!!sync.state.authRequired)},drafts,notices:store.getNotices(owner),favorites:store.getFavorites(owner),...catalogView,stats:{bytes:bytesIn(dataRoot),catalogCount:catalogView.catalog.length,draftCount:drafts.length},bundleVersion:bundle.version,guestDrafts:owner==='guest'?[]:store.getDrafts('guest').map(publicDraft)};
+  return Object.assign({version:app.getVersion(),distribution,accountId:owner,profile:auth?store.getProfile(owner):null,sessionExpiresAt:auth?.expiresAt,settings:store.getSettings(),connection:{...sync.state,authRequired:!!auth&&(auth.expiresAt<=Date.now()||!!sync.state.authRequired)},drafts,notices:store.getNotices(owner),favorites:store.getFavorites(owner),...catalogView,stats:{bytes:bytesIn(dataRoot),catalogCount:catalogView.catalog.length,draftCount:drafts.length},bundleVersion:bundle.version,guestDrafts:owner==='guest'?[]:store.getDrafts('guest').map(publicDraft)}, {onboarding:welcomeGuide.get(),accountView:owner==='guest'?null:accountViewFromProfile(store.getProfile(owner),Number(owner)),reminders:localReminders(owner),remindersError});
+}
+function localReminders(owner:string) {
+  try {const rows=reminders.list(owner);remindersError='';return rows;}catch(error){remindersError=message(error);return [];}
+}
+function pollReminders():void {
+  if(!reminders)return;
+  try {const owner=accountId(),due=reminders.poll(owner);remindersError='';for(const notice of due)notify(notice,owner);if(due.length)changed();}
+  catch(error){remindersError=message(error);changed();}
 }
 function changed():void {
   if(window&&!window.isDestroyed()&&!window.webContents.isDestroyed())window.webContents.send('uma:state',snapshot());
@@ -127,6 +146,9 @@ async function initializeVault():Promise<Vault> {
 async function start():Promise<void> {
   dataRoot=path.join(app.getPath('userData'),'data');fs.mkdirSync(dataRoot,{recursive:true,mode:0o700});
   vault=await initializeVault();store=new Store(dataRoot,vault.codec());
+  const countries=JSON.parse(fs.readFileSync(path.join(UI_ROOT,'data/uma-countries.json'),'utf8'));
+  countryCodes=new Set(countries.countries.map((row:{code:string})=>row.code));
+  welcomeGuide=new WelcomeGuide(store,countryCodes);reminders=new OfflineReminders({root:dataRoot,vault,store});
   if(!distribution.supportsAutoLaunch&&store.getSettings().autoLaunch)store.updateSettings({autoLaunch:false});
   const sessionFile=path.join(dataRoot,'session.uma');
   if(fs.existsSync(sessionFile)) {
@@ -154,9 +176,9 @@ async function start():Promise<void> {
     }catch(error){return {ok:false,error:message(error)};}
   });
   createWindow();
-  powerMonitor.on('resume',()=>{if(!SMOKE)void sync.run();});
-  syncTimer=setInterval(()=>{if(!SMOKE)void sync.run();},60_000);
-  if(!SMOKE)setTimeout(()=>void sync.run(),2500);
+  powerMonitor.on('resume',()=>{if(!SMOKE){pollReminders();void sync.run();}});
+  syncTimer=setInterval(()=>{if(!SMOKE){pollReminders();void sync.run();}},60_000);
+  if(!SMOKE)setTimeout(()=>{pollReminders();void sync.run();},2500);
 }
 function createWindow():void {
   window=new BrowserWindow({width:1100,height:850,minWidth:SMOKE?1100:380,minHeight:SMOKE?850:560,show:false,backgroundColor:'#f4f6f5',title:'Un Millón de Anuncios',icon:path.join(UI_ROOT,'assets/logo.png'),autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true,spellcheck:true}});
@@ -191,7 +213,7 @@ function notify(notice:Notice,owner:string):void {
   note.on('failed',()=>{});note.show();
 }
 const MIME:Record<string,string>={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.woff':'font/woff','.woff2':'font/woff2','.ttf':'font/ttf','.ico':'image/x-icon'};
-const CSP="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' uma: data:; font-src 'self' data:; connect-src 'self'; media-src uma:; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'";
+const CSP="default-src 'none'; script-src 'self'; style-src 'self' uma:; img-src 'self' uma: data:; font-src 'self' uma: data:; connect-src 'self'; media-src uma:; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'";
 async function serveLocal(request:Request):Promise<Response> {
   try {
     if(request.method!=='GET')return new Response('',{status:405});
@@ -201,6 +223,10 @@ async function serveLocal(request:Request):Promise<Response> {
       const file=inside(UI_ROOT,location.replace(/^\//,''));
       const headers:Record<string,string>={'Content-Type':MIME[path.extname(file)]||'application/octet-stream','Content-Security-Policy':CSP,'X-Content-Type-Options':'nosniff'};
       return new Response(new Uint8Array(fs.readFileSync(file)),{headers});
+    }
+    if(url.hostname==='public'){
+      const resource=sync.pages.readResource(url.href);if(!resource)return new Response('',{status:404});
+      return new Response(new Uint8Array(resource.body),{headers:{'Content-Type':resource.mime,'Cache-Control':'public,max-age=31536000,immutable','Access-Control-Allow-Origin':'uma://app','X-Content-Type-Options':'nosniff'}});
     }
     if(url.hostname==='cache'&&/^\/[a-f0-9]{64}\.img$/.test(location)) {
       const file=inside(path.join(dataRoot,'cache'),location.slice(1));
@@ -229,8 +255,24 @@ async function handle(action:unknown,raw:unknown):Promise<unknown> {
   const input=cleanRecord(raw??{});const owner=accountId();
   switch(action) {
     case 'state':return snapshot();
+    case 'welcome:update':welcomeGuide.update(input);break;
+    case 'welcome:restart':welcomeGuide.reset();break;
+    case 'reminder:set':reminders.set(owner,idFrom(input),Number(input.dueAt));break;
+    case 'reminder:remove':reminders.remove(owner,idFrom(input));break;
+    case 'network:hint': {
+      if(typeof input.online!=='boolean')throw new Error('Estado de red no válido.');
+      // Renderer connectivity is only a hint; a real server request confirms it.
+      if(!SMOKE&&input.online&&store.getSettings().autoSync&&Date.now()-lastReconnectHint>10_000){
+        lastReconnectHint=Date.now();if(reconnectTimer)clearTimeout(reconnectTimer);
+        reconnectTimer=setTimeout(()=>{void sync.idle().then(()=>sync.run());},1000);
+      }return {accepted:true};
+    }
+    case 'draft:import':return importArchive(owner);
+    case 'draft:export':return exportArchive(owner,idFrom(input));
     case 'settings:update': {
+      const previous=store.getSettings();
       const settings=store.updateSettings(distributionSettings(input,distribution) as Partial<Settings>);
+      if(!settings.autoSync)sync.cancel();else if(!previous.autoSync&&!SMOKE)void sync.idle().then(()=>sync.run());
       if(typeof input.autoLaunch==='boolean'&&distribution.supportsAutoLaunch)app.setLoginItemSettings({openAtLogin:settings.autoLaunch,path:app.getPath('exe')});
       if(settings.background)ensureTray();else if(tray){tray.destroy();tray=null;}
       changed();return snapshot();
@@ -243,9 +285,18 @@ async function handle(action:unknown,raw:unknown):Promise<unknown> {
       const draftId=idFrom(input);store.deleteDraft(owner,draftId);
       fs.rmSync(path.join(dataRoot,'attachments',draftId),{recursive:true,force:true});break;
     }
-    case 'draft:adopt': {validSession();const record=store.adoptGuestDraft(owner,idFrom(input));changed();return {...snapshot(),savedDraftId:record.id};}
+    case 'draft:adopt': {
+      validSession();const source=store.getDraft('guest',idFrom(input));if(!source||source.state!=='draft')throw new Error('Abre un borrador de invitado editable.');
+      const fingerprint=createHash('sha256').update(JSON.stringify([source.updatedAt,source.fields,source.attachments])).digest('hex');
+      const key='guestCopy:'+owner+':'+source.id;const previous=store.getMeta<{fingerprint:string;id:string}>(key);
+      if(previous?.fingerprint===fingerprint&&store.getDraft(owner,previous.id))return {...snapshot(),savedDraftId:previous.id};
+      const result=importDraftArchive(exportDraftArchive(source,readAttachment),owner,store,vault,dataRoot);
+      store.setMeta(key,{fingerprint,id:result.draft.id});changed();return {...snapshot(),savedDraftId:result.draft.id};
+    }
     case 'draft:queue': {
       validSession();const draft=store.getDraft(owner,idFrom(input));
+      if(!draft)throw new Error('El borrador ya no está disponible.');
+      validatePublicationFields(JSON.parse(fs.readFileSync(path.join(UI_ROOT,'assets/form.json'),'utf8')),draft.fields);
       const limits=store.getMeta<{max_file_bytes?:number;max_total_bytes?:number}>('uploadLimits');
       if(limits?.max_file_bytes&&draft?.attachments.some(x=>x.size>limits.max_file_bytes!))throw new Error(`El servidor admite archivos de hasta ${Math.floor(limits.max_file_bytes/1048576)} MB. Reduce ese archivo antes de enviar.`);
       if(limits?.max_total_bytes&&draft&&draft.attachments.reduce((n,x)=>n+x.size,0)>limits.max_total_bytes)throw new Error('Los archivos superan el tamaño total admitido por el servidor.');
@@ -271,7 +322,7 @@ async function handle(action:unknown,raw:unknown):Promise<unknown> {
     case 'notice:read':if(typeof input.id!=='string')throw new Error('Aviso no válido.');store.markNoticeRead(owner,input.id);break;
     case 'open:external':await shell.openExternal(externalURL(input.url));return {opened:true};
     case 'cache:clear': {
-      sync.cancel();await sync.idle();
+      sync.cancel();await sync.idle();sync.pages.clear();
       const cache=path.join(dataRoot,'cache');
       for(const name of fs.readdirSync(cache))if(/^[a-f0-9]{64}\.img$/.test(name))fs.rmSync(path.join(cache,name),{force:true});
       for(const lang of LANGUAGES){
@@ -286,6 +337,8 @@ async function handle(action:unknown,raw:unknown):Promise<unknown> {
     case 'page:get': {
       const route=String(input.route||'');const language=String(input.lang||store.getSettings().language) as Language;
       if(!LANGUAGES.includes(language))throw new Error('Idioma no válido.');
+      if(!Object.hasOwn(bundle.paths,route))throw new Error('Página no disponible.');
+      if(sync.pages.isBlocked(route,language))return {blocked:true,html:'',language,updatedAt:0};
       return sync.getPage(route,language)||{html:'',language:'es',updatedAt:bundle.captured};
     }
     case 'diagnostics:export': {
@@ -301,11 +354,41 @@ async function handle(action:unknown,raw:unknown):Promise<unknown> {
   }
   changed();return snapshot();
 }
+function readAttachment(file:import('./shared').Attachment):Buffer {
+  if(!file.path)throw new Error('No se encuentra un archivo adjunto del borrador.');
+  return vault.read(file.path);
+}
+function sameAccount(owner:string,flow:number):void {
+  if(owner!==accountId()||flow!==authFlow)throw new Error('La cuenta ha cambiado. Vuelve a seleccionar el archivo.');
+}
+async function importArchive(owner:string):Promise<unknown> {
+  const flow=authFlow;
+  const picked=await dialog.showOpenDialog(window!,{title:'Importar borrador de Android o Windows',properties:['openFile'],filters:[{name:'UMA-Draft ZIP',extensions:['zip']}]});
+  if(picked.canceled||picked.filePaths.length!==1)return {canceled:true};
+  sameAccount(owner,flow);
+  const file=picked.filePaths[0],stat=fs.statSync(file);
+  if(!stat.isFile()||stat.size>DRAFT_ARCHIVE_LIMITS.archive)throw new Error('Selecciona un ZIP UMA-Draft de hasta 101 MB.');
+  const bytes=fs.readFileSync(file),preview=inspectDraftArchive(bytes);
+  const confirm=await dialog.showMessageBox(window!,{type:'question',title:'Crear una copia del borrador',message:preview.title||'Borrador UMA',detail:'Se importará una copia en '+(owner==='guest'?'Invitado':store.getProfile(owner)?.name||'esta cuenta')+'.\n'+preview.attachmentCount+' archivos · '+(preview.totalBytes/1_000_000).toFixed(1)+' MB.\nNo se publicará automáticamente. Revisa los datos y acepta de nuevo la responsabilidad antes de enviar.',buttons:['Importar copia','Cancelar'],defaultId:1,cancelId:1,noLink:true});
+  if(confirm.response!==0)return {canceled:true};sameAccount(owner,flow);
+  const result=importDraftArchive(bytes,owner,store,vault,dataRoot);changed();
+  return {...snapshot(),savedDraftId:result.draft.id,imported:true,duplicate:result.duplicate};
+}
+async function exportArchive(owner:string,id:string):Promise<unknown> {
+  const flow=authFlow,draft=store.getDraft(owner,id);if(!draft)throw new Error('No se encuentra el borrador de esta cuenta.');
+  const confirm=await dialog.showMessageBox(window!,{type:'info',title:'Exportar para Android o Windows',message:'El ZIP exportado no estará cifrado.',detail:'Contendrá el texto y los archivos del anuncio. Guárdalo en un lugar privado. La cuenta, los permisos de publicación y los datos de acceso no se exportan.',buttons:['Continuar','Cancelar'],defaultId:1,cancelId:1,noLink:true});
+  if(confirm.response!==0)return {canceled:true};sameAccount(owner,flow);
+  const target=await dialog.showSaveDialog(window!,{title:'Guardar copia UMA-Draft',defaultPath:'UMA-Draft-'+id+'.zip',filters:[{name:'UMA-Draft ZIP',extensions:['zip']}]});
+  if(target.canceled||!target.filePath)return {canceled:true};sameAccount(owner,flow);
+  const current=store.getDraft(owner,id);if(!current)throw new Error('El borrador ya no está disponible.');
+  atomicWrite(target.filePath,exportDraftArchive(current,readAttachment));return {exported:true};
+}
 async function attach(owner:string,id:string):Promise<void> {
+  const flow=authFlow;
   const draft=store.getDraft(owner,id);if(!draft||draft.state!=='draft')throw new Error('Abre un borrador editable para añadir archivos.');
   const result=await dialog.showOpenDialog(window!,{title:'Añadir fotografías o vídeos',properties:['openFile','multiSelections'],filters:[{name:'Imágenes y vídeos',extensions:['jpg','jpeg','png','webp','gif','avif','mp4','webm']}]});
   if(result.canceled)return;
-  if(owner!==accountId())throw new Error('La cuenta ha cambiado. Selecciona los archivos de nuevo.');
+  sameAccount(owner,flow);
   for(const file of result.filePaths) {
     const info=fs.statSync(file);if(!info.isFile()||info.size>64*1024*1024||info.size===0)throw new Error('Cada archivo debe ocupar entre 1 byte y 64 MB.');
     const bytes=fs.readFileSync(file);let mime=imageMime(bytes);
@@ -354,7 +437,7 @@ async function startLogin():Promise<unknown> {
         store.setProfile({...store.getProfile(accountId()),...auth.profile});saveAuth();
         if(previous&&previous.token!==auth.token)void client.api('auth/revoke',previous.token,{method:'POST'}).catch(()=>{});
         sync.state.authRequired=false;sync.state.authorizationState='idle';sync.state.lastError='';
-        store.recoverInterrupted(accountId());changed();window?.show();void sync.run(true);return;
+        store.recoverInterrupted(accountId());pollReminders();changed();window?.show();void sync.run();return;
       }
       if(result.status==='expired'){sync.state.authorizationState='expired';sync.state.lastError='La autorización terminó. Puedes volver a iniciar sesión.';changed();return;}
     }catch(error){if(!(error instanceof HTTPError&&error.status===429)){sync.state.lastError=message(error);changed();}}
@@ -418,6 +501,7 @@ async function smoke():Promise<void> {
     store.close();
     // Reopen the protected key as well as SQLite; reusing the existing Vault would miss DPAPI failures.
     vault=await initializeVault();store=new Store(dataRoot,vault.codec());
+    reminders=new OfflineReminders({root:dataRoot,vault,store});welcomeGuide=new WelcomeGuide(store,countryCodes);
     if(saved&&store.getDraft('guest',saved.id)?.fields.title!=='Prueba local sin internet')throw new Error('No se conservó el borrador tras reabrir SQLite.');
     const protectedKeyReopened=process.platform!=='linux'&&fs.statSync(path.join(dataRoot,'key.protected')).size>0;
     if(process.platform==='win32'&&!protectedKeyReopened)throw new Error('No se ha reabierto una clave protegida por Windows.');
@@ -435,7 +519,7 @@ async function captureStoreScreenshots():Promise<Record<string,unknown>[]> {
     await window!.webContents.executeJavaScript(`(async()=>{
       const words=window.UMA_I18N.words.es;
       const welcome=document.querySelector('#welcome');
-      if(welcome&&!welcome.hidden){const done=[...welcome.querySelectorAll('button')].find(button=>button.textContent===words.welcomeDone);if(done)done.click();}
+      if(welcome&&!welcome.hidden){const done=welcome.querySelector('[data-welcome-skip]');if(!done)throw new Error('No se puede cerrar la bienvenida.');done.click();for(let i=0;i<100&&!welcome.hidden;i++)await new Promise(r=>setTimeout(r,30));if(!welcome.hidden)throw new Error('La bienvenida no se cerró.');}
       const route=${JSON.stringify(page)};
       const trigger=route==='home'?document.querySelector('#offline-nav [data-route="home"]'):[...document.querySelectorAll('#desktop-tools button')].find(button=>button.textContent===words[route]);
       if(!trigger)throw new Error('No se encontró la navegación real para '+route);

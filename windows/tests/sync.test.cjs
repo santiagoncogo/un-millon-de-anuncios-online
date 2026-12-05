@@ -160,13 +160,16 @@ test('a complete catalog excludes private and foreign records and a complete emp
   f.client.json=async()=>complete([]);await engine.publicCatalog('es',signal());assert.deepEqual(f.store.getCatalog('es'),[]);
 });
 
-test('saved public HTML removes executable content and never retains private account pages',async t=>{
+test('complete public generations replace HTML with its styles and a private response retires the copy',async t=>{
   const f=fixture(t),engine=f.engine();
-  f.client.request=async()=>({body:Buffer.from('<html><body><main id="main"><h1 onclick="steal()">Página</h1><script>steal()</script><iframe src="https://example.test/"></iframe><form action="/pay"><input value="private"></form><img src="https://unmillondeanuncios.online/wp-content/uploads/public.png" onerror="steal()"><a href="javascript:steal()">bad</a></main></body></html>'),response:new Response('',{headers:{'content-type':'text/html'}})});
+  f.client.json=async()=>({revision:'test-public-generation'});
+  const html='<html lang="es"><head><style>h1{color:green}</style></head><body><header id="uma-header-b">UMA</header><main id="main"><h1 onclick="steal()">Página</h1><script>steal()</script><iframe src="https://example.test/"></iframe><form action="/pay"><input value="private"></form><a href="javascript:steal()">bad</a></main><nav class="mv-app-bottombar">Inicio</nav></body></html>';
+  f.client.request=async()=>({body:Buffer.from(html),response:new Response('',{headers:{'content-type':'text/html','X-UMA-Public-Cache':'1'}})});
   await engine.refreshPage('home','es',signal());const saved=engine.getPage('home','es');
-  assert.ok(saved);assert.doesNotMatch(saved.html,/<script|<iframe|<form|<input|onclick=|onerror=|href="javascript:/i);assert.match(saved.html,/data-original=/);assert.doesNotMatch(saved.html,/<img[^>]+\ssrc=/);
-  f.client.request=async()=>({body:Buffer.from('<html><body class="logged-in"><main>Datos privados</main></body></html>'),response:new Response('',{headers:{'content-type':'text/html'}})});
-  await assert.rejects(()=>engine.refreshPage('home','es',signal()),/privados/);assert.equal(engine.getPage('home','es').html,saved.html);
+  assert.ok(saved);assert.ok(saved.styles.length);assert.match(saved.styles[0].href,/^uma:\/\/public\//);
+  assert.doesNotMatch(saved.html,/<script|<iframe|<form|onclick=|href="javascript:|value="private"/i);
+  f.client.request=async()=>({body:Buffer.from('<html><body class="logged-in"><main>Datos privados</main></body></html>'),response:new Response('',{headers:{'content-type':'text/html','X-UMA-Public-Cache':'1'}})});
+  await assert.rejects(()=>engine.refreshPage('home','es',signal()));assert.equal(engine.getPage('home','es'),null);assert.equal(engine.pages.isBlocked('home','es'),true);
 });
 
 test('the real HTTP client resolves the outbox and commits catalog text before a slow optional image', {timeout:5000}, async t=>{
@@ -310,11 +313,18 @@ test('cache cleanup removes only orphan images and preserves all-language pages 
   assert.equal(fs.existsSync(cachedPath(f,images[0])),false);assert.equal(fs.existsSync(cachedPath(f,images[1])),false);
 });
 
-test('public page image links follow local availability after download and cache cleanup',async t=>{
-  const f=fixture(t),engine=f.engine(),url='https://unmillondeanuncios.online/wp-content/uploads/page-image.png';
-  f.store.setMeta('page:es:home',{html:`<main><h1>Copia guardada</h1><img data-original="${url}" data-local="uma://cache/${'a'.repeat(64)}.img"></main>`,updatedAt:12345,language:'es'});
-  assert.doesNotMatch(engine.getPage('home','es').html,/data-local/);
-  f.client.request=async()=>imageReply('image');const local=await engine.cacheImage(url,signal());
-  assert.ok(engine.getPage('home','es').html.includes(local));assert.equal(engine.getPage('home','es').updatedAt,12345);
-  fs.rmSync(cachedPath(f,local));assert.doesNotMatch(engine.getPage('home','es').html,/data-local/);assert.match(engine.getPage('home','es').html,/Copia guardada/);
+test('legacy HTML without resource integrity cannot replace the included page',async t=>{
+  const f=fixture(t),engine=f.engine();
+  f.store.setMeta('page:es:home',{html:'<main><h1>Legacy</h1></main>',updatedAt:12345,language:'es'});
+  assert.equal(engine.getPage('home','es'),null);
+  assert.equal(engine.pages.isBlocked('home','es'),false);
+  assert.equal(engine.getPage('__proto__','es'),null);
+});
+
+test('automatic pause survives reopen, prevents requests and still allows an explicit sync',async t=>{
+  const f=fixture(t);let probes=0;f.auth=null;f.store.updateSettings({autoSync:false});f.reopen();
+  f.client.json=async()=>{probes++;throw new Error('Controlled offline');};
+  const engine=f.engine();await engine.run();assert.equal(probes,0);assert.equal(f.store.getSettings().autoSync,false);
+  await engine.run(true);assert.equal(probes,1);assert.equal(engine.state.online,false);
+  f.store.updateSettings({autoSync:true});await engine.run();assert.equal(probes,2);
 });

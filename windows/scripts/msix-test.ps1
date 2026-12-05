@@ -124,7 +124,7 @@ function Invoke-Phase([string]$Phase, [string]$DataProfile, [string]$Manifest) {
     if ($Phase -eq 'seed') {
       Require ($runtime.acceptance.checks.manifestWritten -eq $true) 'La primera fase no guardó sus datos esperados.'
     } else {
-      foreach ($check in @('sameProfile','persistedContentKey','guestDraft','queuedDraft','encryptedAttachment','settings','account','favorites','catalog','readNotice','verificationDidNotSeedData')) {
+      foreach ($check in @('sameProfile','persistedContentKey','guestDraft','queuedDraft','encryptedAttachment','settings','account','favorites','catalog','readNotice','resumedOnboarding','importedDraft','importedEncryptedAttachment','importLedger','privateAccountCollections','encryptedReminder','verificationDidNotSeedData')) {
         Require ($runtime.acceptance.checks.$check -eq $true) ('No se conservó un dato entre procesos MSIX: ' + $check)
       }
     }

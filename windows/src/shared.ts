@@ -7,6 +7,7 @@ export interface Settings {
   autoLaunch: boolean;
   maxCacheMb: number;
   downloadImages: boolean;
+  autoSync: boolean;
   theme: 'light' | 'dark';
 }
 export interface Profile { id: number; name: string; email?: string; roles?: string[]; [key: string]: unknown }
@@ -47,4 +48,7 @@ export interface AppSnapshot {
   catalogCapturedAt: number;
   catalogBundled: boolean;
   guestDrafts?: Draft[];
+  reminders?: import('./offline-reminders').LocalReminder[];
+  remindersError?: string;
+  accountView?: import('./account-snapshot').OfflineAccountView | null;
 }

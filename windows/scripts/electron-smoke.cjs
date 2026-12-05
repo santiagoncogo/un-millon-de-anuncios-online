@@ -12,7 +12,7 @@ function phaseIsValid(result,options) {
   if(acceptance?.phase!==options.phase||acceptance.acceptanceRunId!==options.acceptanceRunId||acceptance.keyProtection!=='windows-dpapi'||path.resolve(acceptance.profile||'')!==path.resolve(options.profile))return false;
   const checks=acceptance.checks||{};
   if(options.phase==='seed')return checks.manifestWritten===true;
-  if(options.phase==='verify')return ['sameProfile','persistedContentKey','guestDraft','queuedDraft','encryptedAttachment','settings','account','favorites','catalog','readNotice','verificationDidNotSeedData'].every(key=>checks[key]===true);
+  if(options.phase==='verify')return ['sameProfile','persistedContentKey','guestDraft','queuedDraft','encryptedAttachment','settings','account','favorites','catalog','readNotice','resumedOnboarding','importedDraft','importedEncryptedAttachment','importLedger','privateAccountCollections','encryptedReminder','verificationDidNotSeedData'].every(key=>checks[key]===true);
   if(options.phase==='verify-upgrade')return ['legacyDraft','legacyDraftMetadata','legacyContentKey','legacyGuestFavoritesState','verificationDidNotSeedData'].every(key=>checks[key]===true);
   return false;
 }

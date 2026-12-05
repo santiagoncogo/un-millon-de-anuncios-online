@@ -7,6 +7,7 @@
   let renderId = 0, toastTimer, sliderTimer, autosaveTimer, editor = null, authorization = null, saving = Promise.resolve();
   const history = [];
   const packagedPages = new Map();
+  let countries=[], welcomeDismissed=false, welcomeKey='', publicChrome=null;
   const t = key => window.UMA_I18N.words[language]?.[key] || window.UMA_I18N.words.es[key] || key;
   const el = (tag,text,className) => { const n=document.createElement(tag); if(text!=null)n.textContent=String(text);if(className)n.className=className;return n; };
   const time = value => { if(!value)return t('never');const d=new Date(value);return Number.isNaN(d.valueOf())?t('never'):new Intl.DateTimeFormat(language,{dateStyle:'medium',timeStyle:'short'}).format(d); };
@@ -42,9 +43,10 @@
     if(oldAccount && oldAccount!==next.accountId){
       clearTimeout(autosaveTimer);editor=null;route='account';routeArgs={};if($('panel').open)$('panel').close();renderRoute();
     }else if(oldLanguage!==language){renderRoute({view});}
-    else if(editor){paintChrome();renderAttachments();updateEditorStatus();restoreView(view);}
+    else if(editor){paintChrome();renderAttachments();updateEditorStatus();updateReminderStatus();restoreView(view);}
     else if(['drafts','queue','notices','account','favorites','catalog','listing'].includes(route)||(bundle.pages?.[route]&&wasSyncing&&!next.connection?.syncing)){renderRoute({view});}
     else{paintChrome();restoreView(view);}
+    welcome();
   }
   function captureView(){
     const focused=document.activeElement;
@@ -65,7 +67,7 @@
   }
   function safeMedia(value) {
     if(typeof value!=='string')return '';
-    try{const u=new URL(value,location.href);if(u.protocol==='uma:'&&['app','cache','attachments'].includes(u.hostname))return u.href;}catch{}
+    try{const u=new URL(value,location.href);if(u.protocol==='uma:'&&['app','cache','attachments','public'].includes(u.hostname))return u.href;}catch{}
     return '';
   }
   function setPublicImage(image,localSource,packagedSource){
@@ -102,15 +104,15 @@
     for(const image of node.querySelectorAll('img')){
       const source=image.dataset.original||'';
       const file=image.dataset.picture||bundle.imageMap?.[source]||bundle.imageMap?.[source.split('?')[0]];
-      const packaged=file && /^[a-zA-Z0-9_.-]+\.(webp|png|jpe?g|gif|svg)$/i.test(file) && bundle.images?.includes(file)?`assets/img/${file}`:'';
+      const packaged=!publicChrome && file && /^[a-zA-Z0-9_.-]+\.(webp|png|jpe?g|gif|svg)$/i.test(file) && bundle.images?.includes(file)?`assets/img/${file}`:'';
       setPublicImage(image,image.dataset.local||image.dataset.localSource,packaged);
       image.loading='lazy';image.decoding='async';
     }
   }
   function paintChrome(){
-    hydrateMarkup($('offline-header'),bundle.header);
+    hydrateMarkup($('offline-header'),publicChrome?.header||bundle.header);
     if(!$('offline-header').querySelector('header#uma-header-b')){const header=el('header');header.id='uma-header-b';header.className='mv-desktop-master-header';header.dataset.umaHeaderVersion='1.2.2';header.setAttribute('role','banner');header.append(...$('offline-header').childNodes);$('offline-header').append(header);}
-    hydrateMarkup($('offline-nav'),bundle.nav);
+    hydrateMarkup($('offline-nav'),publicChrome?.nav||bundle.nav);
     const keys=['home','plans','directories','community','publish','transport','jobs','account'];
     $('offline-nav').querySelectorAll('a').forEach((a,i)=>{const k=keys[i];if(!k)return;a.dataset.route=k;a.setAttribute('aria-label',t(k));const label=a.querySelector('.mv-abn-lbl');if(label)label.textContent=t(k);a.classList.toggle('desktop-active',route===k);if(route===k)a.setAttribute('aria-current','page');});
     for(const menuTrigger of $('offline-header').querySelectorAll('#uma2266-menu-trigger, .uma523-more summary')){if(menuTrigger.tagName==='SUMMARY')menuTrigger.textContent=t('menu');menuTrigger.setAttribute('aria-label',t('menu'));menuTrigger.addEventListener('click',e=>{e.preventDefault();showMenu();});}
@@ -136,6 +138,7 @@
     const title=el('strong',c.syncing?t('syncing'):c.online?t('online'):t('offline'));
     const info=el('div');info.append(title,el('small',c.lastSync?`${t('lastSync')}: ${time(c.lastSync)}`:t('never')));
     if(!c.online)info.append(el('span',t('offlineHint')));
+    if(state.settings.autoSync===false)info.append(el('span',t('syncPaused')));
     status.append(indicator,info);
     if(c.authRequired&&state.profile){const renew=button(t('renewConnection'),startAuth,'desktop-tool');renew.id='connection-renew';status.append(renew);}
     if(c.lastError)status.append(button(t('details'),()=>showPanel(t('details'),[el('p',c.lastError)]),'desktop-tool'));
@@ -154,7 +157,7 @@
     if(push&&(next!==route||JSON.stringify(args)!==JSON.stringify(routeArgs)))history.push({route,args:routeArgs});
     route=next;routeArgs=args;editor=null;clearTimeout(autosaveTimer);await renderRoute();window.scrollTo(0,0);return true;
   }
-  async function goBack(){const last=history.pop();if(last && !await navigate(last.route,last.args,false))history.push(last);}
+  async function goBack(){if($('panel').open){$('panel').close();return;}const last=history.pop();if(last && !await navigate(last.route,last.args,false))history.push(last);}
   function routeFor(raw){
     let u;try{u=new URL(raw,SITE);}catch{return null;}
     if(u.origin!==SITE)return {external:u.href};
@@ -182,16 +185,15 @@
     const main=$('local-content');main.setAttribute('aria-busy','true');
     try{
       if(bundle.pages?.[route]){
-        const key=route;
-        if(!packagedPages.has(key)){const r=await fetch(`assets/pages/${encodeURIComponent(key)}.html`);if(!r.ok)throw new Error(t('notDownloaded'));packagedPages.set(key,await r.text());}
+        const key=route,result=await call('page:get',{route:key,lang:language});
         if(ticket!==renderId)return;
-        paintPublicPage(packagedPages.get(key),bundle.captured,'es');
-        // The cached page lookup never gates the bundled first paint.
-        call('page:get',{route:key,lang:language}).then(result=>{
-          if(ticket===renderId && result?.html && result.html!==packagedPages.get(key)){const before=captureView();paintPublicPage(result.html,result.updatedAt,result.language||'es');restoreView(before);}
-        }).catch(()=>{});
+        if(result?.blocked){publicChrome=null;window.UMA_PUBLIC_VIEW.bundled();paintChrome();main.replaceChildren(card(t('notDownloaded')));}
+        else if(result?.generation){
+          try{await window.UMA_PUBLIC_VIEW.apply(result,()=>{publicChrome=result;paintChrome();paintPublicPage(result.html,result.updatedAt,result.sourceLanguage||result.language);},()=>ticket===renderId);}
+          catch(error){if(ticket!==renderId)return;await paintBundledPage(key,ticket);}
+        }else{await paintBundledPage(key,ticket);}
       }else{
-        main.replaceChildren();
+        publicChrome=null;window.UMA_PUBLIC_VIEW.bundled();paintChrome();main.replaceChildren();
         switch(route){
           case 'catalog':renderCatalog(main);break;
           case 'favorites':renderCatalog(main,true);break;
@@ -209,10 +211,15 @@
     }catch(error){if(ticket===renderId){const c=card(t('error'),message(error));c.append(button(t('retry'),renderRoute));main.replaceChildren(c);}}
     finally{if(ticket===renderId){main.setAttribute('aria-busy','false');restoreView(view);}}
   }
+  async function paintBundledPage(key,ticket){
+    if(!packagedPages.has(key)){const response=await fetch('assets/pages/'+encodeURIComponent(key)+'.html');if(!response.ok)throw new Error(t('notDownloaded'));packagedPages.set(key,await response.text());}
+    if(ticket!==renderId)return;publicChrome=null;window.UMA_PUBLIC_VIEW.bundled();paintChrome();paintPublicPage(packagedPages.get(key),bundle.captured,'es');
+  }
   function paintPublicPage(html,date,sourceLanguage){
     const main=$('local-content'),content=el('div',null,'desktop-public-content');hydrateMarkup(content,html);
     const stamp=el('div',null,'desktop-snapshot');stamp.append(el('small',`${t('savedCopy')} · ${time(date||bundle.captured)}`),el('small',t('snapshotNote')));
     main.replaceChildren(stamp);if(sourceLanguage!==language)main.append(originalNotice(sourceLanguage));main.append(content);
+    if(publicChrome?.footer){const footer=el('div',null,'desktop-public-footer');hydrateMarkup(footer,publicChrome.footer);main.append(footer);}
     // Local search is explicit; forms in saved markup never submit to a network endpoint.
     for(const form of content.querySelectorAll('form'))form.addEventListener('submit',e=>{e.preventDefault();navigate('catalog',{query:form.querySelector('input[type="search"],input[type="text"]')?.value||''});});
     for(const box of content.querySelectorAll('.mv-hero-search,.u532search')){
@@ -272,6 +279,7 @@
   function renderDrafts(main,onlyPending){
     const c=card(t(onlyPending?'queue':'drafts'));const rows=onlyPending?pending():(state.drafts||[]);
     c.append(actions(button(t('newDraft'),()=>navigate('publish')),button(t('sync'),()=>call('sync'),'desktop-button secondary')));
+    if(!onlyPending)c.append(button(t('importDraft'),importDraft,'desktop-button secondary'));
     if(!rows.length)c.append(empty(t('empty')));
     for(const d of rows){const row=el('article',null,'desktop-row');row.append(el('h2',d.fields?.title||t('draft')),statusBadge(d.state),el('small',time(d.updatedAt)));
       if(d.lastError)row.append(el('p',d.lastError,'desktop-error'));
@@ -294,29 +302,31 @@
       const input=el(f.type==='select'?'select':f.type==='textarea'?'textarea':'input');input.id=id;input.dataset.field=f.name;input.name=f.name;input.required=!!f.required;input.disabled=!!locked;
       if(input.tagName==='INPUT')input.type=['text','tel','email','url','number','checkbox','date'].includes(f.type)?f.type:'text';
       if(f.type==='textarea')input.rows=f.name==='content'?5:3;
-      for(const opt of f.options||[])input.add(new Option(opt.label,opt.value));
-      const value=old?.fields?.[f.name];if(f.type==='checkbox')input.checked=value==='1'||value===true;else if(value!=null)input.value=String(value);
+      for(const opt of window.UMA_FORM_UI.options(f,language))input.add(new Option(opt.label,opt.value));
+      const value=old?.fields?.[f.name];if(f.type==='checkbox')input.checked=value==='1'||value===true;else if(value!=null){if(input.tagName==='SELECT')window.UMA_FORM_UI.preserveChoice(input,value,language);else input.value=String(value);}
       if(f.type==='checkbox')wrapper.append(input,label);else wrapper.append(label,input);
       if(f.name==='mv_accept_responsibility')continue;
       if(essential.includes(f.name))form.append(wrapper);else advanced.append(wrapper);
     }
     form.append(advanced);
     const responsibility=schema.find(x=>x.name==='mv_accept_responsibility');
-    if(responsibility){const row=el('div',null,'desktop-field checkbox-field responsibility');const input=el('input');input.type='checkbox';input.id='field-responsibility';input.name=responsibility.name;input.dataset.field=responsibility.name;input.required=true;input.disabled=!!locked;input.checked=old?.fields?.[responsibility.name]==='1';const label=el('label',responsibility.label);label.htmlFor=input.id;row.append(input,label);form.append(row);}
+    if(responsibility){const row=el('div',null,'desktop-field checkbox-field responsibility');const input=el('input');input.type='checkbox';input.id='field-responsibility';input.name=responsibility.name;input.dataset.field=responsibility.name;input.required=true;input.disabled=!!locked;input.checked=old?.fields?.[responsibility.name]==='1';const label=el('label',window.UMA_FORM_UI.label(responsibility,language));label.htmlFor=input.id;row.append(input,label);form.append(row);}
     const cat=form.querySelector('[data-field="category_id"]'),sub=form.querySelector('[data-field="subcategory_id"]'),groups=schema.find(f=>f.name==='subcategory_id')?.byCategory;
-    if(cat&&sub&&groups){const update=(prior='')=>{sub.replaceChildren(new Option('—',''));for(const opt of groups[cat.value]||[])sub.add(new Option(opt.label,opt.value));sub.value=prior;};update(old?.fields?.subcategory_id||'');cat.addEventListener('change',()=>{update();markDirty();});}
+    if(cat&&sub&&groups){const update=(prior='')=>window.UMA_FORM_UI.populateSubcategories(cat,sub,groups,prior,language);update(old?.fields?.subcategory_id||'');cat.addEventListener('change',()=>{update();markDirty();});}
     form.addEventListener('input',markDirty);form.addEventListener('change',markDirty);
     editor={id:old?.id||'',dirty:false,revision:0,locked:!!locked,accountId:state.accountId};
     const attachments=el('div',null,'desktop-attachments');attachments.id='draft-attachments';
     c.append(form,el('h2',t('photos')),el('p',t('firstPhoto'),'desktop-muted'),attachments);
-    if(language!=='es')c.append(el('p',t('formOriginal'),'desktop-language-note'));
+    if(language!=='es')c.append(el('p',window.UMA_FORM_UI.message('subcategoryOriginal',language),'desktop-language-note'));
     if(!locked){
       c.append(actions(button(t('addPhotos'),async b=>{b.disabled=true;try{await saveEditor(true);if(editor?.id)await call('draft:attach',{id:editor.id});}finally{b.disabled=false;}}),button(t('save'),async()=>{await saveEditor(true);tell(t('saved'));},'desktop-button secondary'),button(t('submit'),async b=>{b.disabled=true;try{await submitDraft();}finally{b.disabled=false;}},'desktop-button primary')));
     }else if(['queued','auth_required'].includes(old.state)&&!old.attempts)c.append(button(t('cancelQueue'),async()=>{await call('draft:unqueue',{id:old.id});await navigate('publish',{id:old.id},false);},'desktop-button secondary'));
     c.append(actions(button(t('returnDrafts'),()=>navigate('drafts'),'desktop-button secondary'),button(t('viewQueue'),()=>navigate('queue'),'desktop-button secondary')));
-    main.append(c);renderAttachments();updateEditorStatus();
+    c.append(button(t('exportDraft'),async()=>{await saveEditor(true);const r=await call('draft:export',{id:editor.id});if(r.exported)tell(t('exportDone'));},'desktop-button secondary'));
+    if(!old||old.state!=='received')appendReminder(c);
+    main.append(c);renderAttachments();updateEditorStatus();updateReminderStatus();
   }
-  function translatedField(f){const keys={title:'title',content:'description',mv_price:'price',mv_city:'location',category_id:'category',subcategory_id:'subcategory'};return keys[f.name]?t(keys[f.name])+(f.required?' *':''):f.label;}
+  function translatedField(f){return window.UMA_FORM_UI.label(f,language);}
   function markDirty(){if(!editor||editor.locked)return;editor.dirty=true;editor.revision++;clearTimeout(autosaveTimer);autosaveTimer=setTimeout(()=>saveEditor().catch(showError),650);}
   function readFields(){const result={};for(const input of document.querySelectorAll('#draft-form [data-field]'))result[input.dataset.field]=input.type==='checkbox'?(input.checked?'1':''):input.value;return result;}
   function saveEditor(force=false){
@@ -387,11 +397,11 @@
     }else c.append(el('h2',t('guest')),el('p',t('guestDraft')),button(t('login'),startAuth,'desktop-button primary'));
     const bridge=state.connection?.bridgeAvailable;
     c.append(el('p',t(bridge===true?'bridgeReady':bridge===false?'bridgeMissing':'bridgeUnknown'),'desktop-muted desktop-bridge-state'));
-    c.append(actions(...['drafts','queue','favorites','notices','settings'].map(key=>button(t(key),()=>navigate(key),'desktop-button secondary'))));appendGuestDrafts(c);main.append(c);
+    c.append(actions(...['drafts','queue','favorites','notices','settings'].map(key=>button(t(key),()=>navigate(key),'desktop-button secondary'))));appendGuestDrafts(c);appendAccountCollections(c);main.append(c);
   }
   function appendGuestDrafts(c){
     if(!state.profile||!state.guestDrafts?.length)return;c.append(el('h2',t('guestDraftsAvailable')));
-    for(const d of state.guestDrafts){const row=el('article',null,'desktop-row');row.append(el('strong',d.fields?.title||t('draft')),el('small',time(d.updatedAt)),button(t('adoptDraft'),async()=>{await call('draft:adopt',{id:d.id});await navigate('publish',{id:d.id});}));c.append(row);}
+    for(const d of state.guestDrafts){const row=el('article',null,'desktop-row');row.append(el('strong',d.fields?.title||t('draft')),el('small',time(d.updatedAt)),button(t('copyGuest'),async()=>{const copied=await call('draft:adopt',{id:d.id});await navigate('publish',{id:copied.savedDraftId});}));c.append(row);}
   }
   function renderNotices(main){
     const c=card(t('notices'));if(!(state.notices||[]).length)c.append(empty(t('noNotices')));
@@ -405,31 +415,77 @@
     const form=el('form');form.onsubmit=e=>e.preventDefault();
     const fields={};const add=(key,label,type,options)=>{const row=el('div',null,`desktop-field ${type==='checkbox'?'checkbox-field':''}`),input=el(type==='select'?'select':'input'),name=el('label',label);input.id='setting-'+key;name.htmlFor=input.id;if(type!=='select')input.type=type;for(const [value,text] of options||[])input.add(new Option(text,value));if(type==='checkbox'){input.checked=!!state.settings[key];row.append(input,name);}else{input.value=state.settings[key]??'';row.append(name,input);}fields[key]=input;form.append(row);return input;};
     add('language',t('language'),'select',Object.entries(localeNames));add('theme',t('theme'),'select',[['light',t('light')],['dark',t('dark')]]);
-    for(const key of ['notifications','background','downloadImages'])add(key,t(key),'checkbox');
+    for(const key of ['notifications','background','downloadImages','autoSync'])add(key,t(key),'checkbox');
     if(edition.supportsAutoLaunch)add('autoLaunch',t('autoLaunch'),'checkbox');else form.append(el('p',t('autoLaunchUnavailable'),'desktop-muted'));
     const limit=add('maxCacheMb',t('cacheLimit'),'number');limit.min='25';limit.max='4096';limit.step='1';
     form.append(button(t('saveSettings'),async()=>{if(!form.reportValidity())return;const values={};for(const [key,input] of Object.entries(fields))values[key]=input.type==='checkbox'?input.checked:input.type==='number'?Number(input.value):input.value;await call('settings:update',values);tell(t('settingsSaved'));}));c.append(form);
-    c.append(el('h2',t('storage')),el('p',t('clearCacheHint'),'desktop-muted'),actions(button(t('sync'),()=>call('sync')),button(t('clearCache'),()=>confirmAction(t('clearConfirm'),async()=>{await call('cache:clear');renderRoute();}),'desktop-button secondary')));
+    c.append(el('h2',t('storage')),el('p',t('clearCacheHint'),'desktop-muted'),actions(button(t('sync'),()=>call('sync')),button(t(state.settings.autoSync===false?'resumeSync':'pauseSync'),async()=>{await call('settings:update',{autoSync:state.settings.autoSync===false});renderRoute();},'desktop-button secondary'),button(t('clearCache'),()=>confirmAction(t('clearConfirm'),async()=>{await call('cache:clear');renderRoute();}),'desktop-button secondary')));
     const updateLabel=edition.channel==='msix'&&!edition.testingOnly?'openStoreUpdates':edition.supportsNsisUpdates?'checkUpdates':'updateInstructions';
     const updateButtons=[button(t(updateLabel),async()=>{const r=await call('updates:check');tell(r?.messageKey?t(r.messageKey):r?.message||t('updateNone'));})];
     if(edition.supportsNsisUpdates)updateButtons.push(button(t('installUpdate'),async()=>{const r=await call('updates:install');if(r?.message)tell(r.message);},'desktop-button secondary'));
     updateButtons.push(button(t('diagnostics'),async()=>{const r=await call('diagnostics:export');if(r?.message)tell(r.message);},'desktop-button secondary'));
     c.append(el('h2',t('version')),actions(...updateButtons));
-    c.append(button(t('help'),()=>navigate('help'),'desktop-button secondary'));main.append(c);
+    c.append(actions(button(t('help'),()=>navigate('help'),'desktop-button secondary'),button(t('guideRestart'),async()=>{welcomeDismissed=false;welcomeKey='';await call('welcome:restart');welcome();window.scrollTo(0,0);},'desktop-button secondary')));main.append(c);
+  }
+  async function importDraft(){
+    if(!await flushEditor())return;const result=await call('draft:import');
+    if(result.imported){tell(t(result.duplicate?'importDuplicate':'importDone'));await navigate('publish',{id:result.savedDraftId});}
+  }
+  function appendReminder(container){
+    const section=el('section',null,'desktop-reminder');section.append(el('h2',t('reminderTitle')),el('p',t('reminderHint'),'desktop-muted'));
+    const row=el('div',null,'desktop-field'),label=el('label',t('reminderAt')),input=el('input');input.type='datetime-local';input.id='draft-reminder-at';label.htmlFor=input.id;row.append(label,input);
+    const saved=state.reminders?.find(item=>item.draftId===editor?.id);
+    if(saved){const d=new Date(saved.dueAt);input.value=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
+    const status=el('p',null,'desktop-muted');status.id='draft-reminder-status';
+    section.append(row,status,actions(button(t('reminderSet'),async()=>{if(!input.value){input.reportValidity();throw new Error(t('fieldRequired'));}const dueAt=new Date(input.value).getTime();await saveEditor(true);await call('reminder:set',{id:editor.id,dueAt});updateReminderStatus();}),button(t('reminderRemove'),async()=>{await saveEditor(true);await call('reminder:remove',{id:editor.id});input.value='';updateReminderStatus();},'desktop-button secondary')));container.append(section);
+  }
+  function updateReminderStatus(){
+    const node=$('draft-reminder-status');if(!node)return;
+    if(state.remindersError){node.textContent=state.remindersError;return;}
+    const saved=state.reminders?.find(item=>item.draftId===editor?.id);
+    node.textContent=saved?(saved.deliveredAt?t('reminderDelivered')+' · ':'')+time(saved.dueAt):t('reminderNone');
+  }
+  function appendAccountCollections(container){
+    if(!state.profile)return;const account=state.accountView;
+    container.append(el('h2',t('accountOffline')));
+    if(!account){container.append(el('p',t('accountUnavailable'),'desktop-muted'));return;}
+    for(const key of ['listings','requests','bookings']){
+      const part=account.sections[key],box=el('section',null,'desktop-account-section');box.append(el('h3',t(key)));
+      if(part.receivedAt)box.append(el('small',t('savedCopy')+' · '+time(part.receivedAt)));
+      if(part.state==='unsupported')box.append(el('p',t('accountUnsupported'),'desktop-muted'));
+      else if(part.state!=='ready')box.append(el('p',t('accountUnavailable'),'desktop-muted'));
+      if(part.freshness==='stale')box.append(el('p',t('accountStale'),'desktop-muted'));
+      if(part.complete!==true&&part.hasData)box.append(el('p',t('accountPartial'),'desktop-muted'));
+      if(part.hasData&&!part.items?.length)box.append(el('p',t('accountEmpty'),'desktop-muted'));
+      for(const item of part.items||[]){const row=el('article',null,'desktop-row');row.append(el('strong',item.title||('#'+item.id)),el('span',item.state));if(item.url)row.append(button(t('openOnline'),()=>call('open:external',{url:item.url}),'desktop-button secondary'));box.append(row);}
+      container.append(box);
+    }
   }
   function welcome(){
-    if(localStorage.getItem('uma-windows-welcome')==='1')return;
-    const box=$('welcome');box.hidden=false;box.replaceChildren(el('h2',t('welcomeTitle')),el('p',t('welcomeText')),actions(button(t('welcomeDone'),()=>{localStorage.setItem('uma-windows-welcome','1');box.hidden=true;}),button(t('language'),showLanguages,'desktop-button secondary')));
+    if(!state)return;const progress=state.onboarding||{step:0,completed:false,country:''},box=$('welcome');
+    if(progress.completed||welcomeDismissed){box.hidden=true;return;}
+    const key=JSON.stringify([language,progress]);if(key===welcomeKey&&!box.hidden)return;welcomeKey=key;
+    const step=Math.max(0,Math.min(7,Number(progress.step)||0));box.hidden=false;
+    const logo=el('img');logo.src='assets/logo.png';logo.width=56;logo.height=56;logo.alt='Un Millón de Anuncios';
+    box.replaceChildren(logo,el('small',t('guideStep')+' '+(step+1)+' / 8'),el('h2',t('guide'+step+'Title')),el('p',t('guide'+step+'Body')));
+    if(step===0){const select=el('select');select.id='welcome-language';select.setAttribute('aria-label',t('language'));for(const [code,name] of Object.entries(localeNames))select.add(new Option(name,code));select.value=language;select.onchange=()=>call('settings:update',{language:select.value}).catch(showError);box.append(select);}
+    if(step===1){const label=el('label',t('guideCountry')),select=el('select');select.id='welcome-country';label.htmlFor=select.id;select.add(new Option('—',''));for(const row of countries)select.add(new Option(row.labels[language]||row.labels.es,row.code));select.value=progress.country||'';select.onchange=()=>call('welcome:update',{country:select.value}).catch(showError);box.append(label,select);}
+    const buttons=[];
+    if(step>0)buttons.push(button(t('guidePrevious'),()=>call('welcome:update',{step:step-1}),'desktop-button secondary'));
+    buttons.push(button(step===7?t('welcomeDone'):t('guideNext'),()=>call('welcome:update',step===7?{step:7,completed:true}:{step:step+1})));
+    const skip=button(t('guideSkip'),()=>call('welcome:update',{completed:true}),'desktop-button secondary');skip.dataset.welcomeSkip='true';buttons.push(skip);
+    buttons.push(button(t('guideClose'),()=>{welcomeDismissed=true;box.hidden=true;},'desktop-button secondary'));box.append(actions(...buttons));
   }
   document.addEventListener('click',event=>{const a=event.target.closest('a[data-link],a[data-route]');if(!a)return;event.preventDefault();const promise=a.dataset.route?navigate(a.dataset.route):follow(a.dataset.link);Promise.resolve(promise).catch(showError);});
   $('close-panel').onclick=()=>$('panel').close();
   document.addEventListener('keydown',event=>{if(event.key==='s'&&(event.ctrlKey||event.metaKey)&&editor){event.preventDefault();saveEditor(true).then(()=>tell(t('saved'))).catch(showError);}if(event.altKey&&event.key==='ArrowLeft'){event.preventDefault();goBack();}});
+  for(const event of ['online','offline'])window.addEventListener(event,()=>call('network:hint',{online:navigator.onLine}).catch(()=>{}));
   window.addEventListener('beforeunload',event=>{if(editor?.dirty){event.preventDefault();event.returnValue='';saveEditor().catch(showError);}});
   setInterval(updateClock,1000);
   async function boot(){
     if(!window.uma?.call)throw new Error('La aplicación de escritorio no ha cargado su conexión local.');
-    const [data,form,initial]=await Promise.all([fetch('assets/bundle.json').then(r=>r.json()),fetch('assets/form.json').then(r=>r.json()),window.uma.call('state')]);
-    bundle=data;schema=form;acceptState(initial);window.uma.onState(acceptState);await renderRoute();welcome();
+    const [data,form,initial,countryData,formLabels]=await Promise.all([fetch('assets/bundle.json').then(r=>r.json()),fetch('assets/form.json').then(r=>r.json()),window.uma.call('state'),fetch('data/uma-countries.json').then(r=>r.json()),fetch('data/form-labels.json').then(r=>r.json())]);
+    bundle=data;schema=form;countries=countryData.countries;window.UMA_FORM_UI.configure(formLabels,countryData);acceptState(initial);window.uma.onState(acceptState);await renderRoute();welcome();
   }
   boot().catch(error=>{const c=card('Un Millón de Anuncios',message(error));c.append(button('Reintentar',()=>location.reload()));$('local-content').replaceChildren(c);$('local-content').setAttribute('aria-busy','false');});
 })();

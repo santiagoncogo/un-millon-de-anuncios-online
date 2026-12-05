@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { AppSnapshot } from './shared';
-const allowed = new Set(['state','settings:update','draft:save','draft:delete','draft:queue','draft:unqueue','draft:attach','draft:adopt','attachment:remove','sync','auth:start','auth:logout','favorite:toggle','notice:read','open:external','cache:clear','diagnostics:export','updates:check','updates:install','page:get']);
+const allowed = new Set(['state','settings:update','draft:save','draft:delete','draft:queue','draft:unqueue','draft:attach','draft:adopt','attachment:remove','sync','auth:start','auth:logout','favorite:toggle','notice:read','open:external','cache:clear','diagnostics:export','updates:check','updates:install','page:get','welcome:update','welcome:restart','reminder:set','reminder:remove','network:hint','draft:import','draft:export']);
 contextBridge.exposeInMainWorld('uma',Object.freeze({
   async call(action:string,payload:unknown={}) {
     if(!allowed.has(action))throw new Error('Operación no disponible.');

@@ -21,7 +21,7 @@ const STATES = new Set<DraftState>(['draft', 'queued', 'sending', 'received', 'r
 const ATTACHMENT_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'video/mp4', 'video/webm']);
 const DEFAULT_SETTINGS: Settings = {
   language: 'es', notifications: true, background: false, autoLaunch: false,
-  maxCacheMb: 250, downloadImages: true, theme: 'light',
+  maxCacheMb: 250, downloadImages: true, autoSync: true, theme: 'light',
 };
 
 export class StoreError extends Error {
@@ -140,7 +140,7 @@ export class Store {
   updateSettings(patch: Partial<Settings>): Settings {
     if (!patch || typeof patch !== 'object' || Array.isArray(patch)) fail('INVALID_SETTINGS', 'Los ajustes no son válidos.');
     const result = this.getSettings();
-    const booleanKeys = new Set(['notifications', 'background', 'autoLaunch', 'downloadImages']);
+    const booleanKeys = new Set(['notifications', 'background', 'autoLaunch', 'downloadImages', 'autoSync']);
     for (const [key, value] of Object.entries(patch)) {
       if (booleanKeys.has(key)) {
         if (typeof value !== 'boolean') fail('INVALID_SETTINGS', 'El ajuste debe estar activado o desactivado.');
@@ -389,6 +389,10 @@ export class Store {
     const rows = this.db.prepare('SELECT id,payload,time,read FROM notices WHERE account_id=? ORDER BY time DESC,id LIMIT 1000').all(account(accountId)) as unknown as NoticeRow[];
     return rows.map(row => ({ ...this.decode<Notice>(row.payload), id: row.id, time: row.time, read: !!row.read }));
   }
+  getNotice(accountId: string, noticeId: string): Notice | null {
+    const row = this.db.prepare('SELECT id,payload,time,read FROM notices WHERE account_id=? AND id=?').get(account(accountId), itemId(noticeId)) as unknown as NoticeRow | undefined;
+    return row ? { ...this.decode<Notice>(row.payload), id: row.id, time: row.time, read: !!row.read } : null;
+  }
   upsertNotices(accountId: string, notices: Notice[]): void {
     account(accountId);
     if (!Array.isArray(notices) || notices.length > 1000) fail('INVALID_NOTICES', 'La lista de avisos no es válida.');
@@ -408,6 +412,58 @@ export class Store {
     this.db.prepare('UPDATE notices SET read=1 WHERE account_id=? AND id=?').run(account(accountId), itemId(noticeId));
     const row = this.db.prepare('SELECT id,payload,time,read FROM notices WHERE account_id=? AND id=?').get(accountId, noticeId) as unknown as NoticeRow | undefined;
     return row ? { ...this.decode<Notice>(row.payload), id: row.id, time: row.time, read: !!row.read } : null;
+  }
+
+  /** Import receipts are private and scoped to the destination account. */
+  findImportedDraft(accountId: string, archiveHash: string): Draft | null {
+    account(accountId);
+    if (!/^[a-f0-9]{64}$/.test(archiveHash)) fail('INVALID_ARCHIVE_HASH', 'La copia no tiene un identificador válido.');
+    const encoded = this.getMeta<string>(`draftImports:${accountId}`);
+    if (encoded === null || encoded === undefined) return null;
+    if (typeof encoded !== 'string') fail('PRIVATE_DATA_LOCKED', 'No se puede abrir el registro de importaciones.');
+    const rows = this.decode<{ hash: string; id: string }[]>(encoded);
+    if (!Array.isArray(rows) || rows.length > 1000 || rows.some(row => !row || typeof row.hash !== 'string' || !/^[a-f0-9]{64}$/.test(row.hash) || typeof row.id !== 'string' || !UUID.test(row.id))) {
+      fail('PRIVATE_DATA_LOCKED', 'No se puede abrir el registro de importaciones.');
+    }
+    const row = rows.find(row => row.hash === archiveHash);
+    return row ? this.getDraft(accountId, row.id) : null;
+  }
+
+  /** Files are already encrypted and fsynced; draft + receipt become durable together. */
+  importDraftCopy(accountId: string, input: Record<string, string>, files: Attachment[], archiveHash: string): { draft: Draft; duplicate: boolean } {
+    account(accountId);
+    const existing = this.findImportedDraft(accountId, archiveHash);
+    if (existing) return { draft: existing, duplicate: true };
+    const fields = textFields(input);
+    fields.mv_accept_responsibility = '';
+    if (!Array.isArray(files) || files.length > 12) fail('ATTACHMENT_LIMIT', 'La copia admite como máximo 12 archivos.');
+    const seen = new Set<string>(); let total = 0;
+    const attachments: Attachment[] = files.map(file => {
+      id(file.id);
+      if (seen.has(file.id) || !ATTACHMENT_MIMES.has(file.mime) || typeof file.name !== 'string' || !file.name || file.name.length > 200 || /[\0/\\]/.test(file.name)) fail('INVALID_ATTACHMENT', 'Un archivo de la copia no es válido.');
+      seen.add(file.id);
+      if (!Number.isSafeInteger(file.size) || file.size < 1 || file.size > 25000000 || (total += file.size) > 100000000 || typeof file.path !== 'string') fail('ATTACHMENT_LIMIT', 'Cada archivo admite 25 MB y la copia completa 100 MB.');
+      let actual: string;
+      try { actual = realpathSync(file.path); } catch { return fail('ATTACHMENT_MISSING', 'No se encuentra un archivo de la copia.'); }
+      const rel = relative(realpathSync(this.root), actual);
+      if (!rel || rel === '..' || rel.startsWith(`..${process.platform === 'win32' ? '\\' : '/'}`) || isAbsolute(rel)) fail('INVALID_ATTACHMENT', 'El archivo debe estar guardado dentro de los datos de la aplicación.');
+      if (!Number.isSafeInteger(file.storedSize) || file.storedSize !== file.size + 33) fail('INVALID_ATTACHMENT', 'La copia del archivo debe estar protegida.');
+      const stat = statSync(actual);
+      if (!stat.isFile() || stat.size !== file.storedSize) fail('INVALID_ATTACHMENT', 'La copia del archivo ha cambiado.');
+      return { id: file.id, name: file.name, mime: file.mime, size: file.size, storedSize: file.storedSize, path: actual };
+    });
+    return this.transaction(() => {
+      const duplicate = this.findImportedDraft(accountId, archiveHash);
+      if (duplicate) return { draft: duplicate, duplicate: true };
+      const draftId = randomUUID(), now = Date.now();
+      this.db.prepare('INSERT INTO drafts(id,account_id,state,created_at,updated_at,attempts,next_retry_at,payload) VALUES(?,?,?,?,?,0,0,?)')
+        .run(draftId, accountId, 'draft', now, now, this.encode({ fields, attachments }));
+      const encoded = this.getMeta<string>(`draftImports:${accountId}`);
+      const ledger = encoded ? this.decode<{ hash: string; id: string }[]>(encoded) : [];
+      const next = [...ledger.filter(row => row.hash !== archiveHash), { hash: archiveHash, id: draftId }].slice(-1000);
+      this.setMeta(`draftImports:${accountId}`, this.encode(next));
+      return { draft: this.requireDraft(accountId, draftId), duplicate: false };
+    });
   }
 
   close(): void { this.db.close(); }

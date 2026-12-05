@@ -16,6 +16,10 @@ $publisherCalls = 0;
 $publisherAllowed = true;
 $capturedInner = null;
 $users = array();
+$registeredRoutes = array('/mv-news/v1/publish' => true);
+$accountRequests = array();
+$accountV1Response = new stdClass();
+$accountV2Response = new stdClass();
 foreach (array(7, 8) as $id) $users[$id] = (object) array('ID' => $id, 'display_name' => 'Test ' . $id,
     'user_login' => 'test' . $id, 'user_email' => 'test' . $id . '@example.test', 'user_pass' => 'test-hash-' . $id,
     'user_status' => 0, 'roles' => array('subscriber'));
@@ -102,11 +106,17 @@ function get_post_status($id) { return get_post_field('post_status', $id); }
 function get_the_title($id) { return get_post_field('post_title', $id); }
 function get_post_thumbnail_id($id) { return 1; }
 function get_permalink($id) { return 'https://example.test/anuncio/' . $id; }
-function rest_get_server() { return new class { function get_routes() { return array('/mv-news/v1/publish' => true); } }; }
+function rest_get_server() { return new class { function get_routes() { global $registeredRoutes; return $registeredRoutes; } }; }
 function rest_do_request($request) {
-    global $publisherCalls, $publisherAllowed, $capturedInner, $posts;
+    global $publisherCalls, $publisherAllowed, $capturedInner, $posts, $accountRequests, $accountV1Response, $accountV2Response;
     if (!get_current_user_id()) return new WP_REST_Response(array('message' => 'Unauthenticated'), 401);
     $route = $request->get_route();
+    if ($route === '/uma-offline/v1/account' || $route === '/uma-offline/v2/account') {
+        $accountRequests[] = array('route' => $route, 'user_id' => get_current_user_id(), 'nonce' => $request->get_header('X-WP-Nonce'));
+        $response = $route === '/uma-offline/v2/account' ? $accountV2Response : $accountV1Response;
+        if ($response instanceof Exception) throw $response;
+        return $response;
+    }
     if ($route === '/mv-news/v1/publish') {
         $publisherCalls++;
         $capturedInner = $request;
@@ -159,6 +169,35 @@ clear_poll($start['device_code']);
 expect(uma_windows_auth_poll(request(array('device_code' => $start['device_code'])))->get_data()['token'] === $token7, 'lost poll response is safely retryable');
 expect(uma_windows_bearer_permission(request(array(), $token7)) === true, 'valid bearer accepted');
 expect(is_wp_error(uma_windows_authenticate(request(array(), 'uw1_' . str_repeat('A', 43)))), 'forged bearer rejected');
+
+// V2 is preferred only when registered; failures never fall back to V1.
+wp_set_current_user(8);
+$accountV1Response = new WP_REST_Response(array('id' => 7, 'name' => 'Cuenta legado'), 200);
+$accountV2Response = new WP_REST_Response(array('protocol_version' => 2, 'account_schema' => 1, 'user_id' => 7, 'sections' => array()), 200);
+$accountRequests = array();
+$legacyAccount = uma_windows_account(request(array(), $token7));
+expect($legacyAccount === $accountV1Response && count($accountRequests) === 1 && $accountRequests[0]['route'] === '/uma-offline/v1/account', 'V1 is used only when V2 is not registered');
+expect($accountRequests[0]['user_id'] === 7 && $accountRequests[0]['nonce'] === 'testnonce:7:wp_rest' && get_current_user_id() === 8, 'account delegation uses bearer principal and restores outer principal');
+$registeredRoutes['/uma-offline/v2/account'] = true;
+$accountRequests = array();
+$modernAccount = uma_windows_account(request(array(), $token7));
+expect($modernAccount === $accountV2Response && count($accountRequests) === 1 && $accountRequests[0]['route'] === '/uma-offline/v2/account', 'registered V2 account route is preferred unchanged');
+foreach (array(401, 403, 404, 500) as $status) {
+    $accountV2Response = new WP_REST_Response(array('message' => 'V2 denied or unavailable'), $status);
+    $accountRequests = array();
+    $failure = uma_windows_account(request(array(), $token7));
+    expect($failure === $accountV2Response && $failure->get_status() === $status && count($accountRequests) === 1 && $accountRequests[0]['route'] === '/uma-offline/v2/account' && get_current_user_id() === 8, 'V2 error ' . $status . ' cannot downgrade account permissions');
+}
+$accountV2Response = new WP_REST_Response(array('malformed' => true), 200);
+$accountRequests = array();
+expect(uma_windows_account(request(array(), $token7)) === $accountV2Response && count($accountRequests) === 1, 'malformed V2 remains V2 for client validation and never downgrades');
+$accountV2Response = new WP_Error('v2_account_denied', 'Denied', array('status' => 403));
+$accountRequests = array();
+expect(uma_windows_account(request(array(), $token7)) === $accountV2Response && count($accountRequests) === 1 && get_current_user_id() === 8, 'V2 WordPress error is preserved without fallback');
+$accountV2Response = new RuntimeException('synthetic account error');
+try { uma_windows_account(request(array(), $token7)); throw new RuntimeException('Expected account exception was not propagated'); }
+catch (RuntimeException $error) { expect($error->getMessage() === 'synthetic account error' && get_current_user_id() === 8, 'V2 exception restores the outer account'); }
+unset($registeredRoutes['/uma-offline/v2/account']);
 
 list($start8, $approved8) = connect_test_user(8);
 $token8 = $approved8['token'];

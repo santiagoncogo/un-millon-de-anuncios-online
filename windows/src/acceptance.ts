@@ -5,6 +5,10 @@ import { createHash, randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { Store } from './store';
 import { Vault, atomicWrite } from './vault';
+import { WelcomeGuide, type WelcomeProgress } from './onboarding';
+import { OfflineReminders, type LocalReminder } from './offline-reminders';
+import { mergeAccountSnapshot, accountViewFromProfile, type OfflineAccountItem } from './account-snapshot';
+import { exportDraftArchive, importDraftArchive, inspectDraftArchive } from './draft-transfer';
 import type { Draft, Listing, Notice, Profile, Settings } from './shared';
 
 type Phase = 'seed' | 'verify' | 'verify-upgrade';
@@ -34,6 +38,21 @@ interface RestartManifest extends ManifestBase {
     attachmentSha256: string;
     encryptedAttachmentSha256: string;
     probeSha256: string;
+    onboarding: WelcomeProgress;
+    importedDraft: Draft;
+    importArchiveSha256: string;
+    importedAttachmentSha256: string;
+    importedEncryptedAttachmentSha256: string;
+    accountCollections: {
+      listings: OfflineAccountItem[];
+      requests: OfflineAccountItem[];
+      bookings: OfflineAccountItem[];
+      receivedAt: number;
+      generatedAt: number;
+    };
+    reminder: LocalReminder;
+    encryptedReminderSha256: string;
+    reminderPlaintextSha256: string;
   };
 }
 interface UpgradeManifest extends ManifestBase {
@@ -58,6 +77,17 @@ function check(condition: unknown, message: string): asserts condition {
 function sha256(value: Buffer): string { return createHash('sha256').update(value).digest('hex'); }
 function sameJSON(actual: unknown, expected: unknown): boolean {
   return isDeepStrictEqual(JSON.parse(JSON.stringify(actual ?? null)), JSON.parse(JSON.stringify(expected ?? null)));
+}
+function reminderFile(dataRoot: string, owner: string): string {
+  return path.join(dataRoot, 'reminders-v1', sha256(Buffer.from(owner)) + '.bin');
+}
+function verifyPrivateTextAbsent(dataRoot: string, markers: string[]): void {
+  for (const file of ['uma.sqlite', 'uma.sqlite-wal']) {
+    const target = path.join(dataRoot, file);
+    if (!fs.existsSync(target)) continue;
+    const bytes = fs.readFileSync(target);
+    for (const marker of markers) check(!bytes.includes(Buffer.from(marker)), 'los datos privados aparecen sin cifrar en la base local.');
+  }
 }
 function configuration(): Configuration | null {
   const phase = process.env.UMA_SMOKE_PHASE;
@@ -100,8 +130,23 @@ function seed(context: Context, config: Configuration, keyProtectedSha256: strin
   const { store, vault, dataRoot, version } = context;
   const owner = '900000001';
   check(store.getDrafts('guest').length === 0 && store.getDrafts(owner).length === 0, 'el perfil de seed ya contiene borradores.');
-  const account = store.setProfile({ id: Number(owner), name: 'Cuenta sintética de aceptación' });
-  const settings = store.updateSettings({ language: 'es', theme: 'dark', notifications: false, background: false, autoLaunch: false, downloadImages: false, maxCacheMb: 75 });
+  const now = Date.now(), generated = Math.floor(now / 1000);
+  const ready = { state: 'ready', checked_at: generated, refresh_after: 900, complete: true };
+  // Exact Android V2 schema-1 shape. No live account or endpoint is contacted.
+  const account = store.setProfile(mergeAccountSnapshot(null, {
+    protocol_version: 2, account_schema: 1, user_id: Number(owner), generated_at: generated,
+    sections: {
+      profile: { ...ready, data: { id: Number(owner), name: 'Cuenta sintética de aceptación', slug: 'aceptacion-windows', email: 'acceptance@example.test', roles: ['subscriber'] } },
+      listings: { ...ready, limit: 40, items: [{ id: 701, type: 'mv_listing', title: `Anuncio privado sintético ${config.runId}`, state: 'pending', url: '', modified_at: generated }] },
+      requests: { ...ready, limit: 40, items: [{ id: 702, type: 'mv_pub_request', title: `Solicitud privada sintética ${config.runId}`, state: 'draft', url: '', modified_at: generated }] },
+      bookings: { ...ready, limit: 40, items: [{ id: 703, type: 'uma_booking', title: `Reserva privada sintética ${config.runId}`, state: 'future', url: '', modified_at: generated }] },
+    },
+  }, Number(owner), now));
+  const accountView = accountViewFromProfile(account, Number(owner), now);
+  check(accountView?.protocolVersion === 2 && accountView.status === 'ready', 'no se preparó la copia V2 de la cuenta.');
+  check(accountView.sections.listings.items?.length === 1 && accountView.sections.requests.items?.length === 1 && accountView.sections.bookings.items?.length === 1, 'faltan colecciones privadas en la copia V2.');
+  const settings = store.updateSettings({ language: 'es', theme: 'dark', notifications: false, background: false, autoLaunch: false, autoSync: false, downloadImages: false, maxCacheMb: 75 });
+  const onboarding = new WelcomeGuide(store, new Set(['GQ'])).update({ step: 3, completed: false, country: 'GQ' });
   const guestDraft = store.saveDraft('guest', { fields: { title: 'Borrador local: reinicio real', content: `Ejecución sintética ${config.runId}` } });
   let queuedDraft = store.saveDraft(owner, { fields: {
     title: 'Anuncio sintético en cola', content: 'Sólo para aceptación automática; nunca se envía.',
@@ -116,9 +161,27 @@ function seed(context: Context, config: Configuration, keyProtectedSha256: strin
     storedSize: fs.statSync(attachmentPath).size, path: attachmentPath,
   });
   queuedDraft = store.queueDraft(owner, queuedDraft.id);
+  // Exercise the actual transfer API, including the encrypted import receipt, before restarting.
+  const archive = exportDraftArchive(queuedDraft, attachment => {
+    check(attachment.path, 'falta la ruta protegida del adjunto que se exporta.');
+    return vault.read(attachment.path);
+  });
+  const archivePreview = inspectDraftArchive(archive);
+  const imported = importDraftArchive(archive, owner, store, vault, dataRoot);
+  const importedDraft = imported.draft;
+  check(!imported.duplicate && importedDraft.id !== queuedDraft.id && importedDraft.state === 'draft' && importedDraft.attempts === 0 && importedDraft.fields.mv_accept_responsibility === '' && !importedDraft.receipt, 'la importación heredó el envío original.');
+  const importedAttachmentPath = importedDraft.attachments[0]?.path;
+  check(importedAttachmentPath && importedAttachmentPath !== attachmentPath, 'la importación no creó su propia copia protegida.');
+  check(sha256(vault.read(importedAttachmentPath)) === sha256(image), 'la importación cambió los bytes del adjunto.');
+  const reminder = new OfflineReminders({ root: dataRoot, store, vault }).set(owner, importedDraft.id, now + 24 * 60 * 60 * 1000);
+  const reminderPath = reminderFile(dataRoot, owner);
+  const reminderPlaintext = vault.read(reminderPath);
+  check(!fs.readFileSync(reminderPath).includes(Buffer.from(reminder.id)), 'el recordatorio no quedó cifrado.');
   store.toggleFavorite('guest', 'acceptance-guest');
   store.toggleFavorite(owner, 'acceptance-account');
-  const listing: Listing = { id: 'acceptance-offline', title: 'Catálogo sintético conservado', url: 'https://unmillondeanuncios.online/', language: 'es', downloadedAt: 1 };
+  const bundledImage = store.getCatalog('es').find(item => item.localImage)?.localImage;
+  check(bundledImage, 'falta una imagen incluida para comprobar el catálogo tras el reinicio.');
+  const listing: Listing = { id: 'acceptance-offline', title: 'Catálogo sintético conservado', url: 'https://unmillondeanuncios.online/', language: 'es', downloadedAt: 1, localImage: bundledImage };
   store.replaceCatalog([listing], 'es');
   store.upsertNotices(owner, [{ id: 'acceptance-notice', title: 'Aviso sintético', body: 'Lectura local conservada', time: 1, read: false }]);
   store.markNoticeRead(owner, 'acceptance-notice');
@@ -133,16 +196,22 @@ function seed(context: Context, config: Configuration, keyProtectedSha256: strin
       catalog: store.getCatalog('es'), notices: store.getNotices(owner),
       attachmentSha256: sha256(image), encryptedAttachmentSha256: sha256(fs.readFileSync(attachmentPath)),
       probeSha256: sha256(probe),
+      onboarding, importedDraft, importArchiveSha256: archivePreview.archiveHash,
+      importedAttachmentSha256: sha256(image), importedEncryptedAttachmentSha256: sha256(fs.readFileSync(importedAttachmentPath)),
+      accountCollections: { listings: accountView.sections.listings.items!, requests: accountView.sections.requests.items!, bookings: accountView.sections.bookings.items!, receivedAt: now, generatedAt: generated * 1000 },
+      reminder, encryptedReminderSha256: sha256(fs.readFileSync(reminderPath)), reminderPlaintextSha256: sha256(reminderPlaintext),
     },
   };
+  verifyPrivateTextAbsent(dataRoot, [guestDraft.fields.title, ...manifest.expected.accountCollections.listings.map(item => item.title), ...manifest.expected.accountCollections.requests.map(item => item.title), ...manifest.expected.accountCollections.bookings.map(item => item.title)]);
   atomicWrite(config.manifest, JSON.stringify(manifest, null, 2));
-  return { manifestWritten: true, guestDraftId: guestDraft.id, queuedDraftId: queuedDraft.id, fixtureAccountsAreSynthetic: true };
+  return { manifestWritten: true, guestDraftId: guestDraft.id, queuedDraftId: queuedDraft.id, importedDraftId: importedDraft.id, fixtureAccountsAreSynthetic: true };
 }
 
 function verifyRestart(context: Context, manifest: RestartManifest): Record<string, unknown> {
   const { store, vault, dataRoot, version } = context;
   const expected = manifest.expected;
   check(version === manifest.applicationVersion, 'cambió la versión entre los dos procesos del ensayo de reinicio.');
+  check(process.pid !== manifest.seedProcessId, 'la verificación debe ejecutarse en un proceso nuevo.');
   const guestDraft = store.getDraft('guest', expected.guestDraft.id);
   const queuedDraft = store.getDraft(manifest.owner, expected.queuedDraft.id);
   check(sameJSON(guestDraft, expected.guestDraft), 'el borrador invitado no conserva exactamente sus datos.');
@@ -158,10 +227,39 @@ function verifyRestart(context: Context, manifest: RestartManifest): Record<stri
   check(sha256(fs.readFileSync(attachmentPath)) === expected.encryptedAttachmentSha256, 'cambió la copia cifrada del adjunto.');
   check(sha256(vault.read(attachmentPath)) === expected.attachmentSha256, 'no se recuperó el contenido del adjunto con la clave guardada.');
   check(sha256(vault.read(path.join(dataRoot, 'acceptance-probe.uma'))) === expected.probeSha256, 'no se recuperó la prueba de clave del proceso anterior.');
+  check(sameJSON(new WelcomeGuide(store, new Set(['GQ'])).get(), expected.onboarding), 'no se reanudó la bienvenida con el paso y país guardados.');
+  check(expected.onboarding.step === 3 && expected.onboarding.country === 'GQ' && !expected.onboarding.completed, 'el manifiesto no contiene una bienvenida incompleta.');
+  const imported = store.getDraft(manifest.owner, expected.importedDraft.id);
+  check(sameJSON(imported, expected.importedDraft), 'no se conservó exactamente la copia importada.');
+  check(imported?.state === 'draft' && imported.attempts === 0 && !imported.receipt && imported.fields.mv_accept_responsibility === '', 'la copia importada cambió de estado o heredó consentimiento.');
+  const importedAttachmentPath = imported.attachments[0]?.path;
+  check(importedAttachmentPath && importedAttachmentPath !== attachmentPath, 'la copia importada comparte el archivo del original.');
+  check(sha256(fs.readFileSync(importedAttachmentPath)) === expected.importedEncryptedAttachmentSha256, 'cambió la copia cifrada del adjunto importado.');
+  check(sha256(vault.read(importedAttachmentPath)) === expected.importedAttachmentSha256, 'no se desbloqueó el adjunto importado después del reinicio.');
+  check(store.findImportedDraft(manifest.owner, expected.importArchiveSha256)?.id === imported.id, 'se perdió el recibo cifrado de importación.');
+  check(store.findImportedDraft('guest', expected.importArchiveSha256) === null, 'el recibo de importación aparece en otra cuenta.');
+  const accountView = accountViewFromProfile(store.getProfile(manifest.owner), Number(manifest.owner));
+  check(accountView?.protocolVersion === 2 && accountView.status === 'ready' && accountView.sections.profile.data?.id === Number(manifest.owner), 'no se recuperó la copia V2 de la cuenta correcta.');
+  for (const section of ['listings', 'requests', 'bookings'] as const) {
+    const actual = accountView.sections[section];
+    check(actual.hasData && actual.state === 'ready' && actual.source === 'v2' && actual.complete === true, 'una colección privada perdió su estado confirmado.');
+    check(sameJSON(actual.items, expected.accountCollections[section]), 'cambió el contenido de una colección privada.');
+    check(actual.receivedAt === expected.accountCollections.receivedAt && actual.generatedAt === expected.accountCollections.generatedAt, 'cambiaron las fechas de la copia privada.');
+  }
+  check(accountViewFromProfile(store.getProfile(manifest.owner), Number(manifest.owner) + 1) === null, 'la copia privada se mostró para otra cuenta.');
+  const reminders = new OfflineReminders({ root: dataRoot, store, vault });
+  check(sameJSON(reminders.list(manifest.owner), [expected.reminder]), 'no se recuperó el recordatorio de la copia importada.');
+  check(reminders.list('guest').length === 0, 'el recordatorio aparece en otra cuenta.');
+  const reminderPath = reminderFile(dataRoot, manifest.owner);
+  check(sha256(fs.readFileSync(reminderPath)) === expected.encryptedReminderSha256, 'cambió el archivo cifrado del recordatorio.');
+  check(sha256(vault.read(reminderPath)) === expected.reminderPlaintextSha256, 'no se desbloqueó el recordatorio con la clave persistida.');
+  verifyPrivateTextAbsent(dataRoot, [expected.guestDraft.fields.title, ...expected.accountCollections.listings.map(item => item.title), ...expected.accountCollections.requests.map(item => item.title), ...expected.accountCollections.bookings.map(item => item.title)]);
   return {
     sameProfile: true, persistedContentKey: true, guestDraft: true, queuedDraft: true,
     encryptedAttachment: true, settings: true, account: true, favorites: true, catalog: true,
     readNotice: true, seedProcessId: manifest.seedProcessId, verificationProcessId: process.pid,
+    resumedOnboarding: true, importedDraft: true, importedEncryptedAttachment: true,
+    importLedger: true, privateAccountCollections: true, encryptedReminder: true,
     verificationDidNotSeedData: true,
   };
 }

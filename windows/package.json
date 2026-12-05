@@ -1,6 +1,6 @@
 {
   "name": "uma-windows",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Un Millón de Anuncios para Windows con almacenamiento local y sincronización",
   "author": "Un Millón de Anuncios",
@@ -16,7 +16,9 @@
     "test:smoke": "node scripts/electron-smoke.cjs",
     "dist:win": "npm run test && electron-builder --win nsis --x64 --publish never",
     "pack:win": "npm run build && electron-builder --win --x64 --dir --publish never",
-    "dist:portable": "npm run test && electron-builder --win portable --x64 --publish never"
+    "dist:portable": "npm run test && electron-builder --win portable --x64 --publish never",
+    "dist:msix:qa": "npm run build && electron-builder --win --x64 --dir --publish never && node scripts/msix-package.cjs --mode qa",
+    "dist:msix:store": "npm run build && electron-builder --win --x64 --dir --publish never && node scripts/msix-package.cjs --mode store --identity store/store-identity.json"
   },
   "dependencies": {
     "cheerio": "1.1.2",

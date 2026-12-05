@@ -1,5 +1,21 @@
 # Registro de cambios
 
+## 0.3.0 — 5 de diciembre de 2026
+
+### Distribución
+
+- Edición portable incorporada al flujo de compilación y aceptación nativa.
+- Generador MSIX con versión de paquete 1.3.0.0 y validación de identidad, arquitectura, manifiesto y contenido.
+- Identidad de pruebas separada; el candidato de Microsoft Store exige los valores de Partner Center.
+- Actualizaciones y autoarranque adaptados a cada canal. El actualizador NSIS no se ejecuta desde MSIX ni portable.
+- Perfiles propios de MSIX y portable; la edición instalada mantiene el perfil anterior. No se realiza una migración automática de datos entre formatos.
+- Fichas Store en español e inglés, notas de envío y capturas reales previstas en el ensayo nativo.
+- Aceptación de actualización con el instalador auténtico 0.2.0 y verificación posterior de borradores cifrados y favoritos.
+
+### Validación
+
+Los resultados observados, hashes y límites se registran en [docs/ACCEPTANCE-0.3.0.md](docs/ACCEPTANCE-0.3.0.md). El paquete de prueba no acredita publicación, WACK, firma de producción ni aceptación manual en Windows 11.
+
 ## 0.2.0 — 4 de diciembre de 2026
 
 Catálogo incluido desde el primer inicio, mejoras de reconexión y nuevos ensayos de conservación de datos. El cliente 0.2.0 conserva **UMA Windows Bridge 0.1.0 sin modificaciones del backend**. La [aceptación nativa de Windows](https://github.com/santiagoncogo/un-millon-de-anuncios-online/actions/runs/47332488848) está aprobada; sus resultados se registran en [docs/ACCEPTANCE-0.2.0.md](docs/ACCEPTANCE-0.2.0.md).

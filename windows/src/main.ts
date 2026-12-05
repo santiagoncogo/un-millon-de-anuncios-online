@@ -8,6 +8,7 @@ import { Store } from './store';
 import { seedBundledCatalog, visibleCatalog } from './bundled-catalog';
 import { resolveSmokeProfile, runAcceptancePhase } from './acceptance';
 import { waitForPersistedWindowsKey } from './secure-startup';
+import { detectDistribution, distributionSettings, distributionUserData, readMsixMetadata, updateRoute } from './distribution';
 import { Vault, atomicWrite } from './vault';
 import { Client, HTTPError } from './network';
 import { SyncEngine, Authentication } from './sync';
@@ -16,6 +17,28 @@ import type { AppSnapshot, Draft, Language, Notice, Settings } from './shared';
 
 const APP_ID='online.unmillondeanuncios.windows';
 const SMOKE=process.argv.includes('--uma-smoke-test');
+// AppModel activation does not reliably inherit the launching shell's environment.
+// These arguments exist only in the explicit synthetic acceptance-test mode.
+if(SMOKE) {
+  const mappings:Record<string,string>={
+    '--uma-smoke-output':'UMA_TEST_OUTPUT','--uma-smoke-run-id':'UMA_SMOKE_RUN_ID',
+    '--uma-smoke-phase':'UMA_SMOKE_PHASE','--uma-smoke-profile':'UMA_SMOKE_PROFILE',
+    '--uma-smoke-manifest':'UMA_SMOKE_MANIFEST','--uma-acceptance-run-id':'UMA_ACCEPTANCE_RUN_ID',
+  };
+  for(const [flag,key] of Object.entries(mappings)) {
+    const values=process.argv.filter(argument=>argument.startsWith(flag+'='));
+    if(values.length>1)throw new Error('Argumento de prueba repetido: '+flag);
+    if(!values.length)continue;
+    const value=values[0].slice(flag.length+1);
+    const valid=key==='UMA_SMOKE_PHASE'?['seed','verify','verify-upgrade'].includes(value):key.endsWith('RUN_ID')?UUID.test(value):path.isAbsolute(value)&&!value.includes('\0');
+    if(!valid)throw new Error('Argumento de prueba no válido: '+flag);
+    process.env[key]=value;
+  }
+  if(process.argv.includes('--uma-store-screenshots'))process.env.UMA_STORE_SCREENSHOTS='1';
+}
+const distribution=detectDistribution({platform:process.platform,packaged:app.isPackaged,
+  windowsStore:process.windowsStore,portableExecutableDir:process.env.PORTABLE_EXECUTABLE_DIR,
+  metadata:process.windowsStore===true?readMsixMetadata(process.resourcesPath):undefined});
 const UI_ROOT=path.resolve(__dirname,'../renderer');
 let window:BrowserWindow|null=null;
 let tray:Tray|null=null;
@@ -35,9 +58,14 @@ let smokeLinuxKey:Buffer|undefined;
 let bundledCatalogLanguage:Language='es';
 
 app.setName('Un Millón de Anuncios');
-app.setAppUserModelId(APP_ID);
+// Packaged AppModel activation supplies its own AUMID. Do not replace it with
+// the unrelated NSIS shortcut identity or manufacture a package family name.
+if(distribution.channel!=='msix')app.setAppUserModelId(APP_ID+(distribution.channel==='portable'?'.portable':''));
 protocol.registerSchemesAsPrivileged([{scheme:'uma',privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true}}]);
-if(SMOKE)app.setPath('userData',resolveSmokeProfile());
+const profilePath=SMOKE?resolveSmokeProfile():distributionUserData(app.getPath('userData'),app.getPath('appData'),distribution);
+if(SMOKE||distribution.profileNamespace) {
+  fs.mkdirSync(profilePath,{recursive:true});app.setPath('userData',profilePath);app.setPath('sessionData',profilePath);
+}
 if(!SMOKE&&!app.requestSingleInstanceLock())app.quit();
 else {
   app.on('second-instance',()=>{window?.show();window?.focus();});
@@ -68,7 +96,7 @@ function bytesIn(root:string):number {
 }
 function snapshot():AppSnapshot {
   const owner=accountId(),drafts=store.getDrafts(owner).map(publicDraft),catalogView=visibleCatalog(store,bundledCatalogLanguage);
-  return {version:app.getVersion(),accountId:owner,profile:auth?store.getProfile(owner):null,sessionExpiresAt:auth?.expiresAt,settings:store.getSettings(),connection:{...sync.state,authRequired:!!auth&&(auth.expiresAt<=Date.now()||!!sync.state.authRequired)},drafts,notices:store.getNotices(owner),favorites:store.getFavorites(owner),...catalogView,stats:{bytes:bytesIn(dataRoot),catalogCount:catalogView.catalog.length,draftCount:drafts.length},bundleVersion:bundle.version,guestDrafts:owner==='guest'?[]:store.getDrafts('guest').map(publicDraft)};
+  return {version:app.getVersion(),distribution,accountId:owner,profile:auth?store.getProfile(owner):null,sessionExpiresAt:auth?.expiresAt,settings:store.getSettings(),connection:{...sync.state,authRequired:!!auth&&(auth.expiresAt<=Date.now()||!!sync.state.authRequired)},drafts,notices:store.getNotices(owner),favorites:store.getFavorites(owner),...catalogView,stats:{bytes:bytesIn(dataRoot),catalogCount:catalogView.catalog.length,draftCount:drafts.length},bundleVersion:bundle.version,guestDrafts:owner==='guest'?[]:store.getDrafts('guest').map(publicDraft)};
 }
 function changed():void {
   if(window&&!window.isDestroyed()&&!window.webContents.isDestroyed())window.webContents.send('uma:state',snapshot());
@@ -99,6 +127,7 @@ async function initializeVault():Promise<Vault> {
 async function start():Promise<void> {
   dataRoot=path.join(app.getPath('userData'),'data');fs.mkdirSync(dataRoot,{recursive:true,mode:0o700});
   vault=await initializeVault();store=new Store(dataRoot,vault.codec());
+  if(!distribution.supportsAutoLaunch&&store.getSettings().autoLaunch)store.updateSettings({autoLaunch:false});
   const sessionFile=path.join(dataRoot,'session.uma');
   if(fs.existsSync(sessionFile)) {
     const stored=JSON.parse(vault.read(sessionFile).toString());
@@ -201,8 +230,8 @@ async function handle(action:unknown,raw:unknown):Promise<unknown> {
   switch(action) {
     case 'state':return snapshot();
     case 'settings:update': {
-      const settings=store.updateSettings(input as Partial<Settings>);
-      if(typeof input.autoLaunch==='boolean'&&process.platform==='win32')app.setLoginItemSettings({openAtLogin:settings.autoLaunch,path:app.getPath('exe')});
+      const settings=store.updateSettings(distributionSettings(input,distribution) as Partial<Settings>);
+      if(typeof input.autoLaunch==='boolean'&&distribution.supportsAutoLaunch)app.setLoginItemSettings({openAtLogin:settings.autoLaunch,path:app.getPath('exe')});
       if(settings.background)ensureTray();else if(tray){tray.destroy();tray=null;}
       changed();return snapshot();
     }
@@ -263,11 +292,11 @@ async function handle(action:unknown,raw:unknown):Promise<unknown> {
       const target=await dialog.showSaveDialog(window!,{title:'Guardar diagnóstico',defaultPath:'UMA-diagnostico.json',filters:[{name:'JSON',extensions:['json']}]});
       if(target.canceled||!target.filePath)return {canceled:true};
       const state=snapshot();
-      atomicWrite(target.filePath,JSON.stringify({version:state.version,platform:process.platform,architecture:process.arch,bundleVersion:state.bundleVersion,connection:state.connection,counts:{catalog:state.catalog.length,drafts:state.drafts.length,pending:state.drafts.filter(x=>['queued','sending','auth_required'].includes(x.state)).length},bytes:state.stats.bytes},null,2));
+      atomicWrite(target.filePath,JSON.stringify({version:state.version,distribution:state.distribution,platform:process.platform,architecture:process.arch,bundleVersion:state.bundleVersion,connection:state.connection,counts:{catalog:state.catalog.length,drafts:state.drafts.length,pending:state.drafts.filter(x=>['queued','sending','auth_required'].includes(x.state)).length},bytes:state.stats.bytes},null,2));
       return {saved:true};
     }
     case 'updates:check':return checkUpdates();
-    case 'updates:install':if(updateReady&&updateClient){quitting=true;updateClient.quitAndInstall();return {installing:true};}throw new Error('No hay una actualización verificada lista para instalar.');
+    case 'updates:install':if(updateRoute(distribution)==='nsis'&&updateReady&&updateClient){quitting=true;updateClient.quitAndInstall();return {installing:true};}throw new Error('No hay una actualización verificada disponible para esta edición.');
     default:throw new Error('Operación no disponible.');
   }
   changed();return snapshot();
@@ -335,6 +364,12 @@ async function startLogin():Promise<unknown> {
   return {verification_uri:uri,user_code:grant.user_code,expires_in:grant.expires_in};
 }
 async function checkUpdates():Promise<unknown> {
+  const route=updateRoute(distribution);
+  if(route==='store') {
+    await shell.openExternal('ms-windows-store://downloadsandupdates');
+    return {available:false,messageKey:'updateStore'};
+  }
+  if(route!=='nsis')return {available:false,messageKey:route==='msix-test'?'updateMsixTest':route==='portable'?'updatePortable':'updateDevelopment'};
   const file=path.join(UI_ROOT,'update-policy.json');
   const policy=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):{};
   if(!app.isPackaged||!policy.url||!policy.publisherName) return {available:false,message:'Esta versión de prueba se actualiza instalando la siguiente versión. El canal automático requiere configurar la firma y la dirección de distribución.'};
@@ -355,7 +390,7 @@ function smokeDirectory():string {
   return path.resolve(process.env.UMA_TEST_OUTPUT||path.join(os.tmpdir(),'uma-smoke-results'));
 }
 function finishSmoke(passed:boolean,details:Record<string,unknown>):void {
-  const result:Record<string,unknown>={...details,passed,runId:process.env.UMA_SMOKE_RUN_ID||null,version:app.getVersion(),processId:process.pid,platform:process.platform,packaged:app.isPackaged,executable:process.execPath,keyProtection:process.platform==='win32'?'windows-dpapi':process.platform==='linux'?'test-key':'system-keystore',node:process.versions.node,electron:process.versions.electron};
+  const result:Record<string,unknown>={...details,passed,runId:process.env.UMA_SMOKE_RUN_ID||null,version:app.getVersion(),processId:process.pid,platform:process.platform,packaged:app.isPackaged,distribution,nativeMsix:process.windowsStore===true,userData:app.getPath('userData'),executable:process.execPath,keyProtection:process.platform==='win32'?'windows-dpapi':process.platform==='linux'?'test-key':'system-keystore',node:process.versions.node,electron:process.versions.electron};
   try {
     // Packaged Windows GUI processes may not inherit stdout/stderr pipes.
     atomicWrite(path.join(smokeDirectory(),'smoke-runtime.json'),JSON.stringify(result,null,2));
@@ -376,6 +411,7 @@ async function smoke():Promise<void> {
     const screen=await window!.webContents.capturePage();
     const resultDir=smokeDirectory();
     fs.mkdirSync(resultDir,{recursive:true});fs.writeFileSync(path.join(resultDir,'windows-offline-startup.png'),screen.toPNG());
+    const storeScreenshots=process.env.UMA_STORE_SCREENSHOTS==='1'&&!process.env.UMA_SMOKE_PHASE?await captureStoreScreenshots():undefined;
     const offlineCatalog=await smokeCatalog();
     const acceptance=runAcceptancePhase({store,vault,dataRoot,version:app.getVersion()});
     const saved=acceptance?null:store.saveDraft('guest',{fields:{title:'Prueba local sin internet',content:'Persistencia comprobada'}});
@@ -385,8 +421,45 @@ async function smoke():Promise<void> {
     if(saved&&store.getDraft('guest',saved.id)?.fields.title!=='Prueba local sin internet')throw new Error('No se conservó el borrador tras reabrir SQLite.');
     const protectedKeyReopened=process.platform!=='linux'&&fs.statSync(path.join(dataRoot,'key.protected')).size>0;
     if(process.platform==='win32'&&!protectedKeyReopened)throw new Error('No se ha reabierto una clave protegida por Windows.');
-    finishSmoke(true,{runtime,offlineCatalog,persistence:true,vaultReopened:true,protectedKeyReopened,...(acceptance?{acceptance}:{})});
+    finishSmoke(true,{runtime,offlineCatalog,persistence:true,vaultReopened:true,protectedKeyReopened,...(storeScreenshots?{storeScreenshots}:{}),...(acceptance?{acceptance}:{})});
   }catch(error){finishSmoke(false,{error:message(error)});}
+}
+
+async function captureStoreScreenshots():Promise<Record<string,unknown>[]> {
+  if(!SMOKE)throw new Error('Las capturas de aceptación requieren el modo de prueba.');
+  const initial=await window!.webContents.executeJavaScript("window.uma.call('state')");
+  if(initial.accountId!=='guest'||initial.profile||initial.drafts.length)throw new Error('Las capturas públicas requieren un perfil invitado nuevo, sin borradores.');
+  window!.setContentSize(1440,900);
+  const screenshots:Record<string,unknown>[]=[];
+  for(const page of ['home','catalog','settings']) {
+    await window!.webContents.executeJavaScript(`(async()=>{
+      const words=window.UMA_I18N.words.es;
+      const welcome=document.querySelector('#welcome');
+      if(welcome&&!welcome.hidden){const done=[...welcome.querySelectorAll('button')].find(button=>button.textContent===words.welcomeDone);if(done)done.click();}
+      const route=${JSON.stringify(page)};
+      const trigger=route==='home'?document.querySelector('#offline-nav [data-route="home"]'):[...document.querySelectorAll('#desktop-tools button')].find(button=>button.textContent===words[route]);
+      if(!trigger)throw new Error('No se encontró la navegación real para '+route);
+      trigger.click();
+      for(let i=0;i<160;i++){
+        await new Promise(resolve=>setTimeout(resolve,50));
+        const content=document.querySelector('#local-content');
+        const ready=content?.getAttribute('aria-busy')==='false'&&(route==='home'?!!content.querySelector('.desktop-public-content'):route==='catalog'?!!document.getElementById('catalog-query'):!!document.getElementById('setting-language'));
+        if(ready)break;
+        if(i===159)throw new Error('La página no terminó de cargar: '+route);
+      }
+      await document.fonts.ready;
+      window.scrollTo(0,0);
+      const visibleImages=[...document.querySelectorAll('img')].filter(img=>{const bounds=img.getBoundingClientRect();return bounds.width>0&&bounds.height>0&&bounds.top<900&&bounds.bottom>0;});
+      await Promise.race([Promise.all(visibleImages.map(img=>img.decode().catch(()=>{}))),new Promise(resolve=>setTimeout(resolve,1500))]);
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    })()`);
+    const screenshot=await window!.webContents.capturePage();
+    const dimensions=screenshot.getSize();
+    if(dimensions.width<1366||dimensions.height<768)throw new Error('La captura no tiene las dimensiones mínimas para la ficha.');
+    const file='store-'+page+'.png';fs.writeFileSync(path.join(smokeDirectory(),file),screenshot.toPNG());
+    screenshots.push({file,page,...dimensions,channel:distribution.channel,syntheticAccount:false,guestProfile:true});
+  }
+  return screenshots;
 }
 
 async function smokeCatalog():Promise<Record<string,unknown>> {

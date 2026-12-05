@@ -4,18 +4,24 @@ on:
     branches: [feature/windows-offline]
     paths: ['windows/**', '.github/workflows/windows-offline.yml']
   workflow_dispatch:
+    inputs:
+      store_identity_json:
+        description: 'Identidad pública exacta de Partner Center; vacío genera únicamente el MSIX de prueba.'
+        required: false
+        type: string
 permissions:
   contents: read
   actions: read
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: windows
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      UMA_EXPECTED_VERSION: '0.3.0'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -25,43 +31,95 @@ jobs:
           cache-dependency-path: windows/package-lock.json
       - name: Dependencias reproducibles
         run: npm ci --no-audit --no-fund
-      - name: Icono del instalador
+      - name: Iconos e imágenes del paquete
         run: python -m pip install Pillow==12.0.0
-      - name: Pruebas de persistencia, sincronización y seguridad
+      - name: Pruebas de persistencia, sincronización, distribución y seguridad
         run: npm test
-      - name: Arranque real sin internet
+      - name: Arranque local sin internet
         env:
           UMA_TEST_OUTPUT: ${{ github.workspace }}/windows/test-results/development
+          UMA_EXPECTED_CHANNEL: development
         run: npm run test:smoke
-      - name: Instalador completo Windows x64
-        run: npx electron-builder --win nsis --x64 --publish never
-      - name: Verificar aplicación empaquetada
+      - name: Instalador completo y portable Windows x64
+        run: npx electron-builder --win nsis portable --x64 --publish never
+      - name: Verificar aplicación empaquetada y capturar la interfaz
         shell: pwsh
         run: |
           $env:UMA_SMOKE_EXE = Join-Path $PWD 'release/win-unpacked/UnMillonDeAnuncios.exe'
           $env:UMA_TEST_OUTPUT = Join-Path $PWD 'test-results/unpacked'
+          $env:UMA_STORE_SCREENSHOTS = '1'
+          $env:UMA_EXPECTED_CHANNEL = 'installer'
           npm run test:smoke
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Actualizar desde 0.1.0 y reiniciar la aplicación instalada
+      - name: Verificar portable y conservación entre procesos
+        shell: pwsh
+        run: |
+          $env:UMA_SMOKE_EXE = Join-Path $PWD 'release/UMA-Windows-Portable-x64-0.3.0.exe'
+          $env:UMA_TEST_OUTPUT = Join-Path $PWD 'test-results/portable'
+          $env:UMA_EXPECTED_CHANNEL = 'portable'
+          node scripts/electron-smoke.cjs --restart
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Actualizar desde 0.2.0 y reiniciar la aplicación instalada
         shell: pwsh
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           UMA_TEST_OUTPUT: ${{ github.workspace }}/windows/test-results/upgrade
         run: |
-          # First install the authentic 0.1.0 baseline, then replace it with 0.2.0.
-          # Installing the new version first would not be an upgrade acceptance test.
+          # The exact released 0.2.0 installer is installed before 0.3.0.
           node scripts/electron-upgrade.cjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Get-FileHash release/UMA-Windows-Setup-x64-*.exe -Algorithm SHA256 | Format-List | Out-File release/SHA256SUMS.txt
-          Compress-Archive -Path wordpress/uma-windows-bridge -DestinationPath release/UMA-Windows-Bridge-0.1.0.zip
+      - name: Empaquetar MSIX con identidad de prueba
+        run: node scripts/msix-package.cjs --mode qa
+      - name: Instalar MSIX de prueba y verificar identidad y datos
+        run: powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File scripts/msix-test.ps1
+      - name: Crear paquete con la identidad real de Partner Center
+        if: github.event_name == 'workflow_dispatch' && inputs.store_identity_json != ''
+        env:
+          UMA_STORE_IDENTITY_JSON: ${{ inputs.store_identity_json }}
+        shell: pwsh
+        run: |
+          node -e "const fs=require('node:fs');fs.writeFileSync('store/store-identity.json',JSON.stringify(JSON.parse(process.env.UMA_STORE_IDENTITY_JSON),null,2));"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/msix-package.cjs --mode store --identity store/store-identity.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Huellas y estado de certificación
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force 'release' | Out-Null
+          $files = Get-ChildItem 'release' -File | Where-Object { $_.Extension -in '.exe', '.msix' }
+          $lines = @($files | Sort-Object Name | ForEach-Object { (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + $_.Name })
+          [System.IO.File]::WriteAllLines((Join-Path $PWD 'release/SHA256SUMS-Windows-0.3.0.txt'), $lines, [System.Text.UTF8Encoding]::new($false))
+          $appcert = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits/10/App Certification Kit/appcert.exe'
+          @{ status = 'pending'; passed = $false; executed = $false; executableAvailable = (Test-Path -LiteralPath $appcert); sessionId = [System.Diagnostics.Process]::GetCurrentProcess().SessionId; operatingSystem = [System.Environment]::OSVersion.VersionString; reason = 'La compilación y el ensayo MSIX no equivalen a WACK ni a certificación de Microsoft Store. Ejecutar el kit y revisar sus informes en un equipo de aceptación Windows 11.' } | ConvertTo-Json | Set-Content 'release/WACK-status.json' -Encoding utf8
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: UMA-Windows-0.2.0-x64
+          name: UMA-Windows-0.3.0-Executables-x64
           path: |
             windows/release/UMA-Windows-Setup-x64-*.exe
-            windows/release/UMA-Windows-Bridge-*.zip
-            windows/release/SHA256SUMS.txt
-            windows/test-results/**
+            windows/release/UMA-Windows-Portable-x64-*.exe
+            windows/release/SHA256SUMS-Windows-0.3.0.txt
+            windows/test-results/development/**
+            windows/test-results/unpacked/**
+            windows/test-results/portable/**
+            windows/test-results/upgrade/**
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: UMA-Windows-0.3.0-MicrosoftStore-Preparation
+          path: |
+            windows/release/*.msix
+            windows/release/*.json
+            windows/release/*-makeappx.log
+            windows/release/*-unpack.log
+            windows/release/WACK-status.json
+            windows/release/store-assets/**
+            windows/release/SHA256SUMS-Windows-0.3.0.txt
+            windows/test-results/msix/**
+            windows/test-results/unpacked/store-*.png
+            windows/store/**
           if-no-files-found: error
           retention-days: 14

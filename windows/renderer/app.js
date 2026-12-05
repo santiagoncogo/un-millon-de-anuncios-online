@@ -398,15 +398,23 @@
     for(const n of state.notices||[]){const row=el('article',null,`desktop-row ${n.read?'notice-read':'notice-unread'}`);row.append(el('h2',n.title),el('p',n.body),el('small',time(n.time)));const buttons=[];if(!n.read)buttons.push(button(t('markRead'),()=>call('notice:read',{id:n.id})));if(n.url)buttons.push(button(t('open'),async()=>{await call('notice:read',{id:n.id});await follow(n.url);},'desktop-button secondary'));if(buttons.length)row.append(actions(...buttons));c.append(row);}c.append(button(t('settings'),()=>navigate('settings'),'desktop-button secondary'));main.append(c);
   }
   function renderSettings(main){
-    const c=card(t('settings'));const info=el('dl',null,'desktop-info');for(const [label,value] of [[t('version'),state.version],[t('storage'),bytes(state.stats?.bytes)],[t('catalog'),state.stats?.catalogCount??state.catalog?.length??0],[t('drafts'),state.stats?.draftCount??state.drafts?.length??0],[t('pendingCount'),pending().length],[t('lastSync'),time(state.connection?.lastSync)]])info.append(el('dt',label),el('dd',value));c.append(info);
+    const edition=state.distribution||{channel:'installer',supportsAutoLaunch:true,supportsNsisUpdates:true};
+    const c=card(t('settings'));const info=el('dl',null,'desktop-info');for(const [label,value] of [[t('version'),state.version],[t('distribution'),t('channel_'+edition.channel)],[t('storage'),bytes(state.stats?.bytes)],[t('catalog'),state.stats?.catalogCount??state.catalog?.length??0],[t('drafts'),state.stats?.draftCount??state.drafts?.length??0],[t('pendingCount'),pending().length],[t('lastSync'),time(state.connection?.lastSync)]])info.append(el('dt',label),el('dd',value));if(edition.packageVersion)info.append(el('dt',t('packageVersion')),el('dd',edition.packageVersion));c.append(info);
+    if(edition.channel==='msix'){if(edition.testingOnly)c.append(el('p',t('msixTest'),'desktop-muted'));c.append(el('p',t('msixStorage'),'desktop-muted'));}
+    if(edition.channel==='portable')c.append(el('p',t('portableStorage'),'desktop-muted'));
     const form=el('form');form.onsubmit=e=>e.preventDefault();
     const fields={};const add=(key,label,type,options)=>{const row=el('div',null,`desktop-field ${type==='checkbox'?'checkbox-field':''}`),input=el(type==='select'?'select':'input'),name=el('label',label);input.id='setting-'+key;name.htmlFor=input.id;if(type!=='select')input.type=type;for(const [value,text] of options||[])input.add(new Option(text,value));if(type==='checkbox'){input.checked=!!state.settings[key];row.append(input,name);}else{input.value=state.settings[key]??'';row.append(name,input);}fields[key]=input;form.append(row);return input;};
     add('language',t('language'),'select',Object.entries(localeNames));add('theme',t('theme'),'select',[['light',t('light')],['dark',t('dark')]]);
-    for(const key of ['notifications','background','autoLaunch','downloadImages'])add(key,t(key),'checkbox');
+    for(const key of ['notifications','background','downloadImages'])add(key,t(key),'checkbox');
+    if(edition.supportsAutoLaunch)add('autoLaunch',t('autoLaunch'),'checkbox');else form.append(el('p',t('autoLaunchUnavailable'),'desktop-muted'));
     const limit=add('maxCacheMb',t('cacheLimit'),'number');limit.min='25';limit.max='4096';limit.step='1';
     form.append(button(t('saveSettings'),async()=>{if(!form.reportValidity())return;const values={};for(const [key,input] of Object.entries(fields))values[key]=input.type==='checkbox'?input.checked:input.type==='number'?Number(input.value):input.value;await call('settings:update',values);tell(t('settingsSaved'));}));c.append(form);
     c.append(el('h2',t('storage')),el('p',t('clearCacheHint'),'desktop-muted'),actions(button(t('sync'),()=>call('sync')),button(t('clearCache'),()=>confirmAction(t('clearConfirm'),async()=>{await call('cache:clear');renderRoute();}),'desktop-button secondary')));
-    c.append(el('h2',t('version')),actions(button(t('checkUpdates'),async()=>{const r=await call('updates:check');tell(r?.message||t('updateNone'));}),button(t('installUpdate'),async()=>{const r=await call('updates:install');if(r?.message)tell(r.message);},'desktop-button secondary'),button(t('diagnostics'),async()=>{const r=await call('diagnostics:export');if(r?.message)tell(r.message);},'desktop-button secondary')));
+    const updateLabel=edition.channel==='msix'&&!edition.testingOnly?'openStoreUpdates':edition.supportsNsisUpdates?'checkUpdates':'updateInstructions';
+    const updateButtons=[button(t(updateLabel),async()=>{const r=await call('updates:check');tell(r?.messageKey?t(r.messageKey):r?.message||t('updateNone'));})];
+    if(edition.supportsNsisUpdates)updateButtons.push(button(t('installUpdate'),async()=>{const r=await call('updates:install');if(r?.message)tell(r.message);},'desktop-button secondary'));
+    updateButtons.push(button(t('diagnostics'),async()=>{const r=await call('diagnostics:export');if(r?.message)tell(r.message);},'desktop-button secondary'));
+    c.append(el('h2',t('version')),actions(...updateButtons));
     c.append(button(t('help'),()=>navigate('help'),'desktop-button secondary'));main.append(c);
   }
   function welcome(){

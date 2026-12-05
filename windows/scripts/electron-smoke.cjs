@@ -55,7 +55,9 @@ function runSmoke(options={}) {
       const validResult=result?.runId===runId&&result.passed===true&&result.platform===process.platform&&result.packaged===packaged&&result.persistence===true&&result.vaultReopened===true&&result.runtime?.offline===true;
       const keyVerified=process.platform==='win32'?result?.keyProtection==='windows-dpapi'&&result.protectedKeyReopened===true:process.platform==='linux'?result?.keyProtection==='test-key':result?.protectedKeyReopened===true;
       const versionVerified=!options.expectedVersion||result?.version===options.expectedVersion;
-      const passed=code===0&&!timedOut&&!launchError&&validResult&&keyVerified&&versionVerified&&phaseIsValid(result,options);
+      const expectedChannel=options.expectedChannel||process.env.UMA_EXPECTED_CHANNEL;
+      const distributionVerified=!expectedChannel||result?.distribution?.channel===expectedChannel;
+      const passed=code===0&&!timedOut&&!launchError&&validResult&&keyVerified&&versionVerified&&distributionVerified&&phaseIsValid(result,options);
       if(!passed&&!error)error=result?.error||'El proceso o su comprobación de almacenamiento no superaron la prueba.';
       const report={passed,exitCode:code,signal,platform:process.platform,packaged,timedOut,runId,processId:child.pid||null,phase:options.phase||'startup',error:error||null,result};
       fs.writeFileSync(path.join(output,'smoke.log'),logs);

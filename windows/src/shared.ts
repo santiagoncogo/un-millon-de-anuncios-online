@@ -28,8 +28,17 @@ export interface ConnectionState {
   bridgeAvailable: boolean | null; authRequired?: boolean;
   authorizationState?: 'idle' | 'waiting' | 'expired' | 'error';
 }
+export interface DistributionInfo {
+  channel: 'installer' | 'portable' | 'msix' | 'development';
+  nativeMsix: boolean;
+  testingOnly: boolean;
+  supportsAutoLaunch: boolean;
+  supportsNsisUpdates: boolean;
+  packageVersion?: string;
+}
 export interface AppSnapshot {
   version: string; accountId: string; profile: Profile | null; settings: Settings;
+  distribution: DistributionInfo;
   connection: ConnectionState; drafts: Draft[]; notices: Notice[]; favorites: string[];
   catalog: Listing[]; stats: { bytes: number; catalogCount: number; draftCount: number };
   bundleVersion: string;

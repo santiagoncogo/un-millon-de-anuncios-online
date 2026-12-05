@@ -1,10 +1,26 @@
 # Un Millón de Anuncios para Windows
 
-**Versión 0.2.0 · 4 de diciembre de 2026**
+**Versión 0.3.0 · 5 de diciembre de 2026**
 
 Aplicación de escritorio destinada a Windows 11 x64. Incluye la interfaz, las páginas públicas y un catálogo inicial de **37 anuncios en español con sus 37 fotografías**, disponibles desde la primera apertura sin internet. Conserva borradores y archivos en el ordenador y, cuando hay conexión, actualiza el contenido y tramita los envíos que el usuario haya autorizado.
 
-**La versión 0.2.0 ha superado 54 pruebas JavaScript y la aceptación nativa en Windows Server 2025 Datacenter.** La [ejecución 47332488848](https://github.com/santiagoncogo/un-millon-de-anuncios-online/actions/runs/47332488848) comprobó el arranque offline, la búsqueda local, la instalación sobre el EXE auténtico 0.1.0 y la conservación de datos entre procesos con DPAPI real. El registro de evidencia, los hashes y sus límites están en [ACCEPTANCE-0.2.0.md](docs/ACCEPTANCE-0.2.0.md). Windows 11 sigue siendo el sistema de uso previsto y requiere la aceptación manual indicada más abajo.
+La entrega 0.3.0 añade la edición portable y el empaquetado MSIX para preparar Microsoft Store. Cada canal utiliza su configuración de actualizaciones y almacenamiento. La instalación NSIS conserva su perfil anterior; la edición portable y la edición MSIX utilizan perfiles propios. No se importan automáticamente claves ni borradores entre canales.
+
+La aceptación de esta compilación se registra en [ACCEPTANCE-0.3.0.md](docs/ACCEPTANCE-0.3.0.md). La evidencia histórica de la versión anterior permanece en [ACCEPTANCE-0.2.0.md](docs/ACCEPTANCE-0.2.0.md).
+
+## Instalador, portable y Microsoft Store
+
+| Edición | Uso | Actualización y datos |
+| --- | --- | --- |
+| EXE con instalador | Instalar o actualizar la aplicación en Windows x64. | Conserva el perfil de la instalación anterior. Actualización manual mientras falten la firma y el canal de distribución. |
+| EXE portable | Abrir sin ejecutar un asistente de instalación. | Se actualiza sustituyendo el ejecutable. Los datos quedan en el perfil de ese usuario de Windows, protegidos con DPAPI; no son un perfil transportable entre ordenadores. |
+| MSIX de prueba | Comprobar el empaquetado y la activación con identidad Windows. | Usa una identidad de pruebas. No es un paquete aprobado ni publicable en Microsoft Store. |
+| MSIX con identidad de Store | Generar el candidato de envío con los valores exactos de Partner Center. | Las actualizaciones corresponden a Store. Requiere completar la identidad, aceptación y certificación. |
+
+Para el cliente 0.3.0, la versión del paquete MSIX es **1.3.0.0**. La versión del paquete usa cuatro componentes y se mantiene separada de la versión de la aplicación.
+
+El generador de producción se detiene si faltan los datos de Partner Center; no rellena el editor con valores ficticios. La ficha en español, la ficha en inglés y las notas de presentación están en [store/](store/). En ambos canales MSIX se bloquea el actualizador NSIS. El inicio automático no se ofrece en MSIX ni portable mientras no exista la integración de inicio correspondiente.
+
 
 ## Qué permite hacer sin conexión
 
@@ -118,7 +134,7 @@ Las hojas CSS se mantienen separadas para conservar el orden de los bloques de e
 
 Hay textos de interfaz en español, francés, inglés, portugués, chino y árabe, con dirección RTL para árabe. La copia pública inicial está en español y se identifica su idioma cuando se muestra como alternativa. La revisión completa de las traducciones de todas las páginas sigue pendiente.
 
-## Estado de la versión 0.2.0
+## Referencia verificada de la versión anterior 0.2.0
 
 | Comprobación | Estado registrado |
 | --- | --- |
@@ -175,7 +191,7 @@ La prueba de actualización guarda un borrador y un favorito mediante la API loc
 
 El artefacto incluye instalador, ZIP del puente, hashes y evidencia, con conservación de 14 días. La descarga del artefacto anterior también depende de su disponibilidad; si falta o su hash no coincide, la aceptación se detiene.
 
-Para abrir el proyecto durante el desarrollo, usa `npm start`. `npm run pack:win` prepara la carpeta de aplicación. `npm run dist:portable` es un destino adicional con verificaciones propias pendientes; la edición portátil no se declara probada.
+Para abrir el proyecto durante el desarrollo, usa `npm start`. `npm run pack:win` prepara la carpeta de aplicación. `npm run dist:portable` genera la edición sin asistente. Su aceptación específica figura en el registro de 0.3.0.
 
 ### Actualizar la copia pública incluida
 
@@ -189,6 +205,26 @@ npm run build
 ```
 
 El capturador utiliza páginas públicas sin cookies ni credenciales, conserva los recursos locales y registra versión y fecha. `scripts/refresh-catalog.py` descarga el catálogo público completo sin credenciales, comprueba su paginación e incluye las fotografías antes de reemplazar `resources/snapshot/catalog.json`. Debe ejecutarse después de renovar las páginas para restaurar las referencias de las fotos del catálogo en el manifiesto. Esta operación afecta a los recursos de Windows.
+
+## Generar el paquete para Microsoft Store
+
+En Windows con Node.js 24, Python/Pillow y el SDK de Windows:
+
+```powershell
+npm ci
+npm test
+npm run dist:msix:qa
+```
+
+La ruta anterior produce un paquete con identidad de prueba claramente identificada. Para el candidato de Store, copia `store/store-identity.example.json` a `store/store-identity.json`, introduce la identidad exacta de Partner Center y ejecuta:
+
+```powershell
+npm run dist:msix:store
+```
+
+No incluyas contraseñas, claves privadas ni credenciales en ese JSON. Los valores son los identificadores públicos del producto. El workflow declara una entrada manual `store_identity_json` para ese JSON; su disponibilidad manual requiere que GitHub tenga el workflow en la rama predeterminada. Crear el paquete no inicia un envío a Microsoft.
+
+Microsoft firma los MSIX tras la certificación de Store. Un certificado temporal utilizado por el ensayo del runner sirve únicamente para esa prueba. La comprobación con MakeAppx y el arranque instalado no equivalen al Windows App Certification Kit ni a la aprobación de la tienda. Consulta las [notas de presentación](store/SUBMISSION-NOTES.md).
 
 ## Actualizaciones y límites
 

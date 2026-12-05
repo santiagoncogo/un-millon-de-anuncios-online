@@ -1,0 +1,12 @@
+
+.mv-v1168-profile-directories{margin:24px 0;padding:20px;border:1px solid var(--mv-border,#dbe4df);border-radius:18px;background:var(--mv-card,#fff)}.mv-v1168-profile-head{display:flex;justify-content:space-between;gap:16px;align-items:center;margin-bottom:14px}.mv-v1168-profile-head h2{margin:3px 0}.mv-v1168-profile-head p{margin:0;opacity:.72}.mv-v1168-kicker{font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#176b3a}.mv-v1168-profile-list{display:grid;gap:10px}.mv-v1168-profile-list article{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:13px;border:1px solid var(--mv-border,#dbe4df);border-radius:14px}.mv-v1168-profile-list article span,.mv-v1168-profile-list article small{display:block;opacity:.72;margin-top:4px}.mv-v1168-actions{display:flex;gap:7px;flex-wrap:wrap}.mv-v1168-empty{padding:14px;border:1px dashed var(--mv-border,#dbe4df);border-radius:14px}@media(max-width:650px){.mv-v1168-profile-head,.mv-v1168-profile-list article{display:block}.mv-v1168-profile-head .mv-btn,.mv-v1168-actions .mv-btn{margin-top:10px;width:100%;justify-content:center}}
+/* Solo cambia las dos celdas solicitadas; conserva la barra inferior original y sus enlaces. */
+@media(max-width:767px){
+  body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-publication-plans .mv-abn-lbl,
+  body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-advertising-plans .mv-abn-lbl{font-size:8px!important;line-height:1.05!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+  body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-publication-plans .mv-abn-lbl span,
+  body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-advertising-plans .mv-abn-lbl span{display:inline!important}
+  body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-item{border-radius:0!important;box-shadow:none!important}
+}
+html.mv-dark .mv-v1168-profile-directories{background:#151a17;border-color:rgba(255,255,255,.1)}
+html.mv-dark .mv-v1168-profile-list article{border-color:rgba(255,255,255,.1)}

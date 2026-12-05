@@ -1,0 +1,20 @@
+@media(min-width:1024px){
+ .mv-desktop-master-main{display:grid!important;grid-template-columns:54px minmax(170px,1.05fr) minmax(150px,1fr) auto auto auto auto!important;gap:9px!important;width:100%!important;max-width:1800px!important;margin:0 auto!important;padding-left:clamp(10px,1.4vw,24px)!important;padding-right:clamp(10px,1.4vw,24px)!important;box-sizing:border-box!important;}
+ .mv-desktop-master-logo{width:50px!important;height:50px!important;justify-self:start!important}
+ .mv-desktop-master-title{justify-self:start!important;min-width:0!important}
+ .mv-desktop-master-title strong{font-size:clamp(15px,1.35vw,22px)!important;letter-spacing:-.02em!important}
+ .mv-desktop-master-title span{font-size:10px!important;letter-spacing:0!important}
+ .mv-desktop-master-search{min-width:0!important;width:100%!important;max-width:100%!important}
+ .mv-v1130-search-submit{white-space:nowrap!important;padding-left:12px!important;padding-right:12px!important}
+ .mv-desktop-master-clock{min-width:0!important;max-width:160px!important;align-items:center!important}
+ .mv-desktop-master-clock strong{max-width:155px!important;overflow:hidden!important;text-overflow:ellipsis!important;padding:0 8px!important;font-size:10px!important}
+ .mv-desktop-master-actions{gap:6px!important;flex-wrap:nowrap!important;min-width:max-content!important}
+ .mv-desktop-master-btn{padding:0 10px!important;font-size:12px!important;}
+ .uma2085-socials{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:5px!important;min-width:max-content!important;}
+ .uma2085-top-social{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:29px!important;height:29px!important;min-width:29px!important;border-radius:50%!important;background:#f1f5f9!important;border:1px solid #dbe3eb!important;color:#173b2a!important;}
+ .uma2085-top-social svg{width:15px!important;height:15px!important;display:block!important;fill:currentColor!important}
+ .mv-desktop-master-nav .mv-desktop-master-social-link{display:none!important}
+}
+@media(min-width:1024px) and (max-width:1280px){.mv-desktop-master-main{grid-template-columns:46px minmax(135px,.85fr) minmax(120px,1fr) auto auto auto auto!important;gap:6px!important}.mv-desktop-master-title span{display:none!important}.mv-desktop-master-clock strong{max-width:112px!important}.mv-desktop-master-btn{padding:0 8px!important;font-size:11px!important}.uma2085-top-social{width:25px!important;height:25px!important;min-width:25px!important}}
+.uma2084-cards .uma2084-thumb,.uma2084-listing-card .uma2084-thumb{display:block;width:100%;height:145px;object-fit:cover;border-radius:10px;margin-bottom:10px}
+.uma2084-listing-card h2{line-height:1.25}

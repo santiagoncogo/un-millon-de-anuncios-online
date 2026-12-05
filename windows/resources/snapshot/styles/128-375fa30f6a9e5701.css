@@ -1,0 +1,9 @@
+
+@media(max-width:700px){
+ .mv-app-bottombar .mv-abn-lbl{font-size:8.5px!important;line-height:1.15!important;letter-spacing:0!important;font-weight:800!important;white-space:normal!important}
+ .mv-app-bottombar .mv-abn-ico{width:19px!important;height:19px!important;flex-basis:19px!important;font-size:16px!important}
+ .mv-app-bottombar .mv-abn-item,.mv-app-bottombar a{min-height:58px!important;padding:5px 2px!important}
+ .mv-mobile-bottom-nav a,.mv-bottom-nav a,.uma-mobile-bottom-nav a{font-size:12px!important;font-weight:800!important;line-height:1.2!important;min-width:0!important}
+ .mv-mobile-bottom-nav a span,.mv-bottom-nav a span,.uma-mobile-bottom-nav a span{font-size:12px!important;line-height:1.2!important}
+ .mv-mobile-bottom-nav,.mv-bottom-nav,.uma-mobile-bottom-nav,.mv-app-bottombar{background:#087b43!important;color:#fff!important}
+}

@@ -1,0 +1,82 @@
+{
+  "name": "uma-windows",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Un Millón de Anuncios para Windows con almacenamiento local y sincronización",
+  "author": "Un Millón de Anuncios",
+  "license": "UNLICENSED",
+  "main": "dist/main/main.js",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "build": "tsc && node scripts/prepare-assets.cjs",
+    "start": "npm run build && electron .",
+    "test": "npm run build && node --test tests/*.test.cjs",
+    "test:smoke": "node scripts/electron-smoke.cjs",
+    "dist:win": "npm run test && electron-builder --win nsis --x64 --publish never",
+    "pack:win": "npm run build && electron-builder --win --x64 --dir --publish never",
+    "dist:portable": "npm run test && electron-builder --win portable --x64 --publish never",
+    "dist:msix:qa": "npm run build && electron-builder --win --x64 --dir --publish never && node scripts/msix-package.cjs --mode qa",
+    "dist:msix:store": "npm run build && electron-builder --win --x64 --dir --publish never && node scripts/msix-package.cjs --mode store --identity store/store-identity.json"
+  },
+  "dependencies": {
+    "cheerio": "1.1.2",
+    "dompurify": "3.5.1",
+    "electron-updater": "6.8.11"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0",
+    "typescript": "7.0.2"
+  },
+  "build": {
+    "appId": "online.unmillondeanuncios.windows",
+    "productName": "Un Millón de Anuncios",
+    "asar": true,
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "package.json",
+      "!**/*.map"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "executableName": "UnMillonDeAnuncios",
+      "artifactName": "UMA-Windows-Setup-x64-${version}.${ext}",
+      "requestedExecutionLevel": "asInvoker",
+      "signAndEditExecutable": true
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Un Millón de Anuncios",
+      "deleteAppDataOnUninstall": false,
+      "installerLanguages": [
+        "es_ES",
+        "en_US",
+        "fr_FR",
+        "pt_PT"
+      ],
+      "displayLanguageSelector": true
+    },
+    "portable": {
+      "artifactName": "UMA-Windows-Portable-x64-${version}.${ext}"
+    }
+  }
+}

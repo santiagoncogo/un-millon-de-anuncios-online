@@ -1,0 +1,61 @@
+
+      /* Base estructural: ningún componente común puede provocar overflow horizontal. */
+      html,body{max-width:100%;overflow-x:hidden}
+      img,video,iframe,svg,canvas{max-width:100%;height:auto}
+      input,select,textarea,button{max-width:100%;box-sizing:border-box}
+      :where(main,#content,.site-main,.mv-content,.mv-container,.mv-page-shell,.mv-archive-shell,.mv-single-shell,.mv-content-shell){min-width:0;max-width:100%}
+      :where(.mv-card,.mv-single-card,.mv-panel,.mv-box,.mv-section-soft,.mv-form-card,.mv-form-wrap,.mv-plan-card,.mv-pmpage,.mv-v1038-card,.mv-v1045-card,.mv-v1046-form-wrap){min-width:0;box-sizing:border-box}
+      :where(h1,h2,h3,h4,h5,h6,p,li,dt,dd,label,strong,small,span,a,td,th){overflow-wrap:anywhere;word-break:normal;hyphens:auto}
+      :where(.mv-card-title,.mv-card-description,.mv-card-price){white-space:normal;overflow-wrap:anywhere;word-break:normal}
+      :where(.mv-form-grid,.mv-is-grid-2,.mv-form-grid-2,.mv-v1124-selected-grid){min-width:0}
+
+      /* Common forms: keep controls usable at every narrow viewport. */
+      :where(form,.mv-form-card,.mv-form-wrap) :where(input,select,textarea){width:100%;min-width:0}
+      :where(form,.mv-form-card,.mv-form-wrap) textarea{resize:vertical}
+      :where(form,.mv-form-actions,.mv-is-actions,.mv-quick-actions,.mv-actions){display:flex;flex-wrap:wrap;gap:10px;min-width:0}
+      :where(form,.mv-form-actions,.mv-is-actions,.mv-quick-actions,.mv-actions) > :where(a,button,input[type=submit]){min-width:0;max-width:100%}
+
+      /* Móvil: formularios y grupos de botones pasan a una composición legible. */
+      @media (max-width: 600px){
+        :where(.mv-form-grid,.mv-is-grid-2,.mv-form-grid-2,.mv-grid-2){grid-template-columns:1fr!important}
+        :where(.mv-form-actions,.mv-is-actions,.mv-quick-actions,.mv-actions){display:grid!important;grid-template-columns:1fr!important}
+        :where(.mv-form-actions,.mv-is-actions,.mv-quick-actions,.mv-actions) > :where(a,button,input[type=submit]){width:100%!important;min-width:0!important}
+        :where(.mv-page-shell,.mv-content-shell,.mv-archive-shell,.mv-single-shell){padding-left:10px!important;padding-right:10px!important}
+        :where(.mv-plan-card,.mv-v1038-card,.mv-v1124-plan-card){border-radius:16px!important}
+      }
+      @media (min-width:601px) and (max-width:1050px){
+        :where(.mv-form-grid,.mv-is-grid-2,.mv-form-grid-2,.mv-grid-2){grid-template-columns:repeat(2,minmax(0,1fr))}
+      }
+
+      /* Tema oscuro: variables estructurales reales del tema, no sólo .dark-mode. */
+      html.mv-dark,html[data-mv-theme="dark"]{
+        --mv-background:#0d1511!important;
+        --mv-foreground:#f3f8f5!important;
+        --mv-card:#151e19!important;
+        --mv-card-foreground:#f3f8f5!important;
+        --mv-secondary:#202c25!important;
+        --mv-secondary-foreground:#f3f8f5!important;
+        --mv-muted:#202b25!important;
+        --mv-muted-foreground:#c4d0c8!important;
+        --mv-border:#34463b!important;
+        --mv-primary-foreground:#ffffff!important;
+        color-scheme:dark;
+      }
+      html.mv-dark body,html[data-mv-theme="dark"] body{background:var(--mv-background)!important;color:var(--mv-foreground)!important}
+      html.mv-dark :where(main,#content,.site-main,.mv-content,.mv-page-shell,.mv-archive-shell,.mv-single-shell,.mv-content-shell),html[data-mv-theme="dark"] :where(main,#content,.site-main,.mv-content,.mv-page-shell,.mv-archive-shell,.mv-single-shell,.mv-content-shell){background-color:transparent;color:var(--mv-foreground)}
+      html.mv-dark :where(.mv-card,.mv-single-card,.mv-panel,.mv-box,.mv-section-soft,.mv-form-card,.mv-form-wrap,.mv-plan-card,.mv-pmpage,.mv-v1038-card,.mv-v1045-card,.mv-v1046-form-wrap,.mv-v1124-plan-card),html[data-mv-theme="dark"] :where(.mv-card,.mv-single-card,.mv-panel,.mv-box,.mv-section-soft,.mv-form-card,.mv-form-wrap,.mv-plan-card,.mv-pmpage,.mv-v1038-card,.mv-v1045-card,.mv-v1046-form-wrap,.mv-v1124-plan-card){background:var(--mv-card)!important;color:var(--mv-foreground)!important;border-color:var(--mv-border)!important}
+      html.mv-dark :where(h1,h2,h3,h4,h5,h6,p,li,dt,dd,label,strong,small,span),html[data-mv-theme="dark"] :where(h1,h2,h3,h4,h5,h6,p,li,dt,dd,label,strong,small,span){color:inherit}
+      html.mv-dark :where(.mv-muted,.mv-field-help,.mv-help,.mv-form-help,.description,.description-text),html[data-mv-theme="dark"] :where(.mv-muted,.mv-field-help,.mv-help,.mv-form-help,.description,.description-text){color:var(--mv-muted-foreground)!important}
+      html.mv-dark :where(input,select,textarea),html[data-mv-theme="dark"] :where(input,select,textarea){background:#1b2720!important;color:#f3f8f5!important;border-color:var(--mv-border)!important;-webkit-text-fill-color:#f3f8f5!important}
+      html.mv-dark :where(input,select,textarea)::placeholder,html[data-mv-theme="dark"] :where(input,select,textarea)::placeholder{color:#aebdb4!important;opacity:1!important}
+      html.mv-dark :where(button,a,.mv-btn),html[data-mv-theme="dark"] :where(button,a,.mv-btn){text-decoration-color:currentColor}
+      html.mv-dark :where(.mv-btn-primary,.mv-btn-accent,.mv-btn-success,.mv-app-bottombar .mv-abn-publish),html[data-mv-theme="dark"] :where(.mv-btn-primary,.mv-btn-accent,.mv-btn-success,.mv-app-bottombar .mv-abn-publish){color:#fff!important;-webkit-text-fill-color:#fff!important}
+      html.mv-dark :where(.mv-btn-outline,.mv-btn-secondary),html[data-mv-theme="dark"] :where(.mv-btn-outline,.mv-btn-secondary){background:var(--mv-secondary)!important;color:var(--mv-foreground)!important;border-color:var(--mv-border)!important}
+      html.mv-dark :where(table,thead,tbody,tr,th,td),html[data-mv-theme="dark"] :where(table,thead,tbody,tr,th,td){background:transparent;color:var(--mv-foreground);border-color:var(--mv-border)}
+      html.mv-dark :where(.mv-notice,.notice,.alert,.message),html[data-mv-theme="dark"] :where(.mv-notice,.notice,.alert,.message){color:var(--mv-foreground);border-color:var(--mv-border)}
+      html.mv-dark :where(.mv-price,.mv-card-price,.mv-v1124-price,.mv-pmpage-pill),html[data-mv-theme="dark"] :where(.mv-price,.mv-card-price,.mv-v1124-price,.mv-pmpage-pill){color:#7ee7a5!important}
+      html.mv-dark :where(svg),html[data-mv-theme="dark"] :where(svg){max-width:100%}
+
+      /* Evita que capas heredadas blancas creen blanco-sobre-blanco en noche. */
+      html.mv-dark :where([style*="background:#fff"],[style*="background: #fff"],[style*="background-color:#fff"],[style*="background-color: #fff"]),html[data-mv-theme="dark"] :where([style*="background:#fff"],[style*="background: #fff"],[style*="background-color:#fff"],[style*="background-color: #fff"]){background-color:var(--mv-card)!important}
+    

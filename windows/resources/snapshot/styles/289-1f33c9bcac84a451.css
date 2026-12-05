@@ -1,0 +1,16 @@
+
+.uma517-desktop-stats{display:none}
+@media(min-width:1024px){
+html body .uma517-mobile-stats{display:none!important}
+html body .mv-hero-split-left>.uma517-desktop-stats{display:block!important;order:11;margin:0!important;width:100%}
+html body .uma517-desktop-stats .uma515-hero-stats{width:100%;margin:0;gap:6px}
+html body .uma517-desktop-stats .uma515-hero-stats>div{padding:4px 6px}
+html body .uma517-desktop-stats .uma515-hero-stats strong{font-size:18px;line-height:1.15}
+html body .mv-hero-split-left{gap:5px!important;justify-content:flex-start!important}
+html body .mv-hero-split-left .mv-hero-actions{margin-top:auto!important;margin-bottom:0!important;gap:6px!important}
+html body .mv-hero-split-left .mv-hero-pill,html body .mv-hero-split-left .mv-hero-split-title,html body .mv-hero-split-left .mv-hero-split-tagline,html body .mv-hero-split-left .mv-hero-trust{margin:0!important;line-height:1.15!important}
+html body .mv-hero-split-left>.uma515-company{margin:0!important;background:#f0f5f1!important}
+html body .uma515-company .uma515-slide img{object-fit:contain!important;object-position:center!important}
+@media(min-width:1024px){html body .uma515-company.uma515-default{height:auto!important;aspect-ratio:3/1;width:100%;}html body .uma515-company.uma515-default .uma515-slide{position:absolute;inset:0;}}
+html.mv-dark body .mv-hero-split-left>.uma515-company{background:#20332b!important}
+}

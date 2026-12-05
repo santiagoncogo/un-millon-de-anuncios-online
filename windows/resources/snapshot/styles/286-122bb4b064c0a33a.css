@@ -1,0 +1,17 @@
+
+@media(min-width:1024px){
+html body header.mv-desktop-master-header .mv-desktop-master-main{grid-template-columns:56px minmax(190px,auto) minmax(150px,1fr) minmax(150px,auto) max-content!important;gap:8px!important;padding-block:5px!important}
+html body header.mv-desktop-master-header .mv-desktop-master-logo{width:56px!important;height:56px!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+html body header.mv-desktop-master-header .mv-desktop-master-logo img{width:100%!important;height:100%!important;object-fit:contain!important;background:transparent!important}
+html body header.mv-desktop-master-header .mv-desktop-master-title strong{font-size:clamp(16px,1.6vw,25px)!important;letter-spacing:-.04em!important}
+html body header.mv-desktop-master-header .mv-desktop-master-title span{display:none!important}
+html body header.mv-desktop-master-header .mv-desktop-master-search{height:38px!important;min-height:38px!important;transition:none!important;animation:none!important;transform:none!important}
+html body header.mv-desktop-master-header .mv-desktop-master-search *{transition:none!important;animation:none!important}
+html body header.mv-desktop-master-header .mv-desktop-master-clock{font-variant-numeric:tabular-nums;transition:none!important;animation:none!important}
+html body header.mv-desktop-master-header>.mv-desktop-master-nav>a:not(.mv-desktop-master-social-link){font-size:clamp(11px,.95vw,14px)!important;padding-inline:6px!important}
+html body .uma503-welcome>img{width:90px!important;height:90px!important}
+html body .uma503-welcome-text>span{font-size:clamp(18px,8cqw,42px)!important}
+html body .uma507-ticker .uma507-totals span,html body .uma507-ticker .uma507-country span{font-size:clamp(10px,.95vw,14px)!important}
+.uma514-mobile-label{display:none!important}.uma514-desktop-label{display:inline!important}
+}
+@media(max-width:1023px){.uma514-desktop-label{display:none!important}}

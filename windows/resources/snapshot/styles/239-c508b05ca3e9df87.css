@@ -1,0 +1,104 @@
+
+/* El header maestro y su navegación social son los únicos autorizados. */
+html body .mv-sticky-stack,
+html body .mv-bar2-brand,
+html body .mv-bar1-promoslider,
+html body .mv-bar3-menu,
+html body .mv-bar3-links,
+html body .mv-mnav-primary,
+html body .mv-mnav-secondary,
+html body .mv-desktop-header-shell,
+html body nav.mv-mnav,
+html body nav.mv-mnav-primary,
+html body nav.mv-mnav-secondary,
+html body nav.mv-app-bottombar:not(.mv-app-bottombar--complete) { display:none!important; visibility:hidden!important; opacity:0!important; pointer-events:none!important; }
+html body header.mv-desktop-master-header { z-index:2147483600!important; }
+@media (min-width:1024px) {
+ html body header.mv-desktop-master-header .mv-desktop-master-nav {
+   display:flex!important; flex-flow:row nowrap!important; align-items:center!important;
+   justify-content:center!important; gap:7px!important; width:100%!important;
+   max-width:100%!important; margin:0 auto!important; padding:7px 14px!important;
+   box-sizing:border-box!important; overflow-x:auto!important; overflow-y:hidden!important;
+   white-space:nowrap!important; text-align:center!important;
+ }
+ html body header.mv-desktop-master-header .mv-desktop-master-nav>a {
+   display:inline-flex!important; flex:0 0 auto!important; align-items:center!important;
+   justify-content:center!important; position:static!important; float:none!important;
+   margin:0!important; transform:none!important; white-space:nowrap!important;
+ }
+ html body header.mv-desktop-master-header .mv-desktop-master-nav .mv-desktop-master-social-link {
+   flex:0 0 30px!important; width:30px!important; height:30px!important;
+   min-width:30px!important; border-radius:50%!important; padding:5px!important;
+ }
+}
+@media (max-width:1023.98px) {
+ html body { padding-top:100px!important; padding-bottom:calc(94px + env(safe-area-inset-bottom,0px))!important; }
+ html { scroll-padding-top:108px!important; }
+ html body header.mv-desktop-master-header { background:#fff!important; overflow:visible!important; }
+ html body header.mv-desktop-master-header .mv-desktop-master-promo {
+   display:flex!important; height:38px!important; min-height:38px!important; max-height:38px!important;
+   background:linear-gradient(100deg,#087a3d,#159447)!important; color:#fff!important;
+ }
+ html body header.mv-desktop-master-header .mv-desktop-master-main,
+ html body header.mv-desktop-master-header .mv-desktop-master-nav { display:none!important; }
+ html body header.mv-desktop-master-header .mv-mobile-header-final {
+   display:flex!important; position:relative!important; height:62px!important; min-height:62px!important; max-height:62px!important;
+   align-items:center!important; justify-content:space-between!important; gap:7px!important;
+   padding:5px 10px!important; background:#fff!important; color:#173b28!important;
+   border:0!important; border-radius:0!important; box-shadow:0 3px 12px rgba(20,50,30,.1)!important;
+   -webkit-backdrop-filter:none!important; backdrop-filter:none!important; overflow:visible!important;
+ }
+ html body header.mv-desktop-master-header .mv-mobile-final-brand { display:flex!important; flex:1 1 auto!important; min-width:0!important; align-items:center!important; gap:8px!important; color:#145b35!important; }
+ html body header.mv-desktop-master-header .mv-mobile-final-logo { width:54px!important; height:54px!important; flex:0 0 54px!important; }
+ html body header.mv-desktop-master-header .mv-mobile-final-logo img,
+ html body header.mv-desktop-master-header .mv-mobile-final-logo svg { width:54px!important; height:54px!important; max-width:54px!important; max-height:54px!important; object-fit:contain!important; }
+ html body header.mv-desktop-master-header .mv-mobile-final-brand strong { color:#145b35!important; font-size:clamp(12px,3.35vw,16px)!important; font-weight:950!important; line-height:1.08!important; }
+ html body header.mv-desktop-master-header .mv-mobile-final-theme,
+ html body header.mv-desktop-master-header .mv-mobile-final-menu,
+ html body header.mv-desktop-master-header .uma2218-bell-button {
+   display:inline-flex!important; flex:0 0 36px!important; width:36px!important; height:36px!important;
+   min-width:36px!important; align-items:center!important; justify-content:center!important;
+   background:#f7faf8!important; color:#087a3d!important; border:1px solid #d8e8dd!important;
+   border-radius:50%!important; box-shadow:0 1px 4px rgba(0,0,0,.08)!important;
+   pointer-events:auto!important; touch-action:manipulation!important; position:relative!important; z-index:2147483605!important;
+ }
+ html body header.mv-desktop-master-header .mv-mobile-final-clock { display:none!important; }
+ /* Barra flotante blanca: Liquid Glass queda reservado a esta píldora. */
+ html body nav.mv-app-bottombar.mv-app-bottombar--complete {
+   display:grid!important; position:fixed!important; left:10px!important; right:10px!important;
+   bottom:calc(10px + env(safe-area-inset-bottom,0px))!important; top:auto!important;
+   width:calc(100% - 20px)!important; max-width:calc(100vw - 20px)!important;
+   height:68px!important; min-height:68px!important; max-height:68px!important;
+   grid-template-columns:repeat(8,minmax(0,1fr))!important; grid-template-rows:1fr!important;
+   gap:1px!important; padding:4px 5px!important; box-sizing:border-box!important;
+   align-items:stretch!important; overflow:hidden!important; z-index:2147483602!important;
+   background:rgba(255,255,255,.96)!important; color:#087a3d!important;
+   border:1.5px solid transparent!important; border-radius:17px!important;
+   background-image:linear-gradient(rgba(255,255,255,.97),rgba(255,255,255,.97)),linear-gradient(110deg,#087a3d,#df4b91,#087a3d)!important;
+   background-origin:border-box!important; background-clip:padding-box,border-box!important;
+   -webkit-backdrop-filter:blur(18px) saturate(150%)!important; backdrop-filter:blur(18px) saturate(150%)!important;
+   box-shadow:0 8px 28px rgba(12,50,30,.2)!important;
+ }
+ html body nav.mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-item { display:flex!important; min-width:0!important; width:100%!important; height:58px!important; min-height:58px!important; margin:0!important; padding:3px 1px!important; flex-direction:column!important; align-items:center!important; justify-content:center!important; gap:3px!important; border:0!important; border-radius:10px!important; background:transparent!important; color:#087a3d!important; text-decoration:none!important; box-shadow:none!important; transform:none!important; overflow:hidden!important; }
+ html body nav.mv-app-bottombar.mv-app-bottombar--complete .mv-abn-ico { color:#087a3d!important; font-size:18px!important; line-height:1!important; }
+ html body nav.mv-app-bottombar.mv-app-bottombar--complete .mv-abn-lbl { display:block!important; width:100%!important; max-width:100%!important; color:#087a3d!important; font-size:clamp(7px,1.85vw,9px)!important; font-weight:850!important; line-height:1.05!important; text-align:center!important; white-space:normal!important; overflow:hidden!important; }
+ html body nav.mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-publish { background:linear-gradient(110deg,#087a3d,#d94b8c)!important; border-radius:11px!important; }
+ html body nav.mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-publish .mv-abn-ico,
+ html body nav.mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-publish .mv-abn-lbl { color:#fff!important; }
+ /* Evitar que el header fijo tape el banner o la primera diapositiva. */
+ html body main, html body #primary, html body .site-content, html body .mv-main-content { scroll-margin-top:108px!important; }
+ html body .mv-home-carousel, html body .mv-main-carousel, html body .mv-carousel,
+ html body .swiper, html body .swiper-container, html body .swiper-wrapper,
+ html body .mv-home-carousel .swiper-slide, html body .mv-main-carousel .swiper-slide {
+   min-height:0!important; max-height:none!important; clip-path:none!important;
+ }
+ html body .mv-home-carousel, html body .mv-main-carousel, html body .mv-carousel { overflow:visible!important; }
+ html body .swiper, html body .swiper-container { overflow:hidden!important; }
+ html body .mv-home-carousel img, html body .mv-main-carousel img, html body .mv-carousel img { max-width:100%!important; height:auto!important; }
+ html body .uma1730-explore-banner { margin-top:0!important; }
+ html body .uma1730-explore-banner img { width:100%!important; height:auto!important; max-height:none!important; object-fit:contain!important; }
+ html body .uma2218-bell-panel:not([hidden]) { position:fixed!important; top:106px!important; right:8px!important; left:auto!important; width:min(380px,calc(100vw - 16px))!important; max-width:calc(100vw - 16px)!important; max-height:65vh!important; overflow:auto!important; z-index:2147483647!important; }
+}
+@media (min-width:1024px) { html body nav.mv-app-bottombar.mv-app-bottombar--complete { display:none!important; } }
+#mv-mobile-menu-overlay[hidden] { display:none!important; }
+#mv-mobile-menu-overlay.is-open { display:block!important; visibility:visible!important; opacity:1!important; pointer-events:auto!important; z-index:2147483647!important; }

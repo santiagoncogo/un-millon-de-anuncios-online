@@ -1,0 +1,13 @@
+
+      /* Oculta únicamente widgets externos/de asistencia identificados por sus selectores. */
+      [id*="hostinger" i], [class*="hostinger" i],
+      [id*="hpanel" i], [class*="hpanel" i],
+      [id*="kodee" i], [class*="kodee" i],
+      [id*="ai-assistant" i], [class*="ai-assistant" i],
+      [id*="ai_assistant" i], [class*="ai_assistant" i],
+      [id*="code-assistant" i], [class*="code-assistant" i],
+      [id*="code_assistant" i], [class*="code_assistant" i],
+      [data-hostinger], [data-kodee], [data-ai-assistant], [data-code-assistant] {
+        display:none !important; visibility:hidden !important; pointer-events:none !important;
+      }
+    

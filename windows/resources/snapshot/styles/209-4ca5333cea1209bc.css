@@ -1,0 +1,29 @@
+
+/* Make the source explicit without sending the user into WP Admin. */
+.mv-v1092-stats-anchor{margin:0 auto 14px;max-width:1280px;padding:12px 14px;border:1px solid rgba(30,140,69,.22);border-radius:14px;background:linear-gradient(135deg,rgba(30,140,69,.10),rgba(255,255,255,.96));display:grid;gap:4px}.mv-v1092-stats-anchor strong{font-size:.95rem}.mv-v1092-stats-anchor span{font-size:.86rem;line-height:1.35}.mv-v1092-stats-anchor small{opacity:.72}
+.mv-v1092-analytics-guard{max-width:720px;margin:40px auto;padding:28px;border-radius:18px;border:1px solid #dfe8e3;background:#fff;text-align:center}
+
+/* Request page: company/responsible first, then selected plan/form. Decorative duplicate
+ * hero blocks are removed so the actionable request form is the first thing seen. */
+body.page-slug-solicitud-publicidad [data-mv-ad-request]{max-width:1080px;margin:0 auto;padding:14px}
+body.page-slug-solicitud-publicidad [data-mv-ad-request] .mv-ad-card{margin-bottom:10px}
+.mv-v1092-request-heading{margin:0 0 10px;padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,rgba(229,42,49,.10),rgba(255,255,255,.96));border:1px solid rgba(185,18,28,.16)}
+.mv-v1092-request-heading h1{margin:0 0 4px;font-size:1.25rem}.mv-v1092-request-heading p{margin:0;color:#52605a}
+
+@media(max-width:700px){
+  /* Restore a prominent, near-square central publish tile. */
+  body .mv-app-bottombar.mv-app-bottombar--complete>a.mv-abn-publish,
+  body .mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-publish{
+    flex:0 0 76px!important;width:76px!important;min-width:76px!important;
+    height:76px!important;min-height:76px!important;margin:0!important;
+    transform:translateY(-20px)!important;border-radius:6px 6px 0 0!important;
+    background:linear-gradient(180deg,#ef3036 0%,#c4111b 100%)!important;
+    border:2px solid rgba(255,255,255,.28)!important;box-shadow:0 -7px 20px rgba(180,10,20,.38)!important;
+    display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+    z-index:60!important;overflow:visible!important;color:#fff!important;
+  }
+  body .mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-publish .mv-abn-ico{font-size:22px!important;line-height:1!important}
+  body .mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-publish .mv-abn-lbl{font-size:10px!important;line-height:1.05!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+
+  .mv-v1092-stats-anchor{margin:0 8px 10px;padding:9px 10px}.mv-v1092-stats-anchor strong{font-size:.82rem}.mv-v1092-stats-anchor span{font-size:.72rem}.mv-v1092-stats-anchor small{font-size:.64rem}
+}

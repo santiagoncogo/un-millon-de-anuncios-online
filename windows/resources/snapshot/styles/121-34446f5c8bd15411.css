@@ -1,0 +1,163 @@
+
+    /* ==========================================================
+       BANNER GLOBAL: header -> banner -> contenido, sin solapamiento
+       ========================================================== */
+    :root{
+        --mv-final-header-h: 0px;
+        --mv-final-banner-h: 90px;
+        --mv-final-top-stack: 90px;
+    }
+    .mv-global-ad-fixed{
+        top:var(--mv-final-header-h,0px)!important;
+        height:var(--mv-final-banner-h,90px)!important;
+        z-index:2147483590!important;
+    }
+    .mv-global-ad-item img,
+    .mv-global-ad-item video{
+        width:100%!important;
+        height:100%!important;
+        object-fit:contain!important;
+        object-position:center center!important;
+    }
+    /* El banner fijo no debe tapar el primer bloque de ninguna página. */
+    html body{
+        padding-top:var(--mv-final-top-stack,90px)!important;
+        scroll-padding-top:calc(var(--mv-final-top-stack,90px) + 12px)!important;
+    }
+    /* Si no existe banner activo, el JS elimina el espacio extra. */
+    html body.mv-no-global-ad{padding-top:var(--mv-final-header-h,0px)!important;}
+
+    @media(max-width:1023px){
+        .mv-global-ad-fixed{display:block!important;visibility:visible!important;opacity:1!important;left:0!important;right:0!important;width:100%!important;}
+        .mv-global-ad-track{display:block!important;visibility:visible!important;}
+        .mv-global-ad-item.is-active{display:block!important;visibility:visible!important;opacity:1!important;}
+    }
+
+    /* ==========================================================
+       MODO NOCHE MÓVIL: superficies completas y legibles
+       ========================================================== */
+    @media(max-width:1023px){
+        html.mv-dark,
+        html.mv-dark body,
+        html.mv-dark body #page,
+        html.mv-dark body .site,
+        html.mv-dark body .site-content,
+        html.mv-dark body #content,
+        html.mv-dark body main,
+        html.mv-dark body .mv-main,
+        html.mv-dark body .mv-page-shell,
+        html.mv-dark body .entry-content{
+            background:#0b1220!important;
+            color:#f1f5f9!important;
+        }
+        html.mv-dark body header,
+        html.mv-dark body .site-header,
+        html.mv-dark body .mv-header,
+        html.mv-dark body .mv-mobile-header-final,
+        html.mv-dark body .mv-mobile-header-final > *,
+        html.mv-dark body .mv-bar2-brand,
+        html.mv-dark body .mv-bar2-inner,
+        html.mv-dark body .mv-bar2-inner-v2,
+        html.mv-dark body .mv-mobile-bar,
+        html.mv-dark body .mv-mobile-nav{
+            background:#0f172a!important;
+            color:#f8fafc!important;
+            border-color:rgba(255,255,255,.16)!important;
+        }
+        html.mv-dark body .mv-mobile-header-final a,
+        html.mv-dark body .mv-mobile-header-final button,
+        html.mv-dark body .mv-mobile-header-final span,
+        html.mv-dark body .mv-mobile-header-final strong,
+        html.mv-dark body .mv-mobile-header-final svg,
+        html.mv-dark body .mv-mobile-header-final path{
+            color:#f8fafc!important;
+            fill:currentColor!important;
+            stroke:currentColor!important;
+            opacity:1!important;
+            -webkit-text-fill-color:#f8fafc!important;
+        }
+        html.mv-dark body .mv-mobile-final-brand,
+        html.mv-dark body .mv-mobile-final-brand *{
+            color:#f8fafc!important;
+            -webkit-text-fill-color:#f8fafc!important;
+        }
+        /* Evita tarjetas/bloques blancos heredados en móvil. */
+        html.mv-dark body main > section,
+        html.mv-dark body main > article,
+        html.mv-dark body main .mv-container,
+        html.mv-dark body main .mv-v1045-page,
+        html.mv-dark body main .mv-v1045-block,
+        html.mv-dark body main .mv-v1045-hero,
+        html.mv-dark body main .mv-hero-split,
+        html.mv-dark body main .mv-hero-with-sides,
+        html.mv-dark body main .mv-v1046-import,
+        html.mv-dark body main .mv-v1046-form-wrap,
+        html.mv-dark body main .mv-card,
+        html.mv-dark body main [class*="-card"],
+        html.mv-dark body main [class*="-panel"],
+        html.mv-dark body main [class*="-box"],
+        html.mv-dark body main [class*="-tile"]{
+            background-color:#111827!important;
+            color:#f1f5f9!important;
+            border-color:rgba(255,255,255,.13)!important;
+        }
+        html.mv-dark body main h1,
+        html.mv-dark body main h2,
+        html.mv-dark body main h3,
+        html.mv-dark body main h4,
+        html.mv-dark body main p,
+        html.mv-dark body main label,
+        html.mv-dark body main legend,
+        html.mv-dark body main li,
+        html.mv-dark body main span,
+        html.mv-dark body main strong,
+        html.mv-dark body main a{
+            color:#f1f5f9!important;
+        }
+        html.mv-dark body main a:hover{color:#fff!important;}
+        html.mv-dark body main input,
+        html.mv-dark body main select,
+        html.mv-dark body main textarea{
+            background:#0b1220!important;
+            color:#f1f5f9!important;
+            border-color:rgba(255,255,255,.22)!important;
+            -webkit-text-fill-color:#f1f5f9!important;
+        }
+        html.mv-dark body main input::placeholder,
+        html.mv-dark body main textarea::placeholder{color:#94a3b8!important;opacity:1!important;}
+    }
+
+    /* ==========================================================
+       IMPORTACIÓN: mismo ritmo visual que Publicar catálogo en móvil
+       ========================================================== */
+    @media(max-width:640px){
+        .mv-v1046-form-wrap{
+            width:calc(100% - 24px)!important;
+            max-width:none!important;
+            margin:14px 12px!important;
+            padding:14px!important;
+            border-radius:12px!important;
+        }
+        .mv-v1046-form-wrap h2{font-size:1.12rem!important;line-height:1.25!important;margin-bottom:6px!important;}
+        .mv-v1046-lead{font-size:.82rem!important;line-height:1.4!important;margin-bottom:12px!important;}
+        .mv-v1046-form fieldset{padding:10px!important;margin-bottom:10px!important;border-radius:10px!important;}
+        .mv-v1046-form legend{font-size:.78rem!important;line-height:1.25!important;padding:0 3px!important;}
+        .mv-v1046-form label{font-size:.75rem!important;line-height:1.25!important;margin-bottom:8px!important;}
+        .mv-v1046-form input,
+        .mv-v1046-form select,
+        .mv-v1046-form textarea{
+            min-height:38px!important;
+            margin-top:3px!important;
+            padding:8px 9px!important;
+            border-radius:8px!important;
+            font-size:.82rem!important;
+            line-height:1.25!important;
+            box-sizing:border-box!important;
+        }
+        .mv-v1046-form textarea{min-height:82px!important;}
+        .mv-v1046-grid2{grid-template-columns:1fr!important;gap:0!important;}
+        .mv-v1046-countries{grid-template-columns:1fr 1fr!important;gap:5px!important;}
+        .mv-v1046-country{font-size:.72rem!important;padding:5px 4px!important;}
+        .mv-v1046-form .mv-btn{width:100%!important;font-size:.82rem!important;padding:10px 12px!important;}
+    }
+    

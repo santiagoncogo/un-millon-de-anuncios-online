@@ -1,0 +1,17 @@
+
+@media(max-width:700px){
+  /* Central publish action: prominent, rounded and compact enough not to cover neighbours. */
+  body .mv-app-bottombar.mv-app-bottombar--complete>a.mv-abn-publish,
+  body .mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-publish{
+    flex:0 0 68px!important;width:68px!important;min-width:68px!important;
+    height:68px!important;min-height:68px!important;
+    transform:translateY(-16px)!important;margin:0!important;
+    border-radius:14px 14px 8px 8px!important;
+    background:linear-gradient(180deg,#ef343a 0%,#b91420 100%)!important;
+    border:2px solid rgba(255,255,255,.26)!important;
+    box-shadow:0 -5px 16px rgba(165,8,18,.32)!important;
+    z-index:45!important;overflow:visible!important;
+  }
+  body .mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-publish .mv-abn-ico{font-size:20px!important}
+  body .mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-publish .mv-abn-lbl{font-size:8px!important;line-height:1.05!important}
+}

@@ -1,0 +1,61 @@
+
+    @media (max-width:1023.98px) {
+      html body .mv-sticky-stack,
+      html body .mv-bar2-brand,
+      html body .mv-bar1-promoslider,
+      html body .mv-bar3-menu,
+      html body .mv-mnav,
+      html body .mv-mnav-primary,
+      html body .mv-mnav-secondary,
+      html body .mv-desktop-header-top,
+      html body .mv-desktop-header-shell,
+      html body #mv-header-v674,
+      html body header#mv-header-v674,
+      html body .mvx-desktop-header,
+      html body #mv-b11-wrap,
+      html body .mv-b11,
+      html body .mvh-top,
+      html body .mvh-main,
+      html body .mvh-nav,
+      html body .mv-mobile-stack-only,
+      html body .elementor-location-header,
+      html body #mv-b11-wrap,
+      html body .mv-b11,
+      html body .mv-b11-mobile {
+        display:none!important;
+        visibility:hidden!important;
+        opacity:0!important;
+        pointer-events:none!important;
+        height:0!important;
+        min-height:0!important;
+        max-height:0!important;
+        margin:0!important;
+        padding:0!important;
+        overflow:hidden!important;
+      }
+      html body header.mv-desktop-master-header {
+        display:block!important;
+        visibility:visible!important;
+        opacity:1!important;
+      }
+      html body header.mv-desktop-master-header > .mv-desktop-master-promo,
+      html body header.mv-desktop-master-header > .mv-desktop-master-main,
+      html body header.mv-desktop-master-header > .mv-desktop-master-nav {
+        display:none!important;
+        visibility:hidden!important;
+        opacity:0!important;
+        pointer-events:none!important;
+        height:0!important;
+        min-height:0!important;
+        max-height:0!important;
+        margin:0!important;
+        padding:0!important;
+        overflow:hidden!important;
+      }
+      html body header.mv-desktop-master-header > .mv-mobile-header-final {
+        display:flex!important;
+        visibility:visible!important;
+        opacity:1!important;
+      }
+    }
+    

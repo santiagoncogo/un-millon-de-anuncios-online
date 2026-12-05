@@ -1,0 +1,511 @@
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, net, Notification, powerMonitor, protocol, safeStorage, session, shell, Tray } from 'electron';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
+import { Store } from './store';
+import { seedBundledCatalog, visibleCatalog } from './bundled-catalog';
+import { resolveSmokeProfile, runAcceptancePhase } from './acceptance';
+import { waitForPersistedWindowsKey } from './secure-startup';
+import { detectDistribution, distributionSettings, distributionUserData, readMsixMetadata, updateRoute } from './distribution';
+import { Vault, atomicWrite } from './vault';
+import { Client, HTTPError } from './network';
+import { SyncEngine, Authentication } from './sync';
+import { SITE, UUID, LANGUAGES, cleanRecord, externalURL, idFrom, inside, message, siteURL } from './security';
+import type { AppSnapshot, Draft, Language, Notice, Settings } from './shared';
+
+const APP_ID='online.unmillondeanuncios.windows';
+const SMOKE=process.argv.includes('--uma-smoke-test');
+// AppModel activation does not reliably inherit the launching shell's environment.
+// These arguments exist only in the explicit synthetic acceptance-test mode.
+if(SMOKE) {
+  const mappings:Record<string,string>={
+    '--uma-smoke-output':'UMA_TEST_OUTPUT','--uma-smoke-run-id':'UMA_SMOKE_RUN_ID',
+    '--uma-smoke-phase':'UMA_SMOKE_PHASE','--uma-smoke-profile':'UMA_SMOKE_PROFILE',
+    '--uma-smoke-manifest':'UMA_SMOKE_MANIFEST','--uma-acceptance-run-id':'UMA_ACCEPTANCE_RUN_ID',
+  };
+  for(const [flag,key] of Object.entries(mappings)) {
+    const values=process.argv.filter(argument=>argument.startsWith(flag+'='));
+    if(values.length>1)throw new Error('Argumento de prueba repetido: '+flag);
+    if(!values.length)continue;
+    const value=values[0].slice(flag.length+1);
+    const valid=key==='UMA_SMOKE_PHASE'?['seed','verify','verify-upgrade'].includes(value):key.endsWith('RUN_ID')?UUID.test(value):path.isAbsolute(value)&&!value.includes('\0');
+    if(!valid)throw new Error('Argumento de prueba no válido: '+flag);
+    process.env[key]=value;
+  }
+  if(process.argv.includes('--uma-store-screenshots'))process.env.UMA_STORE_SCREENSHOTS='1';
+}
+const distribution=detectDistribution({platform:process.platform,packaged:app.isPackaged,
+  windowsStore:process.windowsStore,portableExecutableDir:process.env.PORTABLE_EXECUTABLE_DIR,
+  metadata:process.windowsStore===true?readMsixMetadata(process.resourcesPath):undefined});
+const UI_ROOT=path.resolve(__dirname,'../renderer');
+let window:BrowserWindow|null=null;
+let tray:Tray|null=null;
+let quitting=false;
+let dataRoot='';
+let store:Store;
+let vault:Vault;
+let client:Client;
+let sync:SyncEngine;
+let auth:Authentication|null=null;
+let authFlow=0;
+let updateReady=false;
+let updateClient:import('electron-updater').AppUpdater|null=null;
+let bundle:{version:string;captured:number;paths:Record<string,string>;images:string[]};
+let syncTimer:ReturnType<typeof setInterval>|undefined;
+let smokeLinuxKey:Buffer|undefined;
+let bundledCatalogLanguage:Language='es';
+
+app.setName('Un Millón de Anuncios');
+// Packaged AppModel activation supplies its own AUMID. Do not replace it with
+// the unrelated NSIS shortcut identity or manufacture a package family name.
+if(distribution.channel!=='msix')app.setAppUserModelId(APP_ID+(distribution.channel==='portable'?'.portable':''));
+protocol.registerSchemesAsPrivileged([{scheme:'uma',privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true}}]);
+const profilePath=SMOKE?resolveSmokeProfile():distributionUserData(app.getPath('userData'),app.getPath('appData'),distribution);
+if(SMOKE||distribution.profileNamespace) {
+  fs.mkdirSync(profilePath,{recursive:true});app.setPath('userData',profilePath);app.setPath('sessionData',profilePath);
+}
+if(!SMOKE&&!app.requestSingleInstanceLock())app.quit();
+else {
+  app.on('second-instance',()=>{window?.show();window?.focus();});
+  app.whenReady().then(start).catch(error=>{
+    if(SMOKE){finishSmoke(false,{error:message(error)});return;}
+    dialog.showErrorBox('Un Millón de Anuncios',message(error));app.quit();
+  });
+}
+app.on('before-quit',()=>{quitting=true;authFlow++;sync?.cancel();if(syncTimer)clearInterval(syncTimer);});
+app.on('will-quit',()=>{try{store?.close();}catch{}});
+app.on('window-all-closed',()=>{if(!store?.getSettings().background)app.quit();});
+app.on('activate',()=>{if(window)window.show();else if(store)createWindow();});
+
+function accountId():string {return auth?String(auth.profile.id):'guest';}
+function validSession():Authentication {
+  if(!auth||auth.expiresAt<=Date.now())throw new Error('Inicia sesión con internet para enviar los cambios. Tus borradores están guardados.');
+  return auth;
+}
+function publicDraft(draft:Draft):Draft {
+  return {...draft,attachments:draft.attachments.map(({path:_path,storedSize:_size,...file})=>({...file,url:`uma://attachments/${draft.id}/${file.id}`}))};
+}
+function bytesIn(root:string):number {
+  let total=0;if(!fs.existsSync(root))return 0;
+  for(const item of fs.readdirSync(root,{withFileTypes:true})) {
+    const file=path.join(root,item.name);
+    if(item.isDirectory())total+=bytesIn(file);else if(item.isFile())total+=fs.statSync(file).size;
+  }return total;
+}
+function snapshot():AppSnapshot {
+  const owner=accountId(),drafts=store.getDrafts(owner).map(publicDraft),catalogView=visibleCatalog(store,bundledCatalogLanguage);
+  return {version:app.getVersion(),distribution,accountId:owner,profile:auth?store.getProfile(owner):null,sessionExpiresAt:auth?.expiresAt,settings:store.getSettings(),connection:{...sync.state,authRequired:!!auth&&(auth.expiresAt<=Date.now()||!!sync.state.authRequired)},drafts,notices:store.getNotices(owner),favorites:store.getFavorites(owner),...catalogView,stats:{bytes:bytesIn(dataRoot),catalogCount:catalogView.catalog.length,draftCount:drafts.length},bundleVersion:bundle.version,guestDrafts:owner==='guest'?[]:store.getDrafts('guest').map(publicDraft)};
+}
+function changed():void {
+  if(window&&!window.isDestroyed()&&!window.webContents.isDestroyed())window.webContents.send('uma:state',snapshot());
+}
+function saveAuth():void {
+  const target=path.join(dataRoot,'session.uma');
+  if(auth)vault.write(target,Buffer.from(JSON.stringify(auth)));
+  else if(fs.existsSync(target))fs.unlinkSync(target);
+}
+async function initializeVault():Promise<Vault> {
+  const file=path.join(dataRoot,'key.protected');
+  // Linux CI has no desktop keyring. Windows smoke exercises the production DPAPI path.
+  if(SMOKE&&process.platform==='linux')return new Vault(smokeLinuxKey??=randomBytes(32));
+  if(process.platform==='linux'&&safeStorage.getSelectedStorageBackend()==='basic_text')throw new Error('Este entorno no dispone de un almacén seguro de claves. La distribución está dirigida a Windows.');
+  if(!await safeStorage.isAsyncEncryptionAvailable())throw new Error('Windows no ha permitido desbloquear el almacenamiento seguro. Vuelve a iniciar la aplicación con tu cuenta de Windows.');
+  if(fs.existsSync(file)) {
+    const decrypted=await safeStorage.decryptStringAsync(fs.readFileSync(file));
+    if(!decrypted.result)throw new Error('No se ha podido desbloquear la clave local. Se conservan los datos.');
+    if(decrypted.shouldReEncrypt)atomicWrite(file,await safeStorage.encryptStringAsync(decrypted.result));
+    return new Vault(Buffer.from(decrypted.result,'base64'));
+  }
+  const key=randomBytes(32);
+  const protectedKey=await safeStorage.encryptStringAsync(key.toString('base64'));
+  if(process.platform==='win32')await waitForPersistedWindowsKey(app.getPath('sessionData'));
+  atomicWrite(file,protectedKey);
+  return new Vault(key);
+}
+async function start():Promise<void> {
+  dataRoot=path.join(app.getPath('userData'),'data');fs.mkdirSync(dataRoot,{recursive:true,mode:0o700});
+  vault=await initializeVault();store=new Store(dataRoot,vault.codec());
+  if(!distribution.supportsAutoLaunch&&store.getSettings().autoLaunch)store.updateSettings({autoLaunch:false});
+  const sessionFile=path.join(dataRoot,'session.uma');
+  if(fs.existsSync(sessionFile)) {
+    const stored=JSON.parse(vault.read(sessionFile).toString());
+    if(typeof stored.token==='string'&&Number.isSafeInteger(stored.profile?.id)&&stored.profile.id>0)auth=stored;
+  }
+  if(auth){if(!store.getProfile(accountId()))store.setProfile(auth.profile);store.recoverInterrupted(accountId());}
+  bundle=JSON.parse(fs.readFileSync(path.join(UI_ROOT,'assets/bundle.json'),'utf8'));
+  bundledCatalogLanguage=seedBundledCatalog(store,path.join(UI_ROOT,'assets')).language;
+  const networkSession=session.fromPartition('uma-network',{cache:false});
+  networkSession.setPermissionRequestHandler((_contents,_permission,done)=>done(false));
+  client=new Client(((url,options)=>networkSession.fetch(url as string,{...options,credentials:'omit'})) as typeof fetch,SMOKE);
+  sync=new SyncEngine({root:dataRoot,store,client,vault,auth:()=>auth,changed,notify,paths:bundle.paths});
+  await protocol.handle('uma',serveLocal);
+  session.defaultSession.setPermissionRequestHandler((_contents,_permission,done)=>done(false));
+  session.defaultSession.setPermissionCheckHandler(()=>false);
+  // No renderer-originated HTTP: public downloads and authenticated requests are made in main.
+  session.defaultSession.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*','file://*/*']},(_details,done)=>done({cancel:true}));
+  ipcMain.handle('uma:request',async(event,action,payload)=>{
+    try {
+      if(!window||event.sender!==window.webContents||event.senderFrame!==window.webContents.mainFrame)throw new Error('Origen no permitido.');
+      const source=new URL(event.senderFrame.url);
+      if(source.protocol!=='uma:'||source.hostname!=='app'||source.pathname!=='/index.html')throw new Error('Origen no permitido.');
+      return {ok:true,value:await handle(action,payload)};
+    }catch(error){return {ok:false,error:message(error)};}
+  });
+  createWindow();
+  powerMonitor.on('resume',()=>{if(!SMOKE)void sync.run();});
+  syncTimer=setInterval(()=>{if(!SMOKE)void sync.run();},60_000);
+  if(!SMOKE)setTimeout(()=>void sync.run(),2500);
+}
+function createWindow():void {
+  window=new BrowserWindow({width:1100,height:850,minWidth:SMOKE?1100:380,minHeight:SMOKE?850:560,show:false,backgroundColor:'#f4f6f5',title:'Un Millón de Anuncios',icon:path.join(UI_ROOT,'assets/logo.png'),autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true,spellcheck:true}});
+  window.webContents.setWindowOpenHandler(()=>({action:'deny'}));
+  window.webContents.on('will-navigate',event=>event.preventDefault());
+  window.webContents.on('will-attach-webview',event=>event.preventDefault());
+  window.on('ready-to-show',()=>{if(!SMOKE)window?.show();});
+  window.on('close',event=>{
+    if(!quitting&&!SMOKE&&store.getSettings().background){event.preventDefault();ensureTray();window?.hide();}
+  });
+  window.on('closed',()=>{window=null;});
+  const menu=Menu.buildFromTemplate([
+    {label:'Archivo',submenu:[{label:'Sincronizar ahora',accelerator:'CmdOrCtrl+R',click:()=>void sync.run(true)},{type:'separator'},{label:'Salir',accelerator:'Alt+F4',click:()=>{quitting=true;app.quit();}}]},
+    {label:'Editar',submenu:[{role:'undo'},{role:'redo'},{type:'separator'},{role:'cut'},{role:'copy'},{role:'paste'},{role:'selectAll'}]},
+    {label:'Ver',submenu:[{role:'resetZoom'},{role:'zoomIn'},{role:'zoomOut'},{role:'togglefullscreen'}]},
+  ]);
+  Menu.setApplicationMenu(menu);
+  void window.loadURL('uma://app/index.html');
+  if(SMOKE)window.webContents.once('did-finish-load',()=>void smoke());
+}
+function ensureTray():void {
+  if(tray)return;
+  tray=new Tray(nativeImage.createFromPath(path.join(UI_ROOT,'assets/logo.png')).resize({width:20,height:20}));
+  tray.setToolTip('Un Millón de Anuncios');
+  tray.setContextMenu(Menu.buildFromTemplate([{label:'Abrir',click:()=>window?.show()},{label:'Sincronizar',click:()=>void sync.run(true)},{type:'separator'},{label:'Salir',click:()=>{quitting=true;app.quit();}}]));
+  tray.on('double-click',()=>window?.show());
+}
+function notify(notice:Notice,owner:string):void {
+  if(SMOKE||owner!==accountId()||!store.getSettings().notifications||!Notification.isSupported())return;
+  const note=new Notification({title:notice.title,body:notice.body,icon:path.join(UI_ROOT,'assets/logo.png')});
+  note.on('click',()=>{window?.show();window?.focus();});
+  note.on('failed',()=>{});note.show();
+}
+const MIME:Record<string,string>={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.woff':'font/woff','.woff2':'font/woff2','.ttf':'font/ttf','.ico':'image/x-icon'};
+const CSP="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' uma: data:; font-src 'self' data:; connect-src 'self'; media-src uma:; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'";
+async function serveLocal(request:Request):Promise<Response> {
+  try {
+    if(request.method!=='GET')return new Response('',{status:405});
+    const url=new URL(request.url);const location=decodeURIComponent(url.pathname);
+    if(url.username||url.password||location.includes('\\')||location.includes('\0'))return new Response('',{status:400});
+    if(url.hostname==='app') {
+      const file=inside(UI_ROOT,location.replace(/^\//,''));
+      const headers:Record<string,string>={'Content-Type':MIME[path.extname(file)]||'application/octet-stream','Content-Security-Policy':CSP,'X-Content-Type-Options':'nosniff'};
+      return new Response(new Uint8Array(fs.readFileSync(file)),{headers});
+    }
+    if(url.hostname==='cache'&&/^\/[a-f0-9]{64}\.img$/.test(location)) {
+      const file=inside(path.join(dataRoot,'cache'),location.slice(1));
+      return new Response(new Uint8Array(fs.readFileSync(file)),{headers:{'Content-Type':imageMime(fs.readFileSync(file)),'X-Content-Type-Options':'nosniff','Cache-Control':'private,max-age=3600'}});
+    }
+    if(url.hostname==='attachments') {
+      const parts=location.split('/').filter(Boolean);
+      if(parts.length!==2||!parts.every(x=>UUID.test(x)))return new Response('',{status:400});
+      const draft=store.getDraft(accountId(),parts[0]);
+      const attachment=draft?.attachments.find(a=>a.id===parts[1]);
+      if(!attachment?.path)return new Response('',{status:404});
+      return new Response(new Uint8Array(vault.read(attachment.path)),{headers:{'Content-Type':attachment.mime,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+    }
+  }catch{}
+  return new Response('',{status:404});
+}
+function imageMime(data:Buffer):string {
+  if(data.subarray(0,3).equals(Buffer.from([0xff,0xd8,0xff])))return 'image/jpeg';
+  if(data.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))return 'image/png';
+  if(data.subarray(0,4).toString()==='RIFF'&&data.subarray(8,12).toString()==='WEBP')return 'image/webp';
+  if(data.subarray(0,3).toString()==='GIF')return 'image/gif';
+  if(data.subarray(4,8).toString()==='ftyp'&&data.subarray(8,24).toString().includes('avif'))return 'image/avif';
+  return 'application/octet-stream';
+}
+async function handle(action:unknown,raw:unknown):Promise<unknown> {
+  const input=cleanRecord(raw??{});const owner=accountId();
+  switch(action) {
+    case 'state':return snapshot();
+    case 'settings:update': {
+      const settings=store.updateSettings(distributionSettings(input,distribution) as Partial<Settings>);
+      if(typeof input.autoLaunch==='boolean'&&distribution.supportsAutoLaunch)app.setLoginItemSettings({openAtLogin:settings.autoLaunch,path:app.getPath('exe')});
+      if(settings.background)ensureTray();else if(tray){tray.destroy();tray=null;}
+      changed();return snapshot();
+    }
+    case 'draft:save': {
+      const record=store.saveDraft(owner,{id:typeof input.id==='string'&&input.id?input.id:undefined,fields:cleanRecord(input.fields) as Record<string,string>});
+      changed();return {...snapshot(),savedDraftId:record.id};
+    }
+    case 'draft:delete': {
+      const draftId=idFrom(input);store.deleteDraft(owner,draftId);
+      fs.rmSync(path.join(dataRoot,'attachments',draftId),{recursive:true,force:true});break;
+    }
+    case 'draft:adopt': {validSession();const record=store.adoptGuestDraft(owner,idFrom(input));changed();return {...snapshot(),savedDraftId:record.id};}
+    case 'draft:queue': {
+      validSession();const draft=store.getDraft(owner,idFrom(input));
+      const limits=store.getMeta<{max_file_bytes?:number;max_total_bytes?:number}>('uploadLimits');
+      if(limits?.max_file_bytes&&draft?.attachments.some(x=>x.size>limits.max_file_bytes!))throw new Error(`El servidor admite archivos de hasta ${Math.floor(limits.max_file_bytes/1048576)} MB. Reduce ese archivo antes de enviar.`);
+      if(limits?.max_total_bytes&&draft&&draft.attachments.reduce((n,x)=>n+x.size,0)>limits.max_total_bytes)throw new Error('Los archivos superan el tamaño total admitido por el servidor.');
+      store.queueDraft(owner,idFrom(input));changed();void sync.run();return snapshot();
+    }
+    case 'draft:unqueue':store.unqueueDraft(owner,idFrom(input));break;
+    case 'attachment:remove': {
+      if(typeof input.attachmentId!=='string'||!UUID.test(input.attachmentId))throw new Error('Archivo no válido.');
+      const before=store.getDraft(owner,idFrom(input));const file=before?.attachments.find(x=>x.id===input.attachmentId);
+      store.removeAttachment(owner,idFrom(input),input.attachmentId);
+      if(file?.path)fs.rmSync(file.path,{force:true});break;
+    }
+    case 'draft:attach':await attach(owner,idFrom(input));break;
+    case 'sync':await sync.run(true);return snapshot();
+    case 'auth:start':return startLogin();
+    case 'auth:logout': {
+      const previous=auth;authFlow++;sync.cancel();auth=null;saveAuth();
+      sync.state.authRequired=false;sync.state.authorizationState='idle';
+      if(previous)void client.api('auth/revoke',previous.token,{method:'POST'}).catch(()=>{});
+      break;
+    }
+    case 'favorite:toggle':if(typeof input.id!=='string')throw new Error('Anuncio no válido.');store.toggleFavorite(owner,input.id);break;
+    case 'notice:read':if(typeof input.id!=='string')throw new Error('Aviso no válido.');store.markNoticeRead(owner,input.id);break;
+    case 'open:external':await shell.openExternal(externalURL(input.url));return {opened:true};
+    case 'cache:clear': {
+      sync.cancel();await sync.idle();
+      const cache=path.join(dataRoot,'cache');
+      for(const name of fs.readdirSync(cache))if(/^[a-f0-9]{64}\.img$/.test(name))fs.rmSync(path.join(cache,name),{force:true});
+      for(const lang of LANGUAGES){
+        if(store.hasCatalog(lang))store.replaceCatalog(store.getCatalog(lang).map(({localImage,...row})=>row),lang);
+        store.setMeta(`publicAt:${lang}`,0);store.setMeta(`pagesAt:${lang}`,0);
+        // A downloaded page may contain data-local references to the removed cache.
+        // Drop that copy so offline navigation immediately uses the bundled page.
+        for(const route of Object.keys(bundle.paths))store.setMeta(`page:${lang}:${route}`,null);
+      }
+      break;
+    }
+    case 'page:get': {
+      const route=String(input.route||'');const language=String(input.lang||store.getSettings().language) as Language;
+      if(!LANGUAGES.includes(language))throw new Error('Idioma no válido.');
+      return sync.getPage(route,language)||{html:'',language:'es',updatedAt:bundle.captured};
+    }
+    case 'diagnostics:export': {
+      const target=await dialog.showSaveDialog(window!,{title:'Guardar diagnóstico',defaultPath:'UMA-diagnostico.json',filters:[{name:'JSON',extensions:['json']}]});
+      if(target.canceled||!target.filePath)return {canceled:true};
+      const state=snapshot();
+      atomicWrite(target.filePath,JSON.stringify({version:state.version,distribution:state.distribution,platform:process.platform,architecture:process.arch,bundleVersion:state.bundleVersion,connection:state.connection,counts:{catalog:state.catalog.length,drafts:state.drafts.length,pending:state.drafts.filter(x=>['queued','sending','auth_required'].includes(x.state)).length},bytes:state.stats.bytes},null,2));
+      return {saved:true};
+    }
+    case 'updates:check':return checkUpdates();
+    case 'updates:install':if(updateRoute(distribution)==='nsis'&&updateReady&&updateClient){quitting=true;updateClient.quitAndInstall();return {installing:true};}throw new Error('No hay una actualización verificada disponible para esta edición.');
+    default:throw new Error('Operación no disponible.');
+  }
+  changed();return snapshot();
+}
+async function attach(owner:string,id:string):Promise<void> {
+  const draft=store.getDraft(owner,id);if(!draft||draft.state!=='draft')throw new Error('Abre un borrador editable para añadir archivos.');
+  const result=await dialog.showOpenDialog(window!,{title:'Añadir fotografías o vídeos',properties:['openFile','multiSelections'],filters:[{name:'Imágenes y vídeos',extensions:['jpg','jpeg','png','webp','gif','avif','mp4','webm']}]});
+  if(result.canceled)return;
+  if(owner!==accountId())throw new Error('La cuenta ha cambiado. Selecciona los archivos de nuevo.');
+  for(const file of result.filePaths) {
+    const info=fs.statSync(file);if(!info.isFile()||info.size>64*1024*1024||info.size===0)throw new Error('Cada archivo debe ocupar entre 1 byte y 64 MB.');
+    const bytes=fs.readFileSync(file);let mime=imageMime(bytes);
+    if(mime==='application/octet-stream') {
+      const ext=path.extname(file).toLowerCase();
+      if(ext==='.mp4'&&bytes.subarray(4,8).toString()==='ftyp')mime='video/mp4';
+      else if(ext==='.webm'&&bytes.subarray(0,4).equals(Buffer.from([0x1a,0x45,0xdf,0xa3])))mime='video/webm';
+      else throw new Error('El contenido del archivo no coincide con un formato compatible.');
+    }
+    const attachmentId=randomUUID();const destination=path.join(dataRoot,'attachments',id,attachmentId+'.uma');
+    vault.write(destination,bytes);
+    try { store.addAttachment(owner,id,{id:attachmentId,name:path.basename(file),mime,size:bytes.length,storedSize:fs.statSync(destination).size,path:destination}); }
+    catch(error){fs.rmSync(destination,{force:true});throw error;}
+  }
+}
+async function startLogin():Promise<unknown> {
+  const flow=++authFlow;
+  let grant:any;
+  try {grant=await client.api('auth/start','',{method:'POST',body:{device_name:'Un Millón de Anuncios · Windows'}});}
+  catch(error){if(error instanceof HTTPError&&[404,503].includes(error.status))throw new Error('Para conectar tu cuenta falta activar el complemento UMA Windows Bridge en WordPress. Puedes seguir utilizando los borradores locales.');throw error;}
+  if(typeof grant.device_code!=='string'||typeof grant.verification_uri!=='string'||!Number.isFinite(Number(grant.expires_in)))throw new Error('No se pudo iniciar una autorización válida.');
+  if(flow!==authFlow||quitting)throw new Error('La autorización anterior se ha cancelado.');
+  const uri=siteURL(grant.verification_uri).href;
+  sync.state.bridgeAvailable=true;
+  try{await shell.openExternal(uri);}catch(error){if(flow===authFlow&&!quitting){sync.state.authorizationState='error';sync.state.lastError=message(error);changed();}throw error;}
+  if(flow!==authFlow||quitting)throw new Error('La autorización anterior se ha cancelado.');
+  sync.state.authorizationState='waiting';changed();
+  const deadline=Date.now()+Math.min(600,Number(grant.expires_in))*1000;
+  const interval=Math.max(5,Math.min(60,Number(grant.interval)||5))*1000;
+  const poll=async()=>{
+    if(flow!==authFlow||quitting)return;
+    if(Date.now()>=deadline){sync.state.authorizationState='expired';sync.state.lastError='La autorización terminó. Puedes volver a iniciar sesión.';changed();return;}
+    try {
+      const result=await client.api<any>('auth/poll','',{method:'POST',body:{device_code:grant.device_code}});
+      if(flow!==authFlow||quitting){
+        if(result.status==='approved'&&typeof result.token==='string')void client.api('auth/revoke',result.token,{method:'POST'}).catch(()=>{});
+        return;
+      }
+      if(result.status==='approved'&&typeof result.token==='string'&&Number.isSafeInteger(result.profile?.id)&&result.profile.id>0) {
+        const expiresAt=Number(result.expires_at)*1000;
+        if(!Number.isFinite(expiresAt)||expiresAt<=Date.now())throw new Error('La autorización ha caducado.');
+        sync.cancel();await sync.idle();
+        if(flow!==authFlow||quitting){void client.api('auth/revoke',result.token,{method:'POST'}).catch(()=>{});return;}
+        const previous=auth;
+        auth={token:result.token,profile:result.profile,expiresAt};
+        store.setProfile({...store.getProfile(accountId()),...auth.profile});saveAuth();
+        if(previous&&previous.token!==auth.token)void client.api('auth/revoke',previous.token,{method:'POST'}).catch(()=>{});
+        sync.state.authRequired=false;sync.state.authorizationState='idle';sync.state.lastError='';
+        store.recoverInterrupted(accountId());changed();window?.show();void sync.run(true);return;
+      }
+      if(result.status==='expired'){sync.state.authorizationState='expired';sync.state.lastError='La autorización terminó. Puedes volver a iniciar sesión.';changed();return;}
+    }catch(error){if(!(error instanceof HTTPError&&error.status===429)){sync.state.lastError=message(error);changed();}}
+    setTimeout(()=>void poll(),interval);
+  };
+  setTimeout(()=>void poll(),interval);
+  return {verification_uri:uri,user_code:grant.user_code,expires_in:grant.expires_in};
+}
+async function checkUpdates():Promise<unknown> {
+  const route=updateRoute(distribution);
+  if(route==='store') {
+    await shell.openExternal('ms-windows-store://downloadsandupdates');
+    return {available:false,messageKey:'updateStore'};
+  }
+  if(route!=='nsis')return {available:false,messageKey:route==='msix-test'?'updateMsixTest':route==='portable'?'updatePortable':'updateDevelopment'};
+  const file=path.join(UI_ROOT,'update-policy.json');
+  const policy=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):{};
+  if(!app.isPackaged||!policy.url||!policy.publisherName) return {available:false,message:'Esta versión de prueba se actualiza instalando la siguiente versión. El canal automático requiere configurar la firma y la dirección de distribución.'};
+  siteURL(policy.url);
+  if(!updateClient) {
+    const { NsisUpdater }=await import('electron-updater');
+    updateClient=new NsisUpdater({provider:'generic',url:policy.url});
+    // Keep signature checking enabled. This value must match the production signing certificate.
+    updateClient.updateConfigPath=path.join(__dirname,'update-config.yml');
+    updateClient.autoDownload=false;updateClient.autoInstallOnAppQuit=false;
+    updateClient.on('error',()=>{});updateClient.on('update-downloaded',()=>{updateReady=true;});
+  }
+  const result=await updateClient.checkForUpdates();
+  if(!result||result.updateInfo.version===app.getVersion())return {available:false,message:'Tienes la versión disponible.'};
+  await updateClient.downloadUpdate();return {available:true,ready:updateReady,version:result.updateInfo.version,message:'Actualización verificada y lista. Puedes instalarla desde Ajustes.'};
+}
+function smokeDirectory():string {
+  return path.resolve(process.env.UMA_TEST_OUTPUT||path.join(os.tmpdir(),'uma-smoke-results'));
+}
+function finishSmoke(passed:boolean,details:Record<string,unknown>):void {
+  const result:Record<string,unknown>={...details,passed,runId:process.env.UMA_SMOKE_RUN_ID||null,version:app.getVersion(),processId:process.pid,platform:process.platform,packaged:app.isPackaged,distribution,nativeMsix:process.windowsStore===true,userData:app.getPath('userData'),executable:process.execPath,keyProtection:process.platform==='win32'?'windows-dpapi':process.platform==='linux'?'test-key':'system-keystore',node:process.versions.node,electron:process.versions.electron};
+  try {
+    // Packaged Windows GUI processes may not inherit stdout/stderr pipes.
+    atomicWrite(path.join(smokeDirectory(),'smoke-runtime.json'),JSON.stringify(result,null,2));
+  }catch(error){result.passed=false;result.error='No se pudo guardar el resultado de la prueba: '+message(error);}
+  if(result.passed)console.log('UMA_SMOKE_OK '+JSON.stringify(result));
+  else console.error('UMA_SMOKE_ERROR '+JSON.stringify(result));
+  // A successful test must finish through Chromium's normal shutdown so its
+  // Local State preferences and the wrapped Windows key are committed.
+  if(result.passed){quitting=true;app.quit();}
+  else app.exit(1);
+}
+async function smoke():Promise<void> {
+  try {
+    window!.showInactive();
+    const runtime=await window!.webContents.executeJavaScript(`(async()=>{for(let i=0;i<160&&(!document.querySelector('.mv-mobile-header-final')||document.querySelector('#local-content')?.getAttribute('aria-busy')!=='false');i++)await new Promise(r=>setTimeout(r,50));const state=await window.uma.call('state');return {bridge:!!window.uma,offline:!state.connection.online,assets:document.querySelectorAll('link[rel="stylesheet"]').length,bodyText:document.body.innerText.length,header:!!document.querySelector('.mv-mobile-header-final'),navigation:document.querySelectorAll('#offline-nav a').length,privateNode:typeof window.require};})()`);
+    if(!runtime.bridge||!runtime.offline||runtime.assets<1||runtime.privateNode!=='undefined'||!runtime.header||runtime.navigation<8||runtime.bodyText<1000)throw new Error('El arranque offline no superó la comprobación: '+JSON.stringify(runtime));
+    await window!.webContents.executeJavaScript(`(async()=>{await document.fonts.ready;await new Promise(r=>setTimeout(r,400));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));})()`);
+    const screen=await window!.webContents.capturePage();
+    const resultDir=smokeDirectory();
+    fs.mkdirSync(resultDir,{recursive:true});fs.writeFileSync(path.join(resultDir,'windows-offline-startup.png'),screen.toPNG());
+    const storeScreenshots=process.env.UMA_STORE_SCREENSHOTS==='1'&&!process.env.UMA_SMOKE_PHASE?await captureStoreScreenshots():undefined;
+    const offlineCatalog=await smokeCatalog();
+    const acceptance=runAcceptancePhase({store,vault,dataRoot,version:app.getVersion()});
+    const saved=acceptance?null:store.saveDraft('guest',{fields:{title:'Prueba local sin internet',content:'Persistencia comprobada'}});
+    store.close();
+    // Reopen the protected key as well as SQLite; reusing the existing Vault would miss DPAPI failures.
+    vault=await initializeVault();store=new Store(dataRoot,vault.codec());
+    if(saved&&store.getDraft('guest',saved.id)?.fields.title!=='Prueba local sin internet')throw new Error('No se conservó el borrador tras reabrir SQLite.');
+    const protectedKeyReopened=process.platform!=='linux'&&fs.statSync(path.join(dataRoot,'key.protected')).size>0;
+    if(process.platform==='win32'&&!protectedKeyReopened)throw new Error('No se ha reabierto una clave protegida por Windows.');
+    finishSmoke(true,{runtime,offlineCatalog,persistence:true,vaultReopened:true,protectedKeyReopened,...(storeScreenshots?{storeScreenshots}:{}),...(acceptance?{acceptance}:{})});
+  }catch(error){finishSmoke(false,{error:message(error)});}
+}
+
+async function captureStoreScreenshots():Promise<Record<string,unknown>[]> {
+  if(!SMOKE)throw new Error('Las capturas de aceptación requieren el modo de prueba.');
+  const initial=await window!.webContents.executeJavaScript("window.uma.call('state')");
+  if(initial.accountId!=='guest'||initial.profile||initial.drafts.length)throw new Error('Las capturas públicas requieren un perfil invitado nuevo, sin borradores.');
+  window!.setContentSize(1440,900);
+  const screenshots:Record<string,unknown>[]=[];
+  for(const page of ['home','catalog','settings']) {
+    await window!.webContents.executeJavaScript(`(async()=>{
+      const words=window.UMA_I18N.words.es;
+      const welcome=document.querySelector('#welcome');
+      if(welcome&&!welcome.hidden){const done=[...welcome.querySelectorAll('button')].find(button=>button.textContent===words.welcomeDone);if(done)done.click();}
+      const route=${JSON.stringify(page)};
+      const trigger=route==='home'?document.querySelector('#offline-nav [data-route="home"]'):[...document.querySelectorAll('#desktop-tools button')].find(button=>button.textContent===words[route]);
+      if(!trigger)throw new Error('No se encontró la navegación real para '+route);
+      trigger.click();
+      for(let i=0;i<160;i++){
+        await new Promise(resolve=>setTimeout(resolve,50));
+        const content=document.querySelector('#local-content');
+        const ready=content?.getAttribute('aria-busy')==='false'&&(route==='home'?!!content.querySelector('.desktop-public-content'):route==='catalog'?!!document.getElementById('catalog-query'):!!document.getElementById('setting-language'));
+        if(ready)break;
+        if(i===159)throw new Error('La página no terminó de cargar: '+route);
+      }
+      await document.fonts.ready;
+      window.scrollTo(0,0);
+      const visibleImages=[...document.querySelectorAll('img')].filter(img=>{const bounds=img.getBoundingClientRect();return bounds.width>0&&bounds.height>0&&bounds.top<900&&bounds.bottom>0;});
+      await Promise.race([Promise.all(visibleImages.map(img=>img.decode().catch(()=>{}))),new Promise(resolve=>setTimeout(resolve,1500))]);
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    })()`);
+    const screenshot=await window!.webContents.capturePage();
+    const dimensions=screenshot.getSize();
+    if(dimensions.width<1366||dimensions.height<768)throw new Error('La captura no tiene las dimensiones mínimas para la ficha.');
+    const file='store-'+page+'.png';fs.writeFileSync(path.join(smokeDirectory(),file),screenshot.toPNG());
+    screenshots.push({file,page,...dimensions,channel:distribution.channel,syntheticAccount:false,guestProfile:true});
+  }
+  return screenshots;
+}
+
+async function smokeCatalog():Promise<Record<string,unknown>> {
+  const first=await window!.webContents.executeJavaScript(`(async()=>{
+    const state=await window.uma.call('state');
+    const label=window.UMA_I18N.words[state.settings.language]?.catalog||window.UMA_I18N.words.es.catalog;
+    const entry=state.catalog.find(row=>row.title);
+    if(!entry)throw new Error('No hay catálogo en el primer arranque offline.');
+    [...document.querySelectorAll('#desktop-tools button')].find(b=>b.textContent===label)?.click();
+    for(let i=0;i<100&&!document.querySelector('#catalog-query');i++)await new Promise(r=>setTimeout(r,50));
+    const query=document.querySelector('#catalog-query');
+    if(!query)throw new Error('No se pudo abrir la búsqueda local.');
+    query.value=entry.title.slice(0,24);query.focus();query.setSelectionRange(1,3);query.dispatchEvent(new Event('input',{bubbles:true}));
+    await new Promise(r=>setTimeout(r,150));
+    const titles=[...document.querySelectorAll('.desktop-listing h2')].map(n=>n.textContent);
+    if(!titles.includes(entry.title))throw new Error('La búsqueda offline no encontró una ficha incluida.');
+    const image=document.querySelector('.desktop-listing img');
+    if(image&&!image.complete)await new Promise(resolve=>{image.addEventListener('load',resolve,{once:true});image.addEventListener('error',resolve,{once:true});setTimeout(resolve,1500);});
+    return {count:state.catalog.length,language:state.catalogLanguage,bundled:state.catalogBundled,search:true,localImage:!!image?.naturalWidth,query:query.value};
+  })()`);
+  if(!first.localImage)throw new Error('No se pudo abrir una imagen del catálogo sin red.');
+  let refreshed=false;
+  // Exercise renderer updates with a deterministic local fixture only in the basic
+  // smoke. Persistent acceptance phases must observe their saved data untouched.
+  if(!process.env.UMA_SMOKE_PHASE) {
+    const view=visibleCatalog(store,bundledCatalogLanguage);
+    const title=String(first.query)+' · comprobación de actualización';
+    const fixture={id:'uma-smoke-catalog',title,url:SITE+'/prueba-local/',language:view.catalogLanguage,downloadedAt:Date.now()};
+    store.replaceCatalog([...view.catalog,fixture],view.catalogLanguage);changed();
+    try {
+      refreshed=await window!.webContents.executeJavaScript(`(async()=>{
+        for(let i=0;i<80;i++){
+          const titles=[...document.querySelectorAll('.desktop-listing h2')].map(n=>n.textContent);
+          if(titles.includes(${JSON.stringify(title)})){
+            const q=document.querySelector('#catalog-query');
+            return q?.value===${JSON.stringify(first.query)}&&document.activeElement===q&&q.selectionStart===1&&q.selectionEnd===3;
+          }
+          await new Promise(r=>setTimeout(r,50));
+        }
+        return false;
+      })()`);
+      if(!refreshed)throw new Error('El catálogo no se actualizó conservando la búsqueda y el foco.');
+    } finally {store.replaceCatalog(view.catalog,view.catalogLanguage);changed();}
+  }
+  const screen=await window!.webContents.capturePage();
+  fs.writeFileSync(path.join(smokeDirectory(),'windows-offline-catalog.png'),screen.toPNG());
+  const {query:_query,...proof}=first;
+  return {...proof,...(!process.env.UMA_SMOKE_PHASE?{refreshPreservesSearchAndFocus:refreshed}:{})};
+}

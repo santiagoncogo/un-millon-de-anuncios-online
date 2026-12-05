@@ -1,0 +1,192 @@
+
+      @media (max-width: 700px){
+        /* Bottom navigation: prioritize complete words over icon size. */
+        .mv-app-bottombar .mv-abn-item{
+          min-width:0!important;
+          width:100%!important;
+          flex:1 1 0!important;
+          padding:3px 1px 4px!important;
+          gap:2px!important;
+          overflow:hidden!important;
+        }
+        .mv-app-bottombar .mv-abn-ico{
+          width:13px!important;height:13px!important;flex:0 0 13px!important;
+          font-size:11px!important;line-height:1!important;
+        }
+        .mv-app-bottombar .mv-abn-lbl{
+          display:-webkit-box!important;
+          -webkit-box-orient:vertical!important;
+          -webkit-line-clamp:2!important;
+          white-space:normal!important;
+          overflow:hidden!important;
+          text-overflow:clip!important;
+          width:100%!important;
+          max-width:100%!important;
+          min-width:0!important;
+          font-size:6.5px!important;
+          line-height:1.05!important;
+          letter-spacing:-.02em!important;
+          text-align:center!important;
+          overflow-wrap:normal!important;
+          word-break:normal!important;
+          hyphens:none!important;
+        }
+        /* Long labels get two compact lines instead of being truncated. */
+        .mv-app-bottombar .mv-abn-importacion .mv-abn-lbl,
+        .mv-app-bottombar .mv-abn-item[href*="inmobiliarias"] .mv-abn-lbl,
+        .mv-app-bottombar .mv-abn-catalogos .mv-abn-lbl{
+          font-size:6.25px!important;
+          line-height:1.04!important;
+        }
+        .mv-app-bottombar .mv-abn-publish{
+          flex:0 0 12.5%!important;
+          width:12.5%!important;
+          height:46px!important;
+          min-height:46px!important;
+          padding:2px 1px 3px!important;
+        }
+
+        /* Footer social icons: keep the row left-aligned and clear of the right edge. */
+        .mv-footer .mv-socials-real{
+          justify-content:flex-start!important;
+          align-items:center!important;
+          gap:7px!important;
+          width:max-content!important;
+          max-width:calc(100% - 18px)!important;
+          margin-left:-8px!important;
+          margin-right:18px!important;
+          padding-right:4px!important;
+        }
+        .mv-footer .mv-socials-real .mv-social{
+          flex:0 0 30px!important;
+          width:30px!important;height:30px!important;
+          min-width:30px!important;min-height:30px!important;
+        }
+        .mv-footer .mv-socials-real .mv-social svg{width:16px!important;height:16px!important;}
+
+        /* One launcher only. Existing three actions are hidden until opened. */
+        body .mv-v1050-fab-launcher{
+          position:fixed!important;
+          right:8px!important;
+          bottom:calc(74px + env(safe-area-inset-bottom,0px))!important;
+          width:42px!important;height:42px!important;
+          min-width:42px!important;min-height:42px!important;
+          display:inline-flex!important;
+          align-items:center!important;justify-content:center!important;
+          gap:2px!important;
+          padding:3px!important;
+          border:1px solid rgba(255,255,255,.62)!important;
+          border-radius:50%!important;
+          background:linear-gradient(135deg,#1e8c45,#a3295a)!important;
+          color:#fff!important;
+          box-shadow:0 7px 18px rgba(0,0,0,.25)!important;
+          z-index:2147482600!important;
+          cursor:pointer!important;
+        }
+        body .mv-v1050-fab-launcher img,
+        body .mv-v1050-fab-launcher svg{
+          width:20px!important;height:20px!important;max-width:20px!important;max-height:20px!important;
+          object-fit:contain!important;
+        }
+        body .mv-v1050-fab-launcher .mv-v1050-fab-text{
+          position:absolute!important;right:46px!important;white-space:nowrap!important;
+          font-size:7px!important;line-height:1!important;font-weight:800!important;
+          color:#fff!important;background:rgba(20,20,20,.78)!important;
+          padding:4px 6px!important;border-radius:7px!important;opacity:0!important;pointer-events:none!important;
+        }
+        body .mv-v1050-fab-launcher:focus-visible .mv-v1050-fab-text,
+        body .mv-v1050-fab-launcher:hover .mv-v1050-fab-text{opacity:1!important;}
+
+        body:not(.mv-v1050-fab-open) .mv-wa-float,
+        body:not(.mv-v1050-fab-open) .mv-wa-float-left,
+        body:not(.mv-v1050-fab-open) .mv-whatsapp-float,
+        body:not(.mv-v1050-fab-open) .mv-floating-lang,
+        body:not(.mv-v1050-fab-open) .mv-floating-lang--v96,
+        body:not(.mv-v1050-fab-open) .mv-share-fab{
+          display:none!important;
+          visibility:hidden!important;
+          opacity:0!important;
+          pointer-events:none!important;
+        }
+        body.mv-v1050-fab-open .mv-wa-float,
+        body.mv-v1050-fab-open .mv-wa-float-left,
+        body.mv-v1050-fab-open .mv-whatsapp-float,
+        body.mv-v1050-fab-open .mv-floating-lang,
+        body.mv-v1050-fab-open .mv-floating-lang--v96,
+        body.mv-v1050-fab-open .mv-share-fab{
+          display:inline-flex!important;
+          visibility:visible!important;
+          opacity:1!important;
+          pointer-events:auto!important;
+        }
+        body.mv-v1050-fab-open .mv-wa-float,
+        body.mv-v1050-fab-open .mv-wa-float-left,
+        body.mv-v1050-fab-open .mv-whatsapp-float{
+          right:8px!important;
+          bottom:calc(74px + env(safe-area-inset-bottom,0px))!important;
+        }
+        body.mv-v1050-fab-open .mv-share-fab{
+          right:8px!important;
+          bottom:calc(122px + env(safe-area-inset-bottom,0px))!important;
+        }
+        body.mv-v1050-fab-open .mv-floating-lang,
+        body.mv-v1050-fab-open .mv-floating-lang--v96{
+          right:8px!important;
+          bottom:calc(170px + env(safe-area-inset-bottom,0px))!important;
+        }
+        body.mv-v1050-fab-open .mv-v1050-fab-launcher{
+          transform:scale(.92)!important;
+        }
+        /* FINAL V10.51: prioritize readable labels; long labels may use two lines. */
+        .mv-app-bottombar .mv-abn-lbl{
+          font-size:5.6px!important;
+          line-height:1.08!important;
+          letter-spacing:-.025em!important;
+          white-space:normal!important;
+          word-break:normal!important;
+          overflow-wrap:break-word!important;
+          text-wrap:balance!important;
+        }
+        .mv-app-bottombar .mv-abn-importacion .mv-abn-lbl,
+        .mv-app-bottombar .mv-abn-item[href*="inmobiliarias"] .mv-abn-lbl,
+        .mv-app-bottombar .mv-abn-catalogos .mv-abn-lbl{
+          font-size:5.35px!important;
+          line-height:1.08!important;
+        }
+
+        /* FINAL V10.51: footer social row sits at the right and never competes with the FAB stack. */
+        .mv-footer .mv-socials-real{
+          justify-content:flex-end!important;
+          margin-left:auto!important;
+          margin-right:0!important;
+          padding-right:0!important;
+          width:100%!important;
+          max-width:100%!important;
+          gap:6px!important;
+          flex-wrap:wrap!important;
+        }
+
+        /* FINAL V10.51: one launcher remains visible; actions fan upward in a clean vertical stack. */
+        body:not(.mv-v1050-fab-open) .mv-v1050-fab-launcher{
+          display:inline-flex!important;
+        }
+        body.mv-v1050-fab-open .mv-v1050-fab-launcher{
+          transform:none!important;
+        }
+        body.mv-v1050-fab-open .mv-wa-float,
+        body.mv-v1050-fab-open .mv-wa-float-left,
+        body.mv-v1050-fab-open .mv-whatsapp-float{
+          right:8px!important;
+          bottom:calc(122px + env(safe-area-inset-bottom,0px))!important;
+        }
+        body.mv-v1050-fab-open .mv-floating-lang,
+        body.mv-v1050-fab-open .mv-floating-lang--v96{
+          right:8px!important;
+          bottom:calc(174px + env(safe-area-inset-bottom,0px))!important;
+        }
+        body.mv-v1050-fab-open .mv-share-fab{
+          right:8px!important;
+          bottom:calc(226px + env(safe-area-inset-bottom,0px))!important;
+        }
+      }
+    

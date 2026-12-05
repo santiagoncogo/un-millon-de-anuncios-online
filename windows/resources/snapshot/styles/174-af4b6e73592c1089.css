@@ -1,0 +1,101 @@
+
+      /* Desktop: reserve a wider brand column and shrink the search pill decisively. */
+      @media (min-width:1281px) {
+        html body header.mv-desktop-master-header .mv-desktop-master-main {
+          display:grid!important;
+          grid-template-columns:48px minmax(270px,1.45fr) minmax(108px,118px) minmax(170px,max-content) max-content!important;
+          gap:6px!important;padding:7px 12px!important;align-items:center!important;min-width:0!important;
+        }
+        html body header.mv-desktop-master-header .mv-desktop-master-main>* {min-width:0!important;max-width:100%!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-logo {width:46px!important;height:46px!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-title {width:100%!important;min-width:0!important;max-width:none!important;overflow:visible!important;gap:2px!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-title strong {font-size:clamp(16px,1.35vw,20px)!important;line-height:1.02!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-title span {display:block!important;font-size:8.4px!important;line-height:1.15!important;letter-spacing:-.025em!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-search {display:flex!important;flex:0 0 118px!important;width:118px!important;min-width:108px!important;max-width:118px!important;height:32px!important;min-height:32px!important;gap:2px!important;padding:2px 4px 2px 6px!important;overflow:hidden!important;box-sizing:border-box!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-search svg {width:12px!important;height:12px!important;flex:0 0 12px!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-search input {flex:1 1 auto!important;width:1px!important;min-width:0!important;height:25px!important;padding:0 1px!important;font-size:8.8px!important;line-height:1!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-search input::placeholder {font-size:8.2px!important;opacity:.8!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-search button,
+        html body header.mv-desktop-master-header .mv-desktop-master-search .mv-v1130-search-submit {display:inline-flex!important;flex:0 0 43px!important;width:43px!important;min-width:43px!important;height:24px!important;min-height:24px!important;padding:0 2px!important;font-size:8.8px!important;line-height:1!important;white-space:nowrap!important;overflow:visible!important;align-items:center!important;justify-content:center!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-clock {min-width:0!important;width:max-content!important;max-width:none!important;white-space:nowrap!important;gap:4px!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-clock strong {max-width:none!important;min-width:0!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;font-size:9px!important;padding-left:4px!important;padding-right:4px!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-clock span {font-size:9px!important;padding-left:4px!important;padding-right:4px!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-actions {gap:4px!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-btn {height:32px!important;padding:0 7px!important;font-size:9.5px!important;}
+      }
+      @media (min-width:1024px) and (max-width:1280px) {
+        html body header.mv-desktop-master-header .mv-desktop-master-main {
+          display:grid!important;grid-template-columns:42px minmax(220px,1.35fr) minmax(100px,108px) minmax(155px,max-content) max-content!important;
+          gap:5px!important;padding:6px 8px!important;align-items:center!important;min-width:0!important;
+        }
+        html body header.mv-desktop-master-header .mv-desktop-master-main>* {min-width:0!important;max-width:100%!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-logo {width:40px!important;height:40px!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-title {min-width:0!important;max-width:none!important;overflow:visible!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-title strong {font-size:clamp(14px,1.15vw,16px)!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-title span {display:block!important;font-size:7.6px!important;line-height:1.12!important;letter-spacing:-.035em!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-search {display:flex!important;flex:0 0 108px!important;width:108px!important;min-width:100px!important;max-width:108px!important;height:30px!important;min-height:30px!important;gap:2px!important;padding:2px 3px 2px 5px!important;overflow:hidden!important;box-sizing:border-box!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-search svg {width:11px!important;height:11px!important;flex:0 0 11px!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-search input {flex:1 1 auto!important;width:1px!important;min-width:0!important;height:23px!important;padding:0 1px!important;font-size:8px!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-search input::placeholder {font-size:7.6px!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-search button,
+        html body header.mv-desktop-master-header .mv-desktop-master-search .mv-v1130-search-submit {display:inline-flex!important;flex:0 0 40px!important;width:40px!important;min-width:40px!important;height:22px!important;min-height:22px!important;padding:0 2px!important;font-size:8px!important;line-height:1!important;white-space:nowrap!important;align-items:center!important;justify-content:center!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-clock {min-width:0!important;width:max-content!important;max-width:none!important;white-space:nowrap!important;gap:3px!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-clock strong {max-width:none!important;min-width:0!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;font-size:8px!important;padding:0 3px!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-clock span {font-size:8px!important;padding:0 3px!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-actions {gap:3px!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-btn {height:29px!important;padding:0 5px!important;font-size:8.6px!important;}
+      }
+
+      /* Modern store page: clear hierarchy, compact text, complete image visibility. */
+      .uma1820-commerce-hero {grid-template-columns:minmax(0,1.08fr) minmax(320px,.92fr)!important;gap:16px!important;padding:clamp(16px,2vw,24px)!important;align-items:stretch!important;}
+      .uma1820-commerce-hero-copy h1 {font-size:clamp(27px,3.1vw,42px)!important;line-height:1.06!important;letter-spacing:-.035em!important;max-width:720px!important;}
+      .uma1820-commerce-hero-copy p {font-size:clamp(14px,1.1vw,16px)!important;line-height:1.55!important;max-width:620px!important;}
+      .uma1820-commerce-promo {min-width:0!important;padding:13px!important;gap:10px!important;border:1px solid rgba(18,116,58,.12)!important;box-shadow:0 10px 26px rgba(10,40,24,.07)!important;}
+      .uma1820-commerce-promo-media {display:block!important;width:100%!important;overflow:hidden!important;border-radius:14px!important;background:#f5f9f6!important;}
+      .uma1820-commerce-promo-media img {display:block!important;width:100%!important;height:auto!important;max-height:210px!important;aspect-ratio:16/7!important;object-fit:contain!important;object-position:center!important;background:#f5f9f6!important;border-radius:14px!important;}
+      .uma1820-commerce-promo>div {display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:7px!important;padding:2px 4px 4px!important;}
+      .uma1820-commerce-promo>div strong {font-size:clamp(17px,1.5vw,21px)!important;line-height:1.18!important;color:#12345b!important;}
+      .uma1820-commerce-promo>div span {font-size:13px!important;line-height:1.5!important;color:#46566a!important;}
+      .uma1920-store-actions {grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important;margin:20px 0!important;}
+      .uma1920-store-action {display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:1fr!important;align-items:center!important;min-height:190px!important;height:auto!important;border-radius:18px!important;background:#fff!important;box-shadow:0 8px 24px rgba(15,23,42,.08)!important;}
+      .uma1920-store-action img {position:relative!important;inset:auto!important;grid-column:2!important;grid-row:1!important;width:100%!important;height:100%!important;min-height:170px!important;max-height:220px!important;object-fit:contain!important;object-position:center!important;background:#f5f8f7!important;}
+      .uma1920-store-action:after {display:none!important;}
+      .uma1920-store-action>div {position:relative!important;grid-column:1!important;grid-row:1!important;max-width:none!important;padding:clamp(16px,2vw,24px)!important;color:#14253a!important;}
+      .uma1920-store-action .uma1820-eyebrow {color:#168044!important;opacity:1!important;}
+      .uma1920-store-action h2 {font-size:clamp(20px,2vw,29px)!important;line-height:1.08!important;color:#102b58!important;}
+      .uma1920-store-action p {font-size:13px!important;line-height:1.48!important;color:#4a596b!important;}
+      .uma1820-groups {grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important;}
+      .uma1820-group-card {min-width:0!important;padding:12px!important;border-radius:16px!important;box-shadow:0 5px 18px rgba(15,23,42,.045)!important;}
+      .uma1820-group-media {display:grid!important;place-items:center!important;aspect-ratio:16/9!important;background:#f5f8f7!important;}
+      .uma1820-group-media img {width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;background:#f5f8f7!important;}
+      .uma1820-group-card h2 {font-size:clamp(15px,1.2vw,18px)!important;line-height:1.2!important;}
+      .uma1820-group-card p {font-size:12.5px!important;line-height:1.45!important;}
+      .uma2026-store-visual-grid {gap:12px!important;margin:18px 0!important;}
+      .uma2026-store-visual-card {border-radius:16px!important;box-shadow:0 8px 22px rgba(15,23,42,.07)!important;}
+      .uma1850-product-card,.uma1820-product-card {border-radius:15px!important;box-shadow:0 5px 18px rgba(15,23,42,.055)!important;}
+      .uma1850-product-card h3,.uma1820-product-card h3 {font-size:15px!important;line-height:1.25!important;}
+      .uma1850-product-card p,.uma1820-product-card p {font-size:12px!important;line-height:1.45!important;}
+      .uma1850-product-media,.uma1820-product-media {background:#f7faf8!important;}
+      .uma1850-product-media img,.uma1820-product-media img {object-fit:contain!important;object-position:center!important;}
+
+      /* Jobs and education: restrained cards and complete photographs. */
+      .uma1850-jobs-hero {grid-template-columns:minmax(0,1fr) minmax(320px,.8fr)!important;gap:18px!important;padding:20px!important;}
+      .uma1850-jobs-hero>img {width:100%!important;max-height:280px!important;min-height:220px!important;object-fit:contain!important;object-position:center!important;background:#f5f8fb!important;border-radius:15px!important;}
+      .uma1850-job-card {border-radius:15px!important;box-shadow:0 5px 18px rgba(15,23,42,.05)!important;}
+      .uma1850-job-body h3 {font-size:15px!important;line-height:1.25!important;}
+      .uma1850-job-body small,.uma1850-job-desc {font-size:12px!important;line-height:1.45!important;}
+      .uma1860-edu-hero {border-radius:20px!important;}
+      .uma1860-edu-hero>picture img,.uma1860-edu-hero>img {object-fit:contain!important;object-position:center!important;background:#f5f8fb!important;}
+      .uma1860-edu-groups article,.uma1860-edu-card {border-radius:15px!important;box-shadow:0 5px 18px rgba(15,23,42,.05)!important;}
+      .uma1860-edu-groups img,.uma1860-edu-media img {object-fit:contain!important;object-position:center!important;background:#f5f8fb!important;}
+      .uma1860-edu-no-image {display:flex!important;min-height:150px!important;width:100%!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:8px!important;background:linear-gradient(135deg,#f0f6f3,#eef4fb)!important;color:#176b3a!important;}
+      .uma1860-edu-no-image svg {width:54px!important;height:54px!important;}
+      .uma1860-edu-no-image small {font-size:11px!important;font-weight:750!important;}
+      .uma1860-edu-body h3 {font-size:15px!important;line-height:1.25!important;}
+      .uma1860-edu-body p {font-size:12px!important;line-height:1.45!important;}
+      html.mv-dark .uma1820-commerce-promo>div strong,html.mv-dark .uma1820-commerce-promo>div span {color:#edf5ef!important;}
+      html.mv-dark .uma1820-group-media,html.mv-dark .uma1850-product-media,html.mv-dark .uma1820-product-media,html.mv-dark .uma1860-edu-no-image {background:#17231d!important;}
+      @media(max-width:1100px){.uma1820-groups{grid-template-columns:repeat(2,minmax(0,1fr))!important;}.uma1920-store-actions{grid-template-columns:1fr!important;}.uma1820-commerce-hero{grid-template-columns:1fr!important;}}
+      @media(max-width:800px){.uma1850-jobs-hero{grid-template-columns:1fr!important;}.uma1850-jobs-hero>img{max-height:240px!important;min-height:180px!important;}.uma1920-store-action{min-height:180px!important;}.uma1920-store-action img{min-height:145px!important;max-height:185px!important;}.uma1920-store-action>div{max-width:none!important;padding:14px!important;}}
+      @media(max-width:560px){.uma1820-groups{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;}.uma1820-group-card{padding:9px!important;}.uma1820-group-card p{font-size:11px!important;}.uma1920-store-action{grid-template-columns:1fr!important;grid-template-rows:auto auto!important;}.uma1920-store-action>div{grid-column:1!important;grid-row:1!important;padding:15px!important;}.uma1920-store-action img{grid-column:1!important;grid-row:2!important;min-height:130px!important;max-height:170px!important;}.uma1820-commerce-promo-media img{max-height:170px!important;}}
+    

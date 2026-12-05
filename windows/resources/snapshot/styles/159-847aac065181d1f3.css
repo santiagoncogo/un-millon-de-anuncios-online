@@ -1,0 +1,10 @@
+
+      .mv-v1189-marketing-ticker{position:sticky!important;top:var(--mv-final-top-stack,0px)!important;z-index:2147483001!important;width:100%;box-sizing:border-box;min-height:44px;overflow:hidden;isolation:isolate}
+      .mv-v1189-marketing-ticker .mv-v1196-ticker-track{display:flex;align-items:center;width:max-content;min-width:max-content;white-space:nowrap;animation:mv1196ticker 70s linear infinite;will-change:transform}
+      .mv-v1189-marketing-ticker .mv-v1196-ticker-item{display:inline-flex;align-items:center;padding:0 85px 0 0;min-height:44px;font-size:13px;line-height:44px;font-weight:800}
+      .mv-v1189-marketing-ticker .mv-v1196-ticker-item a{color:inherit!important;text-decoration:none!important}
+      @keyframes mv1196ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+      .mv-v1189-marketing-ticker .mv-v1189-ticker-wa{position:relative;z-index:3}
+      @media(max-width:700px){.mv-v1189-marketing-ticker{top:var(--mv-final-top-stack,0px)!important;min-height:38px}.mv-v1189-marketing-ticker .mv-v1196-ticker-item{min-height:38px;font-size:11px;line-height:38px;padding-right:55px}}
+      @media(prefers-reduced-motion:reduce){.mv-v1189-marketing-ticker .mv-v1196-ticker-track{animation:none!important;transform:none!important}}
+    

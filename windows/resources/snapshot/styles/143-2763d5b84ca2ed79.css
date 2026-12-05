@@ -1,0 +1,23 @@
+
+      /* Legibilidad: la pista superior avanza a ritmo moderado; la pista bajo el hero queda estática. */
+      .mv-v1188-ticker-track{animation-duration:52s!important;}
+      .mv-v1189-marketing-ticker .mv-v1189-ticker-track{animation-duration:52s!important;}
+      .mv-v1189-featured-ticker .track{animation:none!important;transform:none!important;white-space:normal;min-width:0;width:100%;display:block;padding:8px 14px;box-sizing:border-box;}
+      .mv-v1189-featured-ticker .track span{display:none;padding:0;white-space:normal;line-height:1.5;overflow-wrap:anywhere;word-spacing:normal;letter-spacing:normal;}
+      .mv-v1189-featured-ticker .track span:first-child{display:block;padding-left:0;}
+      .mv-v1189-featured-marketing{position:relative;box-sizing:border-box;width:calc(100% - 24px);max-width:1320px;}
+      .mv-v1191-wa-trigger{display:inline-flex;align-items:center;justify-content:center;gap:7px;margin-top:12px;padding:9px 17px;border:0;border-radius:999px;background:#25d366;color:#fff;font-weight:900;cursor:pointer;box-shadow:0 4px 14px rgba(37,211,102,.28);animation:mv1191pulse 2.1s ease-in-out infinite;}
+      @keyframes mv1191pulse{0%,100%{transform:scale(1);box-shadow:0 4px 14px rgba(37,211,102,.25)}50%{transform:scale(1.035);box-shadow:0 7px 22px rgba(37,211,102,.4)}}
+      .mv-v1191-wa-dialog{position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.48)}
+      .mv-v1191-wa-dialog[hidden]{display:none!important}.mv-v1191-wa-box{position:relative;width:min(92vw,390px);padding:22px;border-radius:20px;background:#fff;color:#172033;box-shadow:0 24px 70px rgba(0,0,0,.28)}
+      .mv-v1191-wa-box h3{margin:0 34px 7px 0}.mv-v1191-wa-box p{margin:0 0 16px;opacity:.72}.mv-v1191-wa-close{position:absolute;right:12px;top:12px;width:32px;height:32px;border:0;border-radius:50%;background:#eef2ef;font-size:21px;cursor:pointer}.mv-v1191-wa-actions{display:grid;gap:9px}.mv-v1191-wa-actions a{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:12px;background:#25d366;color:#fff!important;text-decoration:none!important;font-weight:900}.mv-v1191-wa-actions a span{margin-right:7px}.mv-v1191-wa-actions small{display:block;margin-top:3px;font-weight:600;opacity:.8}
+      /* Países: una tarjeta avanza cada ~2,4 s, sin desplazamiento ilegible continuo. */
+      .mv-v1188-country-rail{scroll-behavior:smooth;overflow-x:auto;scrollbar-width:none;}
+      .mv-v1188-country-rail::-webkit-scrollbar{display:none}.mv-v1188-country-track{animation:none!important;transform:none!important;}
+      .mv-v1188-country-card{scroll-snap-align:start;}
+      @media(max-width:700px){.mv-v1191-wa-trigger{width:100%;margin-top:10px}.mv-v1189-featured-marketing{margin-left:auto;margin-right:auto;width:calc(100% - 24px);padding:14px;}.mv-v1189-featured-ticker{width:calc(100% - 24px);margin-left:auto;margin-right:auto;box-sizing:border-box}.mv-v1189-featured-ticker .track span{padding-right:0}.mv-v1189-marketing-ticker{max-width:100%;}.mv-v1188-country-rail{margin-left:0;margin-right:0;padding-bottom:2px}.mv-v1188-country-track{gap:8px}}
+      @media(prefers-reduced-motion:reduce){.mv-v1191-wa-trigger{animation:none}.mv-v1188-ticker-track,.mv-v1189-featured-ticker .track{animation:none!important}}
+      html.mv-dark .mv-v1191-wa-box{background:#142019;color:#edf5ef}.html.mv-dark .mv-v1191-wa-close{background:#26372d;color:#fff}
+      .mv-v1186-featured-cta{margin:16px 0 0;padding:16px 18px;border-radius:16px;background:rgba(23,107,58,.055);border:1px solid rgba(23,107,58,.16);display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;text-align:center}.mv-v1186-featured-cta strong{font-size:clamp(15px,1.7vw,20px)}.mv-v1186-featured-cta span{opacity:.78;font-weight:600}.mv-v1186-featured-cta .mv-v1191-wa-trigger{margin-top:0}
+      .mv-v1188-country-card small+small{margin-top:4px;opacity:.72}
+    

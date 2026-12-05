@@ -1,0 +1,21 @@
+
+@media(min-width:1024px){
+html body .mv-global-ad-fixed[data-mv-ad-device="desktop"] .mv-global-ad-track{height:auto!important;min-height:0!important;max-height:150px!important;aspect-ratio:var(--mv-ad-ratio,1200 / 150)!important}
+html body .mv-hero-split-left>.uma515-company.uma519-desktop.uma515-default{grid-column:1/-1!important;grid-row:1!important;width:100%!important;height:auto!important;aspect-ratio:3/1!important;align-self:start!important}
+}
+@media(max-width:1023px){
+html body .mv-hero-split-left{grid-template-columns:minmax(0,1fr) minmax(88px,34%)!important;grid-template-rows:auto auto auto auto auto auto auto!important;align-items:center!important;gap:5px 7px!important}
+html body .mv-hero-split-left>.uma519-mobile{grid-column:2!important;grid-row:2!important;justify-self:stretch!important;align-self:center!important;width:100%!important;max-width:none!important;margin:0!important;aspect-ratio:1!important}
+html body .mv-hero-split-left>.uma503-welcome{grid-column:1!important;grid-row:2!important;grid-template-columns:minmax(30px,25%) minmax(0,1fr)!important;align-self:center!important;align-items:center!important;justify-items:center!important;text-align:center!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+html body .mv-hero-split-left .uma503-welcome-text{width:100%!important;text-align:center!important}
+html body .mv-hero-split-left .uma503-welcome-text>.mv-hero-split-line1{font-size:clamp(16px,4.5vw,34px)!important;line-height:1.08!important}
+html body .mv-hero-split-left .uma503-welcome-text>.mv-hero-split-line2{font-size:clamp(17px,4.9vw,38px)!important;line-height:1.04!important;overflow-wrap:normal!important}
+html body .mv-hero-split-left>.uma517-mobile-stats{display:block!important;grid-column:1/-1!important;grid-row:4!important;width:100%!important;margin:0!important}
+html body .uma517-mobile-stats .uma515-hero-stats{width:100%!important;margin:0!important;gap:6px!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html body .uma517-mobile-stats .uma515-hero-stats>div{padding:5px!important;min-width:0!important}
+html body .uma517-mobile-stats .uma515-hero-stats small{font-size:clamp(10px,2.8vw,14px)!important;line-height:1.15!important}
+html body .uma517-mobile-stats .uma515-hero-stats strong{font-size:clamp(16px,4.5vw,24px)!important;line-height:1.1!important}
+html body .mv-hero-split-left>.mv-hero-search{grid-row:5!important}
+html body .mv-hero-split-left>.mv-hero-actions{grid-row:6!important}
+html body .mv-hero-split-left>.mv-hero-trust{grid-row:7!important}
+}

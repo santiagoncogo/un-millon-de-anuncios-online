@@ -1,0 +1,207 @@
+
+@media (min-width: 1024px) {
+  :root {
+    --mv-b8-primary: #1E8C45;
+    --mv-b8-primary-d: #166b34;
+    --mv-b8-accent: #A3295A;
+    --mv-b8-card: #ffffff;
+    --mv-b8-fg: #0f172a;
+    --mv-b8-muted: #64748b;
+    --mv-b8-border: #e5e7eb;
+    --mv-b8-soft: #f5f7f6;
+  }
+  html.dark, body.dark, [data-theme="dark"] {
+    --mv-b8-card: #0f172a;
+    --mv-b8-fg: #f8fafc;
+    --mv-b8-muted: #94a3b8;
+    --mv-b8-border: #1f2937;
+    --mv-b8-soft: #111827;
+  }
+
+  /* 0. Eliminar transparencia superior y contornos verdes */
+  html, body { margin-top: 0 !important; padding-top: 0 !important; }
+  #wpadminbar { display: none !important; }
+  body.admin-bar { margin-top: 0 !important; }
+
+  .mv-sticky-stack,
+  .mv-sticky-stack.mv-stack-v3 {
+    position: sticky !important;
+    top: 0 !important; left: 0 !important; right: 0 !important;
+    z-index: var(--mv-header-zindex, 60) !important;
+    margin: 0 !important; padding: 0 !important;
+    background: var(--mv-b8-card) !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: 0 4px 20px -8px rgba(0,0,0,.18) !important;
+  }
+  .mv-sticky-stack::before, .mv-sticky-stack::after { content: none !important; }
+
+  /* Franja superior de marca (1px gradiente) */
+  .mv-sticky-stack::after {
+    content: "" !important;
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--mv-b8-primary), var(--mv-b8-accent), var(--mv-b8-primary)) !important;
+  }
+
+  /* 1. BARRA 2 — branding + datetime + acciones */
+  .mv-bar-2, .mv-bar2, [data-mv-bar="2"] {
+    background: var(--mv-b8-card) !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 10px 24px !important;
+    min-height: 68px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 14px !important;
+  }
+
+  /* Logo + nombre */
+  .mv-bar-2 .mv-brand, .mv-brand-block {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    flex: 0 0 auto !important;
+  }
+  .mv-brand-block .mv-logo,
+  .mv-brand-block img.mv-logo-img {
+    height: 56px !important; width: 56px !important;
+    border-radius: 12px !important;
+    background: linear-gradient(135deg, var(--mv-b8-primary), var(--mv-b8-accent)) !important;
+    padding: 2px !important;
+    box-shadow: 0 4px 14px -4px rgba(30,140,69,.45) !important;
+  }
+  .mv-brand-title, .mv-bar-2 .mv-site-title {
+    font-family: Poppins, system-ui, sans-serif !important;
+    font-weight: 900 !important;
+    font-size: 24px !important;
+    line-height: 1 !important;
+    letter-spacing: -.02em !important;
+    color: var(--mv-b8-primary) !important;
+    text-transform: uppercase !important;
+    white-space: nowrap !important;
+    background: none !important;
+    -webkit-text-fill-color: var(--mv-b8-primary) !important;
+  }
+  .mv-brand-title .mv-accent { color: var(--mv-b8-accent) !important; -webkit-text-fill-color: var(--mv-b8-accent) !important; }
+
+  /* Datetime — bloque sólido */
+  .mv-datetime, .mv-bar-2 .mv-clock {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    background: linear-gradient(135deg, rgba(30,140,69,.10), rgba(163,41,90,.10)) !important;
+    border: 1px solid rgba(30,140,69,.25) !important;
+    border-radius: 12px !important;
+    padding: 8px 14px !important;
+    color: var(--mv-b8-fg) !important;
+    font-weight: 700 !important;
+    font-size: 12px !important;
+  }
+  .mv-datetime .mv-time { color: var(--mv-b8-primary) !important; font-family: ui-monospace, Menlo, monospace !important; }
+
+  /* Acciones — botones sólidos */
+  .mv-bar-2 .mv-action,
+  .mv-bar-2 .mv-icon-btn,
+  .mv-bar-2 button.mv-pill,
+  .mv-bar-2 a.mv-pill {
+    background: var(--mv-b8-soft) !important;
+    border: 1px solid var(--mv-b8-border) !important;
+    border-radius: 12px !important;
+    color: var(--mv-b8-primary) !important;
+    height: 40px !important; min-width: 40px !important;
+    padding: 0 12px !important;
+    display: inline-flex !important; align-items: center !important; justify-content: center !important;
+    gap: 8px !important;
+    font-weight: 700 !important; font-size: 13px !important;
+    box-shadow: 0 1px 2px rgba(0,0,0,.04) !important;
+    transition: all .2s ease !important;
+  }
+  .mv-bar-2 .mv-action:hover,
+  .mv-bar-2 .mv-icon-btn:hover,
+  .mv-bar-2 button.mv-pill:hover,
+  .mv-bar-2 a.mv-pill:hover {
+    background: var(--mv-b8-primary) !important;
+    color: #fff !important;
+    border-color: var(--mv-b8-primary) !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 6px 16px -6px rgba(30,140,69,.45) !important;
+  }
+
+  /* Perfil — botón premium con gradiente */
+  .mv-profile-pill, .mv-bar-2 .mv-profile {
+    background: linear-gradient(90deg, var(--mv-b8-primary), var(--mv-b8-accent)) !important;
+    color: #fff !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    height: 40px !important;
+    padding: 4px 16px 4px 4px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    font-weight: 800 !important;
+    font-size: 13px !important;
+    box-shadow: 0 6px 16px -6px rgba(30,140,69,.5) !important;
+    transition: all .2s ease !important;
+  }
+  .mv-profile-pill:hover { transform: translateY(-1px) !important; box-shadow: 0 10px 22px -8px rgba(163,41,90,.5) !important; }
+  .mv-profile-pill .mv-avatar {
+    width: 32px !important; height: 32px !important;
+    background: rgba(255,255,255,.2) !important;
+    border-radius: 8px !important;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: #fff !important; font-weight: 900;
+  }
+
+  /* Eliminar duplicado de "Mi Perfil" */
+  .mv-profile-pill ~ .mv-profile-pill,
+  .mv-bar-2 .mv-profile + .mv-profile { display: none !important; }
+
+  /* 2. BARRA 3 — navegación */
+  .mv-bar-3, .mv-bar3, [data-mv-bar="3"] {
+    background: linear-gradient(90deg, rgba(30,140,69,.05), var(--mv-b8-card), rgba(163,41,90,.05)) !important;
+    border: 0 !important;
+    border-top: 1px solid var(--mv-b8-border) !important;
+    border-radius: 0 !important;
+    padding: 10px 24px !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+  }
+  .mv-bar-3 a, .mv-bar-3 button {
+    background: var(--mv-b8-card) !important;
+    border: 1px solid var(--mv-b8-border) !important;
+    border-radius: 10px !important;
+    color: var(--mv-b8-fg) !important;
+    padding: 8px 16px !important;
+    font-weight: 700 !important;
+    font-size: 13px !important;
+    box-shadow: 0 1px 2px rgba(0,0,0,.04) !important;
+    transition: all .2s ease !important;
+    display: inline-flex !important; align-items: center !important; gap: 8px !important;
+  }
+  .mv-bar-3 a:hover, .mv-bar-3 button:hover {
+    background: var(--mv-b8-primary) !important;
+    color: #fff !important;
+    border-color: var(--mv-b8-primary) !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 6px 16px -6px rgba(30,140,69,.45) !important;
+  }
+  .mv-bar-3 a.mv-cta-publish,
+  .mv-bar-3 a[href*="publicar"] {
+    background: linear-gradient(90deg, var(--mv-b8-primary), var(--mv-b8-primary-d)) !important;
+    color: #fff !important;
+    border-color: transparent !important;
+    box-shadow: 0 6px 16px -6px rgba(30,140,69,.5) !important;
+  }
+  .mv-bar-3 a[href*="publicidad"]:hover,
+  .mv-bar-3 a[href*="advertising"]:hover {
+    background: var(--mv-b8-accent) !important;
+    border-color: var(--mv-b8-accent) !important;
+    box-shadow: 0 6px 16px -6px rgba(163,41,90,.5) !important;
+  }
+
+  /* Empuje del contenido */
+  body { padding-top: 0 !important; }
+}

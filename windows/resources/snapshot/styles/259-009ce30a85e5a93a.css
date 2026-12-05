@@ -1,0 +1,145 @@
+
+@media (max-width:1023.98px) {
+  /* El encabezado de escritorio antiguo no debe aparecer ni un instante en móvil. */
+  html body header.mv-desktop-master-header > .mv-desktop-master-promo,
+  html body header.mv-desktop-master-header > .mv-desktop-master-main,
+  html body header.mv-desktop-master-header > .mv-desktop-master-nav {
+    display:none!important;
+    visibility:hidden!important;
+    opacity:0!important;
+    height:0!important;
+    min-height:0!important;
+    max-height:0!important;
+    overflow:hidden!important;
+    pointer-events:none!important;
+  }
+  /* Mantener exactamente el contenido/estilo de la fila social superior. */
+  html body header.mv-desktop-master-header .mv-mobile-header-final > .uma2261-mobile-socials {
+    order:1!important;
+    flex:0 0 27px!important;
+    height:27px!important;
+    min-height:27px!important;
+    max-height:27px!important;
+  }
+  /* Cabecera blanca más baja, sin tocar dimensiones de iconos sociales. */
+  html body header.mv-desktop-master-header .mv-mobile-header-final {
+    gap:3px!important;
+    padding-top:5px!important;
+    padding-bottom:5px!important;
+    min-height:0!important;
+  }
+  html body header.mv-desktop-master-header .uma2276-mobile-identity-row {
+    order:2!important;
+    min-height:60px!important;
+    height:60px!important;
+    gap:6px!important;
+    align-items:center!important;
+    margin:0!important;
+  }
+  /* Logo transparente a la izquierda; nombre y eslogan a su derecha. */
+  html body header.mv-desktop-master-header .uma2276-mobile-identity-row > .mv-mobile-final-brand {
+    flex:1 1 auto!important;
+    display:flex!important;
+    flex-flow:row nowrap!important;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    min-width:0!important;
+    gap:6px!important;
+    margin:0!important;
+    padding:0!important;
+  }
+  html body header.mv-desktop-master-header .uma2276-mobile-identity-row .mv-mobile-final-logo {
+    flex:0 0 36px!important;
+    width:36px!important;
+    height:42px!important;
+    min-width:36px!important;
+    background:transparent!important;
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+    padding:0!important;
+  }
+  html body header.mv-desktop-master-header .uma2276-mobile-identity-row .mv-mobile-final-logo img,
+  html body header.mv-desktop-master-header .uma2276-mobile-identity-row .mv-mobile-final-logo-img {
+    background:transparent!important;
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+    object-fit:contain!important;
+  }
+  html body header.mv-desktop-master-header .uma2276-mobile-identity-row .uma2261-brand-copy {
+    flex:1 1 auto!important;
+    min-width:0!important;
+    gap:2px!important;
+    align-items:flex-start!important;
+    justify-content:center!important;
+    overflow:hidden!important;
+  }
+  html body header.mv-desktop-master-header .uma2276-mobile-identity-row .uma2261-brand-copy strong {
+    font-size:clamp(12px,3.35vw,16px)!important;
+    line-height:1.1!important;
+    white-space:normal!important;
+    overflow-wrap:normal!important;
+    word-break:normal!important;
+    text-align:left!important;
+  }
+  html body header.mv-desktop-master-header .uma2276-mobile-identity-row .uma2261-brand-copy small {
+    font-size:clamp(9px,2.35vw,11px)!important;
+    line-height:1.14!important;
+    white-space:normal!important;
+    overflow-wrap:break-word!important;
+    word-break:normal!important;
+    text-align:left!important;
+  }
+  /* Solo campana y el menú funcional clásico. La noche queda en el FAB flotante inferior. */
+  html body header.mv-desktop-master-header .uma2276-mobile-identity-row > .uma2263-mobile-actions {
+    flex:0 0 auto!important;
+    display:flex!important;
+    flex-flow:row nowrap!important;
+    align-items:center!important;
+    justify-content:flex-end!important;
+    gap:2px!important;
+    height:34px!important;
+    min-height:34px!important;
+    margin:0!important;
+    padding:0!important;
+  }
+  html body header.mv-desktop-master-header .uma2276-mobile-identity-row .uma2263-mobile-actions .mv-mobile-final-theme {
+    display:none!important;
+  }
+  html body header.mv-desktop-master-header .uma2276-mobile-identity-row .uma2263-mobile-actions .mv-mobile-final-menu {
+    order:2!important;
+    display:inline-flex!important;
+    visibility:visible!important;
+    opacity:1!important;
+    pointer-events:auto!important;
+    touch-action:manipulation!important;
+    position:relative!important;
+    z-index:2147483647!important;
+    flex:0 0 30px!important;
+    width:30px!important;
+    min-width:30px!important;
+    height:34px!important;
+    min-height:34px!important;
+    margin:0!important;
+    padding:6px!important;
+  }
+  html body header.mv-desktop-master-header .uma2276-mobile-identity-row .uma2263-mobile-actions > * {
+    flex:0 0 28px!important;
+    width:28px!important;
+    min-width:28px!important;
+  }
+}
+/* La vista de escritorio conserva su cabecera y sus controles originales. */
+@media (min-width:1024px) {
+  html body header.mv-desktop-master-header > .mv-desktop-master-promo,
+  html body header.mv-desktop-master-header > .mv-desktop-master-main,
+  html body header.mv-desktop-master-header > .mv-desktop-master-nav {
+    display:block!important;
+    visibility:visible!important;
+    opacity:1!important;
+    height:auto!important;
+    max-height:none!important;
+    pointer-events:auto!important;
+  }
+}

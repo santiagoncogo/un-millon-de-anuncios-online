@@ -1,0 +1,28 @@
+
+      /* Solo páginas individuales de anuncios/publicaciones; no afecta directorios ni empleos. */
+      body.single-post .mv-mobile-contact-fab,
+      body.single-mv_listing .mv-mobile-contact-fab,
+      body.single-post .mv-wa-float,
+      body.single-mv_listing .mv-wa-float,
+      body.single-post .mv-wa-float-left,
+      body.single-mv_listing .mv-wa-float-left,
+      body.single-post .mv-whatsapp-float,
+      body.single-mv_listing .mv-whatsapp-float,
+      body.single-post .mv-v1088-primary-wa,
+      body.single-mv_listing .mv-v1088-primary-wa {
+        display:none !important;
+        visibility:hidden !important;
+        opacity:0 !important;
+        pointer-events:none !important;
+      }
+      @media (min-width:1024px) {
+        body.single-post header.mv-desktop-master-header .mv-desktop-master-title span,
+        body.single-mv_listing header.mv-desktop-master-header .mv-desktop-master-title span {
+          font-size:clamp(7px,.56vw,8.5px) !important;
+          letter-spacing:0 !important;
+          white-space:nowrap !important;
+          overflow:visible !important;
+          text-overflow:clip !important;
+        }
+      }
+    

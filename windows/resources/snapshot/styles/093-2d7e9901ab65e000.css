@@ -1,0 +1,38 @@
+
+/* === Header móvil: solo logo + título + menú (esconder cualquier residuo de idioma) === */
+@media (max-width:900px){
+  .mv-b11-mlangwrap,.mv-b11-mlangbtn,.mv-b11-mlang,.mv-mobile-lang,
+  .mv-b11-mrow1 .mv-b11-langwrap,.mv-b11-mrow1 [data-mv-lang],
+  .mv-b11-mrow1 .mv-lang-trigger{display:none !important;}
+  /* Esconder pillbar duplicado en el drawer (Buscar + Publicar Gratis ya están abajo como iconos) */
+  .mv-b11-drawer-pillbar{display:none !important;}
+  /* Ocultar entradas duplicadas en la lista del drawer */
+  .mv-b11-drawer-list a[href*="/buscar"],
+  .mv-b11-drawer-list a[href*="/publicar"]{display:none !important;}
+}
+
+/* === Botones flotantes: más pequeños, profesionales, mejor alineados === */
+@media (max-width:900px){
+  .mv-floating-lang,.mv-floating-lang--v96{bottom:calc(166px + env(safe-area-inset-bottom,0px)) !important;right:10px !important;}
+  .mv-floating-lang .mv-lang-trigger{width:38px !important;height:38px !important;min-width:38px !important;font-size:13px !important;}
+  .mv-support-fab{bottom:calc(214px + env(safe-area-inset-bottom,0px)) !important;width:38px !important;height:38px !important;min-width:38px !important;font-size:15px !important;right:10px !important;display:none !important;}
+  .mv-share-fab{bottom:calc(118px + env(safe-area-inset-bottom,0px)) !important;width:38px !important;height:38px !important;min-width:38px !important;font-size:15px !important;right:10px !important;}
+  .mv-wa-float,.mv-wa-float-left,.mv-whatsapp-float{bottom:calc(72px + env(safe-area-inset-bottom,0px)) !important;width:42px !important;height:42px !important;right:10px !important;}
+  .mv-wa-btn,.mv-wa-btn--mini{width:42px !important;height:42px !important;min-width:42px !important;}
+  .mv-quicklinks-float,.mv-fab,.mv-floating-btn{display:none !important;}
+}
+
+/* === KILL TOTAL splash / loading / overlay con logo === */
+.mv-splash,.mv-splash-screen,.mv-intro-overlay,.mv-page-transition,.mv-route-overlay,
+.mv-loading-overlay,.mv-page-loader,.mv-preloader,.mv-app-loader,.mv-brand-splash,
+.page-transition,.route-overlay,#page-loader,#mv-loader,.preloader,.loader-overlay,
+.site-loader,.page-loader,.app-splash,.brand-splash,.intro-splash,
+.pace,.pace-progress,.nprogress,#nprogress,
+.barba-leave,.barba-enter,.swup-transition,.transition-overlay,
+[class*="splash"],[id*="splash"],[class*="preloader"],[id*="preloader"],
+[class*="page-loader"],[id*="page-loader"],[class*="brand-loader"],[id*="brand-loader"]{
+  display:none !important;opacity:0 !important;visibility:hidden !important;
+  pointer-events:none !important;height:0 !important;width:0 !important;
+}
+html,body{view-transition-name:none !important;}
+html.mv-loading,body.mv-loading{overflow:auto !important;}

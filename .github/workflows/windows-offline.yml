@@ -13,6 +13,13 @@ permissions:
   contents: read
   actions: read
 jobs:
+  wordpress-bridge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Probar autenticación y envíos con WordPress aislado
+        run: php windows/wordpress/tests/bridge-tests.php
   windows:
     runs-on: windows-latest
     timeout-minutes: 35

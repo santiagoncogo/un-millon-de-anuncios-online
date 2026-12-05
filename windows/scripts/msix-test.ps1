@@ -86,15 +86,34 @@ function Invoke-Phase([string]$Phase, [string]$DataProfile, [string]$Manifest) {
     $arguments += ' --uma-store-screenshots'
   }
   $appUserModelId = $script:installed.PackageFamilyName + '!App'
-  $processId = [UMA.QaActivation]::Activate($appUserModelId, $arguments)
-  $process = [Diagnostics.Process]::GetProcessById($processId)
-  $completed = $process.WaitForExit(90000)
-  if (-not $completed) { try { $process.Kill() } catch {} }
-  Require $completed ('El proceso MSIX no terminó dentro del límite: ' + $Phase)
-  $exitCode = $process.ExitCode
-  Require ($exitCode -eq 0) ('El proceso MSIX terminó con código ' + $exitCode + ': ' + $Phase)
+  # Keep the actual kernel handle from activation until the exit code is read.
+  # Reopening a PID through System.Diagnostics.Process can lose that information
+  # after an externally activated packaged process has exited.
+  $activated = [UMA.QaActivation]::Activate($appUserModelId, $arguments)
+  $processId = $activated.ProcessId
+  $phaseResult = [ordered]@{
+    passed = $false; processId = $processId; handleProcessId = $activated.HandleProcessId
+    nativeProcessHandleRetained = $true; waitCompleted = $false; exitCode = $null
+    runId = $runId; runtime = $null
+  }
+  $script:report.phases[$Phase] = $phaseResult
+  Save-Report
+  try {
+    Require ($activated.HandleProcessId -eq $processId) 'El handle nativo no corresponde al proceso activado.'
+    $completed = $activated.WaitForExit(90000)
+    $phaseResult.waitCompleted = $completed
+    if (-not $completed) { $activated.Terminate(1) }
+    Require $completed ('El proceso MSIX no terminó dentro del límite: ' + $Phase)
+    $exitCode = $activated.ExitCode
+    $phaseResult.exitCode = $exitCode
+    Require ($null -ne $exitCode -and $exitCode -eq 0) ('El proceso MSIX terminó con código ' + $exitCode + ': ' + $Phase)
+  } finally {
+    $activated.Dispose()
+    Save-Report
+  }
   Require (Test-Path -LiteralPath $runtimePath -PathType Leaf) ('Falta el resultado de la aplicación MSIX: ' + $Phase)
   $runtime = Get-Content -Raw -Encoding UTF8 -LiteralPath $runtimePath | ConvertFrom-Json
+  Require ($runtime.processId -eq $processId) 'La evidencia MSIX no corresponde al proceso activado.'
   Require ($runtime.runId -eq $runId -and $runtime.passed -eq $true -and $runtime.version -eq $script:metadata.appVersion) 'La ejecución MSIX no devolvió la versión o el resultado esperado.'
   Require ($runtime.packaged -eq $true -and $runtime.platform -eq 'win32') 'El ensayo no corresponde a un ejecutable Windows empaquetado.'
   Require ($runtime.nativeMsix -eq $true -and $runtime.distribution.channel -eq 'msix' -and $runtime.distribution.testingOnly -eq $true) 'El proceso no tiene identidad MSIX nativa de QA.'
@@ -110,8 +129,8 @@ function Invoke-Phase([string]$Phase, [string]$DataProfile, [string]$Manifest) {
       }
     }
   }
-  $phaseResult = [ordered]@{ passed = $true; processId = $processId; exitCode = $exitCode; runId = $runId; runtime = $runtime }
-  $script:report.phases[$Phase] = $phaseResult
+  $phaseResult.passed = $true
+  $phaseResult.runtime = $runtime
   Save-Report
   return $phaseResult
 }
@@ -121,6 +140,7 @@ try {
   Require (@(Get-AppxPackage -Name $expectedIdentity).Count -eq 0) 'Ya existe un paquete QA. El ensayo no modifica instalaciones previas.'
   Add-Type -TypeDefinition @'
 using System;
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 namespace UMA {
   [ComImport, Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")]
@@ -131,14 +151,81 @@ namespace UMA {
     [PreserveSig] int ActivateForFile([MarshalAs(UnmanagedType.LPWStr)] string appUserModelId, IntPtr itemArray, [MarshalAs(UnmanagedType.LPWStr)] string verb, out uint processId);
     [PreserveSig] int ActivateForProtocol([MarshalAs(UnmanagedType.LPWStr)] string appUserModelId, IntPtr itemArray, out uint processId);
   }
+  public sealed class QaActivatedProcess : IDisposable {
+    private IntPtr handle;
+    private bool exited;
+    public int ProcessId { get; private set; }
+    public int HandleProcessId { get; private set; }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inheritHandle, uint processId);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern uint GetProcessId(IntPtr process);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern uint WaitForSingleObject(IntPtr process, uint milliseconds);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetExitCodeProcess(IntPtr process, out uint exitCode);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool TerminateProcess(IntPtr process, uint exitCode);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CloseHandle(IntPtr handle);
+
+    public QaActivatedProcess(uint processId) {
+      if (processId == 0) throw new InvalidOperationException("La activacion no devolvio un PID valido.");
+      ProcessId = checked((int)processId);
+      // SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE.
+      handle = OpenProcess(0x00101001, false, processId);
+      if (handle == IntPtr.Zero) throw new Win32Exception(Marshal.GetLastWin32Error(), "OpenProcess no conservo el proceso MSIX.");
+      try {
+        var handleProcessId = GetProcessId(handle);
+        if (handleProcessId == 0) throw new Win32Exception(Marshal.GetLastWin32Error(), "No se pudo identificar el proceso del handle.");
+        HandleProcessId = checked((int)handleProcessId);
+        if (handleProcessId != processId) throw new InvalidOperationException("El handle pertenece a otro proceso.");
+      } catch { Dispose(); throw; }
+    }
+
+    private void RequireHandle() {
+      if (handle == IntPtr.Zero) throw new ObjectDisposedException("QaActivatedProcess");
+    }
+    public bool WaitForExit(int milliseconds) {
+      RequireHandle();
+      if (milliseconds < 0) throw new ArgumentOutOfRangeException("milliseconds");
+      var result = WaitForSingleObject(handle, checked((uint)milliseconds));
+      if (result == 0) { exited = true; return true; }
+      if (result == 258) return false;
+      if (result == UInt32.MaxValue) throw new Win32Exception(Marshal.GetLastWin32Error(), "Fallo la espera del proceso MSIX.");
+      throw new InvalidOperationException("Resultado inesperado al esperar el proceso MSIX: " + result);
+    }
+    public uint ExitCode {
+      get {
+        RequireHandle();
+        if (!exited) throw new InvalidOperationException("El proceso no ha terminado.");
+        uint exitCode;
+        if (!GetExitCodeProcess(handle, out exitCode)) throw new Win32Exception(Marshal.GetLastWin32Error(), "No se pudo leer el codigo de salida MSIX.");
+        return exitCode;
+      }
+    }
+    public void Terminate(uint exitCode) {
+      RequireHandle();
+      if (WaitForExit(0)) return;
+      if (!TerminateProcess(handle, exitCode) && !WaitForExit(0)) throw new Win32Exception(Marshal.GetLastWin32Error(), "No se pudo detener el proceso MSIX fuera de plazo.");
+      if (!WaitForExit(5000)) throw new TimeoutException("El proceso MSIX no termino despues de solicitar su cierre.");
+    }
+    public void Dispose() {
+      if (handle != IntPtr.Zero) { CloseHandle(handle); handle = IntPtr.Zero; }
+    }
+  }
   public static class QaActivation {
-    public static int Activate(string appUserModelId, string arguments) {
+    public static QaActivatedProcess Activate(string appUserModelId, string arguments) {
       var manager = (IApplicationActivationManager) new ApplicationActivationManager();
       try {
         uint processId;
         var result = manager.ActivateApplication(appUserModelId, arguments, 2, out processId);
         if (result < 0) Marshal.ThrowExceptionForHR(result);
-        return checked((int)processId);
+        return new QaActivatedProcess(processId);
       } finally { Marshal.FinalReleaseComObject(manager); }
     }
   }

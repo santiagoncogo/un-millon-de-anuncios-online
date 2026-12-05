@@ -115,7 +115,7 @@ php windows/wordpress/tests/bridge-tests.php
 
 El test aislado ejecuta el código del puente y el handler Android real contra un harness de WordPress y un publicador de prueba. Comprueba códigos, aprobación, privacidad de tokens, idempotencia, identidad, generación de nonces, rechazo delegado y revocación. No utiliza credenciales reales ni contacta un servidor. No acredita integración con el tema activo, subida multipart real, HTTPS/proxy, correo/OAuth, base de datos de avisos ni notificaciones de Windows.
 
-La verificación histórica de 0.1.0 pasó 33 assertions aisladas mediante `@php-wasm/cli@3.1.67`. La versión 0.1.1 añade pruebas de preferencia V2, ausencia de degradación y restauración de identidad. Su resultado actualizado debe consultarse en el job `wordpress-bridge` del workflow Windows; esta documentación no presupone que ese job haya terminado. Para reproducir la prueba cuando no exista PHP CLI instalado:
+La verificación histórica de 0.1.0 pasó 33 assertions aisladas mediante `@php-wasm/cli@3.1.67`. La versión 0.1.1 añade pruebas de preferencia V2, ausencia de degradación y restauración de identidad: la ejecución local mediante `@php-wasm/cli@3.1.67` pasó **43 assertions aisladas**. El job `wordpress-bridge` del workflow vuelve a ejecutarlas con PHP en Ubuntu; esta documentación no presupone que ese job haya terminado. Para reproducir la prueba cuando no exista PHP CLI instalado:
 
 ```sh
 npm exec --yes --package=@php-wasm/cli@3.1.67 -- php-wasm-cli windows/wordpress/tests/bridge-tests.php

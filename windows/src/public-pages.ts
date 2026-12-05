@@ -6,7 +6,7 @@ import postcss from 'postcss';
 import safeParser from 'postcss-safe-parser';
 import valueParser from 'postcss-value-parser';
 import { Client, HTTPError } from './network';
-import { SITE, LANGUAGES, externalURL, siteURL } from './security';
+import { LANGUAGES, externalURL, siteURL } from './security';
 import { atomicWrite } from './vault';
 import type { Language } from './shared';
 
@@ -133,8 +133,8 @@ export class PublicPageCache {
   readResource(value: string): {body: Buffer; mime: string}|null {
     try {
       const url = new URL(value);
-      if (url.protocol !== 'uma:' || url.hostname !== 'public' || url.search || url.hash || url.username || url.password) return null;
-      const match = /^\/([a-f0-9]{32})\/([a-f0-9]{64})$/.exec(url.pathname); if (!match) return null;
+      if (url.protocol !== 'uma:' || url.hostname !== 'app' || url.search || url.hash || url.username || url.password) return null;
+      const match = /^\/public\/([a-f0-9]{32})\/([a-f0-9]{64})$/.exec(url.pathname); if (!match) return null;
       const reference = this.refs(this.index()).find(ref => ref.generation === match[1]); if (!reference) return null;
       const manifest = this.load(reference,false); if (!Object.hasOwn(manifest.files,match[2])) return null;
       const record = manifest.files[match[2]];
@@ -177,7 +177,7 @@ export class PublicPageCache {
     };
     const put = (body: Buffer, mime: string): string => {
       if (!body.length) return '';
-      const name = hash(body), href = `uma://public/${generation}/${name}`;
+      const name = hash(body), href = `uma://app/public/${generation}/${name}`;
       if (!Object.hasOwn(files,name)) {
         bytesStored += body.length;
         if (Object.keys(files).length >= MAX_FILES || bytesStored > MAX_GENERATION || this.bytesUsed() + body.length + (this.o.otherBytes?.() || 0) > this.o.maxBytes()) throw new Error('No queda espacio para una copia pública completa.');
@@ -200,7 +200,7 @@ export class PublicPageCache {
       if (assetsPending.has(target.href)) return assetsPending.get(target.href)!;
       const work = (async () => {
         const result = await request(target.href,8_000_000);
-        if (unsafeCache(result.response)) throw new Error('El recurso no permite una copia pública.');
+        if (result.response.status !== 200 || unsafeCache(result.response)) throw new Error('El recurso no permite una copia pública completa.');
         if (result.response.url) { const final = siteURL(result.response.url); if (privatePath(final) || !/^\/wp-(?:content|includes)\//.test(final.pathname)) throw new Error('Redirección de recurso no válida.'); }
         const validated = imageOrFont(result.body,result.response.headers.get('content-type') || '');
         const href = options.downloadImages === false && validated.mime.startsWith('image/') ? EMPTY_IMAGE : put(validated.body,validated.mime); resources.set(target.href,href); return href;
@@ -244,7 +244,7 @@ export class PublicPageCache {
       if (cssWorking.has(target)) throw new Error('Una hoja de estilos contiene una importación circular.'); cssWorking.add(target);
       try {
         const result = await request(target,4_000_000);
-        if (unsafeCache(result.response) || !/^text\/css(?:;|$)/i.test(result.response.headers.get('content-type') || '')) throw new Error('Hoja de estilos no pública o no válida.');
+        if (result.response.status !== 200 || unsafeCache(result.response) || !/^text\/css(?:;|$)/i.test(result.response.headers.get('content-type') || '')) throw new Error('Hoja de estilos no pública o no válida.');
         const final = result.response.url ? siteURL(result.response.url).href : target; if (privatePath(new URL(final))) throw new Error('Redirección privada de estilos.');
         const transformed = await transformCSS(result.body.toString('utf8'),final,depth), href = put(Buffer.from(transformed || '/* empty */'),'text/css'); resources.set(target,href); return href;
       } finally { cssWorking.delete(target); }
@@ -255,6 +255,7 @@ export class PublicPageCache {
       let result;
       try { result = await request(url.href,6_000_000,true); }
       catch (error) { if (error instanceof HTTPError && [401,403,404,410].includes(error.status)) throw new RetiredDocument('La página dejó de estar disponible públicamente.'); throw error; }
+      if (result.response.status !== 200) throw new Error('La respuesta pública no está completa.');
       if (result.response.url && privatePath(siteURL(result.response.url))) throw new RetiredDocument('La página redirige a una sección privada.');
       if (unsafeCache(result.response)) throw new RetiredDocument('La página ya no permite guardarse como contenido público.');
       if (!/^text\/html(?:;|$)/i.test(result.response.headers.get('content-type') || '')) throw new Error('Respuesta pública no válida.');
@@ -316,7 +317,12 @@ export class PublicPageCache {
       fs.renameSync(stage,path.join(this.directory,generation)); this.saveIndex(next); this.prune();
       const {schema:_schema,route:_route,files:_files,...page} = manifest; return page;
     } catch (error) {
-      if (error instanceof RetiredDocument) { const index = this.index(); index.slots[key] = {blocked:error.message,blockedAt:Date.now()}; this.saveIndex(index); this.prune(); } throw error;
+      if (error instanceof RetiredDocument) {
+        const index = this.index();
+        // A privacy change belongs to the route, not just the locale used to discover it.
+        for (const locale of LANGUAGES) index.slots[routeKey(route,locale)] = {blocked:error.message,blockedAt:Date.now()};
+        this.saveIndex(index); this.prune();
+      } throw error;
     } finally { this.pending.delete(key); fs.rmSync(stage,{recursive:true,force:true}); }
   }
 }

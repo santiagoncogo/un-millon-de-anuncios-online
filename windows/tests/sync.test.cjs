@@ -166,7 +166,7 @@ test('complete public generations replace HTML with its styles and a private res
   const html='<html lang="es"><head><style>h1{color:green}</style></head><body><header id="uma-header-b">UMA</header><main id="main"><h1 onclick="steal()">Página</h1><script>steal()</script><iframe src="https://example.test/"></iframe><form action="/pay"><input value="private"></form><a href="javascript:steal()">bad</a></main><nav class="mv-app-bottombar">Inicio</nav></body></html>';
   f.client.request=async()=>({body:Buffer.from(html),response:new Response('',{headers:{'content-type':'text/html','X-UMA-Public-Cache':'1'}})});
   await engine.refreshPage('home','es',signal());const saved=engine.getPage('home','es');
-  assert.ok(saved);assert.ok(saved.styles.length);assert.match(saved.styles[0].href,/^uma:\/\/public\//);
+  assert.ok(saved);assert.ok(saved.styles.length);assert.match(saved.styles[0].href,/^uma:\/\/app\/public\//);
   assert.doesNotMatch(saved.html,/<script|<iframe|<form|onclick=|href="javascript:|value="private"/i);
   f.client.request=async()=>({body:Buffer.from('<html><body class="logged-in"><main>Datos privados</main></body></html>'),response:new Response('',{headers:{'content-type':'text/html','X-UMA-Public-Cache':'1'}})});
   await assert.rejects(()=>engine.refreshPage('home','es',signal()));assert.equal(engine.getPage('home','es'),null);assert.equal(engine.pages.isBlocked('home','es'),true);

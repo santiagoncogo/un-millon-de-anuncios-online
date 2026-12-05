@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { Store } from './store';
 import { WelcomeGuide } from './onboarding';
 import { validatePublicationFields } from './form-schema';
+import { verifyOfflineUI } from './renderer-acceptance';
 import { OfflineReminders } from './offline-reminders';
 import { accountViewFromProfile } from './account-snapshot';
 import { inspectDraftArchive, exportDraftArchive, importDraftArchive, DRAFT_ARCHIVE_LIMITS } from './draft-transfer';
@@ -213,20 +214,20 @@ function notify(notice:Notice,owner:string):void {
   note.on('failed',()=>{});note.show();
 }
 const MIME:Record<string,string>={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.woff':'font/woff','.woff2':'font/woff2','.ttf':'font/ttf','.ico':'image/x-icon'};
-const CSP="default-src 'none'; script-src 'self'; style-src 'self' uma:; img-src 'self' uma: data:; font-src 'self' uma: data:; connect-src 'self'; media-src uma:; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'";
+const CSP="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' uma: data:; font-src 'self' data:; connect-src 'self'; media-src uma:; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'";
 async function serveLocal(request:Request):Promise<Response> {
   try {
     if(request.method!=='GET')return new Response('',{status:405});
     const url=new URL(request.url);const location=decodeURIComponent(url.pathname);
     if(url.username||url.password||location.includes('\\')||location.includes('\0'))return new Response('',{status:400});
+    if(url.hostname==='app'&&url.pathname.startsWith('/public/')){
+      const resource=sync.pages.readResource(url.href);if(!resource)return new Response('',{status:404});
+      return new Response(new Uint8Array(resource.body),{headers:{'Content-Type':resource.mime,'Cache-Control':'public,max-age=31536000,immutable','X-Content-Type-Options':'nosniff'}});
+    }
     if(url.hostname==='app') {
       const file=inside(UI_ROOT,location.replace(/^\//,''));
       const headers:Record<string,string>={'Content-Type':MIME[path.extname(file)]||'application/octet-stream','Content-Security-Policy':CSP,'X-Content-Type-Options':'nosniff'};
       return new Response(new Uint8Array(fs.readFileSync(file)),{headers});
-    }
-    if(url.hostname==='public'){
-      const resource=sync.pages.readResource(url.href);if(!resource)return new Response('',{status:404});
-      return new Response(new Uint8Array(resource.body),{headers:{'Content-Type':resource.mime,'Cache-Control':'public,max-age=31536000,immutable','Access-Control-Allow-Origin':'uma://app','X-Content-Type-Options':'nosniff'}});
     }
     if(url.hostname==='cache'&&/^\/[a-f0-9]{64}\.img$/.test(location)) {
       const file=inside(path.join(dataRoot,'cache'),location.slice(1));
@@ -496,6 +497,7 @@ async function smoke():Promise<void> {
     fs.mkdirSync(resultDir,{recursive:true});fs.writeFileSync(path.join(resultDir,'windows-offline-startup.png'),screen.toPNG());
     const storeScreenshots=process.env.UMA_STORE_SCREENSHOTS==='1'&&!process.env.UMA_SMOKE_PHASE?await captureStoreScreenshots():undefined;
     const offlineCatalog=await smokeCatalog();
+    const features=!process.env.UMA_SMOKE_PHASE?await verifyOfflineUI(window!.webContents):undefined;
     const acceptance=runAcceptancePhase({store,vault,dataRoot,version:app.getVersion()});
     const saved=acceptance?null:store.saveDraft('guest',{fields:{title:'Prueba local sin internet',content:'Persistencia comprobada'}});
     store.close();
@@ -505,7 +507,7 @@ async function smoke():Promise<void> {
     if(saved&&store.getDraft('guest',saved.id)?.fields.title!=='Prueba local sin internet')throw new Error('No se conservó el borrador tras reabrir SQLite.');
     const protectedKeyReopened=process.platform!=='linux'&&fs.statSync(path.join(dataRoot,'key.protected')).size>0;
     if(process.platform==='win32'&&!protectedKeyReopened)throw new Error('No se ha reabierto una clave protegida por Windows.');
-    finishSmoke(true,{runtime,offlineCatalog,persistence:true,vaultReopened:true,protectedKeyReopened,...(storeScreenshots?{storeScreenshots}:{}),...(acceptance?{acceptance}:{})});
+    finishSmoke(true,{runtime,offlineCatalog,...(features?{features}:{}),persistence:true,vaultReopened:true,protectedKeyReopened,...(storeScreenshots?{storeScreenshots}:{}),...(acceptance?{acceptance}:{})});
   }catch(error){finishSmoke(false,{error:message(error)});}
 }
 
@@ -533,9 +535,12 @@ async function captureStoreScreenshots():Promise<Record<string,unknown>[]> {
       }
       await document.fonts.ready;
       window.scrollTo(0,0);
+      // Let resize and account-state repaint settle before selecting image nodes.
+      await new Promise(resolve=>setTimeout(resolve,350));
       const visibleImages=[...document.querySelectorAll('img')].filter(img=>{const bounds=img.getBoundingClientRect();return bounds.width>0&&bounds.height>0&&bounds.top<900&&bounds.bottom>0;});
       await Promise.race([Promise.all(visibleImages.map(img=>img.decode().catch(()=>{}))),new Promise(resolve=>setTimeout(resolve,1500))]);
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      await new Promise(resolve=>setTimeout(resolve,100));
     })()`);
     const screenshot=await window!.webContents.capturePage();
     const dimensions=screenshot.getSize();

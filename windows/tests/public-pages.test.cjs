@@ -46,7 +46,7 @@ test('HTML, stylesheets, CSS imports, fonts and images form one complete offline
   assert.equal(page.bodyClasses,'home uma-header-b custom');assert.equal(page.styles.length,3);assert.equal(page.styles[0].media,'screen');
   assert.equal(page.html.includes('onerror'),false);assert.equal(page.html.includes('style='),false);
   const assets=allResources(f.root,page),css=assets.filter(x=>x.mime==='text/css').map(x=>x.body.toString());
-  assert.ok(css.some(value=>/@import url\("uma:\/\/public\/.+"\) print/.test(value)));
+  assert.ok(css.some(value=>/@import url\("uma:\/\/app\/public\/.+"\) print/.test(value)));
   assert.ok(css.some(value=>value.includes('.same{color:red}')),'unclosed source CSS is repaired within its own stylesheet');
   assert.ok(css.some(value=>value.includes('.same{color:blue}')));
   assert.ok(css.some(value=>value.includes('width:50%')&&value.includes('!important')));
@@ -89,7 +89,7 @@ test('explicit privacy and withdrawn responses persist tombstones across restart
     if(variant==='password')body=body.replace('<main id="main">','<main id="main"><form class="post-password-form"></form>');
     if(variant==='redirect-private')url=SITE+'/mi-cuenta/';
     f.set('/',body,'text/html',headers,status,url);
-    await assert.rejects(f.refresh());assert.equal(f.cache.get('home','es'),null);assert.equal(f.cache.isBlocked('home','es'),true);assert.equal(f.cache.readResource(before.styles[0].href),null);
+    await assert.rejects(f.refresh());assert.equal(f.cache.get('home','es'),null);assert.equal(f.cache.isBlocked('home','es'),true);assert.equal(f.cache.isBlocked('home','fr'),true,'a route privacy change must not be bypassed by switching locale');assert.equal(f.cache.readResource(before.styles[0].href),null);
     const reopened=new PublicPageCache({root:f.root,client:f.client,maxBytes:()=>f.state.limit});assert.equal(reopened.isBlocked('home','es'),true);reopened.clear();assert.equal(reopened.isBlocked('home','es'),true);
     f.set('/',html('Pública otra vez'),'text/html',{'X-UMA-Public-Cache':'1'});await f.refresh();assert.equal(f.cache.isBlocked('home','es'),false);
   });
@@ -105,7 +105,7 @@ test('resource and manifest integrity are checked before displaying a downloaded
   const f=fixture(t),before=await f.refresh();f.set('/',html('Nueva'),'text/html',{'X-UMA-Public-Cache':'1'});const latest=await f.refresh();
   const picture=allResources(f.root,latest).find(item=>item.mime==='image/png');fs.writeFileSync(picture.file,Buffer.from('tampered'));
   assert.deepEqual(f.cache.get('home','es'),before,'one missing image invalidates the complete generation');
-  assert.equal(f.cache.readResource('uma://public/'+latest.generation+'/'+picture.name),null);
+  assert.equal(f.cache.readResource('uma://app/public/'+latest.generation+'/'+picture.name),null);
   fs.writeFileSync(path.join(f.root,'public-pages',before.generation,'manifest.json'),'{}');assert.equal(f.cache.get('home','es'),null);
 });
 
@@ -143,7 +143,7 @@ test('incomplete page structure, wrong routes and resource traversal cannot repl
   assert.throws(()=>f.cache.get('__proto__','es'),/Sección/);assert.throws(()=>f.cache.get('home','xx'),/Idioma/);
   await assert.rejects(f.cache.refresh('home','es',SITE+'/mi-cuenta/'),/pública/);
   await assert.rejects(f.cache.refresh('home','es',SITE+'/?token=private'),/Parámetro/);
-  for(const bad of ['uma://public/../../attachments/private.uma',before.styles[0].href+'?x=1',before.styles[0].href+'#x','https://public/'+before.generation+'/a','uma://public/'+before.generation+'/__proto__'])assert.equal(f.cache.readResource(bad),null);
+  for(const bad of ['uma://app/public/../../attachments/private.uma',before.styles[0].href+'?x=1',before.styles[0].href+'#x','https://public/'+before.generation+'/a','uma://app/public/'+before.generation+'/__proto__'])assert.equal(f.cache.readResource(bad),null);
   assert.deepEqual(f.cache.get('home','es'),before);
 });
 
@@ -152,4 +152,14 @@ test('a failed parallel image does not leave later workers writing to a retired 
   f.set('/',html('Partial','<img src="/wp-content/images/bad.png"><img src="/wp-content/images/slow.png">'),'text/html',{'X-UMA-Public-Cache':'1'});
   f.set('/wp-content/images/bad.png',Buffer.from('bad'),'image/png');f.set('/wp-content/images/slow.png',PNG,'image/png');f.rows.get(SITE+'/wp-content/images/slow.png').wait=new Promise(resolve=>setTimeout(resolve,30));
   await assert.rejects(f.refresh(),/formato/);assert.equal(fs.readdirSync(path.join(f.root,'public-pages')).some(name=>name.startsWith('staging-')),false);assert.deepEqual(f.cache.get('home','es'),before);
+});
+
+
+test('partial HTTP responses cannot become an offline page or asset generation',async t=>{
+  const f=fixture(t),before=await f.refresh();
+  f.set('/',html('Partial'),'text/html',{'X-UMA-Public-Cache':'1'},206);
+  await assert.rejects(f.refresh(),/completa/);assert.deepEqual(f.cache.get('home','es'),before);
+  f.set('/',html('Asset partial'),'text/html',{'X-UMA-Public-Cache':'1'});
+  f.set('/wp-content/images/photo.png',PNG,'image/png',{},206);
+  await assert.rejects(f.refresh(),/completa/);assert.deepEqual(f.cache.get('home','es'),before);
 });

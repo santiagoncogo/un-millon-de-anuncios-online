@@ -33,6 +33,8 @@ button:disabled{cursor:default!important;opacity:.55}
 .desktop-public-content .uma515-company{position:relative;overflow:hidden}
 .desktop-public-content .uma515-pause{position:absolute;inset-block-end:10px;inset-inline-end:10px;z-index:3}
 .desktop-public-content .mv-hero-side{display:none!important}
+.uma-windows #local-content #main .uma503-welcome-text{container-type:inline-size!important}
+.uma-windows #local-content #main .uma503-welcome .umahb-wordmark-html.umahb-brand-mark--wordmark{font-size:clamp(14px,14cqw,40px)!important}
 .desktop-public-content img{max-width:100%}
 .desktop-paused,.desktop-paused *{animation-play-state:paused!important}
 .desktop-image-placeholder{object-fit:contain!important;background:#f2f6f3}
@@ -104,3 +106,10 @@ body.desktop-dark{--desktop-ink:#e8f4ec;--desktop-line:#3b5545;--desktop-muted:#
   .desktop-card{padding:16px;margin:10px}.desktop-card h1{font-size:21px}.desktop-listings{grid-template-columns:1fr}.desktop-search{grid-template-columns:1fr auto}.desktop-search input{grid-column:1/-1}.desktop-tools{padding:7px 8px;gap:2px}.desktop-tool{font-size:11px;padding:6px}.desktop-tool.sync{margin-inline-start:0}.connection>div{display:block}.connection small,.connection>div>span{display:block;margin-top:3px}#offline-nav .mv-app-bottombar{padding-inline:4px!important;gap:2px!important}.desktop-info{gap:10px}.desktop-snapshot{font-size:10px}.desktop-actions>.desktop-button{flex-grow:1}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important;animation-iteration-count:1!important}}
+
+/* Local features keep the existing UMA spacing and colours. */
+.desktop-attachment video{display:block;max-width:100%;max-height:240px;background:#10251b;}
+.desktop-reminder,.desktop-account-section{margin-top:1.25rem;padding-top:1rem;border-top:1px solid #d8e6df;}
+.welcome>img{float:inline-start;margin-inline-end:1rem;object-fit:contain;}
+.welcome>select{max-width:100%;min-width:220px;margin:.5rem 0;padding:.6rem;border:1px solid #b8d0c1;border-radius:8px;}
+.welcome>label{display:block;font-weight:600;}

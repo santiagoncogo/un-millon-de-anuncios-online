@@ -2,19 +2,38 @@
 
 ## 0.3.0 — 5 de diciembre de 2026
 
-### Distribución
+### Trabajo offline y compatibilidad Android
 
-- Edición portable incorporada al flujo de compilación y aceptación nativa.
-- Generador MSIX con versión de paquete 1.3.0.0 y validación de identidad, arquitectura, manifiesto y contenido.
-- Identidad de pruebas separada; el candidato de Microsoft Store exige los valores de Partner Center.
-- Actualizaciones y autoarranque adaptados a cada canal. El actualizador NSIS no se ejecuta desde MSIX ni portable.
-- Perfiles propios de MSIX y portable; la edición instalada mantiene el perfil anterior. No se realiza una migración automática de datos entre formatos.
-- Fichas Store en español e inglés, notas de envío y capturas reales previstas en el ensayo nativo.
-- Aceptación de actualización con el instalador auténtico 0.2.0 y verificación posterior de borradores cifrados y favoritos.
+- Intercambio UMA-Draft ZIP v1 con el lector y escritor Java original Android 1.4.2; importación con identificadores nuevos, adjuntos cifrados, recibo persistente por propietario y consentimiento por revisar.
+- Copia explícita de borradores de invitado a una cuenta conservando el original y sus archivos.
+- Cuenta guardada V1/V2 con propietario validado, estados y fechas por sección; anuncios, solicitudes y reservas sin confundir datos antiguos con una lista vacía confirmada.
+- Recordatorios locales cifrados por propietario, recuperación al reabrir y avisos genéricos de Windows sin el contenido privado del borrador.
+- Bienvenida reanudable de ocho pasos, 249 países y seis idiomas. Traducciones de campos, opciones comunes y categorías principales; las subcategorías conservan el original español indicado.
+- Validación del formulario incluido y conservación visible de selecciones antiguas para revisión.
+- Pausa/reanudación de sincronización automática, comprobación real del servidor y preservación de los cambios locales del editor.
 
-### Validación
+### Páginas públicas completas
 
-Los resultados observados, hashes y límites se registran en [docs/ACCEPTANCE-0.3.0.md](docs/ACCEPTANCE-0.3.0.md). El paquete de prueba no acredita publicación, WACK, firma de producción ni aceptación manual en Windows 11.
+- Generaciones por página/idioma con HTML, cabecera, navegación, CSS, fuentes e imágenes admitidas; publicación sólo después de completar recursos y comprobar la misma revisión del servidor.
+- Conservación de la generación anterior ante descarga interrumpida y verificación SHA-256 de todos los recursos antes de presentar una copia.
+- Prueba pública obligatoria, URLs del origen oficial y retiradas persistentes ante páginas privadas o eliminadas; cambiar el idioma o limpiar caché no evita la retirada.
+- CSS separado por orden y media, importaciones y URLs relativas locales, saneamiento de contenido activo y límite compartido de archivos públicos sin borrar adjuntos privados.
+
+### Distribución y backend
+
+- Edición portable e instalador NSIS x64; perfiles independientes de portable y MSIX. La edición instalada conserva el perfil NSIS anterior.
+- MSIX 1.3.0.0 con identidad QA separada y validación de contenido; el candidato Store exige la identidad pública exacta de Partner Center.
+- Actualizador NSIS bloqueado en portable/MSIX. Canal automático de producción aún sin habilitar.
+- Aceptación preparada con el instalador auténtico 0.2.0, actualización a 0.3.0, dos procesos independientes, DPAPI, importación Android, cuenta, bienvenida y recordatorios.
+- Ensayo MSIX con handle de proceso nativo retenido, PID comprobado y código de salida real; no se acepta un código ausente ni un resultado de otro proceso.
+- **UMA Windows Bridge 0.1.1 preparado, no desplegado**: preferencia por cuenta V2 cuando está registrada y V1 sólo si no existe, sin degradación ante rechazo, error o respuesta malformada de V2.
+- Job PHP aislado y prueba Java real obligatorios dentro del flujo de compilación.
+
+### Validación y alcance
+
+La aceptación, ejecución CI, hashes y límites de los binarios se registran en [docs/ACCEPTANCE-0.3.0.md](docs/ACCEPTANCE-0.3.0.md). La ejecución local reconstruida del puente pasó 43 assertions aisladas mediante PHP WASM; las páginas públicas disponen de 26 pruebas locales aprobadas. La comprobación nativa del helper MSIX requiere Windows. Esas comprobaciones locales no acreditan por sí solas los ejecutables finales, notificaciones visibles, WACK ni publicación.
+
+La limpieza del espacio temporal anterior obligó a reconstruir modificaciones no subidas. Las cifras de aquella copia no se atribuyen a esta revisión. El proyecto conserva una [matriz de paridad](docs/PARIDAD-ANDROID-WINDOWS.md) con las funciones aún pendientes y la diferencia entre preparación Store y publicación aprobada.
 
 ## 0.2.0 — 4 de diciembre de 2026
 

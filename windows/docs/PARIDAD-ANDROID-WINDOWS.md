@@ -24,9 +24,9 @@ La referencia Android utilizada en esta reconstrucción es el código de **1.4.2
 | Países | Implementado en la selección | Catálogo de 249 códigos y nombres en los seis idiomas. No acredita una jerarquía completa País→Barrio. |
 | Formularios | Implementado con esquema incluido | Validación de categorías/subcategorías contra el formulario empaquetado y conservación de selecciones antiguas para revisión. No sustituye el contrato dinámico V2 del servidor. |
 | Archivos privados | Implementado | SQLite y archivos cifrados con una clave de contenido protegida por DPAPI en Windows. La prueba local Linux utiliza una clave sintética y se distingue de DPAPI. |
-| Instalador Windows | Preparado y sujeto a aceptación de esta revisión | NSIS x64, con prueba prevista de actualización desde el instalador auténtico 0.2.0. |
-| Portable | Preparado y sujeto a aceptación de esta revisión | Un EXE sin asistente; guarda datos en su perfil del usuario de Windows, no convierte la clave DPAPI en una copia transportable. |
-| Microsoft Store | Preparación | MSIX de prueba 1.3.0.0 y validación de identidad. No equivale a publicación, firma de producción, WACK ni certificación aprobada. |
+| Instalador Windows | Aceptación nativa aprobada en Windows Server 2025 | NSIS x64; actualización desde el instalador auténtico 0.2.0, conservación y recuperación del perfil, más reapertura independiente de 0.3.0 con DPAPI. |
+| Portable | Aceptación nativa aprobada en Windows Server 2025 | Dos procesos independientes recuperaron datos y clave DPAPI. Su perfil pertenece al usuario de Windows; el EXE no convierte la clave en una copia transportable. |
+| Microsoft Store | MSIX QA instalado y comprobado; publicación pendiente | Paquete 1.3.0.0 validado, activación nativa y persistencia DPAPI aprobadas. Identidad de producción, WACK y certificación/envío siguen pendientes. |
 
 ## Compatibilidad que sí se comprueba
 
@@ -36,7 +36,7 @@ Las vistas de cuenta validan el fixture y las reglas temporales del contrato And
 
 El motor de páginas públicas usa el mismo marcador anónimo `X-UMA-Public-Cache: 1` y conserva las retiradas de contenido privado. La actualización es atómica por página, no una transacción global de todas las páginas. Véase [PUBLIC-PAGES.md](PUBLIC-PAGES.md).
 
-La aceptación Windows debe ejecutar procesos reales para comprobar apertura, perfiles, reinicio del proceso, DPAPI, portable, instalación, actualización y MSIX. Este documento no presupone resultados de una ejecución CI pendiente: los resultados concretos se registran en [ACCEPTANCE-0.3.0.md](ACCEPTANCE-0.3.0.md).
+El run **47552471330**, commit `fbb3d395c1a4eb966458b8cac98bb818b77359fd`, aprobó **161 pruebas Windows sin fallos ni omitidas**, 43 aserciones PHP y la interoperabilidad con Java Android original. Procesos reales verificaron apertura, portable, actualización 0.2.0→0.3.0, reapertura y DPAPI; el MSIX QA se instaló y activó con identidad nativa. La ejecución fue en Windows Server 2025. Los informes y hashes están en [ACCEPTANCE-0.3.0.md](ACCEPTANCE-0.3.0.md); Windows 11 físico, WACK, cuenta real y Store siguen pendientes.
 
 ## Funciones que siguen parciales o pendientes
 

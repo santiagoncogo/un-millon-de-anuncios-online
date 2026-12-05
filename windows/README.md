@@ -6,7 +6,7 @@ Aplicación de escritorio con recursos incluidos, almacenamiento privado local y
 
 Esta versión incorpora portable y MSIX de preparación, cuenta guardada, bienvenida persistente, intercambio de borradores Android, recordatorios locales, formularios traducidos y actualizaciones de páginas públicas completas. Conserva el diseño del proyecto y distingue el trabajo guardado de una publicación confirmada por WordPress.
 
-Los resultados nativos y hashes de esta revisión se registran en [ACCEPTANCE-0.3.0.md](docs/ACCEPTANCE-0.3.0.md). La ejecución CI actual debe completarse antes de presentar los binarios como verificados. Las cifras históricas de 0.2.0 están únicamente en [ACCEPTANCE-0.2.0.md](docs/ACCEPTANCE-0.2.0.md); no acreditan por sí solas esta versión reconstruida.
+Los resultados nativos y hashes de esta revisión están en [ACCEPTANCE-0.3.0.md](docs/ACCEPTANCE-0.3.0.md). El run **47552471330**, commit `fbb3d395c1a4eb966458b8cac98bb818b77359fd`, terminó correctamente: **161 pruebas Windows sin fallos ni omitidas y 43 aserciones PHP**, interoperabilidad Java Android, portable, actualización auténtica 0.2.0→0.3.0 y MSIX QA instalado con activación nativa y DPAPI. Se ejecutó en **Windows Server 2025**; Windows 11 físico, WACK, cuenta real y publicación Store siguen pendientes. Las cifras históricas de 0.2.0 están únicamente en [ACCEPTANCE-0.2.0.md](docs/ACCEPTANCE-0.2.0.md); no acreditan por sí solas esta versión reconstruida.
 
 ## Ediciones y perfiles
 

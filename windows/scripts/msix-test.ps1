@@ -20,7 +20,11 @@ if ($env:GITHUB_ACTIONS -ne 'true' -or -not $env:RUNNER_TEMP -or -not $env:RUNNE
 }
 
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-if (-not $PackagePath) { $PackagePath = Join-Path $root 'release\UMA-Windows-PackagingTest-x64-1.3.0.0.msix' }
+if (-not $PackagePath) {
+  $qaPackages = @(Get-ChildItem -LiteralPath (Join-Path $root 'release') -Filter 'UMA-Windows-PackagingTest-x64-*.msix' -File)
+  if ($qaPackages.Count -ne 1) { throw 'Indica -PackagePath cuando la carpeta de salida no contenga exactamente un paquete QA x64.' }
+  $PackagePath = $qaPackages[0].FullName
+}
 if (-not $OutputPath) { $OutputPath = Join-Path $root 'test-results\msix' }
 $PackagePath = (Resolve-Path -LiteralPath $PackagePath).Path
 $OutputPath = [IO.Path]::GetFullPath($OutputPath)

@@ -12,6 +12,7 @@
   "scripts": {
     "build": "tsc && node scripts/prepare-assets.cjs",
     "start": "npm run build && electron .",
+    "pretest": "node -e \"require('electron')\"",
     "test": "npm run build && node --test tests/*.test.cjs",
     "test:smoke": "node scripts/electron-smoke.cjs",
     "dist:win": "npm run test && electron-builder --win nsis --x64 --publish never",

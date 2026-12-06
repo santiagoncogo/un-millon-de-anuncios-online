@@ -8,7 +8,7 @@ const { createHash } = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 
 const ROOT = path.resolve(__dirname, '..');
-const PACKAGE_VERSION = '1.3.0.0';
+const PACKAGE_VERSION = '1.4.0.0';
 const QA_IDENTITY = Object.freeze({
   identityName: 'UMA.UnMillonDeAnuncios.PackagingTest',
   publisher: 'CN=UMA Packaging Test',

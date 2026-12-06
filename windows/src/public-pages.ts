@@ -10,7 +10,7 @@ import { LANGUAGES, externalURL, siteURL } from './security';
 import { atomicWrite } from './vault';
 import type { Language } from './shared';
 
-const ROUTES = new Set(['home','plans','directories','community','transport','jobs','categories','contact','privacy','terms']);
+const ROUTES = new Set(['home','plans','directories','community','transport','jobs','categories','contact','privacy','terms','education','shops','imports','videos','properties']);
 const PRIVATE = new Set(['wp-admin','wp-login.php','wp-json','login','logout','registro','register','signup','perfil','mi-perfil','mi-cuenta','cuenta','account','publicar','editar-anuncio','mis-publicaciones','mis-anuncios','mis-notificaciones','notificaciones','favoritos','mensajes','solicitudes','mis-solicitudes','reservas','mis-reservas','borradores','checkout','carrito','panel','dashboard','recuperar-contrasena','restablecer-contrasena']);
 const GENERATION = /^[a-f0-9]{32}$/, HASH = /^[a-f0-9]{64}$/;
 const MAX_GENERATION = 64 * 1024 * 1024, MAX_TRANSFER = 128 * 1024 * 1024, MAX_FILES = 1200;
@@ -21,7 +21,7 @@ interface Reference { generation: string; manifestSha: string }
 interface Slot { current?: Reference; previous?: Reference; blocked?: string; blockedAt?: number }
 interface Index { schema: 1; slots: Record<string, Slot> }
 export interface PublicPage {
-  html: string; header: string; nav: string; footer: string; bodyClasses: string;
+  html: string; header: string; nav: string; footer: string; banner?: string; bodyClasses: string;
   styles: { href: string; media: string }[];
   generation: string; updatedAt: number; language: Language; sourceLanguage: Language; revision: string;
 }
@@ -67,6 +67,13 @@ function regularBytes(file: string, maximum: number): Buffer {
 function safeDirectory(directory: string): boolean {
   try { const stat = fs.lstatSync(directory); return stat.isDirectory() && !stat.isSymbolicLink(); } catch { return false; }
 }
+function embeddedPng(value:string):boolean {
+  const match=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
+  if(!match||match[1].length>700000||match[1].length%4!==0)return false;
+  const png=Buffer.from(match[1],'base64');
+  if(png.length<33||png.length>512000||png.toString('base64')!==match[1]||!png.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))||png.subarray(12,16).toString()!=='IHDR')return false;
+  const width=png.readUInt32BE(16),height=png.readUInt32BE(20);return width>0&&height>0&&width<=4096&&height<=4096;
+}
 function imageOrFont(body: Buffer, claimed: string): {body: Buffer; mime: string} {
   const mime = claimed.split(';')[0].trim().toLowerCase();
   if (mime === 'image/svg+xml') {
@@ -74,7 +81,10 @@ function imageOrFont(body: Buffer, claimed: string): {body: Buffer; mime: string
     const $ = load(body.toString('utf8'), {xmlMode:true});
     if (!$('svg').length || /<!DOCTYPE|<!ENTITY/i.test(body.toString('utf8'))) throw new Error('SVG no válido.');
     $('script,foreignObject,iframe,object,embed,style,animate,set,animateMotion,animateTransform').remove();
-    $('*').each((_,node) => { if (!('attribs' in node)) return; for (const [name,value] of Object.entries(node.attribs)) if (/^on/i.test(name) || name === 'style' || ((name === 'href' || name === 'xlink:href') && !value.startsWith('#')) || /url\s*\(\s*[^#\s]/i.test(value)) $(node).removeAttr(name); });
+    $('*').each((_,node) => { if (!('attribs' in node)) return; for (const [name,value] of Object.entries(node.attribs)) {
+      const safeImage=node.name==='image'&&embeddedPng(value);
+      if (/^on/i.test(name) || name === 'style' || ((name === 'href' || name === 'xlink:href') && !value.startsWith('#')&&!safeImage) || /url\s*\(\s*[^#\s]/i.test(value)) $(node).removeAttr(name);
+    } });
     return {body:Buffer.from($.xml()),mime};
   }
   if (body.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))) return {body,mime:'image/png'};
@@ -299,11 +309,11 @@ export class PublicPageCache {
       let pictureIndex = 0;
       const pictureResults = await Promise.allSettled(Array.from({length:Math.min(4,pictures.length)},async () => { while (pictureIndex < pictures.length) { const picture = pictures[pictureIndex++], local = options.downloadImages === false ? EMPTY_IMAGE : await asset(picture.source,url.href); $(picture.node).attr('src',local || EMPTY_IMAGE).attr('data-local',local || EMPTY_IMAGE); } }));
       for (const result of pictureResults) if (result.status === 'rejected') throw result.reason;
-      const header = $('#uma-header-b,.mv-mobile-header-final,[aria-label="Cabecera móvil"],[role="banner"]').first(), nav = $('nav.mv-app-bottombar').first(), footer = $('footer.mv-footer').first();
+      const header = $('#uma-header-b,.mv-mobile-header-final,[aria-label="Cabecera móvil"],[role="banner"]').first(), nav = $('nav.mv-app-bottombar').first(), footer = $('footer.mv-footer').first(), banner = $('.mv-global-ad-fixed').first();
       if (!header.length || !nav.length) throw new Error('Falta la cabecera o navegación de la copia pública.');
       const source = ($('html').attr('lang') || language).toLowerCase().split(/[-_]/)[0] as Language;
       const manifest: Manifest = {schema:1,route,generation,updatedAt:Date.now(),language,sourceLanguage:LANGUAGES.includes(source) ? source : language,revision:initial.revision,
-        html:$.html(main),header:header.length ? $.html(header) : '',nav:nav.length ? $.html(nav) : '',footer:footer.length ? $.html(footer) : '',
+        html:$.html(main),header:header.length ? $.html(header) : '',nav:nav.length ? $.html(nav) : '',footer:footer.length ? $.html(footer) : '',banner:banner.length ? $.html(banner) : '',
         bodyClasses:($('body').attr('class') || '').split(/\s+/).filter(name => /^[a-zA-Z0-9_-]{1,100}$/.test(name) && name !== 'logged-in').slice(0,100).join(' '),styles,files};
       if (Buffer.byteLength(manifest.html) > 900_000) throw new Error('La página supera el tamaño local permitido.');
       const after = await this.o.client.json<{revision:string}>('/wp-json/uma-offline/v1/version',{signal:options.signal});

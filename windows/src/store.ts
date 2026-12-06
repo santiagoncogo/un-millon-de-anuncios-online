@@ -252,6 +252,21 @@ export class Store {
       return this.writeDraft({ ...draft, state: 'queued', updatedAt: Date.now(), nextRetryAt: 0, lastError: undefined });
     });
   }
+  /** An explicit guest submission stays owned by the guest, even after sign-in. */
+  queueGuestDraft(draftId: string): Draft {
+    return this.transaction(() => {
+      const draft = this.requireDraft('guest', draftId);
+      if (draft.state === 'queued') return draft;
+      this.editable(draft);
+      const required = ['title', 'content', 'category_id', 'mv_city', 'mv_phone', 'guest_name'];
+      if (required.some(key => !draft.fields[key]?.trim()) || draft.fields.mv_accept_responsibility !== '1' || draft.fields.guest_account_consent !== '1') {
+        fail('REQUIRED_FIELDS', 'Completa tus datos y acepta la revisión del anuncio y la creación de tu cuenta.');
+      }
+      if (!/^[1-9]\d*$/.test(draft.fields.category_id)) fail('REQUIRED_FIELDS', 'Selecciona una categoría válida.');
+      if (!draft.attachments.some(file => file.mime.startsWith('image/'))) fail('IMAGE_REQUIRED', 'Añade una imagen principal antes de enviar.');
+      return this.writeDraft({ ...draft, state: 'queued', updatedAt: Date.now(), nextRetryAt: 0, lastError: undefined });
+    });
+  }
   unqueueDraft(accountId: string, draftId: string): Draft {
     return this.transaction(() => {
       const draft = this.requireDraft(accountId, draftId);
@@ -278,9 +293,14 @@ export class Store {
       }
       if (state === 'received') {
         const receipt = patch.receipt ?? draft.receipt;
-        if (!receipt || receipt.state !== 'received' || !Number.isSafeInteger(receipt.post_id) || Number(receipt.post_id) <= 0) {
+        const guestReceipt = draft.accountId === 'guest' && receipt?.kind === 'guest';
+        const validIdentity = guestReceipt
+          ? typeof receipt.reference === 'string' && /^G-[A-F0-9]{12}$/.test(receipt.reference) && ['pending','processing','approved','rejected'].includes(String(receipt.status))
+          : Number.isSafeInteger(receipt?.post_id) && Number(receipt?.post_id) > 0;
+        if (!receipt || receipt.state !== 'received' || !validIdentity || (receipt.kind === 'guest' && !guestReceipt)) {
           fail('INVALID_RECEIPT', 'Falta la confirmación válida del servidor.');
         }
+        if (draft.receipt?.reference && draft.receipt.reference !== receipt.reference) fail('INVALID_RECEIPT', 'La confirmación no coincide con el envío guardado.');
         if (draft.receipt?.post_id && draft.receipt.post_id !== receipt.post_id) fail('INVALID_RECEIPT', 'La confirmación no coincide con el envío guardado.');
       }
       const nextRetryAt = patch.nextRetryAt ?? draft.nextRetryAt;

@@ -1,62 +1,96 @@
-# Android y Windows: alcance de la versión 0.3.0
+# Android y Windows: alcance de la versión 0.4.0
 
-La edición Windows continúa el mismo proyecto Un Millón de Anuncios y recupera contratos y recursos del proyecto Android. APK y EXE son aplicaciones distintas: comparten funciones y datos transferibles concretos, no un único binario ni las claves privadas de cada sistema operativo.
+Windows continúa el proyecto Un Millón de Anuncios con **aspecto de escritorio** y funciones de trabajo local recuperadas de Android. APK y EXE siguen siendo productos distintos: comparten motores, contratos y formatos concretos, pero no un único binario, todas las integraciones ni las claves privadas de sus sistemas operativos.
 
-La referencia Android utilizada en esta reconstrucción es el código de **1.4.2**, árbol `8821e7f9a7083430d45bfb509b90af61e590a7bb`, recuperado del archivo de fuentes verificado. Esto no afirma que esa APK esté publicada en Google Play ni que se haya probado en un teléfono durante esta entrega Windows.
+La referencia de los módulos nuevos es **Android 1.5.3**: CRM `uma-msv-crm` **1.4.1** y publicador invitado **1.1.2**. La prueba Java de UMA-Draft continúa utilizando las clases originales Android **1.4.2**, árbol `8821e7f9a7083430d45bfb509b90af61e590a7bb`, identificadas en su fixture. No se atribuye a esa prueba una ejecución de APK 1.5.3 ni una validación física Android.
+
+**Estado de la revisión:** código y ensayos locales en Linux; no existe una nueva ejecución Windows CI de 0.4.0. La subida al repositorio público fue bloqueada por revisión automática de aprobación. Los controles nativos están preparados, pero DPAPI, portable, actualización 0.3.0→0.4.0 y MSIX 1.4.0.0 siguen pendientes de aceptación específica. La evidencia anterior de 0.3.0 sólo acredita esa versión.
 
 ## Funciones implementadas en Windows
 
-| Área | Estado Windows 0.3.0 | Alcance real |
+«Implementado» describe el alcance del código y sus comprobaciones locales; no significa que haya pasado aceptación física Windows o una operación real de producción.
+
+| Área | Estado Windows 0.4.0 | Alcance real |
 | --- | --- | --- |
-| Primera apertura offline | Implementado | Copia incluida con 22 páginas, 126 imágenes y 37 anuncios; no necesita una descarga inicial para consultar esa copia. |
-| Diseño y navegación | Implementado | Cabecera, barras, navegación y contenido empaquetados. La actualización pública usa generaciones completas por página y conserva la anterior ante fallos. |
-| Catálogo y búsqueda | Implementado | Búsqueda y filtros sobre anuncios descargados; los resultados no representan anuncios nuevos aún no descargados. |
-| Borradores y adjuntos | Implementado | Crear, editar, guardar y reabrir contenido privado local; su envío requiere elección explícita, sesión válida y conexión. |
-| Invitados | Implementado | Trabajo local sin cuenta y copia explícita a la cuenta conectada, con identificadores y archivos independientes. No crea una cuenta web automáticamente. |
-| Intercambio Android ↔ Windows | Implementado | UMA-Draft ZIP v1, nuevo borrador al importar, sin sesión ni estado de envío; se prueba contra el lector Java original. |
-| Cuenta guardada | Implementado | Contratos V1 y V2/schema 1 para perfil, anuncios, solicitudes y reservas, fechas y estados por sección, hasta 40 registros por colección. |
-| Recordatorios de borradores | Implementado | Recordatorios locales cifrados por propietario. Necesitan el proceso abierto o se revisan al reabrir. |
-| Centro de avisos | Implementado | Historial local, lecturas y consulta al puente al conectar. No es la bandeja V2 completa de Android ni una integración FCM nativa. |
-| Bandeja y notificación Windows | Implementado en código | Permanencia opcional en la bandeja y aviso genérico del sistema. Su visualización manual en un PC físico se informa separadamente. |
-| Reconexión | Implementado | Comprobación del servidor, pausa/reanudación automática y manual, recuperación de recibos antes de repetir envíos. |
-| Bienvenida | Implementado | Ocho pasos, progreso guardado, elección de idioma y país; se puede cerrar y retomar. |
-| Idiomas | Parcial | Interfaz ES/EN/FR/PT/ZH/AR; etiquetas de los 33 campos, opciones comunes y 26 categorías principales. Las 306 subcategorías conservan sus nombres originales en español con aviso. |
-| Países | Implementado en la selección | Catálogo de 249 códigos y nombres en los seis idiomas. No acredita una jerarquía completa País→Barrio. |
-| Formularios | Implementado con esquema incluido | Validación de categorías/subcategorías contra el formulario empaquetado y conservación de selecciones antiguas para revisión. No sustituye el contrato dinámico V2 del servidor. |
-| Archivos privados | Implementado | SQLite y archivos cifrados con una clave de contenido protegida por DPAPI en Windows. La prueba local Linux utiliza una clave sintética y se distingue de DPAPI. |
-| Instalador Windows | Aceptación nativa aprobada en Windows Server 2025 | NSIS x64; actualización desde el instalador auténtico 0.2.0, conservación y recuperación del perfil, más reapertura independiente de 0.3.0 con DPAPI. |
-| Portable | Aceptación nativa aprobada en Windows Server 2025 | Dos procesos independientes recuperaron datos y clave DPAPI. Su perfil pertenece al usuario de Windows; el EXE no convierte la clave en una copia transportable. |
-| Microsoft Store | MSIX QA instalado y comprobado; publicación pendiente | Paquete 1.3.0.0 validado, activación nativa y persistencia DPAPI aprobadas. Identidad de producción, WACK y certificación/envío siguen pendientes. |
+| Primera apertura offline | Implementado | 27 páginas públicas, 152 imágenes y 37 anuncios en español del tema 23.51.52; estilos, fuentes, editor, invitado y CRM incluidos sin primera descarga. |
+| Diseño y navegación | Implementado en vista de escritorio | Cabecera y navegación horizontal del sitio, anchura de contenido de escritorio, formularios en columnas y CRM con navegación lateral, tablas y diálogos. No se conserva como interfaz principal una composición de teléfono. |
+| Catálogo y búsqueda | Implementado | Búsqueda y filtros sobre lo guardado. No representa anuncios nuevos ni precios o disponibilidad posteriores a la captura. |
+| Páginas completas | Implementado | Actualización atómica por página/idioma con HTML, CSS, fuentes, imágenes y hashes; conserva la generación anterior ante una descarga incompleta. |
+| Vídeos públicos | Parcial | Páginas y pósteres o miniaturas disponibles en la captura. El instalador no incorpora todos los vídeos públicos ni acredita su reproducción offline completa. |
+| Borradores y adjuntos | Implementado | Crear, editar, guardar y reabrir contenido privado local. Guardar o importar no autoriza la transmisión. Los canales de cuenta e invitado tienen requisitos y límites distintos. |
+| Publicación invitada sin cuenta | Implementado | Nombre y contacto, imagen principal, campos del anuncio, dos consentimientos separados, cola cifrada y envío mediante el protocolo 1.1.2 al volver la conexión. No exige copiar previamente a una cuenta autorizada. |
+| Moderación y creación de cuenta invitada | Integración preparada y protocolo probado con respuestas controladas | Recibo privado, consulta de estado, recuperación tras respuesta perdida y activación explícita cuando el servidor la ofrece. La aprobación y la creación de cuenta ocurren en el servidor; no se ejecutaron con datos reales durante las pruebas. |
+| Copia de borrador invitado a cuenta | Implementado | Acción explícita que crea otro borrador y otros archivos, conserva el original y no autoriza por sí sola el envío. Es una alternativa al flujo invitado, no su requisito. |
+| CRM personal | Implementado desde primera apertura | Espacio por propietario sin cuenta ni descarga previa: contactos, proveedores, productos, documentos, caja, existencias, tareas, borradores e informes CSV. Conservación cifrada y guardado antes de cerrar. |
+| CRM de cuenta | Implementado, primera preparación conectada | Copia de datos y permisos obtenidos con identidad y sesión WordPress reales. Después permite consulta y cambios locales autorizados; transmite comandos idempotentes al recuperar conexión. |
+| Permisos y conflictos CRM | Implementado en el contrato local | Aislamiento de propietarios, bloqueo tras revocación confirmada, reducción de alcance, revisión explícita de conflictos y copia personal→cuenta sin duplicación. Las propuestas locales no conceden permisos administrativos. |
+| Intercambio Android ↔ Windows | Implementado para UMA-Draft v1 | Nuevo borrador al importar, sin sesión, consentimiento ni cola. Compatibilidad del formato comprobada mediante el lector y escritor Java del fixture Android 1.4.2. |
+| Cuenta guardada | Implementado | Contratos V1 y V2/schema 1 para perfil, anuncios, solicitudes y reservas; fechas y estados por sección y hasta 40 registros por colección. |
+| Recordatorios | Implementado localmente | Cifrados por propietario. Necesitan el proceso abierto o se revisan al reabrir; no se sincronizan como recordatorios remotos Android. |
+| Centro de avisos | Implementado parcialmente | Historial local, lecturas y consulta al puente al conectar. No incluye la bandeja V2 completa ni FCM nativo con el programa cerrado. |
+| Reconexión | Implementado | Pausa, acción manual, comprobación HTTP y recuperación de recibos. Un fallo de la ruta de versión no bloquea los servicios independientes de CRM e invitados. |
+| Bienvenida y permisos Windows | Implementado | Ocho pasos reanudables, idioma, país, elección de notificaciones, aviso de prueba, ajustes del sistema y bandeja. Los diálogos de archivos sustituyen el permiso de almacenamiento Android; no conceden GPS, cámara ni micrófono. |
+| Idiomas y países | Parcial en el contenido, incluido en los controles | Interfaz ES/EN/FR/PT/ZH/AR, RTL, nuevas etiquetas de invitado y CRM, categorías principales y 249 países. Subcategorías y páginas sin otra copia pueden conservar español con aviso. |
+| Formularios | Esquema incluido | Validación local y conservación de campos antiguos para revisión. No sustituye todo el contrato dinámico V2 ni las decisiones comerciales del servidor. |
+| Archivos privados | Implementado; aceptación Windows pendiente | SQLite y archivos cifrados; protección DPAPI prevista para la clave Windows. Linux usa clave de ensayo y no acredita DPAPI de 0.4.0. |
 
-## Compatibilidad que sí se comprueba
+## Distribución: preparación y evidencia
 
-El intercambio de borradores compila y ejecuta las clases `DraftArchive.java` y `DraftFields.java` del proyecto Android sin modificarlas. Windows importa un archivo escrito con ZIP Java, reabre sus datos cifrados, evita duplicarlo por propietario y exporta un archivo que acepta el lector original. Véase [DRAFT-TRANSFER.md](DRAFT-TRANSFER.md).
+| Canal o comprobación | Estado de 0.4.0 |
+| --- | --- |
+| Portable x64 | Compilación local en Linux; los archivos, resultado y hashes definitivos deben identificarse en la entrega. Aceptación del EXE sobre Windows pendiente. |
+| Instalador NSIS x64 | Configuración preparada. La construcción local está pendiente por el bloqueo de Wine del entorno; no se acredita instalación ni actualización nativa de 0.4.0. |
+| Actualización desde 0.3.0 | Ensayo preparado con el instalador auténtico, run `47552471330`, artefacto `15946706932` y hashes fijados. No se sustituye la base por una recompilación. Ejecución 0.3.0→0.4.0 pendiente. |
+| MSIX QA 1.4.0.0 | Scripts y versión preparados; construcción mediante Windows SDK, instalación, activación nativa y persistencia pendientes. |
+| Capturas de 0.4.0 | Las capturas de desarrollo son Electron en Linux, a 1440 × 900 cuando así lo identifica el informe. No se presentan como Windows nativo ni MSIX instalado. |
+| Windows 11 físico | Instalación limpia, uso manual, desconexión física, reinicio, accesibilidad y notificaciones pendientes. |
+| Microsoft Store | Ficha y empaquetado en preparación. Identidad de producción, WACK, certificación y envío pendientes; no publicado. |
 
-Las vistas de cuenta validan el fixture y las reglas temporales del contrato Android. Una cuenta no puede recuperar datos de otra; un fallo no convierte una copia antigua en información actual. Véase [ACCOUNT-OFFLINE.md](ACCOUNT-OFFLINE.md).
+Los documentos de Store y registros que identifican 0.3.0 son históricos. Un resultado correcto de aquella versión no acredita los motores, recursos o binarios nuevos de 0.4.0.
 
-El motor de páginas públicas usa el mismo marcador anónimo `X-UMA-Public-Cache: 1` y conserva las retiradas de contenido privado. La actualización es atómica por página, no una transacción global de todas las páginas. Véase [PUBLIC-PAGES.md](PUBLIC-PAGES.md).
+## Compatibilidad que se comprueba
 
-El run **47552471330**, commit `fbb3d395c1a4eb966458b8cac98bb818b77359fd`, aprobó **161 pruebas Windows sin fallos ni omitidas**, 43 aserciones PHP y la interoperabilidad con Java Android original. Procesos reales verificaron apertura, portable, actualización 0.2.0→0.3.0, reapertura y DPAPI; el MSIX QA se instaló y activó con identidad nativa. La ejecución fue en Windows Server 2025. Los informes y hashes están en [ACCEPTANCE-0.3.0.md](ACCEPTANCE-0.3.0.md); Windows 11 físico, WACK, cuenta real y Store siguen pendientes.
+### Invitados
 
-## Funciones que siguen parciales o pendientes
+La implementación usa el contrato existente de `uma-guest-publishing` 1.1.2. La huella incluye campos permitidos y bytes de los adjuntos, con la misma forma canónica del cliente Android. La clave de envío se guarda antes de transmitir y no se cambia ante una respuesta perdida. Retirar y reautorizar un anuncio durante la preparación invalida la operación anterior; no puede reclamar ni modificar la nueva cola.
 
-- Sincronización bidireccional de favoritos con el servidor: los favoritos del cliente siguen siendo locales.
-- Preferencias remotas de avisos, conflictos V2 y bandeja V2 con su cursor/watermark completo.
-- Recordatorios del servidor: los recordatorios de esta entrega son locales y no se sincronizan con Android.
-- Descargas selectivas por página/idioma y política de redes medidas o sólo Wi-Fi.
-- Formulario dinámico V2, cambios remotos de términos, cuotas y reglas comerciales; el servidor conserva la decisión final sobre un envío.
-- Jerarquía completa País→Barrio, permiso GPS y disponibilidad geográfica en tiempo real. Una copia guardada no prueba ubicaciones ni disponibilidad actual.
-- Pagos, correo, WhatsApp/SMS, autenticación Microsoft/Apple y otras integraciones externas que requieren sus propios servicios y configuración. No se crean resultados simulados para estos sistemas.
-- Publicación de invitado sin cuenta con creación posterior por el administrador: Windows permite preparar el borrador, pero el envío actual requiere una cuenta autorizada.
-- Prueba de extremo a extremo con una cuenta real del sitio: autorización, publicación, moderación y recuperación de avisos. Las pruebas automáticas no publican anuncios reales.
-- Publicación de la nueva APK, validación física Android, aceptación manual Windows 11 y publicación definitiva Microsoft Store.
+Las pruebas controladas verifican consentimientos, multipart, sesiones, errores, reinicio, pérdida de confirmación y moderación. La ruta pública y el contexto reales del sitio se comprobaron el 6 de diciembre sin enviar anuncios. Esa comprobación no acredita publicación, aprobación o creación de cuenta reales. Véase [GUEST-PUBLISHING.md](GUEST-PUBLISHING.md).
 
-La versión **UMA Windows Bridge 0.1.1 está preparada, no desplegada**. Prefiere la ruta de cuenta V2 cuando está registrada y mantiene V1 cuando no existe. Nunca usa V1 como respuesta a una denegación o fallo de V2. El backend V2 y el tema preparado no deben confundirse con el tema que esté activo en producción.
+### CRM
 
-## Límites y separación entre productos
+Los motores `offline-core.js` y `offline-runner.js`, los estilos y las traducciones CRM 1.4.1 se incluyen desde Android 1.5.3 con hashes de origen. La adaptación Windows conecta formularios con el proceso principal y el almacenamiento cifrado. Las pruebas locales cubren reinicio, pérdida de respuesta, edición durante envío, cambios y revocaciones de permisos, conflictos y exportación. La copia de cuenta sólo se prepara con sesión WordPress y permiso; el espacio personal no adquiere por ello permisos remotos. Véase [CRM-OFFLINE.md](CRM-OFFLINE.md).
 
-La captura Windows empaquetada conserva el tema 23.51.49. La referencia Android 1.4.2 contiene una captura diferente. Por tanto, sus números de páginas, recursos y anuncios no se presentan como idénticos, ni se supone que cualquiera refleje la web en tiempo real.
+### Formatos y contenido
 
-El instalador, portable y MSIX tienen perfiles independientes. No hay migración automática de claves entre canales, cuentas de Windows u ordenadores. UMA-Draft sirve para transferir borradores, no como copia completa de la base, cuenta, avisos o configuración. Su ZIP exportado no está cifrado; los datos internos de cada aplicación sí se almacenan con su protección local.
+La prueba de intercambio compila y ejecuta `DraftArchive.java` y `DraftFields.java` originales del fixture Android 1.4.2. Comprueba importación, reapertura cifrada, recibo contra duplicados, exportación y lectura de los mismos bytes. Acredita ese formato y esas clases, no una APK instalada en un teléfono. Véase [DRAFT-TRANSFER.md](DRAFT-TRANSFER.md).
 
-La limpieza del espacio temporal anterior obligó a reconstruir cambios que no habían llegado a GitHub. Las cifras de pruebas de aquella copia no se atribuyen a estos archivos reconstruidos: esta revisión tiene sus propias pruebas y evidencias.
+Las vistas de cuenta comprueban propietario, secciones y fechas del contrato Android. Un fallo no convierte una copia antigua en actual ni permite a una cuenta abrir datos de otra. Véase [ACCOUNT-OFFLINE.md](ACCOUNT-OFFLINE.md).
+
+Las páginas públicas exigen `X-UMA-Public-Cache: 1` y conservan los bloqueos de contenido retirado o privado. La actualización es atómica por página, no una transacción global de todas las páginas. Véase [PUBLIC-PAGES.md](PUBLIC-PAGES.md).
+
+## Antecedente nativo 0.3.0
+
+El run **47552471330**, commit `fbb3d395c1a4eb966458b8cac98bb818b77359fd`, aprobó **161 pruebas Windows** y **43 aserciones PHP** para **0.3.0**, además de la interoperabilidad Java, portable, actualización **0.2.0→0.3.0** y MSIX QA **1.3.0.0** con DPAPI. Se ejecutó en Windows Server 2025. Sus informes y hashes están en [ACCEPTANCE-0.3.0.md](ACCEPTANCE-0.3.0.md).
+
+Ese registro permanece intacto y se usa como antecedente y base de actualización. **No hubo una ejecución nueva equivalente para 0.4.0 en esta entrega.** La prueba preparada para 0.4.0 sólo se considerará aceptada cuando existan sus propios ejecutables e informes nativos.
+
+## Funciones parciales o pendientes
+
+- Sincronización bidireccional de favoritos, preferencias remotas de avisos y bandeja V2 completa con sus cursores y conflictos.
+- Recordatorios del servidor, recepción FCM nativa y notificaciones después de cerrar totalmente el proceso.
+- Descargas selectivas por página o idioma, política de redes medidas y descarga completa de vídeo público.
+- Formulario dinámico V2, cambios remotos de términos, cuotas y reglas comerciales. El servidor conserva la decisión final sobre cada envío.
+- Jerarquía completa País→Barrio, GPS y disponibilidad geográfica en tiempo real.
+- Pagos, correo, WhatsApp/SMS y autenticación Microsoft/Apple, sujetos a servicios y configuración propios.
+- Validación de extremo a extremo con una cuenta real: autorización, CRM de cuenta, publicación invitada y de cuenta, moderación, activación y avisos. Las pruebas automáticas no crean anuncios, cuentas o mensajes reales.
+- Publicación de una nueva APK, validación física Android, aceptación nativa Windows 0.4.0, prueba manual Windows 11 y publicación en Microsoft Store.
+
+**UMA Windows Bridge 0.1.1 está preparado y no se ha desplegado por esta entrega.** La recuperación de fuentes CRM e invitado tampoco se presenta como un despliegue de complementos. Se deben distinguir la versión incluida, la versión observada en cada servicio y la que haya sido efectivamente validada con una cuenta real.
+
+## Separación y límites de datos
+
+La captura Windows corresponde al tema 23.51.52 y su propia fecha. No se supone que tenga el mismo número de recursos que una captura Android ni que represente el sitio en tiempo real. Páginas, imágenes y anuncios incluidos tampoco significan que se hayan descargado todos los documentos o vídeos del servidor.
+
+Instalador, portable y MSIX mantienen perfiles independientes. No existe migración automática de claves entre canales, usuarios Windows u ordenadores. UMA-Draft copia borradores compatibles; no es una copia completa de CRM, cuenta, avisos, configuración o cola. Su ZIP exportado no está cifrado, aunque los datos privados internos sí usan protección local.
+
+La equivalencia se declara por función, contrato y prueba concreta. **0.4.0 no se presenta como paridad total con Android.**

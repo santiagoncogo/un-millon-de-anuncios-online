@@ -11,6 +11,12 @@ function phaseIsValid(result,options) {
   const acceptance=result?.acceptance;
   if(acceptance?.phase!==options.phase||acceptance.acceptanceRunId!==options.acceptanceRunId||acceptance.keyProtection!=='windows-dpapi'||path.resolve(acceptance.profile||'')!==path.resolve(options.profile))return false;
   const checks=acceptance.checks||{};
+  if(options.phase==='seed'||options.phase==='verify') {
+    const desktop=result?.desktopAcceptance,dc=desktop?.checks||{};
+    if(desktop?.phase!==options.phase||desktop.passed!==true||dc.crmNetworkRequests!==0||dc.guestNetworkRequests!==0)return false;
+    if(!['guestQueuedOffline','guestConsent','encryptedAttachment','guestIdempotencyIdentity','personalContact','personalProduct','crmDurableOperationUUIDs','privateFieldsEncrypted'].every(key=>dc[key]===true))return false;
+    if(options.phase==='verify'&&!['sameProfile','reopenedProtectedContent','encryptedFilesUnchanged','verificationDidNotSeedData'].every(key=>dc[key]===true))return false;
+  }
   if(options.phase==='seed')return checks.manifestWritten===true;
   if(options.phase==='verify')return ['sameProfile','persistedContentKey','guestDraft','queuedDraft','encryptedAttachment','settings','account','favorites','catalog','readNotice','resumedOnboarding','importedDraft','importedEncryptedAttachment','importLedger','privateAccountCollections','encryptedReminder','verificationDidNotSeedData'].every(key=>checks[key]===true);
   if(options.phase==='verify-upgrade')return ['legacyDraft','legacyDraftMetadata','legacyContentKey','legacyGuestFavoritesState','verificationDidNotSeedData'].every(key=>checks[key]===true);
@@ -54,7 +60,7 @@ function runSmoke(options={}) {
       catch(readError){error=error||'Falta un resultado estructurado válido: '+readError.message;}
       const validResult=result?.runId===runId&&result.passed===true&&result.platform===process.platform&&result.packaged===packaged&&result.persistence===true&&result.vaultReopened===true&&result.runtime?.offline===true;
       const keyVerified=process.platform==='win32'?result?.keyProtection==='windows-dpapi'&&result.protectedKeyReopened===true:process.platform==='linux'?result?.keyProtection==='test-key':result?.protectedKeyReopened===true;
-      const featuresVerified=!!options.phase||['welcomeLanguage','countryPreference','pageActions','reminderEditor','reminderInputPreserved','syncPaused','noAutomaticSubmission'].every(key=>result?.features?.[key]===true);
+      const featuresVerified=!!options.phase||['welcomeLanguage','countryPreference','pageActions','guestConsentNotPrechecked','guestFieldsPersisted','guestLanguageRerender','guestRequiresSeparateResponsibility','guestEmailOptional','reminderEditor','reminderInputPreserved','syncPaused','noAutomaticSubmission','accountTransitionInert','accountTransitionLastEdit','crmPersonalFirstLaunch','crmLocalContact','crmStatePreservesForm','crmTransitionLastEdit','crmModalTransitionInert','crmDraftNavigationRestore'].every(key=>result?.features?.[key]===true);
       const versionVerified=!options.expectedVersion||result?.version===options.expectedVersion;
       const expectedChannel=options.expectedChannel||process.env.UMA_EXPECTED_CHANNEL;
       const distributionVerified=!expectedChannel||result?.distribution?.channel===expectedChannel;
@@ -80,6 +86,7 @@ async function runRestart(options={}) {
   const profile=fs.mkdtempSync(path.join(os.tmpdir(),'uma-restart-'));
   const manifest=path.join(output,'restart-manifest.json');
   fs.rmSync(manifest,{force:true});
+  fs.rmSync(manifest+'.desktop.json',{force:true});
   const acceptanceRunId=options.acceptanceRunId||randomUUID();
   const common={executable:options.executable,expectedVersion:options.expectedVersion,profile,manifest,acceptanceRunId};
   const seeded=await runSmoke({...common,phase:'seed',output:path.join(output,'seed')});

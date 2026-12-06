@@ -17,9 +17,11 @@ interface SyncOptions {
   changed: () => void;
   notify: (notice: Notice, accountId: string) => void;
   paths: Record<string,string>;
+  /** Return true only when an independent transport received an HTTP response. */
+  localWork?: (signal: AbortSignal, force: boolean) => Promise<void | boolean>;
 }
 type Page = { html: string; updatedAt: number; language: Language };
-const PUBLIC_ROUTES=['home','plans','directories','community','transport','jobs','categories','contact','privacy','terms'];
+const PUBLIC_ROUTES=['home','plans','directories','community','transport','jobs','categories','contact','privacy','terms','education','shops','imports','videos','properties'];
 const LANGUAGES:Language[]=['es','fr','en','pt','zh','ar'];
 const IMAGE_TTL=24*3600_000;
 const PUBLIC_BUDGET=45_000, IMAGE_BUDGET=12_000, IMAGE_TIMEOUT=4_000, IMAGE_REQUESTS=24;
@@ -84,20 +86,38 @@ export class SyncEngine {
       this.state.bridgeAvailable=error instanceof HTTPError&&error.status===404?false:null;
     }
   }
+  private async runLocalWork(signal:AbortSignal,force:boolean,errors:string[]):Promise<boolean> {
+    if(signal.aborted||(!force&&this.o.store.getSettings().autoSync===false)||!this.o.localWork)return false;
+    try { return await this.o.localWork(signal,force)===true; }
+    catch(error) {
+      if(!signal.aborted)errors.push(message(error));
+      return error instanceof HTTPError&&error.status>0;
+    }
+  }
   private async perform(force:boolean, signal:AbortSignal):Promise<void> {
     this.state.syncing=true; this.state.lastError=''; this.o.changed();
     const errors:string[]=[];
     // Local expiry must be visible even when the first network request fails.
     if(this.expireLocalSession())errors.push(AUTH_MESSAGE);
+    let versionResponded=false;
     try {
       const version=await this.o.client.json('/wp-json/uma-offline/v1/version',{signal});
+      versionResponded=true;
       if(!version || typeof version.revision!=='string')throw new Error('El servidor no devolvió una revisión válida.');
       this.state.online=true;
       this.o.store.setMeta('serverVersion',{theme:String(version.theme||''),revision:String(version.revision),checkedAt:Date.now()});
     } catch(error) {
-      this.state.online=false;
+      this.state.online=versionResponded||(error instanceof HTTPError&&error.status>0);
       this.state.bridgeAvailable=null;
-      this.state.lastError=[...errors,signal.aborted?'Sincronización interrumpida; los cambios se conservan.':message(error)].join(' ');
+      const interrupted='Sincronización interrumpida; los cambios se conservan.';
+      errors.push(signal.aborted?interrupted:message(error));
+      this.state.lastError=errors.join(' ');
+      // Guest publishing and CRM have their own endpoints. A missing or failed
+      // public version route must not prevent their authorized durable queues.
+      // Resolving a local callback alone is not evidence of network reachability.
+      if(await this.runLocalWork(signal,force,errors))this.state.online=true;
+      if(signal.aborted&&!errors.includes(interrupted))errors.push(interrupted);
+      this.state.lastError=errors.join(' ');
       return;
     }
     const language=this.o.store.getSettings().language;
@@ -129,6 +149,10 @@ export class SyncEngine {
     if(signal.aborted)return;
     // Status is public, including for first-time visitors without an account.
     await this.capabilities(signal);
+    if(signal.aborted)return;
+    // Durable guest submissions and CRM work take precedence over public pictures.
+    // Both transports retain their own identity, receipts and server permissions.
+    await this.runLocalWork(signal,force,errors);
     if(signal.aborted)return;
     const publicSignal=AbortSignal.any([signal,AbortSignal.timeout(PUBLIC_BUDGET)]);
     const publicAt=this.o.store.getMeta<number>(`publicAt:${language}`)||0;

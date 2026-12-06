@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, net, Notification, powerMonitor, protocol, safeStorage, session, shell, Tray } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, net, Notification, powerMonitor, protocol, safeStorage, screen, session, shell, Tray } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -13,11 +13,15 @@ import { accountViewFromProfile } from './account-snapshot';
 import { inspectDraftArchive, exportDraftArchive, importDraftArchive, DRAFT_ARCHIVE_LIMITS } from './draft-transfer';
 import { seedBundledCatalog, visibleCatalog } from './bundled-catalog';
 import { resolveSmokeProfile, runAcceptancePhase } from './acceptance';
+import { runDesktopAcceptance } from './desktop-acceptance';
 import { waitForPersistedWindowsKey } from './secure-startup';
 import { detectDistribution, distributionSettings, distributionUserData, readMsixMetadata, updateRoute } from './distribution';
 import { Vault, atomicWrite } from './vault';
 import { Client, HTTPError } from './network';
 import { SyncEngine, Authentication } from './sync';
+import { CrmService } from './crm-service';
+import { CrmTransport } from './crm-transport';
+import { GuestPublishingEngine } from './guest-publishing';
 import { SITE, UUID, LANGUAGES, cleanRecord, externalURL, idFrom, inside, message, siteURL } from './security';
 import type { AppSnapshot, Draft, Language, Notice, Settings } from './shared';
 
@@ -68,6 +72,15 @@ let countryCodes=new Set<string>();
 let remindersError='';
 let reconnectTimer:ReturnType<typeof setTimeout>|undefined;
 let lastReconnectHint=0;
+let crm:CrmService;
+let crmTransport:CrmTransport;
+let guestPublishing:GuestPublishingEngine;
+let crmSession:Electron.Session;
+let crmWindow:BrowserWindow|null=null;
+let closeRequest:Promise<void>|null=null;
+let quitApproved=false;
+let accountTransition=false;
+let localNetworkResponses=0;
 
 app.setName('Un Millón de Anuncios');
 // Packaged AppModel activation supplies its own AUMID. Do not replace it with
@@ -86,7 +99,11 @@ else {
     dialog.showErrorBox('Un Millón de Anuncios',message(error));app.quit();
   });
 }
-app.on('before-quit',()=>{quitting=true;authFlow++;sync?.cancel();if(syncTimer)clearInterval(syncTimer);if(reconnectTimer)clearTimeout(reconnectTimer);});
+app.on('before-quit',event=>{
+  if(!SMOKE&&!quitApproved&&window&&!window.isDestroyed()){event.preventDefault();void requestClose(false);return;}
+  quitting=true;authFlow++;sync?.cancel();crm?.cancel();guestPublishing?.cancel();
+  if(syncTimer)clearInterval(syncTimer);if(reconnectTimer)clearTimeout(reconnectTimer);
+});
 app.on('will-quit',()=>{try{store?.close();}catch{}});
 app.on('window-all-closed',()=>{if(!store?.getSettings().background)app.quit();});
 app.on('activate',()=>{if(window)window.show();else if(store)createWindow();});
@@ -108,7 +125,7 @@ function bytesIn(root:string):number {
 }
 function snapshot():AppSnapshot {
   const owner=accountId(),drafts=store.getDrafts(owner).map(publicDraft),catalogView=visibleCatalog(store,bundledCatalogLanguage);
-  return Object.assign({version:app.getVersion(),distribution,accountId:owner,profile:auth?store.getProfile(owner):null,sessionExpiresAt:auth?.expiresAt,settings:store.getSettings(),connection:{...sync.state,authRequired:!!auth&&(auth.expiresAt<=Date.now()||!!sync.state.authRequired)},drafts,notices:store.getNotices(owner),favorites:store.getFavorites(owner),...catalogView,stats:{bytes:bytesIn(dataRoot),catalogCount:catalogView.catalog.length,draftCount:drafts.length},bundleVersion:bundle.version,guestDrafts:owner==='guest'?[]:store.getDrafts('guest').map(publicDraft)}, {onboarding:welcomeGuide.get(),accountView:owner==='guest'?null:accountViewFromProfile(store.getProfile(owner),Number(owner)),reminders:localReminders(owner),remindersError});
+  return Object.assign({version:app.getVersion(),distribution,accountId:owner,profile:auth?store.getProfile(owner):null,sessionExpiresAt:auth?.expiresAt,settings:store.getSettings(),connection:{...sync.state,authRequired:!!auth&&(auth.expiresAt<=Date.now()||!!sync.state.authRequired)},drafts,notices:store.getNotices(owner),favorites:store.getFavorites(owner),...catalogView,stats:{bytes:bytesIn(dataRoot),catalogCount:catalogView.catalog.length,draftCount:drafts.length},bundleVersion:bundle.version,guestDrafts:owner==='guest'?[]:store.getDrafts('guest').map(publicDraft)}, {onboarding:welcomeGuide.get(),accountView:owner==='guest'?null:accountViewFromProfile(store.getProfile(owner),Number(owner)),reminders:localReminders(owner),remindersError,permissions:{notificationsSupported:Notification.isSupported(),notificationChoice:store.getMeta('notificationChoice')},crm:crm?{local:crm.statusSummary('local'),account:crm.statusSummary('account')}:null,guestPublishing:guestPublishing?{...guestPublishing.status}:null});
 }
 function localReminders(owner:string) {
   try {const rows=reminders.list(owner);remindersError='';return rows;}catch(error){remindersError=message(error);return [];}
@@ -162,7 +179,19 @@ async function start():Promise<void> {
   const networkSession=session.fromPartition('uma-network',{cache:false});
   networkSession.setPermissionRequestHandler((_contents,_permission,done)=>done(false));
   client=new Client(((url,options)=>networkSession.fetch(url as string,{...options,credentials:'omit'})) as typeof fetch,SMOKE);
-  sync=new SyncEngine({root:dataRoot,store,client,vault,auth:()=>auth,changed,notify,paths:bundle.paths});
+  crmSession=session.fromPartition('persist:uma-crm-account');
+  crmSession.setPermissionRequestHandler((_contents,_permission,done)=>done(false));
+  crmSession.setPermissionCheckHandler(()=>false);
+  crmTransport=new CrmTransport({owner:accountId,fetcher:((url:RequestInfo|URL,options?:RequestInit)=>{
+    if(SMOKE)return Promise.reject(new HTTPError(0,'Sin conexión. Tus fichas siguen guardadas.'));
+    return crmSession.fetch(url as string,{...options,credentials:'include'}).then(response=>{localNetworkResponses++;return response;});
+  }) as typeof fetch});
+  crm=new CrmService({root:dataRoot,vault,owner:accountId,transport:crmTransport.request.bind(crmTransport),autoSync:()=>store.getSettings().autoSync,changed});
+  // The native Node fetch exposes Set-Cookie to this main-only isolated transport.
+  // Chromium fetch hides that header; sharing its account cookie jar would be wrong.
+  const guestClient=new Client(((url,options)=>fetch(url,options).then(response=>{localNetworkResponses++;return response;})) as typeof fetch,SMOKE);
+  guestPublishing=new GuestPublishingEngine({root:dataRoot,vault,store,client:guestClient,changed,notify:notice=>notify(notice,'guest'),currentGuest:()=>accountId()==='guest'?String(authFlow):null});
+  sync=new SyncEngine({root:dataRoot,store,client,vault,auth:()=>auth,changed,notify,paths:bundle.paths,localWork:runLocalWork});
   await protocol.handle('uma',serveLocal);
   session.defaultSession.setPermissionRequestHandler((_contents,_permission,done)=>done(false));
   session.defaultSession.setPermissionCheckHandler(()=>false);
@@ -182,13 +211,14 @@ async function start():Promise<void> {
   if(!SMOKE)setTimeout(()=>{pollReminders();void sync.run();},2500);
 }
 function createWindow():void {
-  window=new BrowserWindow({width:1100,height:850,minWidth:SMOKE?1100:380,minHeight:SMOKE?850:560,show:false,backgroundColor:'#f4f6f5',title:'Un Millón de Anuncios',icon:path.join(UI_ROOT,'assets/logo.png'),autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true,spellcheck:true}});
+  const workArea=screen.getPrimaryDisplay().workAreaSize;
+  window=new BrowserWindow({width:Math.max(1100,Math.min(1440,workArea.width)),height:Math.max(700,Math.min(960,workArea.height)),minWidth:1100,minHeight:700,show:false,backgroundColor:'#f4f6f5',title:'Un Millón de Anuncios',icon:path.join(UI_ROOT,'assets/logo.png'),autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true,spellcheck:true}});
   window.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   window.webContents.on('will-navigate',event=>event.preventDefault());
   window.webContents.on('will-attach-webview',event=>event.preventDefault());
   window.on('ready-to-show',()=>{if(!SMOKE)window?.show();});
   window.on('close',event=>{
-    if(!quitting&&!SMOKE&&store.getSettings().background){event.preventDefault();ensureTray();window?.hide();}
+    if(!SMOKE&&!quitApproved){event.preventDefault();void requestClose(!quitting&&store.getSettings().background);}
   });
   window.on('closed',()=>{window=null;});
   const menu=Menu.buildFromTemplate([
@@ -199,6 +229,57 @@ function createWindow():void {
   Menu.setApplicationMenu(menu);
   void window.loadURL('uma://app/index.html');
   if(SMOKE)window.webContents.once('did-finish-load',()=>void smoke());
+}
+async function runLocalWork(signal:AbortSignal,force:boolean):Promise<boolean> {
+  const responsesBefore=localNetworkResponses;
+  const cancel=()=>{crm.cancel();guestPublishing.cancel();};signal.addEventListener('abort',cancel,{once:true});
+  try {
+    signal.throwIfAborted();
+    const results=await Promise.allSettled([guestPublishing.run(signal,force),crm.sync(force)]);
+    const failed=results.find(result=>result.status==='rejected');
+    if(failed?.status==='rejected')throw failed.reason;
+    return localNetworkResponses>responsesBefore;
+  }finally{signal.removeEventListener('abort',cancel);}
+}
+async function requestClose(hide:boolean):Promise<void> {
+  if(closeRequest)return closeRequest;
+  closeRequest=(async()=>{
+    try {
+      const target=window;
+      if(target&&!target.isDestroyed()){
+        const saved=await target.webContents.executeJavaScript('window.UMA_FLUSH ? window.UMA_FLUSH() : true');
+        if(saved!==true)throw new Error('No se han guardado los últimos cambios. Revisa el formulario antes de cerrar.');
+      }
+      if(hide){ensureTray();window?.hide();}
+      else{quitApproved=true;quitting=true;crmWindow?.close();app.quit();}
+    }catch(error){quitting=false;dialog.showErrorBox('Conserva tus cambios',message(error));}
+  })().finally(()=>{closeRequest=null;});
+  return closeRequest;
+}
+function connectCrm():{opened:boolean} {
+  validSession();
+  if(SMOKE)throw new Error('El ensayo sin conexión no abre cuentas reales.');
+  if(crmWindow&&!crmWindow.isDestroyed()){crmWindow.show();crmWindow.focus();return {opened:true};}
+  crmWindow=new BrowserWindow({parent:window||undefined,width:1100,height:820,minWidth:900,minHeight:650,autoHideMenuBar:true,title:'Conecta tu negocio · Un Millón de Anuncios',webPreferences:{session:crmSession,contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true}});
+  const official=(raw:string)=>{try{return new URL(raw).origin===SITE;}catch{return false;}};
+  crmWindow.webContents.on('will-navigate',(event,url)=>{if(!official(url))event.preventDefault();});
+  crmWindow.webContents.on('will-redirect',(event,url)=>{if(!official(url))event.preventDefault();});
+  crmWindow.webContents.on('will-attach-webview',event=>event.preventDefault());
+  crmWindow.webContents.setWindowOpenHandler(()=>({action:'deny'}));
+  crmWindow.on('closed',()=>{crmWindow=null;crmTransport.clear();changed();});
+  void crmWindow.loadURL(SITE+'/wp-login.php?redirect_to='+encodeURIComponent(SITE+'/crm-msv/'));
+  return {opened:true};
+}
+async function disconnectCrm():Promise<void> {
+  crm.cancel();crmTransport.clear();crm.accountChanged();crmWindow?.close();
+  await crm.idle();await crmSession.clearStorageData();await crmSession.clearCache();
+}
+function testNotification():{supported:boolean;requested:boolean} {
+  const supported=Notification.isSupported();
+  if(!supported||SMOKE)return {supported,requested:false};
+  const texts:Record<Language,string>={es:'Tus recordatorios aparecerán aquí cuando la aplicación esté abierta o en la bandeja.',en:'Your reminders will appear here while the app is open or in the tray.',fr:'Vos rappels apparaîtront ici lorsque l’application est ouverte ou dans la zone de notification.',pt:'Os seus lembretes aparecerão aqui enquanto a aplicação estiver aberta ou na área de notificação.',zh:'应用打开或在托盘运行时，提醒将显示在这里。',ar:'ستظهر تذكيراتك هنا عندما يكون التطبيق مفتوحاً أو يعمل في شريط النظام.'};
+  const notice=new Notification({title:'Un Millón de Anuncios',body:texts[store.getSettings().language],icon:path.join(UI_ROOT,'assets/logo.png')});
+  notice.on('failed',()=>{});notice.on('click',()=>window?.show());notice.show();return {supported,requested:true};
 }
 function ensureTray():void {
   if(tray)return;
@@ -253,9 +334,30 @@ function imageMime(data:Buffer):string {
   return 'application/octet-stream';
 }
 async function handle(action:unknown,raw:unknown):Promise<unknown> {
-  const input=cleanRecord(raw??{});const owner=accountId();
+  const input=cleanRecord(raw??{},action==='crm:report'?32*1024*1024:240_000);const owner=accountId();
+  if(accountTransition&&(action==='auth:start'||action==='auth:logout'))throw new Error('Espera a que termine el cambio de cuenta.');
+  const scoped=new Set(['crm','crm:connect','crm:disconnect','crm:report','guest:activation','draft:save','draft:delete','draft:queue','draft:unqueue','draft:attach','draft:adopt','draft:import','draft:export','attachment:remove','favorite:toggle','notice:read','reminder:set','reminder:remove','auth:logout']);
+  if(typeof action==='string'&&scoped.has(action)&&input.expectedOwner!==owner)throw new Error('La cuenta ha cambiado. Vuelve a abrir esta sección; tus datos anteriores se conservan.');
   switch(action) {
     case 'state':return snapshot();
+    case 'crm':return crm.handle(input);
+    case 'crm:connect':return connectCrm();
+    case 'crm:disconnect':await disconnectCrm();break;
+    case 'crm:report': {
+      const flow=authFlow;
+      if(input.mime!=='text/csv'||typeof input.content!=='string'||Buffer.byteLength(input.content,'utf8')>16*1024*1024||typeof input.filename!=='string'||!/^[-a-zA-Z0-9_.]{1,120}\.csv$/.test(input.filename))throw new Error('El informe no tiene un formato válido.');
+      const target=await dialog.showSaveDialog(window!,{title:'Guardar informe de tu negocio',defaultPath:input.filename,filters:[{name:'CSV',extensions:['csv']}]});
+      if(target.canceled||!target.filePath)return {saved:false,cancelled:true};sameAccount(owner,flow);
+      atomicWrite(target.filePath,input.content);return {saved:true};
+    }
+    case 'permissions:notifications': {
+      if(typeof input.enabled!=='boolean')throw new Error('Elige si quieres recibir avisos.');
+      store.updateSettings({notifications:input.enabled});store.setMeta('notificationChoice',{enabled:input.enabled,chosenAt:Date.now()});break;
+    }
+    case 'permissions:test':return testNotification();
+    case 'permissions:settings':
+      if(process.platform!=='win32'||SMOKE)throw new Error('Esta opción está disponible en tu ordenador con Windows.');
+      await shell.openExternal('ms-settings:notifications');return {opened:true};
     case 'welcome:update':welcomeGuide.update(input);break;
     case 'welcome:restart':welcomeGuide.reset();break;
     case 'reminder:set':reminders.set(owner,idFrom(input),Number(input.dueAt));break;
@@ -273,7 +375,7 @@ async function handle(action:unknown,raw:unknown):Promise<unknown> {
     case 'settings:update': {
       const previous=store.getSettings();
       const settings=store.updateSettings(distributionSettings(input,distribution) as Partial<Settings>);
-      if(!settings.autoSync)sync.cancel();else if(!previous.autoSync&&!SMOKE)void sync.idle().then(()=>sync.run());
+      if(!settings.autoSync){sync.cancel();crm.cancel();guestPublishing.cancel();}else if(!previous.autoSync&&!SMOKE)void sync.idle().then(()=>sync.run());
       if(typeof input.autoLaunch==='boolean'&&distribution.supportsAutoLaunch)app.setLoginItemSettings({openAtLogin:settings.autoLaunch,path:app.getPath('exe')});
       if(settings.background)ensureTray();else if(tray){tray.destroy();tray=null;}
       changed();return snapshot();
@@ -295,14 +397,16 @@ async function handle(action:unknown,raw:unknown):Promise<unknown> {
       store.setMeta(key,{fingerprint,id:result.draft.id});changed();return {...snapshot(),savedDraftId:result.draft.id};
     }
     case 'draft:queue': {
-      validSession();const draft=store.getDraft(owner,idFrom(input));
+      if(owner!=='guest')validSession();const draft=store.getDraft(owner,idFrom(input));
       if(!draft)throw new Error('El borrador ya no está disponible.');
       validatePublicationFields(JSON.parse(fs.readFileSync(path.join(UI_ROOT,'assets/form.json'),'utf8')),draft.fields);
-      const limits=store.getMeta<{max_file_bytes?:number;max_total_bytes?:number}>('uploadLimits');
+      const limits=owner==='guest'?null:store.getMeta<{max_file_bytes?:number;max_total_bytes?:number}>('uploadLimits');
       if(limits?.max_file_bytes&&draft?.attachments.some(x=>x.size>limits.max_file_bytes!))throw new Error(`El servidor admite archivos de hasta ${Math.floor(limits.max_file_bytes/1048576)} MB. Reduce ese archivo antes de enviar.`);
       if(limits?.max_total_bytes&&draft&&draft.attachments.reduce((n,x)=>n+x.size,0)>limits.max_total_bytes)throw new Error('Los archivos superan el tamaño total admitido por el servidor.');
-      store.queueDraft(owner,idFrom(input));changed();void sync.run();return snapshot();
+      if(owner==='guest')guestPublishing.queue(idFrom(input));else store.queueDraft(owner,idFrom(input));
+      changed();void sync.run();return snapshot();
     }
+    case 'guest:activation':await shell.openExternal(guestPublishing.activationURL(idFrom(input)));return {opened:true};
     case 'draft:unqueue':store.unqueueDraft(owner,idFrom(input));break;
     case 'attachment:remove': {
       if(typeof input.attachmentId!=='string'||!UUID.test(input.attachmentId))throw new Error('Archivo no válido.');
@@ -314,10 +418,13 @@ async function handle(action:unknown,raw:unknown):Promise<unknown> {
     case 'sync':await sync.run(true);return snapshot();
     case 'auth:start':return startLogin();
     case 'auth:logout': {
-      const previous=auth;authFlow++;sync.cancel();auth=null;saveAuth();
-      sync.state.authRequired=false;sync.state.authorizationState='idle';
-      if(previous)void client.api('auth/revoke',previous.token,{method:'POST'}).catch(()=>{});
-      break;
+      await beginAccountTransition();
+      try {
+        const previous=auth;authFlow++;sync.cancel();await sync.idle();await disconnectCrm();auth=null;saveAuth();crm.accountChanged();
+        sync.state.authRequired=false;sync.state.authorizationState='idle';
+        if(previous)void client.api('auth/revoke',previous.token,{method:'POST'}).catch(()=>{});
+        changed();return snapshot();
+      }finally{await endAccountTransition();}
     }
     case 'favorite:toggle':if(typeof input.id!=='string')throw new Error('Anuncio no válido.');store.toggleFavorite(owner,input.id);break;
     case 'notice:read':if(typeof input.id!=='string')throw new Error('Aviso no válido.');store.markNoticeRead(owner,input.id);break;
@@ -405,11 +512,25 @@ async function attach(owner:string,id:string):Promise<void> {
     catch(error){fs.rmSync(destination,{force:true});throw error;}
   }
 }
+async function beginAccountTransition():Promise<void> {
+  if(accountTransition)throw new Error('Ya se está cambiando la cuenta.');
+  accountTransition=true;
+  try {
+    if(window&&!window.isDestroyed()) {
+      const saved=await window.webContents.executeJavaScript('window.UMA_ACCOUNT_TRANSITION.begin()');
+      if(saved!==true)throw new Error('No se han guardado los últimos cambios. Revisa el formulario antes de cambiar de cuenta.');
+    }
+  }catch(error){await endAccountTransition();throw error;}
+}
+async function endAccountTransition():Promise<void> {
+  accountTransition=false;
+  if(window&&!window.isDestroyed())await window.webContents.executeJavaScript('window.UMA_ACCOUNT_TRANSITION?.end()').catch(()=>{});
+}
 async function startLogin():Promise<unknown> {
   const flow=++authFlow;
   let grant:any;
   try {grant=await client.api('auth/start','',{method:'POST',body:{device_name:'Un Millón de Anuncios · Windows'}});}
-  catch(error){if(error instanceof HTTPError&&[404,503].includes(error.status))throw new Error('Para conectar tu cuenta falta activar el complemento UMA Windows Bridge en WordPress. Puedes seguir utilizando los borradores locales.');throw error;}
+  catch(error){if(error instanceof HTTPError&&[404,503].includes(error.status))throw new Error('La conexión con tu cuenta no está disponible ahora. Puedes seguir trabajando con tus anuncios y tu negocio en este ordenador.');throw error;}
   if(typeof grant.device_code!=='string'||typeof grant.verification_uri!=='string'||!Number.isFinite(Number(grant.expires_in)))throw new Error('No se pudo iniciar una autorización válida.');
   if(flow!==authFlow||quitting)throw new Error('La autorización anterior se ha cancelado.');
   const uri=siteURL(grant.verification_uri).href;
@@ -431,14 +552,26 @@ async function startLogin():Promise<unknown> {
       if(result.status==='approved'&&typeof result.token==='string'&&Number.isSafeInteger(result.profile?.id)&&result.profile.id>0) {
         const expiresAt=Number(result.expires_at)*1000;
         if(!Number.isFinite(expiresAt)||expiresAt<=Date.now())throw new Error('La autorización ha caducado.');
-        sync.cancel();await sync.idle();
-        if(flow!==authFlow||quitting){void client.api('auth/revoke',result.token,{method:'POST'}).catch(()=>{});return;}
-        const previous=auth;
-        auth={token:result.token,profile:result.profile,expiresAt};
-        store.setProfile({...store.getProfile(accountId()),...auth.profile});saveAuth();
-        if(previous&&previous.token!==auth.token)void client.api('auth/revoke',previous.token,{method:'POST'}).catch(()=>{});
-        sync.state.authRequired=false;sync.state.authorizationState='idle';sync.state.lastError='';
-        store.recoverInterrupted(accountId());pollReminders();changed();window?.show();void sync.run();return;
+        let started=false,adopted=false;
+        try {
+          await beginAccountTransition();started=true;
+          sync.cancel();await sync.idle();
+          if(flow!==authFlow||quitting)return;
+          const previous=auth;
+          if(previous&&previous.profile.id!==result.profile.id)await disconnectCrm();
+          if(flow!==authFlow||quitting)return;
+          auth={token:result.token,profile:result.profile,expiresAt};
+          crmTransport.clear();crm.accountChanged();
+          store.setProfile({...store.getProfile(accountId()),...auth.profile});saveAuth();adopted=true;
+          if(previous&&previous.token!==auth.token)void client.api('auth/revoke',previous.token,{method:'POST'}).catch(()=>{});
+          sync.state.authRequired=false;sync.state.authorizationState='idle';sync.state.lastError='';
+          store.recoverInterrupted(accountId());pollReminders();changed();window?.show();void sync.run();
+        }catch(error){sync.state.authorizationState='error';sync.state.lastError=message(error);changed();}
+        finally{
+          if(!adopted)void client.api('auth/revoke',result.token,{method:'POST'}).catch(()=>{});
+          if(started)await endAccountTransition();
+        }
+        return;
       }
       if(result.status==='expired'){sync.state.authorizationState='expired';sync.state.lastError='La autorización terminó. Puedes volver a iniciar sesión.';changed();return;}
     }catch(error){if(!(error instanceof HTTPError&&error.status===429)){sync.state.lastError=message(error);changed();}}
@@ -489,8 +622,8 @@ function finishSmoke(passed:boolean,details:Record<string,unknown>):void {
 async function smoke():Promise<void> {
   try {
     window!.showInactive();
-    const runtime=await window!.webContents.executeJavaScript(`(async()=>{for(let i=0;i<160&&(!document.querySelector('.mv-mobile-header-final')||document.querySelector('#local-content')?.getAttribute('aria-busy')!=='false');i++)await new Promise(r=>setTimeout(r,50));const state=await window.uma.call('state');return {bridge:!!window.uma,offline:!state.connection.online,assets:document.querySelectorAll('link[rel="stylesheet"]').length,bodyText:document.body.innerText.length,header:!!document.querySelector('.mv-mobile-header-final'),navigation:document.querySelectorAll('#offline-nav a').length,privateNode:typeof window.require};})()`);
-    if(!runtime.bridge||!runtime.offline||runtime.assets<1||runtime.privateNode!=='undefined'||!runtime.header||runtime.navigation<8||runtime.bodyText<1000)throw new Error('El arranque offline no superó la comprobación: '+JSON.stringify(runtime));
+    const runtime=await window!.webContents.executeJavaScript(`(async()=>{for(let i=0;i<160&&(!document.querySelector('#uma-header-b.mv-desktop-master-header')||document.querySelector('#local-content')?.getAttribute('aria-busy')!=='false');i++)await new Promise(r=>setTimeout(r,50));const state=await window.uma.call('state');const header=document.querySelector('#uma-header-b.mv-desktop-master-header');const mobile=document.querySelector('.mv-mobile-header-final');const mobileNav=document.querySelector('.mv-app-bottombar');return {bridge:!!window.uma,offline:!state.connection.online,assets:document.querySelectorAll('link[rel="stylesheet"]').length,bodyText:document.body.innerText.length,header:!!header&&header.getBoundingClientRect().height>100,desktopHeader:!!header&&getComputedStyle(header).position==='fixed',mobileHidden:!mobile||getComputedStyle(mobile).display==='none',mobileNavigationHidden:!mobileNav||getComputedStyle(mobileNav).display==='none',navigation:document.querySelectorAll('#uma-header-b .mv-desktop-master-nav [data-route]').length,privateNode:typeof window.require};})()`);
+    if(!runtime.bridge||!runtime.offline||runtime.assets<1||runtime.privateNode!=='undefined'||!runtime.header||!runtime.desktopHeader||!runtime.mobileHidden||!runtime.mobileNavigationHidden||runtime.navigation<8||runtime.bodyText<1000)throw new Error('El arranque de escritorio sin conexión no superó la comprobación: '+JSON.stringify(runtime));
     await window!.webContents.executeJavaScript(`(async()=>{await document.fonts.ready;await new Promise(r=>setTimeout(r,400));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));})()`);
     const screen=await window!.webContents.capturePage();
     const resultDir=smokeDirectory();
@@ -499,6 +632,7 @@ async function smoke():Promise<void> {
     const offlineCatalog=await smokeCatalog();
     const features=!process.env.UMA_SMOKE_PHASE?await verifyOfflineUI(window!.webContents):undefined;
     const acceptance=runAcceptancePhase({store,vault,dataRoot,version:app.getVersion()});
+    const desktopAcceptance=await runDesktopAcceptance({store,vault,crm,guestPublishing,dataRoot,version:app.getVersion()});
     const saved=acceptance?null:store.saveDraft('guest',{fields:{title:'Prueba local sin internet',content:'Persistencia comprobada'}});
     store.close();
     // Reopen the protected key as well as SQLite; reusing the existing Vault would miss DPAPI failures.
@@ -507,7 +641,7 @@ async function smoke():Promise<void> {
     if(saved&&store.getDraft('guest',saved.id)?.fields.title!=='Prueba local sin internet')throw new Error('No se conservó el borrador tras reabrir SQLite.');
     const protectedKeyReopened=process.platform!=='linux'&&fs.statSync(path.join(dataRoot,'key.protected')).size>0;
     if(process.platform==='win32'&&!protectedKeyReopened)throw new Error('No se ha reabierto una clave protegida por Windows.');
-    finishSmoke(true,{runtime,offlineCatalog,...(features?{features}:{}),persistence:true,vaultReopened:true,protectedKeyReopened,...(storeScreenshots?{storeScreenshots}:{}),...(acceptance?{acceptance}:{})});
+    finishSmoke(true,{runtime,offlineCatalog,...(features?{features}:{}),persistence:true,vaultReopened:true,protectedKeyReopened,...(storeScreenshots?{storeScreenshots}:{}),...(acceptance?{acceptance}:{}),...(desktopAcceptance?{desktopAcceptance}:{})});
   }catch(error){finishSmoke(false,{error:message(error)});}
 }
 
@@ -517,19 +651,19 @@ async function captureStoreScreenshots():Promise<Record<string,unknown>[]> {
   if(initial.accountId!=='guest'||initial.profile||initial.drafts.length)throw new Error('Las capturas públicas requieren un perfil invitado nuevo, sin borradores.');
   window!.setContentSize(1440,900);
   const screenshots:Record<string,unknown>[]=[];
-  for(const page of ['home','catalog','settings']) {
+  for(const page of ['home','catalog','crm','settings']) {
     await window!.webContents.executeJavaScript(`(async()=>{
       const words=window.UMA_I18N.words.es;
       const welcome=document.querySelector('#welcome');
       if(welcome&&!welcome.hidden){const done=welcome.querySelector('[data-welcome-skip]');if(!done)throw new Error('No se puede cerrar la bienvenida.');done.click();for(let i=0;i<100&&!welcome.hidden;i++)await new Promise(r=>setTimeout(r,30));if(!welcome.hidden)throw new Error('La bienvenida no se cerró.');}
       const route=${JSON.stringify(page)};
-      const trigger=route==='home'?document.querySelector('#offline-nav [data-route="home"]'):[...document.querySelectorAll('#desktop-tools button')].find(button=>button.textContent===words[route]);
+      const trigger=route==='home'?document.querySelector('#offline-header .mv-desktop-master-nav [data-route="home"]'):[...document.querySelectorAll('#desktop-tools button')].find(button=>button.textContent===words[route]);
       if(!trigger)throw new Error('No se encontró la navegación real para '+route);
       trigger.click();
       for(let i=0;i<160;i++){
         await new Promise(resolve=>setTimeout(resolve,50));
         const content=document.querySelector('#local-content');
-        const ready=content?.getAttribute('aria-busy')==='false'&&(route==='home'?!!content.querySelector('.desktop-public-content'):route==='catalog'?!!document.getElementById('catalog-query'):!!document.getElementById('setting-language'));
+        const ready=content?.getAttribute('aria-busy')==='false'&&(route==='home'?!!content.querySelector('.desktop-public-content'):route==='catalog'?!!document.getElementById('catalog-query'):route==='crm'?content.querySelector('#uma-msv-crm [data-msv-content]')?.getAttribute('aria-busy')==='false':!!document.getElementById('setting-language'));
         if(ready)break;
         if(i===159)throw new Error('La página no terminó de cargar: '+route);
       }

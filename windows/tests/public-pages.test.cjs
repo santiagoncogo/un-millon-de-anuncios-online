@@ -65,6 +65,15 @@ test('saved forms keep local structure but remove private values, hidden fields 
   assert.match(page.html,/<input name="name">/);assert.match(page.html,/<option value="7">Malabo<\/option>/);assert.match(page.html,/type="button"/);
 });
 
+test('the official SVG logo retains a bounded embedded PNG while active and external SVG content is removed',async t=>{
+  const f=fixture(t),embedded='data:image/png;base64,'+PNG.toString('base64');
+  f.set('/',html('Marca','<img src="/wp-content/images/logo.svg">')+'','text/html',{'X-UMA-Public-Cache':'1'});
+  f.set('/wp-content/images/logo.svg',`<svg xmlns="http://www.w3.org/2000/svg"><image id="official" href="${embedded}"/><image id="external" href="https://evil.invalid/tracker.png"/><image id="active" href="data:image/svg+xml;base64,PHN2Zy8+"/><script>alert(1)</script></svg>`,'image/svg+xml');
+  const page=await f.refresh(),svg=allResources(f.root,page).find(asset=>asset.mime==='image/svg+xml').body.toString();
+  assert.ok(svg.includes(embedded));assert.doesNotMatch(svg,/evil\.invalid|data:image\/svg|<script/);
+  assert.equal(f.calls.some(call=>call.url.includes('evil.invalid')),false);
+});
+
 test('failed or incomplete resource downloads retain the last complete page without staging leftovers',async t=>{
   const f=fixture(t),before=await f.refresh();
   f.set('/',html('Nueva'),'text/html',{'X-UMA-Public-Cache':'1'});f.rows.get(SITE+'/wp-content/themes/uma/more.css').failure=new Error('Connection interrupted');

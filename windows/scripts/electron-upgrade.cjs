@@ -14,10 +14,10 @@ const {runSmoke,runRestart}=require('./electron-smoke.cjs');
 
 const root=path.resolve(__dirname,'..');
 const previous={
-  version:'0.2.0',repository:'santiagoncogo/un-millon-de-anuncios-online',
-  runId:'47332488848',artifactId:'15841360888',artifactName:'UMA-Windows-0.2.0-x64',
-  archiveSha256:'86c6181aed18da994f1e5f23a783c312958afb20fd3f1501c65894014878020b',
-  installerSha256:'0716e8c4b1ee138d28a67a9207498621662fe6c0bbaadbf77a904f6addd432f5',
+  version:'0.3.0',repository:'santiagoncogo/un-millon-de-anuncios-online',
+  runId:'47552471330',artifactId:'15946706932',artifactName:'UMA-Windows-0.3.0-Executables-x64',
+  archiveSha256:'1ab8c13b5cdc3d7e18d82c7a97c57a662a3a3c2a909eac6b14c73d38eb841ab1',
+  installerSha256:'fcf690990d753eb6a05ca21631a13334f30d85f30cdb44c611c2ea20c3ffc0b6',
 };
 function check(value,message){if(!value)throw new Error(message);}
 function fileHash(file){return createHash('sha256').update(fs.readFileSync(file)).digest('hex');}
@@ -36,7 +36,7 @@ function localStateMetadata(profile) {
 /** Private parent/child pipes; no TCP listener and no changes to the old application. */
 async function runLegacyFixture(executable,profile,output,acceptanceRunId) {
   fs.mkdirSync(output,{recursive:true});
-  check(!fs.existsSync(profile),'El perfil anterior debe estar ausente antes de arrancar 0.2.0.');
+  check(!fs.existsSync(profile),'El perfil anterior debe estar ausente antes de arrancar 0.3.0.');
   const env={...process.env};
   for(const key of ['GITHUB_TOKEN','GH_TOKEN','UMA_SMOKE_PHASE','UMA_SMOKE_PROFILE','UMA_SMOKE_MANIFEST','UMA_ACCEPTANCE_RUN_ID','UMA_SMOKE_RUN_ID','UMA_TEST_OUTPUT'])delete env[key];
   const child=spawn(executable,[
@@ -76,7 +76,7 @@ async function runLegacyFixture(executable,profile,output,acceptanceRunId) {
       });
     });
   }
-  const deadline=setTimeout(()=>{report.timedOut=true;child.kill();rejectPending(new Error('El fixture 0.2.0 excedió 60 segundos.'));},60000);
+  const deadline=setTimeout(()=>{report.timedOut=true;child.kill();rejectPending(new Error('El fixture 0.3.0 excedió 60 segundos.'));},60000);
   try {
     let target;
     const rendererDeadline=Date.now()+15000;
@@ -85,7 +85,7 @@ async function runLegacyFixture(executable,profile,output,acceptanceRunId) {
       target=targets.targetInfos?.find(item=>item.type==='page'&&item.url==='uma://app/index.html');
       if(!target)await delay(100);
     }
-    check(target,'No apareció el renderer local de la aplicación 0.2.0.');
+    check(target,'No apareció el renderer local de la aplicación 0.3.0.');
     report.rendererURL=target.url;
     const {sessionId}=await request('Target.attachToTarget',{targetId:target.targetId,flatten:true});
     let ready=false;
@@ -93,39 +93,39 @@ async function runLegacyFixture(executable,profile,output,acceptanceRunId) {
       const result=await request('Runtime.evaluate',{expression:"document.readyState === 'complete' && typeof window.uma?.call === 'function'",returnByValue:true},sessionId);
       ready=result.result?.value===true;if(!ready)await delay(100);
     }
-    check(ready,'La interfaz 0.2.0 no expuso su API pública local.');
+    check(ready,'La interfaz 0.3.0 no expuso su API pública local.');
     const result=await request('Runtime.evaluate',{awaitPromise:true,returnByValue:true,expression:`(async()=>{
       const before=await window.uma.call('state');
-      if(before.version!=='0.2.0'||before.accountId!=='guest'||before.profile!==null||before.drafts.length||before.favorites.length)throw new Error('Se requiere una cuenta invitada nueva de 0.2.0.');
+      if(before.version!=='0.3.0'||before.accountId!=='guest'||before.profile!==null||before.drafts.length||before.favorites.length)throw new Error('Se requiere una cuenta invitada nueva de 0.3.0.');
       const saved=await window.uma.call('draft:save',{fields:{title:'Prueba local sin internet',content:'Persistencia comprobada'}});
       await window.uma.call('favorite:toggle',{id:'acceptance-upgrade-legacy'});
       const after=await window.uma.call('state');
       const draft=after.drafts.find(item=>item.id===saved.savedDraftId);
-      if(!draft||draft.fields.title!=='Prueba local sin internet'||draft.fields.content!=='Persistencia comprobada'||after.favorites.length!==1||after.favorites[0]!=='acceptance-upgrade-legacy')throw new Error('El proceso 0.2.0 no confirmó el borrador y favorito.');
+      if(!draft||draft.fields.title!=='Prueba local sin internet'||draft.fields.content!=='Persistencia comprobada'||after.favorites.length!==1||after.favorites[0]!=='acceptance-upgrade-legacy')throw new Error('El proceso 0.3.0 no confirmó el borrador y favorito.');
       return {version:after.version,draftId:draft.id,guestFavorites:after.favorites};
     })()`},sessionId);
-    check(!result.exceptionDetails,'La preparación por IPC del fixture 0.2.0 falló: '+(result.exceptionDetails?.exception?.description||result.exceptionDetails?.text||''));
+    check(!result.exceptionDetails,'La preparación por IPC del fixture 0.3.0 falló: '+(result.exceptionDetails?.exception?.description||result.exceptionDetails?.text||''));
     const fixture=result.result?.value;
-    check(fixture?.version==='0.2.0'&&typeof fixture.draftId==='string','El proceso anterior no devolvió su fixture.');
+    check(fixture?.version==='0.3.0'&&typeof fixture.draftId==='string','El proceso anterior no devolvió su fixture.');
     report.applicationVersion=fixture.version;report.draftId=fixture.draftId;report.guestFavorites=fixture.guestFavorites;
     const stateDeadline=Date.now()+25000;
     do {
       report.localState=localStateMetadata(profile);
       if(report.localState.present&&report.localState.encryptedKeyPresent)break;
-      check(!closed,'0.2.0 terminó antes de persistir la protección de su perfil.');
+      check(!closed,'0.3.0 terminó antes de persistir la protección de su perfil.');
       await delay(100);
     } while(Date.now()<stateDeadline);
-    check(report.localState.present&&report.localState.encryptedKeyPresent,'0.2.0 no persistió Local State/os_crypt.encrypted_key.');
+    check(report.localState.present&&report.localState.encryptedKeyPresent,'0.3.0 no persistió Local State/os_crypt.encrypted_key.');
     // Electron's pipe-disconnect callback requests Browser::Quit(), including profile flush.
     closing=true;report.gracefulCloseRequested=true;child.stdio[3].end();
     await Promise.race([closedPromise,delay(15000)]);
-    check(closed&&report.exitCode===0&&!report.timedOut,'El proceso 0.2.0 no completó su salida ordenada.');
+    check(closed&&report.exitCode===0&&!report.timedOut,'El proceso 0.3.0 no completó su salida ordenada.');
     report.localState=localStateMetadata(profile);
-    check(report.localState.present&&report.localState.encryptedKeyPresent,'Falta la protección del perfil después de cerrar 0.2.0.');
+    check(report.localState.present&&report.localState.encryptedKeyPresent,'Falta la protección del perfil después de cerrar 0.3.0.');
     report.passed=true;
   } catch(error){report.error=error.message;}
   finally {
-    clearTimeout(deadline);rejectPending(new Error('Terminó el fixture 0.2.0.'));
+    clearTimeout(deadline);rejectPending(new Error('Terminó el fixture 0.3.0.'));
     if(!closed){child.kill();await Promise.race([closedPromise,delay(5000)]);}
     for(const stream of child.stdio)stream?.destroy();
     fs.writeFileSync(path.join(output,'legacy-process.log'),log);
@@ -157,16 +157,16 @@ async function obtainPrevious(work) {
   check(token,'Se necesita GITHUB_TOKEN con actions:read para descargar el artefacto anterior autenticado.');
   const archive=path.join(work,'previous-artifact.zip');
   const api='https://api.github.com/repos/'+previous.repository+'/actions/artifacts/'+previous.artifactId+'/zip';
-  console.log('Descargando el artefacto autenticado de Windows 0.2.0.');
+  console.log('Descargando el artefacto autenticado de Windows 0.3.0.');
   const response=await fetch(api,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},redirect:'follow',signal:AbortSignal.timeout(120000)});
-  check(response.ok&&response.body,'No se pudo descargar el artefacto 0.2.0 (HTTP '+response.status+'). No se sustituirá por una recompilación.');
+  check(response.ok&&response.body,'No se pudo descargar el artefacto 0.3.0 (HTTP '+response.status+'). No se sustituirá por una recompilación.');
   await pipeline(Readable.fromWeb(response.body),fs.createWriteStream(archive,{flags:'wx'}));
-  check(fileHash(archive)===previous.archiveSha256,'El ZIP anterior no coincide con el SHA-256 de la entrega 0.2.0.');
+  check(fileHash(archive)===previous.archiveSha256,'El ZIP anterior no coincide con el SHA-256 de la entrega 0.3.0.');
   const extracted=path.join(work,'previous-artifact');
   await powerShell('Expand-Archive -LiteralPath $env:UMA_BASELINE_ZIP -DestinationPath $env:UMA_BASELINE_DIRECTORY',{
     UMA_BASELINE_ZIP:archive,UMA_BASELINE_DIRECTORY:extracted,
   });
-  const file=path.join(extracted,'release','UMA-Windows-Setup-x64-0.2.0.exe');
+  const file=path.join(extracted,'release','UMA-Windows-Setup-x64-0.3.0.exe');
   check(fs.existsSync(file)&&fileHash(file)===previous.installerSha256,'El EXE del artefacto no coincide con el SHA-256 publicado.');
   return {file,source:'authenticated-github-actions-artifact',archiveSha256:previous.archiveSha256,installerSha256:previous.installerSha256};
 }
@@ -201,12 +201,12 @@ function hashesIn(directory) {
 function legacyDraft(dataRoot) {
   const db=new DatabaseSync(path.join(dataRoot,'uma.sqlite'),{readOnly:true});
   try {
-    check(db.prepare('PRAGMA quick_check').get().quick_check==='ok','SQLite 0.2.0 no superó quick_check.');
-    check(db.prepare('PRAGMA user_version').get().user_version===1,'El esquema del perfil anterior no es el publicado en 0.2.0.');
+    check(db.prepare('PRAGMA quick_check').get().quick_check==='ok','SQLite 0.3.0 no superó quick_check.');
+    check(db.prepare('PRAGMA user_version').get().user_version===1,'El esquema del perfil anterior no es el publicado en 0.3.0.');
     const rows=db.prepare("SELECT id,state,created_at,updated_at,payload FROM drafts WHERE account_id='guest'").all();
     check(rows.length===1&&rows[0].payload.startsWith('enc1:'),'El EXE anterior no dejó exactamente un borrador invitado cifrado.');
     const favorites=db.prepare("SELECT payload FROM favorites WHERE account_id='guest'").all();
-    check(favorites.length===1&&favorites[0].payload.startsWith('enc1:'),'El proceso 0.2.0 no dejó los favoritos cifrados esperados.');
+    check(favorites.length===1&&favorites[0].payload.startsWith('enc1:'),'El proceso 0.3.0 no dejó los favoritos cifrados esperados.');
     return rows[0];
   } finally {db.close();}
 }
@@ -225,7 +225,7 @@ async function main() {
   const reportFile=path.join(output,'acceptance-result.json');
   function record(name,value){report.steps[name]=value;saveJSON(reportFile,report);}
   try {
-    check(version!=='0.2.0','El ensayo requiere una versión posterior a 0.2.0.');
+    check(version!=='0.3.0','El ensayo requiere una versión posterior a 0.3.0.');
     const work=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'uma-upgrade-'));
     const installDirectory=path.join(work,'Installed Application');
     const baseline=await obtainPrevious(work);record('baseline',baseline);
@@ -239,10 +239,10 @@ async function main() {
     const profile=path.join(process.env.APPDATA,'Un Millón de Anuncios');
     check(!fs.existsSync(profile),'El perfil normal ya existe; se detiene el ensayo para no sobrescribir datos ajenos.');
     const oldProcess=await runLegacyFixture(originalInstallation.executable,profile,path.join(output,'previous'),acceptanceRunId);
-    record('previousProcess',oldProcess);check(oldProcess.passed,'El EXE 0.2.0 no creó y cerró su perfil persistente: '+oldProcess.error);
+    record('previousProcess',oldProcess);check(oldProcess.passed,'El EXE 0.3.0 no creó y cerró su perfil persistente: '+oldProcess.error);
     const dataRoot=path.join(profile,'data');
     const oldDraft=legacyDraft(dataRoot);
-    check(oldDraft.id===oldProcess.draftId,'El borrador persistido no coincide con el UUID confirmado por el proceso 0.2.0.');
+    check(oldDraft.id===oldProcess.draftId,'El borrador persistido no coincide con el UUID confirmado por el proceso 0.3.0.');
     const manifestFile=path.join(output,'upgrade-manifest.json');
     const manifest={schemaVersion:1,kind:'upgrade',acceptanceRunId,profile,
       keyProtectedSha256:fileHash(path.join(dataRoot,'key.protected')),
@@ -254,7 +254,7 @@ async function main() {
     saveJSON(manifestFile,manifest);
     const beforeInstallation=hashesIn(dataRoot);
     const profileBeforeInstallation=hashesIn(profile);
-    record('legacyFixture',{origin:'installed-0.2.0-public-ipc',profile,
+    record('legacyFixture',{origin:'installed-0.3.0-public-ipc',profile,
       createdInNormalAppData:true,profileRelocated:false,legacyDraftId:oldDraft.id,legacyPayloadEncrypted:true,
       fixtureContainsSavedFavorites:true,guestFavorites:oldProcess.guestFavorites,dataFileHashes:beforeInstallation,
       localState:localStateMetadata(profile),profileRootFileHashes:Object.fromEntries(Object.entries(profileBeforeInstallation).filter(([name])=>!name.includes('/'))),
@@ -272,7 +272,7 @@ async function main() {
       expectedVersion:version,phase:'verify-upgrade',profile,manifest:manifestFile,acceptanceRunId,
       output:path.join(output,'verify-upgrade')});
     record('upgradeVerification',upgradeVerification);
-    check(upgradeVerification.passed,'El proceso nuevo no recuperó los datos del EXE 0.2.0.');
+    check(upgradeVerification.passed,'El proceso nuevo no recuperó los datos del EXE 0.3.0.');
     const restarted=await runRestart({executable:upgradedInstallation.executable,expectedVersion:version,
       acceptanceRunId,output:path.join(output,'restart')});
     record('restartVerification',restarted);check(restarted.passed,'Falló la conservación de datos entre dos procesos nuevos.');

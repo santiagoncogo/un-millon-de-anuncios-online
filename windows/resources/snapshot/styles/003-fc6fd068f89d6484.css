@@ -1,0 +1,60 @@
+/* UMA 23.51.51 — native commercial pages. Full words, compact cards, shared brand. */
+html body #uma528-main{width:100%;max-width:none;margin:0;padding:0;background:var(--mv-bg,#f8fbfa)}
+.uma-cp{--cp-green:#087c48;--cp-ink:#123756;--cp-muted:#62716a;--cp-line:#d4e1da;max-width:1280px;margin:0 auto;padding:24px 20px 36px;color:var(--cp-ink);box-sizing:border-box}
+.uma-cp *{box-sizing:border-box;hyphens:none!important;-webkit-hyphens:none!important;word-break:normal!important;overflow-wrap:normal!important;text-overflow:clip!important}
+.uma-cp h1,.uma-cp h2,.uma-cp p,.uma-cp a,.uma-cp li{white-space:normal;max-height:none;-webkit-line-clamp:unset}
+.uma-cp-heading{margin:0 0 22px;text-align:center}
+.uma-cp-eyebrow{margin:0 0 8px;font-size:12px;font-weight:800;letter-spacing:.04em;color:var(--cp-green)}
+.uma-cp-heading h1{margin:0 0 10px;font-size:clamp(25px,3vw,38px);line-height:1.18;color:var(--cp-ink)}
+.uma-cp-heading>p:last-child{margin:0;color:var(--cp-muted);font-size:16px;line-height:1.5}
+.uma-cp-families{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 24px}
+.uma-cp-families a{display:flex;align-items:center;justify-content:center;min-height:46px;padding:10px 12px;border:1px solid var(--cp-line);border-radius:12px;background:#fff;color:var(--cp-ink);font-size:14px;line-height:1.35;font-weight:700;text-align:center;text-decoration:none}
+.uma-cp-families a[aria-current=page]{background:var(--cp-green);color:#fff;border-color:var(--cp-green);box-shadow:0 3px 10px #087c4820}
+.uma-cp-family-title{font-size:22px;margin:0 0 16px}
+.uma-cp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
+.uma-cp-card{--cp-accent:#087c48;--cp-tint:#eaf7ef;display:flex;flex-direction:column;min-width:0;border:1px solid var(--cp-line);border-radius:16px;background:var(--mv-card,#fff);overflow:hidden;padding:0 16px 16px;box-shadow:0 4px 14px #12375609}
+.uma-cp-card[data-tone=sky]{--cp-accent:#1c608e;--cp-tint:#dff0fb}
+.uma-cp-card[data-tone=green]{--cp-accent:#087c48;--cp-tint:#e2f7e8}
+.uma-cp-card[data-tone=amber]{--cp-accent:#775100;--cp-tint:#fff0b9}
+.uma-cp-card[data-tone=violet]{--cp-accent:#6944a7;--cp-tint:#eee4ff}
+.uma-cp-card[data-tone=blue]{--cp-accent:#225ba7;--cp-tint:#e1ecff}
+.uma-cp-card[data-tone=emerald]{--cp-accent:#076d3d;--cp-tint:#d8f7e5}
+.uma-cp-card.is-recommended{border:2px solid #128943;box-shadow:0 5px 15px #12894315}
+.uma-cp-card-heading{margin:0 -16px 0;padding:16px;background:var(--cp-tint);border-block-start:4px solid var(--cp-accent);color:var(--cp-accent)}
+.uma-cp-card-heading h2{margin:0;font-size:22px;line-height:1.25;color:inherit;font-weight:800}
+.uma-cp-card-heading p{margin:5px 0 0;font-size:14px;line-height:1.35;font-weight:700}
+.uma-cp-price{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin:16px 0 10px;color:var(--cp-ink);line-height:1.2}
+.uma-cp-price strong{font-size:30px;font-weight:850;white-space:nowrap}
+.uma-cp-price span{font-size:13px;font-weight:800;white-space:nowrap}
+.uma-cp-features{display:grid;gap:8px;list-style:none;padding:0;margin:0 0 18px;color:var(--cp-muted);font-size:14px;line-height:1.45}
+.uma-cp-features li{position:relative;padding-inline-start:19px}
+.uma-cp-features li::before{content:'✓';position:absolute;inset-inline-start:0;color:var(--cp-green);font-weight:800}
+.uma-cp-button,.uma-cp-secondary{display:flex;align-items:center;justify-content:center;min-height:44px;padding:11px 16px;border:1px solid var(--cp-green);border-radius:12px;text-decoration:none!important;font-size:14px;font-weight:800;text-align:center;line-height:1.35}
+.uma-cp-button{background:var(--cp-green);color:#fff!important;margin-block-start:auto}
+.uma-cp-button:hover{background:#066238}
+.uma-cp-secondary{background:#fff;color:var(--cp-green)!important}
+.uma-cp a:focus-visible{outline:3px solid #dca51a;outline-offset:3px}
+.uma-cp-period{margin:-2px 0 10px;font-size:13px;color:var(--cp-muted)}
+.uma-cp-capacity{margin:0 0 12px;padding:10px;border-radius:10px;background:#edf7f1;font-size:14px;line-height:1.4;font-weight:700;color:var(--cp-green)}
+.uma-cp-promise{margin:24px 0 0;padding:20px;border-radius:16px;border:1px solid #b8dacf;background:#e8f7f0;text-align:center}
+.uma-cp-promise p{margin:0 0 14px;font-size:18px;font-weight:800;line-height:1.4;color:var(--cp-ink)}
+.uma-cp-promise .uma-cp-button{max-width:430px;margin:0 auto}
+.uma-cp-help{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:18px;padding:20px;margin-top:24px;border:1px solid var(--cp-line);border-radius:16px;background:var(--mv-card,#fff)}
+.uma-cp-help>div{flex:1 1 280px}
+.uma-cp-help h2{font-size:20px;line-height:1.3;margin:0 0 6px}
+.uma-cp-help p,.uma-cp-note{font-size:14px;line-height:1.5;color:var(--cp-muted);margin:0}
+.uma-cp-note{margin-top:16px}
+/* Selected native order form uses the same word wrapping and restrained spacing. */
+.mv-v1127-plan-order h1,.mv-v1127-plan-order h2,.mv-v1127-plan-order h3,.mv-v1127-plan-order label,.mv-v1127-plan-order strong,.mv-v1127-plan-order small{hyphens:none!important;-webkit-hyphens:none!important;word-break:normal!important;overflow-wrap:normal!important;white-space:normal!important;text-overflow:clip!important}
+.mv-v1127-plan-order .mv-v1127-summary{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+.mv-v1127-plan-order .mv-v1127-summary>div{padding:10px 12px}
+.mv-v1127-plan-order .uma-cp-duration-note{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 0}
+.uma-cp-duration-note>div{padding:10px;border-radius:10px;background:#edf7f1}
+.uma-cp-duration-note small,.uma-cp-duration-note strong{display:block;line-height:1.4}
+html.mv-dark .uma-cp{--cp-ink:#edf6f0;--cp-muted:#bdd0c3;--cp-line:#3e5547;--cp-green:#15945a}
+html.mv-dark .uma-cp-families a:not([aria-current]),html.mv-dark .uma-cp-card,html.mv-dark .uma-cp-help,html.mv-dark .uma-cp-secondary{background:#182b21}
+html.mv-dark .uma-cp-card-heading{background:#20392b;color:#e5f5e9}
+html.mv-dark .uma-cp-promise,html.mv-dark .uma-cp-capacity,html.mv-dark .uma-cp-duration-note>div{background:#20392b;color:#e5f5e9}
+html.mv-dark .uma-cp-secondary{color:#e5f5e9!important}
+@media(max-width:900px){.uma-cp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.uma-cp{padding-inline:16px}}
+@media(max-width:580px){.uma-cp{padding:20px 12px 28px}.uma-cp-heading{margin-bottom:18px;text-align:start}.uma-cp-families{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:20px}.uma-cp-families a{font-size:13px;padding:9px 8px}.uma-cp-grid{grid-template-columns:minmax(0,1fr);gap:14px}.uma-cp-card-heading{padding:13px 16px}.uma-cp-card-heading h2{font-size:21px}.uma-cp-price{margin-top:12px}.uma-cp-help{padding:16px;gap:12px}.uma-cp-help>div,.uma-cp-help>.uma-cp-secondary{flex-basis:100%}.uma-cp-promise{padding:18px 14px}.mv-v1127-plan-order .mv-v1127-summary,.mv-v1127-plan-order .uma-cp-duration-note{grid-template-columns:minmax(0,1fr)!important}}

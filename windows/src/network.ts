@@ -8,7 +8,7 @@ export class Client {
     if (this.offline) throw new HTTPError(0,'Sin conexión. El trabajo permanece guardado en el ordenador.');
     let target = siteURL(url).href;
     const headers = new Headers(init.headers);
-    headers.set('User-Agent','UMA-Windows/0.3.0');
+    headers.set('User-Agent','UMA-Windows/0.4.0');
     const timeout = AbortSignal.timeout(init.body instanceof FormData ? 5*60_000 : 25_000);
     const signal = init.signal ? AbortSignal.any([init.signal,timeout]) : timeout;
     for (let hop=0;hop<4;hop++) {
@@ -33,6 +33,7 @@ export class Client {
       if(!response.ok) {
         let detail:Record<string,unknown>={};
         try{detail=JSON.parse(body.toString());}catch{}
+        if(detail.success===false&&detail.data&&typeof detail.data==='object'&&!Array.isArray(detail.data))detail=detail.data as Record<string,unknown>;
         const text = typeof detail.message==='string' ? detail.message.replace(/<[^>]*>/g,'').slice(0,300) : `El servidor respondió con el código ${response.status}.`;
         throw new HTTPError(response.status,text,String(detail.code||''));
       }

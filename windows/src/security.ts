@@ -22,9 +22,9 @@ export function inside(root: string, relative: string): string {
   if (!check || check.startsWith('..') || path.isAbsolute(check)) throw new Error('Ruta fuera del almacenamiento de la aplicación.');
   return full;
 }
-export function cleanRecord(input: unknown): Record<string, unknown> {
+export function cleanRecord(input: unknown, maxBytes=240_000): Record<string, unknown> {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Datos no válidos.');
-  if (Buffer.byteLength(JSON.stringify(input)) > 240_000) throw new Error('Los datos exceden el tamaño permitido.');
+  if (Buffer.byteLength(JSON.stringify(input)) > maxBytes) throw new Error('Los datos exceden el tamaño permitido.');
   return input as Record<string, unknown>;
 }
 export function idFrom(input: Record<string, unknown>): string {

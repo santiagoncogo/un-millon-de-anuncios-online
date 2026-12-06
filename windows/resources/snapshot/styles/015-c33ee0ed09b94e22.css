@@ -1,0 +1,52 @@
+.umawe-metrics{display:grid;gap:16px;color:var(--mv-text,#173326);min-width:0}
+.umawe-metrics [hidden]{display:none!important}
+.umawe-metrics-panels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}
+.umawe-metrics-panel{min-width:0;padding:16px;border:1px solid var(--mv-border,#d7e4dc);border-block-start:3px solid #22834d;border-radius:14px;background:var(--mv-card,#fff)}
+.umawe-metrics-recent{border-block-start-color:#377dcc}.umawe-metrics-community{border-block-start-color:#bb8326}
+.umawe-metrics h3{margin:0 0 12px;font-size:1rem;line-height:1.35;color:inherit}
+.umawe-metrics-values,.umawe-metrics-devices{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.umawe-metric{min-width:0;display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:4px}
+.umawe-metrics dt{font-size:.76rem;line-height:1.35;overflow-wrap:anywhere}
+.umawe-metrics dd{margin:0;font-size:clamp(1.3rem,2.2vw,1.8rem);line-height:1.15;font-weight:800;font-variant-numeric:tabular-nums;color:var(--mv-text,#163c27)}
+.umawe-metrics-devices{margin-block-start:14px;padding-block-start:12px;border-block-start:1px solid var(--mv-border,#d7e4dc)}
+.umawe-metrics-devices dd{font-size:1rem;font-weight:700}.umawe-metrics-devices dt{font-size:.7rem}
+.umawe-metrics-note,.umawe-metrics-panel-status{font-size:.76rem;line-height:1.5;margin:12px 0 0;opacity:.82}
+.umawe-metrics-panel-status:empty{display:none}.umawe-metrics-panel-status{color:var(--mv-muted,#56685d)}
+.umawe-metrics-countries{border:1px solid var(--mv-border,#d7e4dc);border-radius:14px;padding:16px;background:var(--mv-card,#fff);min-width:0}
+.umawe-metrics-country-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.umawe-metrics-country-head h3{margin:0}
+.umawe-metrics-period-label{display:flex;gap:8px;align-items:center;font-size:.8rem}
+.umawe-metrics-period-label>span{flex:none;white-space:nowrap}
+.umawe-metrics-period{max-width:100%;padding:8px 28px 8px 9px;border:1px solid var(--mv-border,#b9cbbf);border-radius:8px;background:var(--mv-card,#fff);color:inherit;font:inherit;min-height:40px}
+.umawe-metrics-period{min-width:0;flex:1;width:auto}
+.umawe-metrics-table-scroll{max-height:320px;overflow:auto;margin-block-start:12px;overscroll-behavior:contain;scrollbar-width:thin}
+.umawe-metrics-table{width:100%;border-collapse:collapse;table-layout:fixed;margin:0;background:transparent}
+.umawe-metrics-table th,.umawe-metrics-table td{padding:10px 8px;border:0;border-block-end:1px solid var(--mv-border,#e0e9e3);font-size:.83rem;line-height:1.35;text-align:end;font-variant-numeric:tabular-nums;vertical-align:middle}
+.umawe-metrics-table th:first-child{width:50%;text-align:start}.umawe-metrics-table thead th{position:sticky;top:0;background:var(--mv-card,#fff);z-index:1;font-size:.74rem;font-weight:700}
+.umawe-metrics-table tbody th{font-weight:600}.umawe-metrics-table tbody tr:last-child>*{border-block-end:0}
+.umawe-metrics-table a{color:inherit;text-decoration:none;display:inline-flex;gap:8px;align-items:center;max-width:100%;overflow-wrap:anywhere}
+.umawe-metrics-table a:hover{text-decoration:underline;color:var(--mv-primary,#176b3a)}
+.umawe-metrics-flag{flex:none;font-size:1.2rem}.umawe-metrics-table .umawe-metrics-empty{text-align:center;padding:24px 12px;color:var(--mv-muted,#526259)}
+.umawe-metrics-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.umawe-metrics-maps{border:1px solid var(--mv-border,#d7e4dc);border-radius:12px;background:var(--mv-card,#fff);min-width:0}
+.umawe-metrics-maps>summary{padding:13px 16px;cursor:pointer;font-size:.9rem;font-weight:700}
+.umawe-metrics-maps[open]>summary{border-block-end:1px solid var(--mv-border,#d7e4dc);margin-block-end:12px}
+.umawe-metrics-map-source{padding:0 12px 12px;min-width:0}
+.umawe-metrics-map-source .uma1820-analytics-dual,.umawe-metrics-map-source .uma1520-world-kpis,.umawe-metrics-map-source .uma1520-device-stats,.umawe-metrics-map-source .uma1520-period-note{display:none!important}
+.umawe-metrics .umawe-metrics-map-source h3{font-size:inherit}
+.umawe-metrics-status{margin:0;font-size:.77rem;line-height:1.5;flex:1 1 240px;opacity:.85}
+.umawe-metrics-refresh{border:1px solid var(--mv-border,#b9cbbf);border-radius:9px;padding:9px 14px;background:var(--mv-card,#fff);color:inherit;font:inherit;font-size:.8rem;cursor:pointer;min-height:40px}
+.umawe-metrics-refresh:disabled{opacity:.6;cursor:wait}
+.umawe-metrics a:focus-visible,.umawe-metrics button:focus-visible,.umawe-metrics select:focus-visible{outline:3px solid #32855a;outline-offset:3px}
+.umawe-metrics-sr{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+html body .uma515-hero-stats.umawe-hero-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+html body .uma515-hero-stats.umawe-hero-stats>div{min-width:0}
+html body .uma515-hero-stats.umawe-hero-stats small{overflow-wrap:anywhere;line-height:1.25!important}
+html body .uma515-hero-stats.umawe-hero-stats strong{font-variant-numeric:tabular-nums}
+html body .uma517-desktop-stats .uma515-hero-stats.umawe-hero-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+html body .uma517-mobile-stats .uma515-hero-stats.umawe-hero-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+html body .uma517-mobile-stats .uma515-hero-stats.umawe-hero-stats small{font-size:clamp(10px,2.3vw,12px)!important}
+html.mv-dark .umawe-metrics{color:#e2eee6}html.mv-dark .umawe-metrics-panel,html.mv-dark .umawe-metrics-countries,html.mv-dark .umawe-metrics-period,html.mv-dark .umawe-metrics-refresh,html.mv-dark .umawe-metrics-table thead th{background:var(--mv-card,#17241d)}
+html.mv-dark .umawe-metrics dd{color:#b4e3c6}html.mv-dark .umawe-metrics-panel-status,html.mv-dark .umawe-metrics-table .umawe-metrics-empty{color:#bdcec3}
+@media(max-width:960px){.umawe-metrics-panels{grid-template-columns:repeat(2,minmax(0,1fr))}.umawe-metrics-community{grid-column:1/-1}}
+@media(max-width:560px){.umawe-metrics{gap:10px}.umawe-metrics-panels{grid-template-columns:1fr;gap:10px}.umawe-metrics-community{grid-column:auto}.umawe-metrics-panel,.umawe-metrics-countries{padding:13px}.umawe-metrics-values{gap:8px}.umawe-metrics dd{font-size:1.4rem}.umawe-metrics-country-head{align-items:flex-start}.umawe-metrics-period-label{width:100%;justify-content:space-between}.umawe-metrics-table th,.umawe-metrics-table td{padding:9px 4px;font-size:.78rem}.umawe-metrics-table th:first-child{width:48%}.umawe-metrics-table-scroll{max-height:290px}.umawe-metrics-flag{font-size:1.05rem}}

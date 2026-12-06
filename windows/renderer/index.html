@@ -8,25 +8,38 @@
   <link rel="stylesheet" href="assets/wordpress.css">
   <link rel="stylesheet" href="desktop.css">
   <link rel="stylesheet" href="page-actions.css">
+  <link rel="stylesheet" href="crm/crm.css">
+  <link rel="stylesheet" href="crm-desktop.css">
   <script defer src="vendor/purify.min.js"></script>
   <script defer src="i18n.js"></script>
   <script defer src="features-i18n.js"></script>
   <script defer src="form-ui.js"></script>
   <script defer src="public-view.js"></script>
   <script defer src="page-actions.js"></script>
+  <script defer src="desktop-shell.js"></script>
+  <script defer src="desktop-copy.js"></script>
+  <script defer src="permissions-ui.js"></script>
+  <script defer src="guest-ui.js"></script>
+  <script defer src="crm/crm-i18n.js"></script>
+  <script defer src="crm/crm-web.js"></script>
+  <script defer src="crm.js"></script>
   <script defer src="app.js"></script>
 </head>
-<body class="home wp-theme-uma2268 uma-header-b uma-windows">
+<body class="home wp-theme-uma2268 uma-header-b umawe-home uma-windows">
   <a class="uma-skip" href="#local-content">Ir al contenido</a>
   <div id="app-shell">
     <div id="offline-header"></div>
-    <div id="desktop-tools" class="desktop-tools" aria-label="Aplicación de Windows"></div>
-    <aside id="connection" class="connection" role="status" aria-live="polite"></aside>
+    <div id="offline-banner"></div>
+    <div id="desktop-workbar" aria-label="Herramientas de la aplicación">
+      <div id="desktop-tools" class="desktop-tools" aria-label="Aplicación de Windows"></div>
+      <aside id="connection" class="connection" role="status" aria-live="polite"></aside>
+    </div>
     <aside id="welcome" class="desktop-card welcome" hidden></aside>
     <div id="local-content" tabindex="-1" aria-busy="true">
       <section class="desktop-card startup"><img src="assets/logo.png" width="64" height="64" alt=""><h1>Un Millón de Anuncios</h1><p>Abriendo tu contenido guardado…</p></section>
     </div>
     <div id="offline-nav"></div>
+    <div id="offline-footer"></div>
   </div>
   <dialog id="panel" aria-labelledby="panel-title"><button id="close-panel" type="button" class="dialog-close" aria-label="Cerrar">×</button><h2 id="panel-title"></h2><div id="panel-content"></div></dialog>
   <p id="feedback" role="status" aria-live="polite" hidden></p>

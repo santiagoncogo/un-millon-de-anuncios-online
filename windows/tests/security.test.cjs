@@ -27,6 +27,9 @@ test('local resource paths reject traversal, absolute escape and Windows backsla
 test('IPC validation rejects oversized and malformed records and non-v4 draft identifiers',()=>{
   for(const value of [null,[],undefined,'hello',15])assert.throws(()=>cleanRecord(value));
   assert.throws(()=>cleanRecord({body:'x'.repeat(250_000)}));
+  const csv={content:'Nombre,Total\n'.repeat(30_000)};
+  assert.equal(cleanRecord(csv,32*1024*1024),csv);
+  assert.throws(()=>cleanRecord(csv));
   for(const id of ['../file','123','00000000-0000-0000-0000-000000000000',{},null])assert.throws(()=>idFrom({id}));
   assert.equal(idFrom({id:'12345678-1234-4123-8123-123456789abc'}),'12345678-1234-4123-8123-123456789abc');
 });

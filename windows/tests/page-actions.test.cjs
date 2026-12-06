@@ -21,7 +21,7 @@ test('saved page controls operate on real bundled markup in a sandboxed Electron
     assert.deepEqual(result.directories, { start: 2, eden: ['EDEN GALLERY SL'], reset: 2, company: ['MSV SL'], empty: 0, emptyVisible: true, navigation: 0 });
   });
   await t.test('community distinguishes the stored channel from groups without creating records', () => {
-    assert.deepEqual(result.community, { start: 1, channels: 1, groups: 0, reset: 1 });
+    assert.deepEqual(result.community, { start: 3, channels: 2, groups: 1, reset: 3 });
   });
   await t.test('jobs search and calendar-day filters use only the stored listing', () => {
     assert.deepEqual(result.jobs, { start: 1, search: 1, otherPlace: 0, month: 1, today: 0, todayLabel: 'Hoy (fecha guardada)' });
@@ -41,7 +41,7 @@ test('saved page controls operate on real bundled markup in a sandboxed Electron
       map: ['open:external', { url: 'https://www.google.com/maps/search/?api=1&query=Bata%20a%20Malabo' }] });
   });
   await t.test('the rectangular carousel updates its link and the contact CTA restores the three-option local dialog', () => {
-    assert.deepEqual(result.home, { title: 'PHARMACIE DU PORT', link: 'https://unmillondeanuncios.online/pharmacie-du-port/', first: 'GESTORIA ANA',
+    assert.deepEqual(result.home, { title: 'KIT RECUPERACIÓN PREMIUM IPIPI SPORT', link: 'https://unmillondeanuncios.online/kit-recuperacion-premium-ipipi-sport/', first: 'ALQUILER DE MOBILIARIO PARA EVENTOS',
       opened: true, labels: ['Malabo', 'Bata', 'Internacional', 'Cerrar'], closed: true,
       whatsapp: ['open:external', { url: 'https://wa.me/240222554541' }] });
   });

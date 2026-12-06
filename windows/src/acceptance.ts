@@ -57,7 +57,7 @@ interface RestartManifest extends ManifestBase {
 }
 interface UpgradeManifest extends ManifestBase {
   kind: 'upgrade';
-  previousVersion: '0.2.0';
+  previousVersion: '0.3.0';
   expectedVersion: string;
   expected: {
     draftId: string;
@@ -266,19 +266,19 @@ function verifyRestart(context: Context, manifest: RestartManifest): Record<stri
 
 function verifyUpgrade(context: Context, manifest: UpgradeManifest): Record<string, unknown> {
   const { store, version } = context;
-  check(manifest.previousVersion === '0.2.0' && version === manifest.expectedVersion, 'las versiones no corresponden a la actualización solicitada.');
+  check(manifest.previousVersion === '0.3.0' && version === manifest.expectedVersion, 'las versiones no corresponden a la actualización solicitada.');
   check(manifest.expected.protectedKeyPresentBeforeUpgrade === true, 'falta evidencia de la clave anterior a la instalación.');
   const draft = store.getDraft('guest', manifest.expected.draftId);
-  check(draft, 'no se recuperó el UUID creado por el ejecutable 0.2.0.');
-  check(draft.state === manifest.expected.draftState && draft.createdAt === manifest.expected.createdAt && draft.updatedAt === manifest.expected.updatedAt, 'cambiaron los metadatos del borrador 0.2.0.');
-  check(sameJSON(draft.fields, manifest.expected.fields), 'no se recuperaron exactamente los campos cifrados por 0.2.0.');
-  check(sameJSON(store.getFavorites('guest'), manifest.expected.guestFavorites), 'cambió el estado de favoritos del perfil 0.2.0.');
+  check(draft, 'no se recuperó el UUID creado por el ejecutable 0.3.0.');
+  check(draft.state === manifest.expected.draftState && draft.createdAt === manifest.expected.createdAt && draft.updatedAt === manifest.expected.updatedAt, 'cambiaron los metadatos del borrador 0.3.0.');
+  check(sameJSON(draft.fields, manifest.expected.fields), 'no se recuperaron exactamente los campos cifrados por 0.3.0.');
+  check(sameJSON(store.getFavorites('guest'), manifest.expected.guestFavorites), 'cambió el estado de favoritos del perfil 0.3.0.');
   return {
     previousVersion: manifest.previousVersion, installedVersion: version, legacyDraftId: draft.id,
     legacyDraft: true, legacyDraftMetadata: true, legacyContentKey: true,
     legacyGuestFavoritesState: true, legacyFixtureContainsSavedFavorites: manifest.expected.guestFavorites.length > 0,
     verificationDidNotSeedData: true,
-    fixtureOrigin: 'installed-0.2.0-public-ipc',
+    fixtureOrigin: 'installed-0.3.0-public-ipc',
   };
 }
 

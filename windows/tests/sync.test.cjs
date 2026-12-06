@@ -223,6 +223,62 @@ test('local session expiry marks queued work for login even while entirely offli
   assert.equal(engine.state.authRequired,true);assert.equal(engine.state.bridgeAvailable,null);assert.match(engine.state.lastError,/renovarse/);assert.deepEqual(f.calls,[]);
 });
 
+test('a missing version route still runs independent local work without downloading the public catalog',async t=>{
+  const f=fixture(t);let localCalls=0;
+  f.store.replaceCatalog([{id:'1',title:'Copia anterior',url:'https://unmillondeanuncios.online/anterior/'}],'es');
+  f.client.json=async route=>{f.calls.push(route);throw new HTTPError(404,'Version route unavailable');};
+  const engine=f.engine({localWork:async(receivedSignal,force)=>{localCalls++;assert.equal(receivedSignal.aborted,false);assert.equal(force,false);}});
+  await engine.run();
+  assert.equal(localCalls,1);assert.deepEqual(f.calls,['/wp-json/uma-offline/v1/version']);
+  assert.equal(engine.state.online,true);assert.equal(engine.state.bridgeAvailable,null);assert.equal(engine.state.lastSync,0);
+  assert.match(engine.state.lastError,/Version route unavailable/);assert.equal(f.store.getCatalog('es')[0].title,'Copia anterior');
+  assert.equal(f.store.getMeta('serverVersion'),null);assert.equal(f.store.getMeta('publicAt:es'),null);
+});
+
+test('an invalid revision remains an HTTP response and does not block independent local work',async t=>{
+  const f=fixture(t);let localCalls=0;
+  f.client.json=async route=>{f.calls.push(route);return {revision:123};};
+  const engine=f.engine({localWork:async()=>{localCalls++;return false;}});await engine.run();
+  assert.equal(localCalls,1);assert.equal(engine.state.online,true);assert.match(engine.state.lastError,/revisión válida/);
+  assert.deepEqual(f.calls,['/wp-json/uma-offline/v1/version']);assert.equal(f.store.getMeta('serverVersion'),null);
+});
+
+test('a failed network probe reports online only when local work confirms an actual HTTP response',async t=>{
+  for(const result of [true,false,undefined])await t.test(String(result),async t=>{
+    const f=fixture(t);let localCalls=0;
+    f.client.json=async route=>{f.calls.push(route);throw new HTTPError(0,'Version network unavailable');};
+    const engine=f.engine({localWork:async()=>{localCalls++;return result;}});await engine.run();
+    assert.equal(localCalls,1);assert.equal(engine.state.online,result===true);assert.match(engine.state.lastError,/Version network unavailable/);
+    assert.deepEqual(f.calls,['/wp-json/uma-offline/v1/version']);assert.equal(engine.state.lastSync,0);
+  });
+});
+
+test('errors in independent local work preserve the version and expired-session errors',async t=>{
+  for(const status of [0,503])await t.test(String(status),async t=>{
+    const f=fixture(t);f.auth={...f.auth,expiresAt:Date.now()-1};let localCalls=0;
+    f.client.json=async()=>{throw new HTTPError(0,'Version network unavailable');};
+    const engine=f.engine({localWork:async()=>{localCalls++;throw new HTTPError(status,'Local work unavailable');}});await engine.run();
+    assert.equal(localCalls,1);assert.equal(engine.state.online,status>0);assert.equal(engine.state.authRequired,true);
+    assert.match(engine.state.lastError,/renovarse/);assert.match(engine.state.lastError,/Version network unavailable/);assert.match(engine.state.lastError,/Local work unavailable/);
+  });
+});
+
+test('paused or cancelled synchronization cannot start independent local work after a failed version check',async t=>{
+  for(const mode of ['paused','paused-during-version','aborted-during-version'])await t.test(mode,async t=>{
+    const f=fixture(t);let localCalls=0,versionCalls=0;
+    if(mode==='paused')f.store.updateSettings({autoSync:false});
+    const engine=f.engine({localWork:async()=>{localCalls++;return true;}});
+    f.client.json=async()=>{
+      versionCalls++;
+      if(mode==='paused-during-version')f.store.updateSettings({autoSync:false});
+      if(mode==='aborted-during-version')engine.cancel();
+      throw new HTTPError(0,'Version network unavailable');
+    };
+    await engine.run();assert.equal(localCalls,0);assert.equal(versionCalls,mode==='paused'?0:1);assert.equal(engine.state.online,false);
+    if(mode==='aborted-during-version')assert.match(engine.state.lastError,/interrumpida/);
+  });
+});
+
 test('guest bridge discovery distinguishes compatible, missing and unverified servers',async t=>{
   for(const [name,response,expected] of [
     ['available',{authentication:'device-authorization',submission_protocol:2,max_file_bytes:123456,max_total_bytes:654321},true],

@@ -121,9 +121,17 @@ function Invoke-Phase([string]$Phase, [string]$DataProfile, [string]$Manifest) {
   Require ($runtime.runtime.offline -eq $true) 'El proceso MSIX no ejecutó el cliente de ensayo sin conexión.'
   if ($Phase -eq 'seed' -or $Phase -eq 'verify') {
     Require ($runtime.acceptance.phase -eq $Phase -and $runtime.acceptance.acceptanceRunId -eq $script:acceptanceId -and $runtime.acceptance.keyProtection -eq 'windows-dpapi') 'La fase persistente MSIX no coincide.'
+    Require ($runtime.desktopAcceptance.phase -eq $Phase -and $runtime.desktopAcceptance.passed -eq $true) 'Falta la aceptación del CRM y los invitados en escritorio.'
+    Require ($runtime.desktopAcceptance.checks.crmNetworkRequests -eq 0 -and $runtime.desktopAcceptance.checks.guestNetworkRequests -eq 0) 'La prueba de escritorio intentó usar la red.'
+    foreach ($check in @('guestQueuedOffline','guestConsent','encryptedAttachment','guestIdempotencyIdentity','personalContact','personalProduct','crmDurableOperationUUIDs','privateFieldsEncrypted')) {
+      Require ($runtime.desktopAcceptance.checks.$check -eq $true) ('No se validó el CRM o invitado offline: ' + $check)
+    }
     if ($Phase -eq 'seed') {
       Require ($runtime.acceptance.checks.manifestWritten -eq $true) 'La primera fase no guardó sus datos esperados.'
     } else {
+      foreach ($check in @('sameProfile','reopenedProtectedContent','encryptedFilesUnchanged','verificationDidNotSeedData')) {
+        Require ($runtime.desktopAcceptance.checks.$check -eq $true) ('El CRM o invitado no se conservó entre procesos MSIX: ' + $check)
+      }
       foreach ($check in @('sameProfile','persistedContentKey','guestDraft','queuedDraft','encryptedAttachment','settings','account','favorites','catalog','readNotice','resumedOnboarding','importedDraft','importedEncryptedAttachment','importLedger','privateAccountCollections','encryptedReminder','verificationDidNotSeedData')) {
         Require ($runtime.acceptance.checks.$check -eq $true) ('No se conservó un dato entre procesos MSIX: ' + $check)
       }

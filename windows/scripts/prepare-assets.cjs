@@ -43,3 +43,21 @@ if(Array.isArray(manifest.cssFiles)&&manifest.cssFiles.length) {
   fs.writeFileSync(index,fs.readFileSync(index,'utf8').replace('<link rel="stylesheet" href="assets/wordpress.css">',links));
 }
 console.log(`Recursos locales: tema ${manifest.version}, ${Object.keys(manifest.pages).length} páginas, ${manifest.images.length} imágenes.`);
+
+// Materialize linked public sections at build time, so the installed program never
+// needs the website to resolve a link on its first launch.
+const linked=JSON.parse(fs.readFileSync(path.join(root,'renderer/data/linked-pages.json'),'utf8'));
+const escape=text=>String(text).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+for(const [pathname,page] of Object.entries(linked)){
+  const key='extra-'+pathname.split('/').filter(Boolean).join('-');
+  if(!/^extra-[a-z0-9-]{1,100}$/.test(key)||manifest.paths[key])throw new Error('Destino público repetido o no válido.');
+  const parts=page.parts.map(([tag,text,url])=>{
+    if(tag==='link')return '<p><a href="#" data-link="'+escape(url)+'">'+escape(text)+'</a></p>';
+    if(tag==='h1'&&text===page.title)return '';
+    const element=['h2','h3'].includes(tag)?tag:'p';return '<'+element+'>'+escape(text)+'</'+element+'>';
+  });
+  fs.writeFileSync(path.join(dest,'assets/pages',key+'.html'),'<main class="desktop-card"><h1>'+escape(page.title)+'</h1>'+parts.join('\n')+'</main>');
+  manifest.pages[key]=true;manifest.paths[key]=pathname;
+}
+fs.writeFileSync(path.join(dest,'assets/bundle.json'),JSON.stringify(manifest));
+console.log('Secciones públicas enlazadas incluidas: '+Object.keys(linked).length);

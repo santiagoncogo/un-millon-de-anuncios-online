@@ -114,7 +114,19 @@ export async function verifyOfflineUI(contents:WebContents):Promise<Record<strin
       required('[data-msv-dialog] [data-msv-close]').click();await wait(()=>!document.querySelector('[data-msv-dialog]')?.open);
       tool('catalog').click();await wait(()=>document.querySelector('#catalog-query'));
       await crm('draft',{key:'contacts/new/',value:null});
-      return {welcomeLanguage:true,countryPreference:true,pageActions:true,guestConsentNotPrechecked:true,guestFieldsPersisted:true,guestLanguageRerender:true,guestRequiresSeparateResponsibility:true,guestEmailOptional:true,reminderEditor:true,reminderInputPreserved:true,syncPaused:true,noAutomaticSubmission:true,accountTransitionInert:true,accountTransitionLastEdit:true,crmPersonalFirstLaunch:true,crmLocalContact:true,crmStatePreservesForm:true,crmTransitionLastEdit:true,crmModalTransitionInert:true,crmDraftNavigationRestore:true};
+      const section=key=>button(window.UMA_WORKSPACE.word(document.documentElement.lang,key));
+      stage='profil, courrier et statistiques hors ligne';
+      section('localProfile').click();await wait(()=>document.querySelector('.workspace-form input[name=name]'));
+      const localName=required('.workspace-form input[name=name]');localName.value='Profil local QA';localName.dispatchEvent(new Event('input',{bubbles:true}));
+      section('mail').click();await wait(()=>section('compose'));
+      section('compose').click();await wait(()=>document.querySelector('textarea[name=body]'));
+      const body=required('textarea[name=body]');body.value='Brouillon privé QA';body.dispatchEvent(new Event('input',{bubbles:true}));
+      section('metrics').click();await wait(()=>document.querySelector('.workspace-scroll tbody tr'));
+      if(!(await window.uma.call('workspace',{op:'profile'})).name.includes('QA'))throw new Error('El perfil no se guardó al navegar.');
+      const letters=await window.uma.call('workspace',{op:'mailList'});
+      if(!letters.messages.some(m=>m.preview==='Brouillon privé QA'&&m.status==='draft'))throw new Error('El borrador de correo no sobrevivió a la navegación.');
+      tool('catalog').click();await wait(()=>document.querySelector('#catalog-query'));
+      return {localProfile:true,mailDraft:true,statistics:true,welcomeLanguage:true,countryPreference:true,pageActions:true,guestConsentNotPrechecked:true,guestFieldsPersisted:true,guestLanguageRerender:true,guestRequiresSeparateResponsibility:true,guestEmailOptional:true,reminderEditor:true,reminderInputPreserved:true,syncPaused:true,noAutomaticSubmission:true,accountTransitionInert:true,accountTransitionLastEdit:true,crmPersonalFirstLaunch:true,crmLocalContact:true,crmStatePreservesForm:true,crmTransitionLastEdit:true,crmModalTransitionInert:true,crmDraftNavigationRestore:true};
     }finally{
       window.UMA_ACCOUNT_TRANSITION?.end();
       if(created){await window.uma.call('reminder:remove',{id:created});await window.uma.call('draft:delete',{id:created});}

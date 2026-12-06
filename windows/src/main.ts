@@ -4,6 +4,8 @@ import path from 'node:path';
 import os from 'node:os';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
+import { Mailbox, MAX_ATTACHMENT } from './mailbox';
+import { refreshCounts, type PublicCounts } from './workspace-stats';
 import { Store } from './store';
 import { WelcomeGuide } from './onboarding';
 import { validatePublicationFields } from './form-schema';
@@ -56,6 +58,15 @@ let quitting=false;
 let dataRoot='';
 let store:Store;
 let vault:Vault;
+let mailbox:Mailbox;
+let includedCounts:PublicCounts;
+const mailControllers=new Map<string,AbortController>();
+function mailSync(owner:string){
+  if(SMOKE)return Promise.resolve();
+  let controller=mailControllers.get(owner);
+  if(!controller){controller=new AbortController();mailControllers.set(owner,controller);}
+  return mailbox.sync(owner,controller.signal).finally(()=>{if(mailControllers.get(owner)===controller)mailControllers.delete(owner);});
+}
 let client:Client;
 let sync:SyncEngine;
 let auth:Authentication|null=null;
@@ -101,7 +112,7 @@ else {
 }
 app.on('before-quit',event=>{
   if(!SMOKE&&!quitApproved&&window&&!window.isDestroyed()){event.preventDefault();void requestClose(false);return;}
-  quitting=true;authFlow++;sync?.cancel();crm?.cancel();guestPublishing?.cancel();
+  quitting=true;authFlow++;for(const c of mailControllers.values())c.abort();sync?.cancel();crm?.cancel();guestPublishing?.cancel();
   if(syncTimer)clearInterval(syncTimer);if(reconnectTimer)clearTimeout(reconnectTimer);
 });
 app.on('will-quit',()=>{try{store?.close();}catch{}});
@@ -164,6 +175,8 @@ async function initializeVault():Promise<Vault> {
 async function start():Promise<void> {
   dataRoot=path.join(app.getPath('userData'),'data');fs.mkdirSync(dataRoot,{recursive:true,mode:0o700});
   vault=await initializeVault();store=new Store(dataRoot,vault.codec());
+  mailbox=new Mailbox(store);
+  includedCounts=JSON.parse(fs.readFileSync(path.join(UI_ROOT,'data/public-counts.json'),'utf8'));
   const countries=JSON.parse(fs.readFileSync(path.join(UI_ROOT,'data/uma-countries.json'),'utf8'));
   countryCodes=new Set(countries.countries.map((row:{code:string})=>row.code));
   welcomeGuide=new WelcomeGuide(store,countryCodes);reminders=new OfflineReminders({root:dataRoot,vault,store});
@@ -212,11 +225,20 @@ async function start():Promise<void> {
 }
 function createWindow():void {
   const workArea=screen.getPrimaryDisplay().workAreaSize;
-  window=new BrowserWindow({width:Math.max(1100,Math.min(1440,workArea.width)),height:Math.max(700,Math.min(960,workArea.height)),minWidth:1100,minHeight:700,show:false,backgroundColor:'#f4f6f5',title:'Un Millón de Anuncios',icon:path.join(UI_ROOT,'assets/logo.png'),autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true,spellcheck:true}});
+  window=new BrowserWindow({width:Math.max(1100,Math.min(1440,workArea.width)),height:Math.max(700,Math.min(960,workArea.height)),minWidth:640,minHeight:480,show:false,backgroundColor:'#f4f6f5',title:'Un Millón de Anuncios',icon:path.join(UI_ROOT,'assets/logo.png'),autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true,spellcheck:true}});
+  // Fit the desktop layout to the work area on smaller laptops and in split view.
+  const desktop=window;
+  let fit=1;
+  const fitDesktop=()=>{
+    const ratio=Math.min(1,desktop.getContentSize()[0]/1120);
+    if(Math.abs(fit-ratio)>0.002){desktop.webContents.setZoomFactor(ratio);fit=ratio;}
+  };
+  desktop.on('resize',fitDesktop);
+  desktop.webContents.on('did-finish-load',()=>{fit=0;fitDesktop();});
   window.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   window.webContents.on('will-navigate',event=>event.preventDefault());
   window.webContents.on('will-attach-webview',event=>event.preventDefault());
-  window.on('ready-to-show',()=>{if(!SMOKE)window?.show();});
+  window.on('ready-to-show',()=>{if(!SMOKE){window?.maximize();window?.show();}});
   window.on('close',event=>{
     if(!SMOKE&&!quitApproved){event.preventDefault();void requestClose(!quitting&&store.getSettings().background);}
   });
@@ -235,7 +257,14 @@ async function runLocalWork(signal:AbortSignal,force:boolean):Promise<boolean> {
   const cancel=()=>{crm.cancel();guestPublishing.cancel();};signal.addEventListener('abort',cancel,{once:true});
   try {
     signal.throwIfAborted();
-    const results=await Promise.allSettled([guestPublishing.run(signal,force),crm.sync(force)]);
+    const owner=accountId();
+    const stopMail=()=>mailControllers.get(owner)?.abort();
+    signal.addEventListener('abort',stopMail,{once:true});
+    const savedCounts=store.getMeta<PublicCounts>('publicCounts');
+    const refresh=(!SMOKE&&(force||Date.now()-(savedCounts?.captured||0)>300000))
+      ?refreshCounts(client,store,signal).catch(()=>{}):Promise.resolve();
+    const results=await Promise.allSettled([guestPublishing.run(signal,force),crm.sync(force),mailSync(owner),refresh]);
+    signal.removeEventListener('abort',stopMail);
     const failed=results.find(result=>result.status==='rejected');
     if(failed?.status==='rejected')throw failed.reason;
     return localNetworkResponses>responsesBefore;
@@ -294,7 +323,7 @@ function notify(notice:Notice,owner:string):void {
   note.on('click',()=>{window?.show();window?.focus();});
   note.on('failed',()=>{});note.show();
 }
-const MIME:Record<string,string>={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.woff':'font/woff','.woff2':'font/woff2','.ttf':'font/ttf','.ico':'image/x-icon'};
+const MIME:Record<string,string>={'.mp4':'video/mp4','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.woff':'font/woff','.woff2':'font/woff2','.ttf':'font/ttf','.ico':'image/x-icon'};
 const CSP="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' uma: data:; font-src 'self' data:; connect-src 'self'; media-src uma:; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'";
 async function serveLocal(request:Request):Promise<Response> {
   try {
@@ -336,10 +365,59 @@ function imageMime(data:Buffer):string {
 async function handle(action:unknown,raw:unknown):Promise<unknown> {
   const input=cleanRecord(raw??{},action==='crm:report'?32*1024*1024:240_000);const owner=accountId();
   if(accountTransition&&(action==='auth:start'||action==='auth:logout'))throw new Error('Espera a que termine el cambio de cuenta.');
-  const scoped=new Set(['crm','crm:connect','crm:disconnect','crm:report','guest:activation','draft:save','draft:delete','draft:queue','draft:unqueue','draft:attach','draft:adopt','draft:import','draft:export','attachment:remove','favorite:toggle','notice:read','reminder:set','reminder:remove','auth:logout']);
+  const scoped=new Set(['workspace','crm','crm:connect','crm:disconnect','crm:report','guest:activation','draft:save','draft:delete','draft:queue','draft:unqueue','draft:attach','draft:adopt','draft:import','draft:export','attachment:remove','favorite:toggle','notice:read','reminder:set','reminder:remove','auth:logout']);
   if(typeof action==='string'&&scoped.has(action)&&input.expectedOwner!==owner)throw new Error('La cuenta ha cambiado. Vuelve a abrir esta sección; tus datos anteriores se conservan.');
   switch(action) {
     case 'state':return snapshot();
+    case 'workspace': {
+      const op=input.op, id=String(input.id||''), flow=authFlow;
+      if(op==='profile')return store.workspaceGet(owner,'profile','contact')||{};
+      if(op==='saveProfile'){
+        const values:Record<string,string>={};
+        for(const field of ['name','email','phone','country','city']){
+          const v=input[field];if(typeof v!=='string'||v.length>250)throw new Error('Campo de perfil no válido.');
+          values[field]=v.trim();
+        }
+        store.workspacePut(owner,'profile','contact',values);return values;
+      }
+      if(op==='visit'){
+        const item=visibleCatalog(store,bundledCatalogLanguage).catalog.find(row=>row.id===id);
+        if(item)store.noteListingVisit(owner,item);return {recorded:!!item};
+      }
+      if(op==='stats'){
+        const since=Number(input.since??0),until=Number(input.until??(Date.now()+1));
+        if(!Number.isSafeInteger(since)||!Number.isSafeInteger(until)||since<0||until<=since)throw new Error('Periodo no válido.');
+        const counts=store.getMeta<PublicCounts>('publicCounts');
+        return {site:counts&&counts.captured>includedCounts.captured?counts:includedCounts,local:store.visitCounts(owner,since,until)};
+      }
+      if(op==='mailList')return mailbox.list(owner);
+      if(op==='mailRead')return mailbox.read(owner,id);
+      if(op==='mailConfig'){mailbox.configure(owner,input);return mailbox.list(owner);}
+      if(op==='mailDisconnect'){mailbox.disconnect(owner);return mailbox.list(owner);}
+      if(op==='mailSave'||op==='mailQueue'){
+        const m=mailbox.save(owner,input,op==='mailQueue');
+        if(op==='mailQueue'&&store.getSettings().autoSync&&sync.state.online)void mailSync(owner);
+        return m;
+      }
+      if(op==='mailCancel'){mailbox.cancel(owner,id);return mailbox.list(owner);}
+      if(op==='mailRemove'){mailbox.remove(owner,id);return mailbox.list(owner);}
+      if(op==='mailSync'){await mailSync(owner);sameAccount(owner,flow);return mailbox.list(owner);}
+      if(op==='mailAttach'){
+        const chosen=await dialog.showOpenDialog(window!,{properties:['openFile']});sameAccount(owner,flow);
+        if(!chosen.canceled){
+          const file=chosen.filePaths[0];if(!fs.statSync(file).isFile()||fs.statSync(file).size>MAX_ATTACHMENT)throw new Error('El máximo por mensaje es de 5 MB.');
+          mailbox.attach(owner,id,path.basename(file),fs.readFileSync(file));
+        }
+        return mailbox.read(owner,id);
+      }
+      if(op==='mailFile'){
+        const part=mailbox.file(owner,id,String(input.fileId));
+        const selected=await dialog.showSaveDialog(window!,{defaultPath:path.basename(part.name).replace(/[<>:"/\\|?*\x00-\x1f]/g,'_')||'adjunto'});sameAccount(owner,flow);
+        if(!selected.canceled&&selected.filePath)atomicWrite(selected.filePath,part.bytes);
+        return {saved:!selected.canceled};
+      }
+      throw new Error('Acción no disponible.');
+    }
     case 'crm':return crm.handle(input);
     case 'crm:connect':return connectCrm();
     case 'crm:disconnect':await disconnectCrm();break;
@@ -515,6 +593,7 @@ async function attach(owner:string,id:string):Promise<void> {
 async function beginAccountTransition():Promise<void> {
   if(accountTransition)throw new Error('Ya se está cambiando la cuenta.');
   accountTransition=true;
+  mailControllers.get(accountId())?.abort();
   try {
     if(window&&!window.isDestroyed()) {
       const saved=await window.webContents.executeJavaScript('window.UMA_ACCOUNT_TRANSITION.begin()');

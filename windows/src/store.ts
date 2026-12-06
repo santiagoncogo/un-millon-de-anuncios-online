@@ -97,6 +97,11 @@ export class Store {
         PRAGMA user_version = 1;
       `);
     });
+    this.db.exec(`CREATE TABLE IF NOT EXISTS workspace_records (
+      owner TEXT NOT NULL, area TEXT NOT NULL, id TEXT NOT NULL, payload TEXT NOT NULL,
+      PRIMARY KEY(owner,area,id));
+      CREATE TABLE IF NOT EXISTS listing_visits (owner TEXT NOT NULL, visited INTEGER NOT NULL, payload TEXT NOT NULL);
+      CREATE INDEX IF NOT EXISTS visits_period ON listing_visits(owner,visited);`);
     for (const suffix of ['', '-wal', '-shm']) {
       const path = join(this.root, `uma.sqlite${suffix}`);
       if (existsSync(path)) { try { chmodSync(path, 0o600); } catch { /* Windows uses the inherited user ACL. */ } }
@@ -124,6 +129,44 @@ export class Store {
     return fail('PRIVATE_DATA_LOCKED', 'El formato de los datos locales no se puede abrir.');
   }
 
+  moveWorkspaceRecords(owner:string,from:string,to:string):void {
+    if(from===to)return;
+    this.transaction(()=>{
+      this.db.prepare('INSERT OR IGNORE INTO workspace_records SELECT owner,?,id,payload FROM workspace_records WHERE owner=? AND area=?').run(to,account(owner),from);
+      this.db.prepare('DELETE FROM workspace_records WHERE owner=? AND area=?').run(account(owner),from);
+    });
+  }
+  workspaceGet<T>(owner:string, area:string, key:string):T|null {
+    const row=this.db.prepare('SELECT payload FROM workspace_records WHERE owner=? AND area=? AND id=?').get(account(owner),area,key) as {payload:string}|undefined;
+    return row ? this.decode<T>(row.payload) : null;
+  }
+  workspacePut(owner:string, area:string, key:string, value:unknown):void {
+    this.db.prepare('INSERT INTO workspace_records VALUES(?,?,?,?) ON CONFLICT(owner,area,id) DO UPDATE SET payload=excluded.payload')
+      .run(account(owner),area,key,this.encode(value));
+  }
+  workspaceList<T>(owner:string, area:string):T[] {
+    const rows=this.db.prepare('SELECT payload FROM workspace_records WHERE owner=? AND area=?').all(account(owner),area) as {payload:string}[];
+    return rows.map(row=>this.decode<T>(row.payload));
+  }
+  workspaceRemove(owner:string, area:string, key:string):void {
+    this.db.prepare('DELETE FROM workspace_records WHERE owner=? AND area=? AND id=?').run(account(owner),area,key);
+  }
+  noteListingVisit(owner:string, item:Listing, at=Date.now()):void {
+    this.db.prepare('INSERT INTO listing_visits VALUES(?,?,?)').run(account(owner),at,
+      this.encode({id:item.id,title:item.title,country:item.country||'',city:item.location||''}));
+  }
+  visitCounts(owner:string, since:number, until:number) {
+    const rows=this.db.prepare('SELECT payload FROM listing_visits WHERE owner=? AND visited>=? AND visited<?')
+      .iterate(account(owner),since,until);
+    const totals=new Map<string,{id:string;title:string;country:string;city:string;views:number}>();
+    for(const row of rows){
+      const item=this.decode<{id:string;title:string;country:string;city:string}>(String(row.payload));
+      const key=JSON.stringify([item.id,item.country,item.city]);
+      const prior=totals.get(key);
+      if(prior)prior.views++;else totals.set(key,{...item,views:1});
+    }
+    return [...totals.values()].sort((a,b)=>b.views-a.views);
+  }
   getMeta<T = unknown>(key: string): T | null {
     const row = this.db.prepare('SELECT value FROM meta WHERE key=?').get(key) as { value: string } | undefined;
     return row ? JSON.parse(row.value) as T : null;

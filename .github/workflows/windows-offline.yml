@@ -28,7 +28,7 @@ jobs:
         working-directory: windows
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-      UMA_EXPECTED_VERSION: '0.4.0'
+      UMA_EXPECTED_VERSION: '0.5.0'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -63,7 +63,7 @@ jobs:
       - name: Verificar portable y conservación entre procesos
         shell: pwsh
         run: |
-          $env:UMA_SMOKE_EXE = Join-Path $PWD 'release/UMA-Windows-Portable-x64-0.4.0.exe'
+          $env:UMA_SMOKE_EXE = Join-Path $PWD 'release/UMA-Windows-Portable-x64-0.5.0.exe'
           $env:UMA_TEST_OUTPUT = Join-Path $PWD 'test-results/portable'
           $env:UMA_EXPECTED_CHANNEL = 'portable'
           node scripts/electron-smoke.cjs --restart
@@ -74,7 +74,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           UMA_TEST_OUTPUT: ${{ github.workspace }}/windows/test-results/upgrade
         run: |
-          # The exact released 0.3.0 installer is installed before 0.4.0.
+          # The exact released 0.3.0 installer is installed before 0.5.0.
           node scripts/electron-upgrade.cjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Empaquetar MSIX con identidad de prueba
@@ -98,17 +98,17 @@ jobs:
           New-Item -ItemType Directory -Force 'release' | Out-Null
           $files = Get-ChildItem 'release' -File | Where-Object { $_.Extension -in '.exe', '.msix' }
           $lines = @($files | Sort-Object Name | ForEach-Object { (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + $_.Name })
-          [System.IO.File]::WriteAllLines((Join-Path $PWD 'release/SHA256SUMS-Windows-0.4.0.txt'), $lines, [System.Text.UTF8Encoding]::new($false))
+          [System.IO.File]::WriteAllLines((Join-Path $PWD 'release/SHA256SUMS-Windows-0.5.0.txt'), $lines, [System.Text.UTF8Encoding]::new($false))
           $appcert = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits/10/App Certification Kit/appcert.exe'
           @{ status = 'pending'; passed = $false; executed = $false; executableAvailable = (Test-Path -LiteralPath $appcert); sessionId = [System.Diagnostics.Process]::GetCurrentProcess().SessionId; operatingSystem = [System.Environment]::OSVersion.VersionString; reason = 'La compilación y el ensayo MSIX no equivalen a WACK ni a certificación de Microsoft Store. Ejecutar el kit y revisar sus informes en un equipo de aceptación Windows 11.' } | ConvertTo-Json | Set-Content 'release/WACK-status.json' -Encoding utf8
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: UMA-Windows-0.4.0-Executables-x64
+          name: UMA-Windows-0.5.0-Executables-x64
           path: |
             windows/release/UMA-Windows-Setup-x64-*.exe
             windows/release/UMA-Windows-Portable-x64-*.exe
-            windows/release/SHA256SUMS-Windows-0.4.0.txt
+            windows/release/SHA256SUMS-Windows-0.5.0.txt
             windows/test-results/development/**
             windows/test-results/unpacked/**
             windows/test-results/portable/**
@@ -122,7 +122,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: UMA-Windows-0.4.0-MicrosoftStore-Preparation
+          name: UMA-Windows-0.5.0-MicrosoftStore-Preparation
           path: |
             windows/release/*.msix
             windows/release/*.json
@@ -130,7 +130,7 @@ jobs:
             windows/release/*-unpack.log
             windows/release/WACK-status.json
             windows/release/store-assets/**
-            windows/release/SHA256SUMS-Windows-0.4.0.txt
+            windows/release/SHA256SUMS-Windows-0.5.0.txt
             windows/test-results/msix/**
             windows/test-results/unpacked/store-*.png
             windows/store/**

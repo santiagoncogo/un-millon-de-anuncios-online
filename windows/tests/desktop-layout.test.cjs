@@ -35,6 +35,7 @@ test('Windows uses the full desktop website at 1280, 1440 and 1920 pixels with e
     assert.ok(Math.abs(size.workbar.y - size.header.height - size.banner.height) < 2, 'The page must not reserve the fixed header twice: ' + message);
     assert.ok(size.desktopCampaign.width > 300 && size.desktopCampaign.height > 100, message);
     assert.ok(size.right.x > size.left.x + size.left.width - 2 && size.left.width > 300 && size.right.width > 300, 'Desktop welcome and carousel must remain side by side: ' + message);
+    assert.ok(Math.abs(size.left.x)<1 && Math.abs(size.right.x+size.right.width-size.documentWidth)<2,'The two hero columns should span the content viewport: '+message);
     assert.equal(size.activeHome, true, message);
     assert.equal(size.footer, true, message);
     assert.ok(size.localImages.length >= 3, message);

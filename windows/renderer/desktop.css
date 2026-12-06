@@ -111,3 +111,39 @@ body.desktop-dark{--desktop-ink:#e8f4ec;--desktop-line:#3b5545;--desktop-muted:#
 .welcome>img{float:inline-start;margin-inline-end:1rem;object-fit:contain;}
 .welcome>select{max-width:100%;min-width:220px;margin:.5rem 0;padding:.6rem;border:1px solid #b8d0c1;border-radius:8px;}
 .welcome>label{display:block;font-weight:600;}
+
+/* Keep the outer edge of each section aligned with the viewport. Gutters belong
+   to controls and text, never to a fixed-width page or hero wrapper. */
+html body.uma-windows #app-shell #local-content,
+html body.uma-windows #app-shell #local-content .desktop-public-content,
+html body.uma-windows #app-shell #local-content .desktop-public-content main,
+html body.uma-windows #app-shell #local-content .desktop-public-content main > :is(section,div,nav):not([hidden]),
+html body.uma-windows #app-shell #local-content .desktop-public-content :is(.mv-container,.mv-content,.mv-entry-content,.mv-hero-with-sides,.mv-hero-split-grid,.uma-jobs-shell,.u532wrap,.u531wrap,.uma-cp-wrap),
+html body.uma-windows #app-shell :is(.desktop-card,.crm-workspace),
+html body.uma-windows #app-shell :is(#offline-header,#offline-footer) .mv-container {
+  inline-size:100%!important;max-inline-size:none!important;max-width:none!important;margin-inline:0!important;
+}
+html body.uma-windows #app-shell #local-content .desktop-public-content :is(main,.mv-hero-split,.mv-hero-with-sides,.mv-hero-split-grid),
+html body.uma-windows #app-shell #local-content .crm-workspace {padding-inline:0!important}
+html body.uma-windows #app-shell #local-content .mv-hero-split-grid {
+  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:0!important;
+}
+html body.uma-windows #app-shell #local-content :is(.mv-hero-split-left,.mv-hero-split-right,.uma519-desktop,.uma515-company){
+  width:100%!important;min-width:0!important;max-width:none!important;margin-inline:0!important;
+}
+html body.uma-windows #app-shell #local-content .desktop-card {border-inline:0;border-radius:0}
+.workspace-form{display:grid;gap:.65rem;max-width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
+.workspace-form .desktop-field{margin-block:.25rem}
+.workspace-form>:is(.desktop-actions,p,button),.workspace-form>.desktop-field:has(textarea){grid-column:1/-1}
+.workspace-form>button{justify-self:start}
+.workspace-form textarea{min-height:12rem}
+.workspace-filters{display:flex;align-items:end;gap:1rem;flex-wrap:wrap}
+.workspace-filters label{flex:1;min-width:12rem}
+.workspace-scroll{max-width:100%;overflow:auto}
+.workspace-scroll table{width:100%;border-collapse:collapse;margin:1rem 0}
+.workspace-scroll :is(th,td){text-align:start;padding:.6rem;border-bottom:1px solid var(--desktop-line)}
+.workspace-scroll th{background:var(--desktop-soft)}
+.workspace-body{white-space:pre-wrap;overflow-wrap:anywhere}
+.workspace-video{display:block;width:100%;max-height:70vh;object-fit:contain;background:#121212}
+html body.uma-windows #app-shell #local-content .mv-hero-split-grid {align-items:stretch!important}
+html body.uma-windows #app-shell #local-content .mv-hero-split-right {align-self:stretch!important;height:auto!important;max-height:none!important}

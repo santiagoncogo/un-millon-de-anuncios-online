@@ -59,6 +59,7 @@ def capture():
                         price=row.get("price", ""), currency=text(row.get("currency")),
                         category=", ".join(text(x.get("name")) for x in row.get("categories", [])),
                         location=text(row.get("location", {}).get("city")),
+                        country=text(row.get("location", {}).get("country")), views=row.get("views") if type(row.get("views")) is int else None,
                         language="es", downloadedAt=captured, bundled=True)
             images = row.get("images") or []
             if images:

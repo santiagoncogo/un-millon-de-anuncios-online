@@ -8,7 +8,7 @@
   const history = [];
   const packagedPages = new Map();
   let countries=[], welcomeDismissed=false, welcomeKey='', publicChrome=null, pageActions=null, crmView=null;
-  const t = key => window.UMA_I18N.words[language]?.[key] || window.UMA_I18N.words.es[key] || key;
+  const t = key => ['localProfile','mail','metrics'].includes(key)?window.UMA_WORKSPACE.word(language,key):window.UMA_I18N.words[language]?.[key] || window.UMA_I18N.words.es[key] || key;
   const el = (tag,text,className) => { const n=document.createElement(tag); if(text!=null)n.textContent=String(text);if(className)n.className=className;return n; };
   const time = value => { if(!value)return t('never');const d=new Date(value);return Number.isNaN(d.valueOf())?t('never'):new Intl.DateTimeFormat(language,{dateStyle:'medium',timeStyle:'short'}).format(d); };
   const bytes = n => `${((Number(n)||0)/1048576).toLocaleString(language,{maximumFractionDigits:1})} MB`;
@@ -16,7 +16,7 @@
   const message = error => typeof error==='string'?error:(error?.message||t('error'));
   const pending = () => (state?.drafts||[]).filter(d=>['queued','sending','auth_required','rejected','conflict'].includes(d.state));
   const draftFor = id => (state?.drafts||[]).find(d=>d.id===id);
-  const accountScoped=new Set(['crm','crm:connect','crm:disconnect','crm:report','guest:activation','draft:save','draft:delete','draft:queue','draft:unqueue','draft:attach','draft:adopt','draft:import','draft:export','attachment:remove','favorite:toggle','notice:read','reminder:set','reminder:remove','auth:logout']);
+  const accountScoped=new Set(['workspace','crm','crm:connect','crm:disconnect','crm:report','guest:activation','draft:save','draft:delete','draft:queue','draft:unqueue','draft:attach','draft:adopt','draft:import','draft:export','attachment:remove','favorite:toggle','notice:read','reminder:set','reminder:remove','auth:logout']);
 
   function button(label,handler,className='desktop-button') {
     const b=el('button',label,className);b.type='button';
@@ -46,6 +46,7 @@
       clearTimeout(autosaveTimer);editor=null;route='account';routeArgs={};if($('panel').open)$('panel').close();renderRoute();
     }else if(oldLanguage!==language){renderRoute({view});}
     else if(route==='crm'&&crmView){paintChrome();crmView.update?.(next);restoreView(view);}
+    else if(route==='mail'){paintChrome();window.UMA_WORKSPACE.refresh();}
     else if(editor){paintChrome();renderAttachments();updateEditorStatus();updateReminderStatus();restoreView(view);}
     else if(['drafts','queue','notices','account','favorites','catalog','listing'].includes(route)||(bundle.pages?.[route]&&wasSyncing&&!next.connection?.syncing)){renderRoute({view});}
     else{paintChrome();restoreView(view);}
@@ -135,7 +136,7 @@
     for(const b of $('offline-header').querySelectorAll('button[aria-label^="Pausar"]'))b.onclick=()=>{const area=b.parentElement;if(!area)return;const paused=area.classList.toggle('desktop-paused');b.textContent=paused?'▶':'Ⅱ';b.setAttribute('aria-pressed',String(paused));};
     const tools=$('desktop-tools');tools.replaceChildren();
     const back=button(`‹ ${t('back')}`,goBack,'desktop-tool');back.disabled=!history.length;tools.append(back);
-    for(const key of ['catalog','crm','drafts','queue','settings']){
+    for(const key of ['catalog','crm','localProfile','mail','metrics','drafts','queue','settings']){
       const waiting=pending().length+(state.guestDrafts||[]).filter(d=>['queued','sending','auth_required','conflict'].includes(d.state)).length;
       const title=key==='queue'&&waiting?`${t(key)} (${waiting})`:t(key);
       const b=button(title,()=>navigate(key),'desktop-tool');b.classList.toggle('active',route===key);tools.append(b);
@@ -156,7 +157,7 @@
   }
   function updateClock(){const now=new Date(),date=new Intl.DateTimeFormat(language,{weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(now),hour=new Intl.DateTimeFormat(language,{hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(now);for(const node of $('offline-header').querySelectorAll('.mv-mobile-final-clock,.mv-desktop-master-clock')){const spans=node.querySelectorAll('span');if(spans.length>=3){spans[0].textContent=date;spans[spans.length-1].textContent=hour;}else if(node.querySelector('strong')&&spans.length){node.querySelector('strong').textContent=date;spans[0].textContent=hour;}}}
   function showPanel(title,contents,kind=''){const panel=$('panel');panel.dataset.kind=kind;$('panel-title').textContent=title;$('panel-content').replaceChildren(...contents);if(!panel.open)panel.showModal();}
-  function showMenu(){showPanel(t('menu'),['home','catalog','crm','categories','plans','directories','community','publish','transport','jobs','account','favorites','drafts','queue','notices','settings','contact','privacy','terms','help'].map(k=>button(t(k),()=>{$('panel').close();return navigate(k);})).concat(button(t('language'),showLanguages)));}
+  function showMenu(){showPanel(t('menu'),['home','catalog','crm','categories','plans','directories','community','publish','transport','jobs','account','localProfile','mail','metrics','favorites','drafts','queue','notices','settings','contact','privacy','terms','help'].map(k=>button(t(k),()=>{$('panel').close();return navigate(k);})).concat(button(t('language'),showLanguages)));}
   function showLanguages(){showPanel(t('language'),Object.entries(localeNames).map(([lang,label])=>button(label,async()=>{if(!await flushEditor())return;await call('settings:update',{language:lang});$('panel').close();})));}
   async function confirmAction(text,action){
     showPanel(t('confirm'),[el('p',text),button(t('confirm'),async b=>{b.disabled=true;try{await action();$('panel').close();}finally{b.disabled=false;}},'desktop-button danger'),button(t('cancel'),()=>$('panel').close(),'desktop-button secondary')]);
@@ -164,6 +165,7 @@
   async function navigate(next,args={},push=true){
     if(!await flushEditor())return false;
     if(push&&(next!==route||JSON.stringify(args)!==JSON.stringify(routeArgs)))history.push({route,args:routeArgs});
+    if(next==='listing'&&args.id&&(route!=='listing'||routeArgs.id!==args.id))await call('workspace',{op:'visit',id:String(args.id)});
     route=next;routeArgs=args;editor=null;clearTimeout(autosaveTimer);await renderRoute();window.scrollTo(0,0);return true;
   }
   async function goBack(){const opened=document.querySelector('dialog[open]');if(opened){opened.close();return;}const last=history.pop();if(last && !await navigate(last.route,last.args,false))history.push(last);}
@@ -172,13 +174,16 @@
     if(u.origin!==SITE)return {external:u.href};
     const p=u.pathname.replace(/\/+$/,'')||'/';
     const aliases={'/buscar':'catalog','/publicar':'publish','/perfil':'account','/mi-cuenta':'account','/login':'account','/notificaciones':'notices','/favoritos':'favorites','/app-almacenamiento':'settings','/configuracion':'settings','/ayuda':'help','/planes':'plans','/crm-msv':'crm','/crm':'crm'};
+    Object.assign(aliases,{'/inmobiliaria':'properties','/espacios-publicitarios':'plans','/anuncios':'catalog','/recientes':'catalog','/estadisticas':'metrics','/correo':'mail','/gmail':'mail','/registro':'account','/mi-perfil-local':'localProfile'});
+    if(['/vistas-desde-el-inicio','/vistas-24-horas','/anuncios-24-horas','/anuncios-desde-el-inicio','/analitica/pais','/vistas'].includes(p))return {route:'metrics',args:{source:p==='/vistas'?'listings':'site',period:p.includes('24-horas')?'day':'ever'}};
     if(aliases[p])return {route:aliases[p]};
     if(p==='/directorios'&&u.searchParams.get('sector'))return {route:'sector-'+u.searchParams.get('sector')};
     const found=Object.entries(bundle.paths||{}).find(([,path])=>new URL(path,SITE).pathname.replace(/\/+$/,'')===p.replace(/\/+$/,''));
     if(found)return {route:found[0]};
     const listing=(state.catalog||[]).find(item=>{try{return new URL(item.url,SITE).pathname.replace(/\/+$/,'')===p;}catch{return false;}});
     if(listing)return {route:'listing',args:{id:listing.id}};
-    if(p.startsWith('/categoria/'))return {route:'catalog',args:{query:decodeURIComponent(p.split('/')[2]||'').replaceAll('-',' ')}};
+    if(/^\/(category|categoria)\//.test(p))return {route:'catalog',args:{query:decodeURIComponent(p.split('/').at(-1)||'').replaceAll('-',' ')}};
+    if(p.startsWith('/anuncios/')){const match=(state.catalog||[]).find(row=>new URL(row.url,SITE).pathname.split('/').filter(Boolean).at(-1)===p.split('/').at(-1));if(match)return {route:'listing',args:{id:match.id}};}
     return {route:'unavailable',args:{url:u.href}};
   }
   async function follow(raw){const dest=routeFor(raw);if(!dest)return;if(dest.external)return call('open:external',{url:dest.external});return navigate(dest.route,dest.args||{});}
@@ -189,7 +194,7 @@
   function originalNotice(source='es'){return el('p',source==='es'?t('originalLanguage'):`${t('downloadedLanguage')}: ${localeNames[source]||source}`,'desktop-language-note');}
 
   async function renderRoute(options){
-    const view=options?.view;
+    const view=options?.view;window.UMA_WORKSPACE.dispose();
     if(crmView){crmView.dispose();crmView=null;}
     const ticket=++renderId;clearInterval(sliderTimer);editor=null;paintChrome();
     const main=$('local-content');main.setAttribute('aria-busy','true');
@@ -205,6 +210,8 @@
       }else{
         disposePageActions();publicChrome=null;window.UMA_PUBLIC_VIEW.bundled();paintChrome();main.replaceChildren();
         switch(route){
+          case 'localProfile':case 'mail':case 'metrics':
+            await window.UMA_WORKSPACE.mount(main,route,{el,button,card,actions,state,tell,language,call,isCurrent:()=>ticket===renderId,args:routeArgs});break;
           case 'catalog':renderCatalog(main);break;
           case 'favorites':renderCatalog(main,true);break;
           case 'listing':renderListing(main);break;
@@ -233,6 +240,10 @@
     const stamp=el('div',null,'desktop-snapshot');stamp.append(el('small',`${t('savedCopy')} · ${time(date||bundle.captured)}`),el('small',t('snapshotNote')));
     main.replaceChildren(stamp);if(sourceLanguage!==language)main.append(originalNotice(sourceLanguage));main.append(content);
     // Local search is explicit; forms in saved markup never submit to a network endpoint.
+    if(route==='videos'){
+      const link=[...content.querySelectorAll('a[data-link]')].find(a=>a.dataset.link?.endsWith('/pharmacie-du-port/'));
+      if(link){const player=el('video',null,'workspace-video');player.controls=true;player.preload='metadata';player.src='assets/media/pharmacie-du-port.mp4';link.before(player);}
+    }
     for(const form of content.querySelectorAll('form'))form.addEventListener('submit',e=>{e.preventDefault();navigate('catalog',{query:form.querySelector('input[type="search"],input[type="text"]')?.value||''});});
     for(const box of content.querySelectorAll('.mv-hero-search,.u532search')){
       const query=box.querySelector('input');const submit=box.querySelector('button');
@@ -282,6 +293,7 @@
   function renderListing(main){
     const item=(state.catalog||[]).find(x=>String(x.id)===String(routeArgs.id));if(!item){main.append(card(t('notDownloaded')));return;}
     const c=card(item.title);catalogStamp(c);const image=el('img',null,'desktop-detail-image');image.alt=item.title;setPublicImage(image,item.localImage,packagedImage(item.image));c.append(image);
+    if(String(item.id)==='849'){const player=el('video',null,'workspace-video');player.controls=true;player.preload='metadata';player.src='assets/media/pharmacie-du-port.mp4';c.append(player);}
     if(item.price!==undefined&&item.price!=='')c.append(el('strong',`${item.price} ${item.currency||'XAF'}`,'desktop-price'));
     const text=el('div',null,'desktop-listing-body');hydrateMarkup(text,item.body||item.excerpt||'');c.append(text,el('p',t('snapshotNote'),'desktop-muted'));
     const favorite=(state.favorites||[]).map(String).includes(String(item.id));
@@ -358,7 +370,7 @@
       if(session.revision===revision)session.dirty=false;updateEditorStatus();return session.id;
     });return saving;
   }
-  async function flushEditor(){clearTimeout(autosaveTimer);try{if(crmView&&await crmView.flush()===false)return false;await saveEditor();await saving;return true;}catch(error){showError(t('leaveUnsaved')+' '+message(error));return false;}}
+  async function flushEditor(){clearTimeout(autosaveTimer);try{await window.UMA_WORKSPACE?.flush();if(crmView&&await crmView.flush()===false)return false;await saveEditor();await saving;return true;}catch(error){showError(t('leaveUnsaved')+' '+message(error));return false;}}
   async function submitDraft(){
     const form=$('draft-form');if(!form.reportValidity()){tell(t('fieldRequired'),true);return;}
     await saveEditor(true);const draft=draftFor(editor?.id);
@@ -414,7 +426,7 @@
     }else c.append(el('h2',t('guest')),el('p',t('guestDraft')),button(t('login'),startAuth,'desktop-button primary'));
     const bridge=state.connection?.bridgeAvailable;
     c.append(el('p',t(bridge===true?'bridgeReady':bridge===false?'bridgeMissing':'bridgeUnknown'),'desktop-muted desktop-bridge-state'));
-    c.append(actions(...['crm','drafts','queue','favorites','notices','settings'].map(key=>button(t(key),()=>navigate(key),'desktop-button secondary'))));appendGuestDrafts(c);appendAccountCollections(c);main.append(c);
+    c.append(actions(...['localProfile','crm','mail','metrics','drafts','queue','favorites','notices','settings'].map(key=>button(t(key),()=>navigate(key),'desktop-button secondary'))));appendGuestDrafts(c);appendAccountCollections(c);main.append(c);
   }
   function appendGuestDrafts(c,onlyPending=false){
     const rows=(state.guestDrafts||[]).filter(d=>!onlyPending||['queued','sending','auth_required','conflict','rejected'].includes(d.state));

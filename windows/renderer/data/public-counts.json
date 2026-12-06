@@ -1,0 +1,631 @@
+{
+  "captured": 1796586901000,
+  "periods": {
+    "all": {
+      "views": 28747,
+      "sessions": 8575,
+      "countries": [
+        {
+          "code": "GQ",
+          "name": "Guinea Ecuatorial",
+          "views": 4349,
+          "sessions": 1617
+        },
+        {
+          "code": "US",
+          "name": "Estados Unidos",
+          "views": 1436,
+          "sessions": 1141
+        },
+        {
+          "code": "ES",
+          "name": "España",
+          "views": 439,
+          "sessions": 398
+        },
+        {
+          "code": "NL",
+          "name": "Netherlands",
+          "views": 419,
+          "sessions": 144
+        },
+        {
+          "code": "CN",
+          "name": "China",
+          "views": 98,
+          "sessions": 98
+        },
+        {
+          "code": "TR",
+          "name": "Türkiye",
+          "views": 93,
+          "sessions": 31
+        },
+        {
+          "code": "FR",
+          "name": "Francia",
+          "views": 65,
+          "sessions": 45
+        },
+        {
+          "code": "CA",
+          "name": "Canada",
+          "views": 63,
+          "sessions": 26
+        },
+        {
+          "code": "DE",
+          "name": "Germany",
+          "views": 62,
+          "sessions": 52
+        },
+        {
+          "code": "GB",
+          "name": "United Kingdom",
+          "views": 55,
+          "sessions": 35
+        },
+        {
+          "code": "CM",
+          "name": "Camerún",
+          "views": 41,
+          "sessions": 28
+        },
+        {
+          "code": "FI",
+          "name": "Finland",
+          "views": 39,
+          "sessions": 39
+        },
+        {
+          "code": "IN",
+          "name": "India",
+          "views": 30,
+          "sessions": 14
+        },
+        {
+          "code": "TG",
+          "name": "Togo",
+          "views": 23,
+          "sessions": 5
+        },
+        {
+          "code": "BE",
+          "name": "Belgium",
+          "views": 22,
+          "sessions": 21
+        },
+        {
+          "code": "BR",
+          "name": "Brazil",
+          "views": 22,
+          "sessions": 22
+        },
+        {
+          "code": "SG",
+          "name": "Singapore",
+          "views": 22,
+          "sessions": 19
+        },
+        {
+          "code": "NG",
+          "name": "Nigeria",
+          "views": 20,
+          "sessions": 9
+        },
+        {
+          "code": "BD",
+          "name": "Bangladesh",
+          "views": 18,
+          "sessions": 6
+        },
+        {
+          "code": "GW",
+          "name": "Guinea-Bissau",
+          "views": 13,
+          "sessions": 8
+        },
+        {
+          "code": "KZ",
+          "name": "Kazakhstan",
+          "views": 12,
+          "sessions": 11
+        },
+        {
+          "code": "LB",
+          "name": "Lebanon",
+          "views": 12,
+          "sessions": 5
+        },
+        {
+          "code": "PL",
+          "name": "Poland",
+          "views": 12,
+          "sessions": 12
+        },
+        {
+          "code": "RO",
+          "name": "Romania",
+          "views": 12,
+          "sessions": 9
+        },
+        {
+          "code": "MA",
+          "name": "Morocco",
+          "views": 11,
+          "sessions": 7
+        },
+        {
+          "code": "SE",
+          "name": "Sweden",
+          "views": 11,
+          "sessions": 10
+        },
+        {
+          "code": "CH",
+          "name": "Switzerland",
+          "views": 8,
+          "sessions": 6
+        },
+        {
+          "code": "IE",
+          "name": "Ireland",
+          "views": 7,
+          "sessions": 7
+        },
+        {
+          "code": "CL",
+          "name": "Chile",
+          "views": 6,
+          "sessions": 6
+        },
+        {
+          "code": "UG",
+          "name": "Uganda",
+          "views": 6,
+          "sessions": 1
+        },
+        {
+          "code": "GA",
+          "name": "Gabon",
+          "views": 5,
+          "sessions": 5
+        },
+        {
+          "code": "GH",
+          "name": "Ghana",
+          "views": 5,
+          "sessions": 5
+        },
+        {
+          "code": "MY",
+          "name": "Malaysia",
+          "views": 5,
+          "sessions": 5
+        },
+        {
+          "code": "SN",
+          "name": "Senegal",
+          "views": 5,
+          "sessions": 5
+        },
+        {
+          "code": "CO",
+          "name": "Colombia",
+          "views": 4,
+          "sessions": 4
+        },
+        {
+          "code": "ID",
+          "name": "Indonesia",
+          "views": 4,
+          "sessions": 4
+        },
+        {
+          "code": "VN",
+          "name": "Viet Nam",
+          "views": 4,
+          "sessions": 4
+        },
+        {
+          "code": "ZA",
+          "name": "South Africa",
+          "views": 4,
+          "sessions": 4
+        },
+        {
+          "code": "AE",
+          "name": "United Arab Emirates",
+          "views": 3,
+          "sessions": 2
+        },
+        {
+          "code": "AR",
+          "name": "Argentina",
+          "views": 3,
+          "sessions": 3
+        },
+        {
+          "code": "CZ",
+          "name": "Czechia",
+          "views": 3,
+          "sessions": 3
+        },
+        {
+          "code": "EC",
+          "name": "Ecuador",
+          "views": 3,
+          "sessions": 3
+        },
+        {
+          "code": "EG",
+          "name": "Egypt",
+          "views": 3,
+          "sessions": 1
+        },
+        {
+          "code": "HK",
+          "name": "Hong Kong",
+          "views": 3,
+          "sessions": 3
+        },
+        {
+          "code": "JP",
+          "name": "Japón",
+          "views": 3,
+          "sessions": 3
+        },
+        {
+          "code": "MX",
+          "name": "Mexico",
+          "views": 3,
+          "sessions": 3
+        },
+        {
+          "code": "PY",
+          "name": "Paraguay",
+          "views": 3,
+          "sessions": 3
+        },
+        {
+          "code": "AT",
+          "name": "Austria",
+          "views": 2,
+          "sessions": 2
+        },
+        {
+          "code": "BG",
+          "name": "Bulgaria",
+          "views": 2,
+          "sessions": 1
+        },
+        {
+          "code": "CI",
+          "name": "Côte d'Ivoire",
+          "views": 2,
+          "sessions": 2
+        },
+        {
+          "code": "GR",
+          "name": "Greece",
+          "views": 2,
+          "sessions": 2
+        },
+        {
+          "code": "IT",
+          "name": "Italy",
+          "views": 2,
+          "sessions": 2
+        },
+        {
+          "code": "ML",
+          "name": "Mali",
+          "views": 2,
+          "sessions": 2
+        },
+        {
+          "code": "MR",
+          "name": "Mauritania",
+          "views": 2,
+          "sessions": 2
+        },
+        {
+          "code": "NO",
+          "name": "Norway",
+          "views": 2,
+          "sessions": 1
+        },
+        {
+          "code": "PE",
+          "name": "Peru",
+          "views": 2,
+          "sessions": 2
+        },
+        {
+          "code": "PH",
+          "name": "Philippines",
+          "views": 2,
+          "sessions": 2
+        },
+        {
+          "code": "PK",
+          "name": "Pakistan",
+          "views": 2,
+          "sessions": 2
+        },
+        {
+          "code": "PT",
+          "name": "Portugal",
+          "views": 2,
+          "sessions": 2
+        },
+        {
+          "code": "TN",
+          "name": "Tunisia",
+          "views": 2,
+          "sessions": 2
+        },
+        {
+          "code": "AU",
+          "name": "Australia",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "AZ",
+          "name": "Azerbaijan",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "BF",
+          "name": "Burkina Faso",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "BO",
+          "name": "Bolivia, Plurinational State of",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "CU",
+          "name": "Cuba",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "IQ",
+          "name": "Iraq",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "KR",
+          "name": "Korea, Republic of",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "MD",
+          "name": "Moldova, Republic of",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "MT",
+          "name": "Malta",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "NI",
+          "name": "Nicaragua",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "NP",
+          "name": "Nepal",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "RU",
+          "name": "Russian Federation",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "SD",
+          "name": "Sudan",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "SV",
+          "name": "El Salvador",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "TH",
+          "name": "Thailand",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "TW",
+          "name": "Taiwan, Province of China",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "VE",
+          "name": "Venezuela, Bolivarian Republic of",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "ZW",
+          "name": "Zimbabwe",
+          "views": 1,
+          "sessions": 1
+        }
+      ],
+      "ads": 36
+    },
+    "24h": {
+      "views": 339,
+      "sessions": 167,
+      "countries": [
+        {
+          "code": "GQ",
+          "name": "Guinea Ecuatorial",
+          "views": 97,
+          "sessions": 21
+        },
+        {
+          "code": "US",
+          "name": "Estados Unidos",
+          "views": 82,
+          "sessions": 82
+        },
+        {
+          "code": "BR",
+          "name": "Brazil",
+          "views": 6,
+          "sessions": 6
+        },
+        {
+          "code": "CM",
+          "name": "Camerún",
+          "views": 5,
+          "sessions": 2
+        },
+        {
+          "code": "MY",
+          "name": "Malaysia",
+          "views": 4,
+          "sessions": 4
+        },
+        {
+          "code": "EG",
+          "name": "Egypt",
+          "views": 3,
+          "sessions": 1
+        },
+        {
+          "code": "BD",
+          "name": "Bangladesh",
+          "views": 2,
+          "sessions": 2
+        },
+        {
+          "code": "ES",
+          "name": "España",
+          "views": 2,
+          "sessions": 2
+        },
+        {
+          "code": "FR",
+          "name": "Francia",
+          "views": 2,
+          "sessions": 2
+        },
+        {
+          "code": "PK",
+          "name": "Pakistan",
+          "views": 2,
+          "sessions": 2
+        },
+        {
+          "code": "AE",
+          "name": "United Arab Emirates",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "AR",
+          "name": "Argentina",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "AU",
+          "name": "Australia",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "CI",
+          "name": "Côte d'Ivoire",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "CN",
+          "name": "China",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "FI",
+          "name": "Finland",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "GB",
+          "name": "United Kingdom",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "HK",
+          "name": "Hong Kong",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "ID",
+          "name": "Indonesia",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "IE",
+          "name": "Ireland",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "NG",
+          "name": "Nigeria",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "PE",
+          "name": "Peru",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "SG",
+          "name": "Singapore",
+          "views": 1,
+          "sessions": 1
+        },
+        {
+          "code": "VN",
+          "name": "Viet Nam",
+          "views": 1,
+          "sessions": 1
+        }
+      ],
+      "ads": 5
+    }
+  }
+}

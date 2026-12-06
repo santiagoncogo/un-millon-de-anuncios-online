@@ -1,8 +1,8 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { AppSnapshot } from './shared';
 const allowed = new Set(['state','settings:update','draft:save','draft:delete','draft:queue','draft:unqueue','draft:attach','draft:adopt','attachment:remove','sync','auth:start','auth:logout','favorite:toggle','notice:read','open:external','cache:clear','diagnostics:export','updates:check','updates:install','page:get','welcome:update','welcome:restart','reminder:set','reminder:remove','network:hint','draft:import','draft:export']);
-for(const action of ['crm','crm:connect','crm:disconnect','crm:report','permissions:notifications','permissions:test','permissions:settings','guest:activation'])allowed.add(action);
-const accountScoped=new Set(['crm','crm:connect','crm:disconnect','crm:report','guest:activation','draft:save','draft:delete','draft:queue','draft:unqueue','draft:attach','draft:adopt','draft:import','draft:export','attachment:remove','favorite:toggle','notice:read','reminder:set','reminder:remove','auth:logout']);
+for(const action of ['workspace','crm','crm:connect','crm:disconnect','crm:report','permissions:notifications','permissions:test','permissions:settings','guest:activation'])allowed.add(action);
+const accountScoped=new Set(['workspace','crm','crm:connect','crm:disconnect','crm:report','guest:activation','draft:save','draft:delete','draft:queue','draft:unqueue','draft:attach','draft:adopt','draft:import','draft:export','attachment:remove','favorite:toggle','notice:read','reminder:set','reminder:remove','auth:logout']);
 let activeOwner:string|null=null;
 function rememberOwner(value:unknown):void {
   const state=value as Partial<AppSnapshot>|null;

@@ -71,7 +71,7 @@ export class SyncEngine {
     return true;
   }
   private publicRoutes():string[] {
-    return [...new Set([...PUBLIC_ROUTES,...Object.keys(this.o.paths).filter(route=>/^sector-[a-z0-9-]{1,48}$/.test(route))])];
+    return [...new Set([...PUBLIC_ROUTES,...Object.keys(this.o.paths).filter(route=>/^(?:sector|extra)-[a-z0-9-]{1,100}$/.test(route))])];
   }
   private async capabilities(signal:AbortSignal):Promise<void> {
     try {
@@ -191,7 +191,7 @@ export class SyncEngine {
         if(!Number.isSafeInteger(Number(row.id))||Number(row.id)<=0||row.status!=='publish')continue;
         let url;try{url=siteURL(row.url).href;}catch{continue;}
         const id=String(row.id);if(ids.has(id))continue;ids.add(id);
-        const item:Listing={id,title:text(row.title),url,body:text(row.description),excerpt:text(row.excerpt),price:typeof row.price==='number'||typeof row.price==='string'?row.price:'',currency:text(row.currency),category:(Array.isArray(row.categories)?row.categories:[]).map((x:any)=>text(x.name)).join(', '),location:text(row.location?.city),downloadedAt:Date.now(),language};
+        const item:Listing={id,title:text(row.title),url,body:text(row.description),excerpt:text(row.excerpt),price:typeof row.price==='number'||typeof row.price==='string'?row.price:'',currency:text(row.currency),category:(Array.isArray(row.categories)?row.categories:[]).map((x:any)=>text(x.name)).join(', '),location:text(row.location?.city),country:text(row.location?.country),views:Number.isSafeInteger(row.views)&&row.views>=0?row.views:null,downloadedAt:Date.now(),language};
         const source=row.images?.[0]?.url;
         if(typeof source==='string') {
           try {
@@ -270,11 +270,17 @@ export class SyncEngine {
       const used=entries.reduce((sum,entry)=>sum+entry.size,0)+this.pages.bytesUsed(),limit=this.o.store.getSettings().maxCacheMb*1024*1024;
       if(used-(previous?.size||0)>=limit)throw new Error('Límite de descargas alcanzado.');
       const requestSignal=signal?AbortSignal.any([signal,AbortSignal.timeout(IMAGE_TIMEOUT)]):AbortSignal.timeout(IMAGE_TIMEOUT);
-      const result=await this.o.client.request(url,{signal:requestSignal},4_000_000);
+      const metaKey='imageValidator:'+file;
+      const saved=previous?this.o.store.getMeta<{etag:string;modified:string}>(metaKey):null;
+      const headers:Record<string,string>={};
+      if(saved?.etag)headers['If-None-Match']=saved.etag;else if(saved?.modified)headers['If-Modified-Since']=saved.modified;
+      const result=await this.o.client.request(url,{signal:requestSignal,headers},4_000_000);
+      if(result.response.status===304&&previous){requestSignal.throwIfAborted();const now=new Date();fs.utimesSync(target,now,now);return local;}
       requestSignal.throwIfAborted();
       if(!/^image\/(jpeg|png|webp|gif|avif)(;|$)/i.test(result.response.headers.get('content-type')||''))throw new Error('Formato de imagen no permitido.');
       if(used-(previous?.size||0)+result.body.length>limit)throw new Error('Límite de descargas alcanzado.');
       atomicWrite(target,result.body);
+      this.o.store.setMeta(metaKey,{etag:(result.response.headers.get('etag')||'').slice(0,500),modified:(result.response.headers.get('last-modified')||'').slice(0,100)});
       return local;
     }catch(error){if(previous&&!signal?.aborted)return local;throw error;}
   }

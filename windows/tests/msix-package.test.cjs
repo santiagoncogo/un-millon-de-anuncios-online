@@ -21,7 +21,7 @@ test('Store packaging rejects absent, incomplete, QA and placeholder identity be
 });
 
 test('Store versions require a positive first component, a zero revision and valid UInt16 values', () => {
-  assert.equal(validateVersion(PACKAGE_VERSION), '1.4.0.0');
+  assert.equal(validateVersion(PACKAGE_VERSION), '1.5.0.0');
   for (const value of ['0.3.0.0', '1.3.0.1', '1.3.0', '1.65536.0.0', '1.03.0.0', '1.3.-1.0']) assert.throws(() => validateVersion(value));
 });
 

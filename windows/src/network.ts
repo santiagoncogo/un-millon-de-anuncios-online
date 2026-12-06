@@ -8,7 +8,7 @@ export class Client {
     if (this.offline) throw new HTTPError(0,'Sin conexión. El trabajo permanece guardado en el ordenador.');
     let target = siteURL(url).href;
     const headers = new Headers(init.headers);
-    headers.set('User-Agent','UMA-Windows/0.4.0');
+    headers.set('User-Agent','UMA-Windows/0.5.0');
     const timeout = AbortSignal.timeout(init.body instanceof FormData ? 5*60_000 : 25_000);
     const signal = init.signal ? AbortSignal.any([init.signal,timeout]) : timeout;
     for (let hop=0;hop<4;hop++) {
@@ -30,6 +30,7 @@ export class Client {
         chunks.push(Buffer.from(result.value));
       }
       const body=Buffer.concat(chunks);
+      if(response.status===304&&(headers.has('If-None-Match')||headers.has('If-Modified-Since')))return {body,response};
       if(!response.ok) {
         let detail:Record<string,unknown>={};
         try{detail=JSON.parse(body.toString());}catch{}

@@ -1,6 +1,14 @@
 # Un Millón de Anuncios para Windows
 
-**Aplicación 0.4.0 · 6 de diciembre de 2026 · Destino: Windows 11 x64**
+**Windows 0.5.0 · 6 de diciembre de 2026 · x64**
+
+El instalador incluye 57 páginas públicas, 36 fichas de anuncios, el vídeo de Video Stock, el CRM, el perfil local, el editor de anuncios, los avisos, el correo y las estadísticas. La portada distribuye la información y el carrusel de extremo a extremo. Las páginas públicas tienen fecha de captura y las fichas personales se guardan en el perfil de Windows.
+
+En **Correo** se pueden redactar mensajes y añadir adjuntos sin red desde la primera apertura. Se puede conectar un buzón Gmail con contraseña de aplicación o un buzón Hostinger mediante IMAP/SMTP con TLS. La primera sincronización descarga hasta 50 mensajes recientes de Entrada y Enviados. Las siguientes recuperan mensajes nuevos y completan el historial anterior por lotes. Los mensajes ya descargados se conservan. Se guardan cabeceras de mensajes que exceden 8 MB y hasta 5 MB de adjuntos por mensaje. Un envío interrumpido sin confirmación queda pendiente de comprobación manual. El primer acceso al buzón, la entrega y la recepción de mensajes nuevos requieren conexión.
+
+**Estadísticas** muestra la última copia pública del sitio por país y periodo, las vistas acumuladas por anuncio y ubicación del anuncio, y las aperturas efectuadas en este ordenador por fecha, país y ciudad del anuncio. Los contadores locales se guardan por perfil. Las consultas externas requieren datos del servidor para actualizarse. Las cuentas privadas y las decisiones de moderación o pago conservan los permisos de los servicios originales.
+
+## Antecedentes de la versión 0.4.0
 
 La aplicación presenta la **vista de escritorio de la web** y guarda sus funciones de trabajo dentro del ejecutable. La captura incluida utiliza el tema **23.51.52**: **27 páginas públicas, 152 imágenes y 37 anuncios en español**, además de estilos, fuentes, formularios y motores locales. No necesita una descarga inicial para abrir esa copia, preparar anuncios como invitado o trabajar en el CRM personal. El entorno de ejecución está incluido; el usuario no necesita instalar Node.js, Python, Java ni otro navegador.
 

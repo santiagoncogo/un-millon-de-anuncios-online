@@ -25,7 +25,8 @@ export interface PublicPage {
   styles: { href: string; media: string }[];
   generation: string; updatedAt: number; language: Language; sourceLanguage: Language; revision: string;
 }
-interface Manifest extends PublicPage { schema: 1; route: string; files: Record<string, FileRecord> }
+interface AssetValidator {etag:string;modified:string;name:string}
+interface Manifest extends PublicPage { validators?:Record<string,AssetValidator>; schema: 1; route: string; files: Record<string, FileRecord> }
 export interface PublicPageOptions {
   root: string; client: Pick<Client,'request'|'json'>;
   maxBytes: () => number; otherBytes?: () => number;
@@ -33,7 +34,7 @@ export interface PublicPageOptions {
 export interface PublicRefreshOptions { signal?: AbortSignal; downloadImages?: boolean; revision?: string }
 class RetiredDocument extends Error {}
 function routeKey(route: string, language: Language): string {
-  if (!ROUTES.has(route) && !/^sector-[a-z0-9-]{1,48}$/.test(route)) throw new Error('Sección pública no válida.');
+  if (!ROUTES.has(route) && !/^sector-[a-z0-9-]{1,48}$/.test(route) && !/^extra-[a-z0-9-]{1,100}$/.test(route)) throw new Error('Sección pública no válida.');
   if (!LANGUAGES.includes(language)) throw new Error('Idioma no válido.');
   return language + ':' + route;
 }
@@ -136,7 +137,7 @@ export class PublicPageCache {
   }
   get(route: string, language: Language): PublicPage|null {
     const key = routeKey(route,language), slot = this.index().slots[key]; if (!slot || slot.blocked) return null;
-    for (const ref of [slot.current,slot.previous]) if (ref) try { const {schema:_schema,route:storedRoute,files:_files,...page} = this.load(ref,true); if (storedRoute === route && page.language === language) return page; } catch {}
+    for (const ref of [slot.current,slot.previous]) if (ref) try { const {schema:_schema,route:storedRoute,files:_files,validators:_validators,...page} = this.load(ref,true); if (storedRoute === route && page.language === language) return page; } catch {}
     return null;
   }
   isBlocked(route: string, language: Language): boolean { return !!this.index().slots[routeKey(route,language)]?.blocked; }
@@ -175,11 +176,15 @@ export class PublicPageCache {
     if (this.pending.has(key)) throw new Error('Esta página ya se está descargando.');
     this.pending.add(key);
     const generation = randomBytes(16).toString('hex'), stage = path.join(this.directory,'staging-'+generation); fs.mkdirSync(stage,{mode:0o700});
+    let prior:Manifest|undefined;
+    const previous=this.index().slots[key]?.current;
+    if(previous)try{prior=this.load(previous,false);}catch{}
+    const validators:Record<string,AssetValidator>=Object.create(null);
     let transferred = 0, bytesStored = 0;
     const files: Record<string,FileRecord> = Object.create(null), resources = new Map<string,string>(), assetsPending = new Map<string,Promise<string>>(), cssWorking = new Set<string>();
-    const request = async (target: string, limit: number, document = false) => {
+    const request = async (target: string, limit: number, document = false, conditional:Record<string,string> = {}) => {
       options.signal?.throwIfAborted();
-      const headers: Record<string,string> = {'X-UMA-Offline-Public':'1','Cache-Control':'no-cache'};
+      const headers: Record<string,string> = {'X-UMA-Offline-Public':'1','Cache-Control':'no-cache',...conditional};
       // A locale-only cookie avoids the theme creating Set-Cookie for mv_lang queries.
       if (document) headers.Cookie = 'mv_lang=' + language;
       const result = await this.o.client.request(target,{signal:options.signal,headers},limit); transferred += result.body.length;
@@ -209,11 +214,26 @@ export class PublicPageCache {
       if (resources.has(target.href)) return resources.get(target.href)!;
       if (assetsPending.has(target.href)) return assetsPending.get(target.href)!;
       const work = (async () => {
-        const result = await request(target.href,8_000_000);
+        const saved=prior?.validators?.[target.href], conditional:Record<string,string>={};
+        if(saved?.etag)conditional['If-None-Match']=saved.etag;
+        else if(saved?.modified)conditional['If-Modified-Since']=saved.modified;
+        let result=await request(target.href,8_000_000,false,conditional);
+        if(result.response.status===304&&saved&&prior&&!unsafeCache(result.response)){
+          const info=prior.files[saved.name];
+          if(info&&HASH.test(saved.name)){
+            let cached:Buffer|undefined;
+            try{cached=this.readChecked(path.join(this.directory,prior.generation),saved.name,info);}catch{}
+            if(cached){const href=put(cached,info.mime);validators[target.href]=saved;resources.set(target.href,href);return href;}
+          }
+          result=await request(target.href,8_000_000);
+        }
         if (result.response.status !== 200 || unsafeCache(result.response)) throw new Error('El recurso no permite una copia pública completa.');
         if (result.response.url) { const final = siteURL(result.response.url); if (privatePath(final) || !/^\/wp-(?:content|includes)\//.test(final.pathname)) throw new Error('Redirección de recurso no válida.'); }
         const validated = imageOrFont(result.body,result.response.headers.get('content-type') || '');
-        const href = options.downloadImages === false && validated.mime.startsWith('image/') ? EMPTY_IMAGE : put(validated.body,validated.mime); resources.set(target.href,href); return href;
+        const href = options.downloadImages === false && validated.mime.startsWith('image/') ? EMPTY_IMAGE : put(validated.body,validated.mime);
+        const etag=result.response.headers.get('etag')||'',modified=result.response.headers.get('last-modified')||'';
+        if((etag||modified)&&href!==EMPTY_IMAGE)validators[target.href]={etag:etag.slice(0,500),modified:modified.slice(0,100),name:hash(validated.body)};
+        resources.set(target.href,href);return href;
       })(); assetsPending.set(target.href,work); return work;
     };
     const transformCSS = async (input: string, base: string, depth = 0): Promise<string> => {
@@ -314,7 +334,7 @@ export class PublicPageCache {
       const source = ($('html').attr('lang') || language).toLowerCase().split(/[-_]/)[0] as Language;
       const manifest: Manifest = {schema:1,route,generation,updatedAt:Date.now(),language,sourceLanguage:LANGUAGES.includes(source) ? source : language,revision:initial.revision,
         html:$.html(main),header:header.length ? $.html(header) : '',nav:nav.length ? $.html(nav) : '',footer:footer.length ? $.html(footer) : '',banner:banner.length ? $.html(banner) : '',
-        bodyClasses:($('body').attr('class') || '').split(/\s+/).filter(name => /^[a-zA-Z0-9_-]{1,100}$/.test(name) && name !== 'logged-in').slice(0,100).join(' '),styles,files};
+        bodyClasses:($('body').attr('class') || '').split(/\s+/).filter(name => /^[a-zA-Z0-9_-]{1,100}$/.test(name) && name !== 'logged-in').slice(0,100).join(' '),styles,files,validators};
       if (Buffer.byteLength(manifest.html) > 900_000) throw new Error('La página supera el tamaño local permitido.');
       const after = await this.o.client.json<{revision:string}>('/wp-json/uma-offline/v1/version',{signal:options.signal});
       if (after?.revision !== initial.revision) throw new Error('La revisión cambió durante la descarga; se conserva la copia anterior.'); options.signal?.throwIfAborted();
@@ -325,7 +345,7 @@ export class PublicPageCache {
       next.slots[key] = {current:reference,...(previous ? {previous} : {})};
       if (this.bytesUsed() + (this.o.otherBytes?.() || 0) > this.o.maxBytes()) throw new Error('No queda espacio para conservar la copia anterior y la nueva.');
       fs.renameSync(stage,path.join(this.directory,generation)); this.saveIndex(next); this.prune();
-      const {schema:_schema,route:_route,files:_files,...page} = manifest; return page;
+      const {schema:_schema,route:_route,files:_files,validators:_validators,...page} = manifest; return page;
     } catch (error) {
       if (error instanceof RetiredDocument) {
         const index = this.index();

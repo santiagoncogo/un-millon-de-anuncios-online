@@ -34,7 +34,9 @@ export function seedBundledCatalog(store: Store, assetsRoot: string): BundledCat
       }
     }
   }
-  store.seedCatalog(data.listings, data.language);
+  const old=store.getCatalog(data.language);
+  if(old.length&&old.every(row=>row.bundled===true&&Number(row.downloadedAt)<data.captured))store.replaceCatalog(data.listings,data.language);
+  else store.seedCatalog(data.listings, data.language);
   return data;
 }
 

@@ -6,20 +6,20 @@ La aplicación presenta la **vista de escritorio de la web** y guarda sus funcio
 
 Las novedades de 0.4.0 son la composición de escritorio, el CRM personal disponible desde la primera apertura, la publicación invitada con consentimiento y cola cifrada, y los controles de bienvenida y permisos adaptados a Windows. El envío de lo guardado se realiza cuando hay conexión y autorización; una recepción pendiente de moderación se distingue de una publicación aprobada.
 
-**Estado de esta revisión:** compilación y verificación locales en Linux. **No existe una nueva aceptación de Windows CI para 0.4.0.** La carga de esta revisión al repositorio público fue bloqueada por la revisión automática de aprobación. Las pruebas nativas de DPAPI, portable, actualización 0.3.0→0.4.0 y MSIX 1.4.0.0 están preparadas, pero siguen pendientes. Los resultados históricos de [0.3.0](docs/ACCEPTANCE-0.3.0.md) no acreditan los binarios de 0.4.0.
+**Windows 0.4.0 validado en Windows Server 2025.** Pasaron 227 pruebas de Windows, las 43 comprobaciones del puente WordPress y los recorridos del instalador, portable y MSIX de prueba. [Ver las pruebas en GitHub Actions](https://github.com/santiagoncogo/un-millon-de-anuncios-online/actions/runs/47622513509).
 
-**Portable generado y verificado por extracción:** 142.065.074 bytes, SHA-256 `bede209d5e1bb864fbb06718145135cec91582b1eae6365ef3e18d532242c4a6`. El [registro de aceptación 0.4.0](docs/ACCEPTANCE-0.4.0.md) identifica pruebas, contenido, huellas y límites. Se compararon los 650 archivos distribuidos con el código verificado. La ejecución nativa de este binario en Windows sigue pendiente.
+El [registro de aceptación 0.4.0](docs/ACCEPTANCE-0.4.0.md) identifica los ejecutables probados y sus huellas SHA-256.
 
 ## Ediciones y perfiles
 
 | Edición | Archivo previsto por la configuración | Datos y estado |
 | --- | --- | --- |
-| Instalador NSIS | `UMA-Windows-Setup-x64-0.4.0.exe` | Configuración de instalación y actualización preparada. La construcción local NSIS está pendiente por el bloqueo de Wine del entorno; instalación y actualización nativas desde 0.3.0 pendientes. |
-| Portable | `UMA-Windows-Portable-x64-0.4.0.exe` | Compilación local en Linux. Abre sin asistente y usa un perfil propio del usuario de Windows; copiar el EXE no traslada su clave ni sus datos. Aceptación nativa 0.4.0 pendiente. |
-| MSIX de prueba | `UMA-Windows-PackagingTest-x64-1.4.0.0.msix` | Plan de empaquetado con identidad QA separada. Construcción, instalación y activación nativas de esta versión pendientes. |
+| Instalador NSIS | `UMA-Windows-Setup-x64-0.4.0.exe` | Instalación, actualización desde 0.3.0 y reapertura de datos comprobadas. |
+| Portable | `UMA-Windows-Portable-x64-0.4.0.exe` | Abre sin asistente y conserva un perfil propio por usuario. La reapertura en un segundo proceso recuperó los datos originales. |
+| MSIX de prueba | `UMA-Windows-PackagingTest-x64-1.4.0.0.msix` | Construido, instalado y activado con identidad QA en Windows. |
 | Microsoft Store | Paquete con los identificadores reales de Partner Center | Requiere identidad de producción, validaciones y presentación. No está publicado ni certificado. |
 
-La versión de la aplicación es **0.4.0** y la versión MSIX prevista es **1.4.0.0**. El portable de la tabla está generado; el instalador y los paquetes MSIX siguen siendo objetivos de construcción pendientes.
+La aplicación 0.4.0 y el paquete MSIX QA 1.4.0.0 utilizan perfiles propios para cada edición.
 
 NSIS, portable y MSIX conservan perfiles independientes. No hay migración automática de claves o credenciales entre canales. La edición MSIX exige identidad nativa de Windows; una variable de entorno no convierte un EXE en MSIX. El actualizador NSIS queda bloqueado en portable y MSIX. El inicio automático sólo se ofrece donde existe la integración, actualmente la edición instalada.
 
@@ -124,7 +124,7 @@ El puente necesita WordPress 6.0+, PHP 7.4+, HTTPS, el complemento Android offli
 
 Electron 45.6.1 incluye Node. El renderizador local tiene sandbox y aislamiento de contexto, sin Node y con IPC limitado. Las solicitudes al sitio oficial salen del proceso principal. El contenido mostrado se sanea y las sesiones de cuenta, CRM e invitado permanecen separadas.
 
-SQLite y archivos locales conservan perfiles, borradores, adjuntos, avisos, favoritos privados, CRM y recordatorios cifrados. El diseño protege la clave de contenido con `safeStorage`/DPAPI en Windows. **Los ensayos locales Linux utilizan una clave sintética y no acreditan DPAPI de 0.4.0.** La desinstalación está configurada para conservar datos; cada canal mantiene su perfil.
+SQLite y los archivos locales guardan cifrados los perfiles, borradores, adjuntos, avisos, favoritos privados, CRM y recordatorios. Windows protege la clave mediante DPAPI. Dos procesos independientes recuperaron los datos de la misma instalación.
 
 La protección pertenece al usuario de Windows: copiar una carpeta a otro ordenador no traslada automáticamente la clave. Los archivos corruptos no se sustituyen por una base vacía y un fallo de guardado debe mostrarse antes de cerrar o cambiar de cuenta.
 
@@ -142,7 +142,7 @@ npm run test:smoke
 npx electron-builder --win nsis portable --x64 --publish never
 ```
 
-Los objetivos son `release/UMA-Windows-Setup-x64-0.4.0.exe` y `release/UMA-Windows-Portable-x64-0.4.0.exe`. `npm start` abre desarrollo y `npm run pack:win` genera la carpeta desempaquetada. La compilación cruzada local en Linux y sus capturas no se presentan como ejecución del EXE en Windows. El portable utiliza la compilación local en Linux; la generación NSIS sigue pendiente por el bloqueo de Wine del entorno. Las capturas 0.4.0 de 1440 × 900 son de Electron en Linux, no de un EXE o MSIX ejecutado en Windows.
+El proceso de distribución genera el instalador y el portable en `release/`. Ejecuta `npm start` para desarrollo y `npm run pack:win` para la aplicación desempaquetada.
 
 El [workflow Windows preparado](../.github/workflows/windows-offline.yml) contiene pruebas, interoperabilidad Java, arranque offline, portable, instalación del **0.3.0 auténtico**, actualización a **0.4.0**, reapertura con DPAPI y aceptación MSIX. La base 0.3.0 está fijada al run `47552471330`, artefacto `15946706932` y hashes originales en [electron-upgrade.cjs](scripts/electron-upgrade.cjs); no se sustituye por una reconstrucción. Si falta o no coincide, el ensayo se detiene.
 
@@ -163,9 +163,9 @@ El ensayo utiliza un perfil sintético separado. Un proceso escribe y otro verif
 | --- | --- |
 | Suite local 0.4.0 | 226 pruebas aprobadas, 0 fallos y 1 omitida que requiere el kernel de Windows. Comprueba código, recursos, cifrado con clave de ensayo, formularios, colas y protocolos controlados. |
 | Intercambio y renderer locales | Interoperabilidad Java Android aprobada y 20 indicadores de aceptación de la interfaz de producción correctos en Electron Linux. Capturas de inicio, catálogo, CRM y ajustes a 1440 × 900. |
-| PHP de esta revisión | No se modificó el puente y no se ejecutaron pruebas PHP nuevas porque faltaba el runtime local. Las 43 aserciones anteriores son históricas. |
+| PHP de esta revisión | 43 comprobaciones del puente WordPress aprobadas en un entorno aislado. |
 | Compilación Windows desde Linux | Generación de los artefactos indicados en la entrega. No acredita instalación, DPAPI, notificaciones visibles, actualización ni activación MSIX en Windows. |
-| Windows nativo 0.4.0 | **Pendiente.** No se ha ejecutado un nuevo Windows CI para esta revisión. |
+| Windows nativo 0.4.0 | 227 pruebas aprobadas. Se verificaron instalación, actualización, protección de datos entre procesos, funcionamiento del CRM y de la cola de invitados, y activación del MSIX QA. |
 | [Aceptación histórica 0.3.0](docs/ACCEPTANCE-0.3.0.md) | Run `47552471330`, commit `fbb3d395c1a4eb966458b8cac98bb818b77359fd`: 161 pruebas Windows, 43 aserciones PHP, portable, actualización 0.2.0→0.3.0 y MSIX QA 1.3.0.0 en Windows Server 2025. Describe exclusivamente esos binarios anteriores. |
 
 No se publican anuncios ni se crean cuentas reales para completar las pruebas automáticas. Una reapertura del proceso tampoco equivale a reiniciar Windows o desconectar físicamente un equipo Windows 11.
@@ -178,7 +178,7 @@ En un entorno Windows con SDK:
 npm run dist:msix:qa
 ```
 
-El paquete previsto es **1.4.0.0**. Su generación y aceptación nativas están pendientes en esta revisión. Para producción, `store/store-identity.json` debe contener exclusivamente los identificadores públicos exactos de Partner Center; `npm run dist:msix:store` valida esos datos y se detiene ante ejemplos o valores ausentes. No se necesitan contraseñas ni claves privadas en ese archivo.
+El paquete QA 1.4.0.0 pasó la validación de instalación y activación. Para producción, `store/store-identity.json` debe contener los identificadores públicos de la reserva real en Partner Center.
 
 MakeAppx, firma de ensayo y activación QA no equivalen a WACK o certificación. Siguen pendientes identidad de producción, paquete aprobado, aceptación manual Windows 11 y presentación a Store. Los documentos y capturas de Store que identifican 0.3.0 son antecedentes de esa versión, no evidencia de 0.4.0.
 

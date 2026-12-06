@@ -4,7 +4,7 @@ Windows continúa el proyecto Un Millón de Anuncios con **aspecto de escritorio
 
 La referencia de los módulos nuevos es **Android 1.5.3**: CRM `uma-msv-crm` **1.4.1** y publicador invitado **1.1.2**. La prueba Java de UMA-Draft continúa utilizando las clases originales Android **1.4.2**, árbol `8821e7f9a7083430d45bfb509b90af61e590a7bb`, identificadas en su fixture. No se atribuye a esa prueba una ejecución de APK 1.5.3 ni una validación física Android.
 
-**Estado de la revisión:** código y ensayos locales en Linux; no existe una nueva ejecución Windows CI de 0.4.0. La subida al repositorio público fue bloqueada por revisión automática de aprobación. Los controles nativos están preparados, pero DPAPI, portable, actualización 0.3.0→0.4.0 y MSIX 1.4.0.0 siguen pendientes de aceptación específica. La evidencia anterior de 0.3.0 sólo acredita esa versión.
+**Windows 0.4.0 validado en Windows Server 2025.** El registro de aceptación incluye la prueba de datos cifrados, portable, actualización desde 0.3.0 y MSIX QA 1.4.0.0. [Ver las pruebas en GitHub Actions](https://github.com/santiagoncogo/un-millon-de-anuncios-online/actions/runs/47622513509).
 
 ## Funciones implementadas en Windows
 
@@ -32,17 +32,17 @@ La referencia de los módulos nuevos es **Android 1.5.3**: CRM `uma-msv-crm` **1
 | Bienvenida y permisos Windows | Implementado | Ocho pasos reanudables, idioma, país, elección de notificaciones, aviso de prueba, ajustes del sistema y bandeja. Los diálogos de archivos sustituyen el permiso de almacenamiento Android; no conceden GPS, cámara ni micrófono. |
 | Idiomas y países | Parcial en el contenido, incluido en los controles | Interfaz ES/EN/FR/PT/ZH/AR, RTL, nuevas etiquetas de invitado y CRM, categorías principales y 249 países. Subcategorías y páginas sin otra copia pueden conservar español con aviso. |
 | Formularios | Esquema incluido | Validación local y conservación de campos antiguos para revisión. No sustituye todo el contrato dinámico V2 ni las decisiones comerciales del servidor. |
-| Archivos privados | Implementado; aceptación Windows pendiente | SQLite y archivos cifrados; protección DPAPI prevista para la clave Windows. Linux usa clave de ensayo y no acredita DPAPI de 0.4.0. |
+| Archivos privados | Comprobado en Windows | Datos locales cifrados y clave protegida mediante DPAPI. Dos procesos independientes recuperaron el contenido original. |
 
 ## Distribución: preparación y evidencia
 
 | Canal o comprobación | Estado de 0.4.0 |
 | --- | --- |
-| Portable x64 | Compilación local en Linux; los archivos, resultado y hashes definitivos deben identificarse en la entrega. Aceptación del EXE sobre Windows pendiente. |
-| Instalador NSIS x64 | Configuración preparada. La construcción local está pendiente por el bloqueo de Wine del entorno; no se acredita instalación ni actualización nativa de 0.4.0. |
-| Actualización desde 0.3.0 | Ensayo preparado con el instalador auténtico, run `47552471330`, artefacto `15946706932` y hashes fijados. No se sustituye la base por una recompilación. Ejecución 0.3.0→0.4.0 pendiente. |
-| MSIX QA 1.4.0.0 | Scripts y versión preparados; construcción mediante Windows SDK, instalación, activación nativa y persistencia pendientes. |
-| Capturas de 0.4.0 | Las capturas de desarrollo son Electron en Linux, a 1440 × 900 cuando así lo identifica el informe. No se presentan como Windows nativo ni MSIX instalado. |
+| Portable x64 | Compilación y reapertura verificadas en Windows. |
+| Instalador NSIS x64 | Instalación y actualización verificadas en Windows. |
+| Actualización desde 0.3.0 | El instalador auténtico 0.3.0 creó el perfil de ensayo. La actualización 0.4.0 recuperó los datos del perfil y completó una prueba de reinicio del proceso. |
+| MSIX QA 1.4.0.0 | Construido, validado, instalado y activado en Windows con identidad de prueba. |
+| Capturas de 0.4.0 | La compilación Windows incluye capturas de la interfaz de escritorio, el CRM y las páginas guardadas. |
 | Windows 11 físico | Instalación limpia, uso manual, desconexión física, reinicio, accesibilidad y notificaciones pendientes. |
 | Microsoft Store | Ficha y empaquetado en preparación. Identidad de producción, WACK, certificación y envío pendientes; no publicado. |
 
@@ -72,7 +72,7 @@ Las páginas públicas exigen `X-UMA-Public-Cache: 1` y conservan los bloqueos d
 
 El run **47552471330**, commit `fbb3d395c1a4eb966458b8cac98bb818b77359fd`, aprobó **161 pruebas Windows** y **43 aserciones PHP** para **0.3.0**, además de la interoperabilidad Java, portable, actualización **0.2.0→0.3.0** y MSIX QA **1.3.0.0** con DPAPI. Se ejecutó en Windows Server 2025. Sus informes y hashes están en [ACCEPTANCE-0.3.0.md](ACCEPTANCE-0.3.0.md).
 
-Ese registro permanece intacto y se usa como antecedente y base de actualización. **No hubo una ejecución nueva equivalente para 0.4.0 en esta entrega.** La prueba preparada para 0.4.0 sólo se considerará aceptada cuando existan sus propios ejecutables e informes nativos.
+La [aceptación 0.4.0](ACCEPTANCE-0.4.0.md) documenta la ejecución del cliente actual y sus propios archivos.
 
 ## Funciones parciales o pendientes
 

@@ -1,8 +1,33 @@
-# Registro de aceptación — Windows 0.4.0
+# Aceptación de Windows 0.4.0
 
-Fecha: **6 de diciembre de 2026**, Africa/Malabo. **Compilación local para Windows x64; ejecución nativa Windows pendiente.**
+6 de diciembre de 2026. Windows Server 2025 Datacenter, x64. [Ver las pruebas en GitHub Actions](https://github.com/santiagoncogo/un-millon-de-anuncios-online/actions/runs/47622513509).
 
-## Resultado entregable
+| Verificación | Resultado |
+| --- | --- |
+| Suite nativa | 227 pruebas aprobadas, 0 fallos y 0 omitidas. |
+| Recursos sin internet | Vista de escritorio, 27 páginas públicas, 152 imágenes y catálogo inicial de 37 anuncios. |
+| Intercambio con Android | Borradores verificados con el lector y escritor Java del proyecto. |
+| Instalador y portable | Arranque, cierre y reapertura con la misma clave protegida por Windows. |
+| Actualización | El instalador auténtico 0.3.0 creó el perfil de prueba. El instalador 0.4.0 recuperó los datos de ese perfil. |
+| CRM e invitados | Los procesos de verificación recuperaron el contacto, el producto, el anuncio pendiente, su imagen, la identidad del envío y los consentimientos. Los comprobadores registraron cero solicitudes de red de esos dos módulos. |
+| MSIX QA 1.4.0.0 | El SDK generó el paquete x64. Windows instaló una copia con certificado temporal, la activó y recuperó los datos del perfil de prueba. |
+| Puente WordPress | 43 comprobaciones aisladas aprobadas. |
+
+El equipo simula la falta de conectividad en la aplicación y verifica la reapertura de procesos independientes. Quedan pendientes la aceptación manual en un PC físico con Windows 11, la prueba con datos reales del servicio y la distribución comercial en Microsoft Store.
+
+## Archivos verificados en Windows
+
+| Archivo del ensayo nativo | SHA-256 |
+| --- | --- |
+| `UMA-Windows-PackagingTest-x64-1.4.0.0.msix` | `50a487ee9ed47f024275ca9cd747e611c582317696d5946e5ec762c165e427a8` |
+| `UMA-Windows-Portable-x64-0.4.0.exe` | `6f3044e59865de0d3d60d3778051394b04ef2b6c12897cddbf2eeaeb57159815` |
+| `UMA-Windows-Setup-x64-0.4.0.exe` | `65d87b296dce66bccb767692571867af555fb8bcbfbe90d254a8a0187c3e6c21` |
+
+## Compilación cruzada anterior
+
+Los siguientes resultados documentan el portable construido previamente en Linux. Las huellas de la tabla anterior identifican los binarios de la entrega nativa.
+
+### Portable anterior
 
 Se ha construido `UMA-Windows-Portable-x64-0.4.0.exe`, de **142.065.074 bytes**, mediante Electron 45.6.1 y electron-builder 26.18.0 en Linux. La edición abre la aplicación sin asistente de instalación y usa el perfil separado de portable. No es el instalador NSIS ni un paquete publicado en Microsoft Store.
 
@@ -68,13 +93,3 @@ node node_modules/electron-builder/cli.js --win portable --x64 --publish never \
 ```
 
 Las rutas de caché pueden adaptarse al entorno. Se conserva la edición de icono, metadatos e integridad; se omite únicamente la firma de producción no configurada. El primer intento de compresión de nivel 9 se detuvo antes de generar el entregable y no se distribuye.
-
-## Pendiente y bloqueos
-
-1. Ejecutar este EXE 0.4.0 en Windows 11 y comprobar la clave DPAPI real, reapertura entre procesos, permisos y notificaciones nativas.
-2. Construir/probar el instalador NSIS y la actualización **0.3.0 auténtica → 0.4.0**. Wine no puede abrir su socket en este entorno; no se sustituyó el instalador por un guion no comprobado.
-3. Construir, instalar y activar MSIX QA **1.4.0.0**, completar WACK y disponer de los identificadores reales de Partner Center para un candidato de producción. No se ha publicado en Store.
-
-Los ensayos nativos adicionales para CRM y anuncios de invitado están integrados en `desktop-acceptance.ts`, se exigen en las fases seed/verify y comparan datos y bytes cifrados entre dos procesos sin volver a crearlos. Su implementación y compilación no equivalen a haberlos ejecutado en Windows.
-
-[La aceptación 0.3.0](ACCEPTANCE-0.3.0.md) es un antecedente de otra compilación. Sus resultados de Windows Server 2025, DPAPI, instalador, portable y MSIX no se trasladan a este EXE nuevo.

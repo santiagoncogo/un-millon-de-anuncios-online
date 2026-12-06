@@ -1,0 +1,104 @@
+
+/* ===== Importaciones: ningún contenido puede escapar lateralmente ===== */
+@media (max-width: 767px){
+  .mv-v1046-import,
+  .mv-v1046-import *{box-sizing:border-box!important;min-width:0!important;max-width:100%!important;}
+  .mv-v1046-import{width:100%!important;margin:0!important;padding-left:4px!important;padding-right:4px!important;overflow-x:hidden!important;}
+  .mv-v1046-import .mv-v1045-hero,
+  .mv-v1046-import .mv-v1045-block,
+  .mv-v1046-import .mv-v1046-form-wrap{width:100%!important;margin-left:0!important;margin-right:0!important;}
+  .mv-v1046-import p,.mv-v1046-import h1,.mv-v1046-import h2,.mv-v1046-import h3,
+  .mv-v1046-import label,.mv-v1046-import legend,.mv-v1046-import span,.mv-v1046-import strong,
+  .mv-v1046-import a,.mv-v1046-import button,.mv-v1046-import input,.mv-v1046-import select,
+  .mv-v1046-import textarea{overflow-wrap:anywhere!important;word-break:normal!important;white-space:normal!important;}
+  .mv-v1046-import input,.mv-v1046-import select,.mv-v1046-import textarea{width:100%!important;max-width:100%!important;}
+  .mv-v1046-import img,.mv-v1046-import video,.mv-v1046-import svg{max-width:100%!important;height:auto;}
+}
+/* ===== Actividad y Estadísticas: superficies oscuras reales ===== */
+html.mv-dark .mv-analytics-shell,
+html.mv-dark .mv-analytics-head,
+html.mv-dark .mv-analytics-kpis,
+html.mv-dark .mv-analytics-kpis > div,
+html.mv-dark .mv-analytics-card,
+html.mv-dark .mv-analytics-table,
+html.mv-dark .mv-analytics-summary-list,
+html.mv-dark .mv-analytics-periods,
+html.mv-dark .mv-analytics-period-filter{
+  background:#111827!important;color:#f8fafc!important;border-color:#334155!important;
+}
+html.mv-dark .mv-analytics-shell h2,
+html.mv-dark .mv-analytics-shell h3,
+html.mv-dark .mv-analytics-shell strong,
+html.mv-dark .mv-analytics-shell em,
+html.mv-dark .mv-analytics-shell span,
+html.mv-dark .mv-analytics-shell p,
+html.mv-dark .mv-analytics-shell li,
+html.mv-dark .mv-analytics-shell td,
+html.mv-dark .mv-analytics-shell th,
+html.mv-dark .mv-analytics-shell a{color:#f8fafc!important;-webkit-text-fill-color:#f8fafc!important;}
+html.mv-dark .mv-analytics-shell .mv-muted{color:#cbd5e1!important;}
+html.mv-dark .mv-analytics-shell th{background:#1e293b!important;}
+html.mv-dark .mv-analytics-shell td{background:#111827!important;border-color:#334155!important;}
+html.mv-dark .mv-analytics-shell table{background:#111827!important;color:#f8fafc!important;border-color:#334155!important;}
+/* SVG/graphs: never leave a white plotting surface */
+html.mv-dark .mv-analytics-shell svg{background:transparent!important;}
+/* ===== Inmobiliarias: todos los componentes específicos ===== */
+html.mv-dark .uma-inmo-page,
+html.mv-dark .uma-inmo-page .mv-section,
+html.mv-dark .uma-inmo-page .mv-container,
+html.mv-dark .uma-inmo-page .mv-section-head,
+html.mv-dark .uma-inmo-page .uma-inmo-hero-card,
+html.mv-dark .uma-inmo-page .uma-inmo-help-note,
+html.mv-dark .uma-inmo-page .uma-inmo-options,
+html.mv-dark .uma-inmo-page .uma-inmo-option,
+html.mv-dark .uma-inmo-operation,
+html.mv-dark .uma-inmo-operation .mv-section,
+html.mv-dark .uma-inmo-operation .mv-container,
+html.mv-dark .uma-inmo-operation .mv-section-head,
+html.mv-dark .uma-inmo-operation .mv-single-card,
+html.mv-dark .uma-inmo-operation .uma-property-form,
+html.mv-dark .uma-inmo-operation .uma-property-form-grid fieldset,
+html.mv-dark .uma-inmo-operation .uma-property-card,
+html.mv-dark .uma-inmo-operation .uma-property-gallery,
+html.mv-dark .uma-inmo-operation .uma-property-facts div{
+  background:#111827!important;color:#f8fafc!important;border-color:#334155!important;
+}
+html.mv-dark .uma-inmo-page h1,html.mv-dark .uma-inmo-page h2,html.mv-dark .uma-inmo-page h3,
+html.mv-dark .uma-inmo-page p,html.mv-dark .uma-inmo-page strong,html.mv-dark .uma-inmo-page small,
+html.mv-dark .uma-inmo-page label,html.mv-dark .uma-inmo-page span,html.mv-dark .uma-inmo-page a,
+html.mv-dark .uma-inmo-operation h1,html.mv-dark .uma-inmo-operation h2,html.mv-dark .uma-inmo-operation h3,
+html.mv-dark .uma-inmo-operation p,html.mv-dark .uma-inmo-operation strong,html.mv-dark .uma-inmo-operation small,
+html.mv-dark .uma-inmo-operation label,html.mv-dark .uma-inmo-operation span,html.mv-dark .uma-inmo-operation a{
+  color:#f8fafc!important;-webkit-text-fill-color:#f8fafc!important;
+}
+html.mv-dark .uma-inmo-page .uma-inmo-option small{color:#cbd5e1!important;}
+html.mv-dark .uma-inmo-page .uma-inmo-option,
+html.mv-dark .uma-inmo-operation .uma-property-card{box-shadow:0 8px 24px rgba(0,0,0,.28)!important;}
+html.mv-dark .uma-inmo-operation input,html.mv-dark .uma-inmo-operation select,html.mv-dark .uma-inmo-operation textarea{
+ background:#0b1220!important;color:#f8fafc!important;border-color:#475569!important;-webkit-text-fill-color:#f8fafc!important;
+}
+html.mv-dark .uma-property-operation{background:#164e2d!important;color:#b7f7ca!important;-webkit-text-fill-color:#b7f7ca!important;}
+/* ===== Publicar: bloque de flyer y formularios comerciales ===== */
+html.mv-dark .mv-ad-card,html.mv-dark .mv-form-card,html.mv-dark .mv-form-field,
+html.mv-dark .mv-ad-card .mv-section-head,html.mv-dark .mv-form-card .mv-section-head{
+ background:#111827!important;color:#f8fafc!important;border-color:#334155!important;
+}
+html.mv-dark .mv-ad-card h2,html.mv-dark .mv-ad-card p,html.mv-dark .mv-ad-card label,
+html.mv-dark .mv-ad-card span,html.mv-dark .mv-ad-card small,html.mv-dark .mv-form-card h2,
+html.mv-dark .mv-form-card p,html.mv-dark .mv-form-card label,html.mv-dark .mv-form-card span,
+html.mv-dark .mv-form-card small{color:#f8fafc!important;-webkit-text-fill-color:#f8fafc!important;}
+html.mv-dark .mv-ad-card input,html.mv-dark .mv-ad-card select,html.mv-dark .mv-ad-card textarea,
+html.mv-dark .mv-form-card input,html.mv-dark .mv-form-card select,html.mv-dark .mv-form-card textarea{
+ background:#0b1220!important;color:#f8fafc!important;border-color:#475569!important;-webkit-text-fill-color:#f8fafc!important;
+}
+/* ===== Barra inferior: una línea, espacios iguales; Publicar algo menor ===== */
+@media(max-width:1023px){
+ .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-item,
+ .mv-app-bottombar.mv-app-bottombar--7 .mv-abn-item{border-radius:0!important;overflow:hidden!important;}
+ .mv-app-bottombar .mv-abn-item .mv-abn-label,
+ .mv-app-bottombar .mv-abn-item span:last-child{white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important;max-width:100%!important;font-size:clamp(7px,2.05vw,10px)!important;line-height:1!important;}
+ .mv-app-bottombar .mv-abn-ico{width:19px!important;height:19px!important;font-size:15px!important;line-height:19px!important;}
+ .mv-app-bottombar .mv-abn-publish{flex-basis:62px!important;width:62px!important;min-width:62px!important;border-radius:0!important;}
+}
+/* Modo día: compactar únicamente Publicar para liberar sitio a Categorías/Inmobiliarias. */
+@media(min-width:1024px){.mvx-publish{min-width:126px!important;padding-left:11px!important;padding-right:11px!important;}}

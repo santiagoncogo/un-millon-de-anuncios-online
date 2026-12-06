@@ -1,0 +1,296 @@
+
+@media (min-width: 1024px) {
+  :root {
+    --b9-green: #1E8C45;
+    --b9-green-d: #14692f;
+    --b9-green-l: #2bb15d;
+    --b9-accent: #A3295A;
+    --b9-bg: #ffffff;
+    --b9-fg: #0b1220;
+    --b9-muted: #5b6473;
+    --b9-border: #e6eaee;
+    --b9-soft: #f4f7f5;
+  }
+  html.dark, body.dark, [data-theme="dark"] {
+    --b9-bg: #0b1220;
+    --b9-fg: #f1f5f9;
+    --b9-muted: #94a3b8;
+    --b9-border: #1f2937;
+    --b9-soft: #111a2e;
+  }
+
+  /* === 0. Reset estructural — eliminar transparencias y B7/B8 === */
+  html, body { margin-top: 0 !important; padding-top: 0 !important; }
+  #wpadminbar { display: none !important; }
+  body.admin-bar { margin-top: 0 !important; }
+
+  /* Ocultar restos de barras antiguas */
+  .mv-bar-1, [data-mv-bar="1"], .mv-promo-strip { display: none !important; }
+
+  /* Stack principal — fijo arriba, sin bordes redondeados ni transparencias */
+  .mv-sticky-stack,
+  .mv-sticky-stack.mv-stack-v3 {
+    position: fixed !important;
+    top: 0 !important; left: 0 !important; right: 0 !important;
+    z-index: 9600 !important;
+    margin: 0 !important; padding: 0 !important;
+    background: var(--b9-bg) !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: 0 8px 28px -14px rgba(11,18,32,.22) !important;
+    border-bottom: 1px solid var(--b9-border) !important;
+    overflow: visible !important;
+  }
+  .mv-sticky-stack::before, .mv-sticky-stack::after { content: none !important; }
+  .mv-sticky-stack::before {
+    content: "" !important;
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--b9-green), var(--b9-green-l), var(--b9-accent)) !important;
+    z-index: 2;
+  }
+
+  /* === 1. BARRA 2 — Branding + meta + acciones === */
+  .mv-bar-2, [data-mv-bar="2"] {
+    background: var(--b9-bg) !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 12px 28px !important;
+    min-height: 72px !important;
+    display: grid !important;
+    grid-template-columns: auto 1fr auto !important;
+    align-items: center !important;
+    gap: 18px !important;
+  }
+
+  /* Branding */
+  .mv-bar-2 .mv-brand, .mv-brand-block {
+    display: flex !important; align-items: center !important; gap: 14px !important;
+    flex: 0 0 auto !important;
+  }
+  .mv-brand-block .mv-logo, .mv-brand-block img.mv-logo-img {
+    height: 52px !important; width: 52px !important;
+    border-radius: 14px !important;
+    background: linear-gradient(135deg, var(--b9-green), var(--b9-green-d)) !important;
+    padding: 3px !important;
+    box-shadow: 0 8px 22px -8px rgba(30,140,69,.55) !important;
+  }
+  .mv-brand-title, .mv-bar-2 .mv-site-title {
+    font-family: Poppins, system-ui, sans-serif !important;
+    font-weight: 900 !important;
+    font-size: 22px !important;
+    line-height: 1.05 !important;
+    letter-spacing: -.02em !important;
+    color: var(--b9-fg) !important;
+    text-transform: uppercase !important;
+    -webkit-text-fill-color: var(--b9-fg) !important;
+    background: none !important;
+    white-space: nowrap !important;
+  }
+  .mv-brand-title .mv-accent {
+    color: var(--b9-green) !important;
+    -webkit-text-fill-color: var(--b9-green) !important;
+  }
+  .mv-brand-sub {
+    display: block !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    color: var(--b9-muted) !important;
+    letter-spacing: .08em !important;
+    text-transform: uppercase !important;
+    margin-top: 2px !important;
+  }
+
+  /* Meta central — fecha / hora / ubicación */
+  .mv-meta-strip, .mv-bar-2 .mv-meta {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    justify-self: center !important;
+    background: var(--b9-soft) !important;
+    border: 1px solid var(--b9-border) !important;
+    border-radius: 999px !important;
+    padding: 8px 16px !important;
+    color: var(--b9-fg) !important;
+    font-weight: 600 !important;
+    font-size: 12.5px !important;
+  }
+  .mv-meta-strip .mv-dot {
+    width: 4px; height: 4px; border-radius: 50%;
+    background: var(--b9-green); display: inline-block;
+  }
+  .mv-meta-strip .mv-time {
+    color: var(--b9-green) !important;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
+    font-weight: 700 !important;
+  }
+  .mv-meta-strip .mv-loc { color: var(--b9-accent) !important; font-weight: 700 !important; }
+
+  /* Acciones derecha */
+  .mv-bar-2 .mv-actions {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    justify-self: end !important;
+  }
+  .mv-bar-2 .mv-action,
+  .mv-bar-2 .mv-icon-btn,
+  .mv-bar-2 button.mv-pill,
+  .mv-bar-2 a.mv-pill {
+    background: var(--b9-soft) !important;
+    border: 1px solid var(--b9-border) !important;
+    border-radius: 12px !important;
+    color: var(--b9-fg) !important;
+    height: 42px !important;
+    min-width: 42px !important;
+    padding: 0 14px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    font-weight: 700 !important;
+    font-size: 13px !important;
+    box-shadow: 0 1px 2px rgba(0,0,0,.04) !important;
+    transition: transform .2s ease, background .2s ease, color .2s ease, box-shadow .2s ease, border-color .2s ease !important;
+  }
+  .mv-bar-2 .mv-action:hover,
+  .mv-bar-2 .mv-icon-btn:hover,
+  .mv-bar-2 button.mv-pill:hover,
+  .mv-bar-2 a.mv-pill:hover {
+    background: var(--b9-green) !important;
+    color: #fff !important;
+    border-color: var(--b9-green) !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 10px 22px -10px rgba(30,140,69,.55) !important;
+  }
+
+  /* Perfil — botón premium */
+  .mv-profile-pill, .mv-bar-2 .mv-profile {
+    background: linear-gradient(95deg, var(--b9-green), var(--b9-green-d) 60%, var(--b9-accent)) !important;
+    color: #fff !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    height: 42px !important;
+    padding: 4px 16px 4px 5px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    font-weight: 800 !important;
+    font-size: 13px !important;
+    box-shadow: 0 10px 22px -10px rgba(30,140,69,.55) !important;
+    transition: transform .2s ease, box-shadow .2s ease, filter .2s ease !important;
+  }
+  .mv-profile-pill:hover {
+    transform: translateY(-2px) !important;
+    filter: brightness(1.05) !important;
+    box-shadow: 0 14px 26px -10px rgba(163,41,90,.55) !important;
+  }
+  .mv-profile-pill .mv-avatar {
+    width: 32px !important; height: 32px !important;
+    background: rgba(255,255,255,.22) !important;
+    border-radius: 9px !important;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: #fff !important; font-weight: 900;
+  }
+  /* Eliminar duplicados de Perfil */
+  .mv-profile-pill ~ .mv-profile-pill,
+  .mv-bar-2 .mv-profile + .mv-profile { display: none !important; }
+
+  /* === 2. BARRA 3 — Navegación principal === */
+  .mv-bar-3, [data-mv-bar="3"] {
+    background: var(--b9-bg) !important;
+    border: 0 !important;
+    border-top: 1px solid var(--b9-border) !important;
+    border-radius: 0 !important;
+    padding: 10px 28px !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+  }
+  .mv-bar-3 a, .mv-bar-3 button {
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    border-radius: 10px !important;
+    color: var(--b9-fg) !important;
+    padding: 9px 16px !important;
+    font-weight: 700 !important;
+    font-size: 13.5px !important;
+    box-shadow: none !important;
+    transition: all .2s ease !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    position: relative !important;
+  }
+  .mv-bar-3 a::after {
+    content: "";
+    position: absolute; left: 14px; right: 14px; bottom: 4px;
+    height: 2px; border-radius: 2px;
+    background: linear-gradient(90deg, var(--b9-green), var(--b9-accent));
+    transform: scaleX(0); transform-origin: left;
+    transition: transform .25s ease;
+  }
+  .mv-bar-3 a:hover, .mv-bar-3 button:hover {
+    background: var(--b9-soft) !important;
+    color: var(--b9-green) !important;
+    border-color: var(--b9-border) !important;
+    transform: translateY(-1px) !important;
+  }
+  .mv-bar-3 a:hover::after { transform: scaleX(1); }
+
+  /* CTA Publicar destacado */
+  .mv-bar-3 a.mv-cta-publish,
+  .mv-bar-3 a[href*="publicar"] {
+    background: linear-gradient(90deg, var(--b9-green), var(--b9-green-d)) !important;
+    color: #fff !important;
+    border-color: transparent !important;
+    box-shadow: 0 10px 22px -10px rgba(30,140,69,.55) !important;
+  }
+  .mv-bar-3 a.mv-cta-publish::after,
+  .mv-bar-3 a[href*="publicar"]::after { display: none !important; }
+  .mv-bar-3 a.mv-cta-publish:hover,
+  .mv-bar-3 a[href*="publicar"]:hover {
+    transform: translateY(-2px) !important;
+    filter: brightness(1.05) !important;
+    color: #fff !important;
+  }
+
+  /* Empuje de contenido */
+  body { padding-top: var(--mv-header-h, 156px) !important; }
+
+  /* === 3. Anuncios recientes — moneda XAF + ubicación === */
+  .mv-listing-card .mv-price,
+  .mv-listing-card .price,
+  article .mv-listing-price {
+    color: var(--b9-green) !important;
+    font-weight: 800 !important;
+  }
+  .mv-listing-card .mv-price::after {
+    content: " XAF";
+    font-size: .75em; color: var(--b9-muted); font-weight: 700; margin-left: 4px;
+  }
+  .mv-listing-card .mv-price[data-currency-shown="1"]::after { content: none; }
+
+  .mv-listing-card .mv-location,
+  .mv-listing-card .mv-loc {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    font-size: 12px !important;
+    color: var(--b9-muted) !important;
+    font-weight: 600 !important;
+  }
+  .mv-listing-card .mv-location::before {
+    content: "📍"; font-size: 11px; opacity: .8;
+  }
+
+  /* Animaciones home */
+  .mv-reveal, [data-reveal] {
+    opacity: 0; transform: translateY(18px);
+    transition: opacity .6s cubic-bezier(.16,1,.3,1), transform .6s cubic-bezier(.16,1,.3,1);
+  }
+  .mv-reveal.is-visible, [data-reveal].is-visible {
+    opacity: 1; transform: none;
+  }
+}

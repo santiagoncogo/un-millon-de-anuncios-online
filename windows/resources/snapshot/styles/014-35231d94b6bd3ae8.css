@@ -1,0 +1,36 @@
+
+/* UMA 15.0 — discovery/marketing/social layer. Deliberately scoped to avoid touching the existing banner, ticker or main carousel. */
+.uma1500-discovery,.uma1500-new,.uma1500-marketing,.uma1500-world{content-visibility:auto;contain-intrinsic-size:1px 520px}
+.uma1500-category-rail{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.uma1500-category-chip{min-width:0;display:flex;align-items:center;gap:10px;padding:15px;border:1px solid var(--mv-border,#dbe4df);border-radius:17px;background:var(--mv-card,#fff);color:inherit;text-decoration:none;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.uma1500-category-chip:hover,.uma1500-category-chip:focus-visible{transform:translateY(-2px);box-shadow:0 10px 25px rgba(23,107,58,.10);border-color:rgba(23,107,58,.35)}
+.uma1500-category-chip>span{font-size:26px;flex:0 0 36px;text-align:center}.uma1500-category-chip strong{font-size:14px;line-height:1.25;display:block}.uma1500-category-chip small{display:block;margin-top:3px;opacity:.62;font-size:11px}
+.uma1500-listing-rail{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.uma1500-listing-item{min-width:0}.uma1500-listing-item .mv-card{height:100%}
+.uma1500-marketing{background:linear-gradient(180deg,transparent,rgba(23,107,58,.035))}
+.uma1500-marketing-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.uma1500-marketing-card{min-width:0;border:1px solid var(--mv-border,#dbe4df);border-radius:22px;overflow:hidden;background:var(--mv-card,#fff);box-shadow:0 10px 28px rgba(20,60,40,.07);transition:transform .2s ease,box-shadow .2s ease}
+.uma1500-marketing-card:hover{transform:translateY(-3px);box-shadow:0 16px 34px rgba(20,60,40,.12)}
+.uma1500-marketing-card a{display:block;color:inherit;text-decoration:none}.uma1500-marketing-card img{display:block;width:100%;height:auto;aspect-ratio:1200/760;object-fit:cover;background:#edf4ef}
+.uma1500-marketing-copy{padding:17px 18px 19px}.uma1500-marketing-copy h3{margin:0 0 7px;font-size:20px}.uma1500-marketing-copy p{margin:0 0 12px;color:var(--mv-muted,#5e6b64);line-height:1.55;font-size:14px}.uma1500-marketing-copy span{font-weight:800;color:var(--mv-accent,#176b3a)}
+.uma1500-world-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.uma1500-world-card{min-width:0;text-align:center;padding:17px 10px;border:1px solid var(--mv-border,#dbe4df);border-radius:16px;background:var(--mv-card,#fff)}
+.uma1500-world-card span{display:block;font-size:30px;line-height:1.1;margin-bottom:7px}.uma1500-world-card strong{display:block;font-size:13px}.uma1500-world-card small{display:block;margin-top:4px;font-size:10px;opacity:.62}
+.uma1500-social{margin-top:18px}.uma1500-social-divider{display:flex;align-items:center;gap:10px;margin:12px 0;color:var(--mv-muted,#69756f);font-size:12px}.uma1500-social-divider:before,.uma1500-social-divider:after{content:"";height:1px;background:var(--mv-border,#dbe4df);flex:1}
+.uma1500-social-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.uma1500-social-btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 10px;border:1px solid var(--mv-border,#dbe4df);border-radius:12px;background:var(--mv-card,#fff);color:inherit;text-decoration:none;font-weight:800;font-size:12px;box-sizing:border-box}.uma1500-social-btn:hover,.uma1500-social-btn:focus-visible{border-color:rgba(23,107,58,.4);box-shadow:0 5px 16px rgba(23,107,58,.08)}.uma1500-social-google span{font-weight:900}.uma1500-social-microsoft span{font-size:18px}.uma1500-social-apple span{font-size:18px}
+html.mv-dark .uma1500-category-chip,html.mv-dark .uma1500-marketing-card,html.mv-dark .uma1500-world-card,html.mv-dark .uma1500-social-btn{background:#172019;border-color:#34473b;color:#edf5ef}
+html.mv-dark .uma1500-marketing-copy p{color:#b9c8bf}
+@media(max-width:1050px){.uma1500-category-rail{grid-template-columns:repeat(3,minmax(0,1fr))}.uma1500-listing-rail{grid-template-columns:repeat(3,minmax(0,1fr))}.uma1500-world-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){
+ .uma1500-category-rail,.uma1500-listing-rail{display:flex;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding:2px 2px 8px}.uma1500-category-rail::-webkit-scrollbar,.uma1500-listing-rail::-webkit-scrollbar{display:none}
+ .uma1500-category-chip{flex:0 0 190px;scroll-snap-align:start}.uma1500-listing-item{flex:0 0 min(82vw,310px);scroll-snap-align:start}
+ .uma1500-marketing-grid{grid-template-columns:1fr}.uma1500-marketing-card img{aspect-ratio:16/10}
+ .uma1500-world-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.uma1500-world-card{padding:14px 8px}
+ .uma1500-social-grid{grid-template-columns:1fr}
+}
+@media(max-width:380px){.uma1500-category-chip{flex-basis:175px}.uma1500-listing-item{flex-basis:86vw}.uma1500-world-card span{font-size:26px}}
+@media(prefers-reduced-motion:reduce){.uma1500-category-chip,.uma1500-marketing-card{transition:none}}
+
+/* UMA 15.3 — marketing contrast hardening: readable in light/dark and over translucent imagery. */
+.uma1500-marketing-copy{color:#172033;background:rgba(255,255,255,.96)}.uma1500-marketing-copy h3{color:#111827}.uma1500-marketing-copy p{color:#334155!important}.uma1500-marketing-copy span{color:#176b3a!important}.uma1500-marketing-card a:focus-visible{outline:3px solid #176b3a;outline-offset:2px}
+html.mv-dark .uma1500-marketing-copy{color:#f3f4f6;background:rgba(23,32,28,.97)}html.mv-dark .uma1500-marketing-copy h3{color:#fff}html.mv-dark .uma1500-marketing-copy p{color:#d1d5db!important}html.mv-dark .uma1500-marketing-copy span{color:#8be0a7!important}

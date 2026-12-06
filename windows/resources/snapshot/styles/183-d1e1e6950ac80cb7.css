@@ -1,0 +1,88 @@
+
+      /* The live desktop header is .mv-desktop-master-header. Reserve real width for
+         the brand and full slogan; the search pill stays compact and its button stays inside. */
+      @media (min-width:1281px) {
+        html body header.mv-desktop-master-header .mv-desktop-master-main {
+          grid-template-columns:48px minmax(245px,1.3fr) minmax(140px,155px) minmax(170px,max-content) max-content!important;
+          gap:7px!important;padding-left:12px!important;padding-right:12px!important;
+          align-items:center!important;min-width:0!important;
+        }
+        html body header.mv-desktop-master-header .mv-desktop-master-title {min-width:0!important;width:100%!important;overflow:visible!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-title strong {font-size:clamp(16px,1.22vw,20px)!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-title span {display:block!important;font-size:9px!important;line-height:1.2!important;letter-spacing:-.015em!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-search {display:flex!important;width:100%!important;min-width:0!important;max-width:155px!important;height:35px!important;min-height:35px!important;gap:4px!important;padding:2px 5px 2px 8px!important;overflow:hidden!important;box-sizing:border-box!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-search svg {width:14px!important;height:14px!important;flex:0 0 14px!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-search input {flex:1 1 auto!important;width:1px!important;min-width:0!important;height:27px!important;padding:0 2px!important;font-size:10.5px!important;line-height:1.1!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-search input::placeholder {font-size:10px!important;opacity:.78!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-search button,
+        html body header.mv-desktop-master-header .mv-desktop-master-search .mv-v1130-search-submit {display:inline-flex!important;flex:0 0 55px!important;width:55px!important;min-width:55px!important;height:27px!important;min-height:27px!important;padding:0 4px!important;font-size:10px!important;line-height:1!important;white-space:nowrap!important;overflow:visible!important;align-items:center!important;justify-content:center!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-clock {min-width:0!important;width:max-content!important;max-width:none!important;white-space:nowrap!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-clock strong {max-width:none!important;min-width:0!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;font-size:10px!important;}
+      }
+      @media (min-width:1024px) and (max-width:1280px) {
+        html body header.mv-desktop-master-header .mv-desktop-master-main {
+          grid-template-columns:42px minmax(205px,1.25fr) minmax(125px,140px) minmax(150px,max-content) max-content!important;
+          gap:5px!important;padding-left:8px!important;padding-right:8px!important;
+          align-items:center!important;min-width:0!important;
+        }
+        html body header.mv-desktop-master-header .mv-desktop-master-title {min-width:0!important;overflow:visible!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-title strong {font-size:clamp(14px,1.15vw,17px)!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-title span {display:block!important;font-size:8.2px!important;line-height:1.15!important;letter-spacing:-.02em!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-search {display:flex!important;width:100%!important;min-width:0!important;max-width:140px!important;height:33px!important;min-height:33px!important;gap:3px!important;padding:2px 4px 2px 6px!important;overflow:hidden!important;box-sizing:border-box!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-search svg {width:13px!important;height:13px!important;flex:0 0 13px!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-search input {flex:1 1 auto!important;width:1px!important;min-width:0!important;height:25px!important;padding:0 1px!important;font-size:9.5px!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-search input::placeholder {font-size:9px!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-search button,
+        html body header.mv-desktop-master-header .mv-desktop-master-search .mv-v1130-search-submit {display:inline-flex!important;flex:0 0 49px!important;width:49px!important;min-width:49px!important;height:25px!important;min-height:25px!important;padding:0 3px!important;font-size:9px!important;line-height:1!important;white-space:nowrap!important;align-items:center!important;justify-content:center!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-clock {min-width:0!important;width:max-content!important;max-width:none!important;white-space:nowrap!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-clock strong {max-width:none!important;min-width:0!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;font-size:9px!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-actions {gap:4px!important;}
+        html body header.mv-desktop-master-header .mv-desktop-master-btn {padding-left:6px!important;padding-right:6px!important;font-size:9.5px!important;}
+      }
+
+      /* Product cards: balanced desktop density without cropping source photos. */
+      .uma1850-category-hero>img {max-height:270px!important;aspect-ratio:16/9!important;object-fit:contain!important;object-position:center!important;}
+      .uma1850-product-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr))!important;gap:14px!important;align-items:stretch!important;}
+      .uma1850-product-card {min-width:0!important;aspect-ratio:auto!important;height:100%!important;}
+      .uma1850-product-media {display:grid!important;place-items:center!important;width:100%!important;aspect-ratio:1/1!important;max-height:230px!important;overflow:hidden!important;background:#f6f9f7!important;}
+      .uma1850-product-media img,.uma1850-product-thumb {display:block!important;width:100%!important;height:100%!important;max-height:230px!important;object-fit:contain!important;object-position:center!important;}
+      .uma1850-product-card>div {min-height:0!important;flex:1 1 auto!important;}
+      .uma1820-product-media {display:grid!important;place-items:center!important;aspect-ratio:1/1!important;overflow:hidden!important;background:#f6f9f7!important;}
+      .uma1820-product-media img,.uma1820-product-thumb {display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;}
+      .uma1820-home-product img {display:block!important;width:100%!important;aspect-ratio:1/1!important;height:auto!important;object-fit:contain!important;background:#f6f9f7!important;}
+
+      /* Employment: no forced square card height; full image visible, text never clipped. */
+      .uma1850-job-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))!important;gap:14px!important;align-items:stretch!important;}
+      .uma1850-job-card {aspect-ratio:auto!important;min-height:0!important;height:100%!important;}
+      .uma1850-job-media {display:grid!important;place-items:center!important;flex:0 0 auto!important;width:100%!important;height:176px!important;min-height:176px!important;max-height:176px!important;overflow:hidden!important;background:#f4f8fc!important;}
+      .uma1850-job-media img,.uma1850-job-thumb {display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;}
+      .uma1850-job-body {min-height:0!important;flex:1 1 auto!important;}
+
+      /* Education hero: two-column layout on desktop; display the entire real image. */
+      .uma1860-edu-hero {display:grid!important;grid-template-columns:minmax(0,1.05fr) minmax(300px,.95fr)!important;align-items:stretch!important;min-height:0!important;height:auto!important;background:linear-gradient(120deg,#f3f8ff,#fff 55%,#f1faf4)!important;}
+      .uma1860-edu-hero>picture {position:relative!important;inset:auto!important;grid-column:2!important;grid-row:1!important;width:100%!important;height:100%!important;min-height:290px!important;overflow:hidden!important;background:#f5f8fb!important;}
+      .uma1860-edu-hero>picture>img,.uma1860-edu-hero>img {position:relative!important;inset:auto!important;display:block!important;width:100%!important;height:100%!important;min-height:290px!important;max-height:340px!important;object-fit:contain!important;object-position:center!important;background:#f5f8fb!important;}
+      .uma1860-edu-hero:after {display:none!important;}
+      .uma1860-edu-hero>div {grid-column:1!important;grid-row:1!important;min-height:290px!important;max-width:none!important;justify-content:center!important;padding:clamp(22px,3vw,42px)!important;color:#14253a!important;}
+      .uma1860-edu-hero .uma1860-eyebrow,.uma1860-edu-hero h1,.uma1860-edu-hero p {color:#14253a!important;text-shadow:none!important;}
+      .uma1860-edu-hero h1 {font-size:clamp(28px,3vw,42px)!important;line-height:1.08!important;}
+      .uma1860-edu-hero p {font-size:15px!important;line-height:1.6!important;}
+      .uma1860-edu-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))!important;gap:14px!important;}
+      .uma1860-edu-card {min-width:0!important;}
+      .uma1860-edu-media {display:grid!important;place-items:center!important;aspect-ratio:16/10!important;background:#f4f8fc!important;}
+      .uma1860-edu-media img,.uma1860-edu-thumb {display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;}
+      .uma1860-edu-body {min-height:0!important;flex:1 1 auto!important;}
+
+      /* Employment page's educational department contact must have readable contrast. */
+      .uma2105-education-contact h3,.uma2105-education-contact p {color:#17251d!important;opacity:1!important;}
+      html.mv-dark .uma2105-education-contact h3,html.mv-dark .uma2105-education-contact p {color:#f1f7f3!important;}
+
+      @media(max-width:800px){
+        .uma1860-edu-hero {grid-template-columns:1fr!important;}
+        .uma1860-edu-hero>picture {grid-column:1!important;grid-row:2!important;min-height:210px!important;}
+        .uma1860-edu-hero>picture>img,.uma1860-edu-hero>img {min-height:210px!important;max-height:260px!important;}
+        .uma1860-edu-hero>div {grid-column:1!important;grid-row:1!important;min-height:0!important;padding:20px!important;}
+        .uma1850-job-media {height:150px!important;min-height:150px!important;max-height:150px!important;}
+      }
+      @media(prefers-reduced-motion:reduce){.uma1850-product-card,.uma1850-job-card,.uma1860-edu-card{transition:none!important;}}
+    

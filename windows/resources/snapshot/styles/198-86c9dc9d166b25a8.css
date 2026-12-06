@@ -1,0 +1,14 @@
+
+@media(max-width:700px){
+ #mv-v1076-export{position:fixed!important;inset:0!important;z-index:2147483000!important;padding:0!important;display:grid!important;place-items:center!important}
+ #mv-v1076-export[hidden]{display:none!important}
+ #mv-v1076-export .mv-fe-export-backdrop{position:absolute!important;inset:0!important;background:rgba(0,0,0,.46)!important}
+ #mv-v1076-export .mv-fe-export-card{position:relative!important;width:min(92vw,430px)!important;max-width:92vw!important;max-height:78vh!important;margin:0!important;padding:12px!important;border-radius:14px!important;overflow:auto!important;box-sizing:border-box!important;z-index:2!important}
+ #mv-v1076-export .mv-fe-export-card h3{font-size:16px!important;margin:0 34px 7px 0!important}
+ #mv-v1076-export .mv-fe-export-card p{font-size:10px!important;line-height:1.3!important;margin:0 0 8px!important}
+ #mv-v1076-export .mv-fe-export-card label{padding:7px!important;margin:0 0 6px!important;font-size:11px!important;line-height:1.2!important}
+ #mv-v1076-export .mv-fe-export-card small{font-size:9px!important;line-height:1.2!important}
+ #mv-v1076-export select,#mv-v1076-export input,#mv-v1076-export button{font-size:11px!important;min-height:34px!important}
+ #mv-v1076-export .mv-fe-export-x{position:sticky!important;float:right!important;top:0!important;right:0!important;width:32px!important;height:32px!important;min-height:32px!important;border-radius:50%!important;z-index:5!important}
+ #mv-v1076-export .mv-export-formats{gap:6px!important}
+}

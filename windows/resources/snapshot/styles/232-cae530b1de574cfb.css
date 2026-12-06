@@ -1,0 +1,35 @@
+
+    @media (min-width:1024px){
+      html body .mv-desktop-master-main{
+        grid-template-columns:52px minmax(145px,1fr) minmax(165px,0.82fr) 68px 132px minmax(175px,auto)!important;
+        gap:7px!important;
+        min-height:70px!important;height:70px!important;
+        padding-left:14px!important;padding-right:14px!important;
+      }
+      html body .mv-desktop-master-search{height:36px!important;padding:3px 10px!important;gap:6px!important;cursor:text!important;}
+      html body .mv-desktop-master-search input{font-size:10.5px!important;cursor:text!important;}
+      html body .mv-desktop-master-search svg{width:15px!important;height:15px!important;}
+      html body .mv-v1130-search-submit{height:32px!important;width:64px!important;min-width:64px!important;font-size:10.5px!important;padding:0 7px!important;}
+      html body .mv-desktop-master-clock{gap:4px!important;justify-content:center!important;}
+      html body .mv-desktop-master-clock strong,html body .mv-desktop-master-clock span{height:30px!important;font-size:9.5px!important;padding:0 6px!important;}
+      html body .mv-desktop-master-btn{height:32px!important;font-size:9.5px!important;padding:0 8px!important;}
+      html body .mv-desktop-master-actions{gap:4px!important;}
+    }
+    @media (min-width:1024px) and (max-width:1150px){
+      html body .mv-desktop-master-main{grid-template-columns:44px minmax(125px,1fr) minmax(150px,.8fr) 62px 118px minmax(155px,auto)!important;gap:5px!important;padding-left:10px!important;padding-right:10px!important;}
+      html body .mv-desktop-master-title strong{font-size:14px!important;}
+      html body .mv-desktop-master-title span{font-size:8px!important;}
+      html body .mv-desktop-master-search{height:34px!important;}
+      html body .mv-desktop-master-search input{font-size:9.5px!important;}
+      html body .mv-v1130-search-submit{width:58px!important;min-width:58px!important;font-size:9.5px!important;}
+      html body .mv-desktop-master-clock strong,html body .mv-desktop-master-clock span{font-size:8.5px!important;padding:0 5px!important;}
+      html body .mv-desktop-master-btn{font-size:8.8px!important;padding:0 6px!important;}
+    }
+    @media (max-width:1023.98px){
+      /* Mobile header is intentionally untouched. */
+    }
+    .mv-1065-commercial{overflow:visible!important;}
+    .mv-1065-commercial-head h1,.mv-1065-commercial-head p,.mv-1065-commercial-head strong{overflow-wrap:break-word!important;word-break:normal!important;hyphens:auto;}
+    body.home .mv-card-metrics, body.home .mv-card-metric{display:none!important;}
+    .mv-card-metrics{display:none!important;}
+    

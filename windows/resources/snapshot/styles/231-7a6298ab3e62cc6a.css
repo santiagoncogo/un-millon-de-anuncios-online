@@ -1,0 +1,38 @@
+
+    @media (min-width:1024px){
+      html body .mv-desktop-master-main{
+        display:grid!important;
+        grid-template-columns:52px minmax(155px,1fr) minmax(205px,1.25fr) 68px 145px minmax(185px,auto)!important;
+        gap:8px!important;
+        align-items:center!important;
+        min-height:70px!important;
+        height:70px!important;
+        padding:6px clamp(16px,2vw,30px)!important;
+        box-sizing:border-box!important;
+      }
+      html body .mv-desktop-master-logo{width:48px!important;height:48px!important;border-radius:13px!important}
+      html body .mv-desktop-master-title{gap:2px!important;min-width:0!important}
+      html body .mv-desktop-master-title strong{font-size:clamp(15px,1.45vw,21px)!important;line-height:1!important;white-space:nowrap!important}
+      html body .mv-desktop-master-title span{font-size:9px!important;line-height:1.1!important;letter-spacing:.055em!important}
+      html body .mv-desktop-master-search{
+        width:100%!important;min-width:0!important;height:38px!important;padding:4px 12px!important;gap:7px!important;box-sizing:border-box!important;
+      }
+      html body .mv-desktop-master-search svg{width:16px!important;height:16px!important}
+      html body .mv-desktop-master-search input{font-size:11.5px!important;line-height:1.1!important;min-width:0!important}
+      html body .mv-v1130-search-submit{display:inline-flex!important;width:68px!important;min-width:68px!important;height:34px!important;padding:0 9px!important;font-size:11px!important;line-height:1!important;box-sizing:border-box!important}
+      html body .mv-desktop-master-clock{flex-direction:row!important;align-items:center!important;justify-content:flex-end!important;gap:5px!important;white-space:nowrap!important;min-width:0!important}
+      html body .mv-desktop-master-clock strong,html body .mv-desktop-master-clock span{height:32px!important;font-size:10px!important;padding:0 8px!important;box-sizing:border-box!important}
+      html body .mv-desktop-master-actions{display:inline-flex!important;align-items:center!important;justify-content:flex-end!important;gap:5px!important;min-width:0!important;white-space:nowrap!important}
+      html body .mv-desktop-master-btn{height:34px!important;padding:0 9px!important;gap:4px!important;font-size:10.5px!important;line-height:1!important;box-sizing:border-box!important}
+      html body .mv-desktop-master-main>*{min-width:0!important;align-self:center!important}
+    }
+    @media (min-width:1024px) and (max-width:1150px){
+      html body .mv-desktop-master-main{grid-template-columns:46px minmax(135px,1fr) minmax(190px,1.15fr) 62px 128px minmax(165px,auto)!important;gap:6px!important;padding-left:12px!important;padding-right:12px!important}
+      html body .mv-desktop-master-logo{width:44px!important;height:44px!important}
+      html body .mv-desktop-master-title strong{font-size:15px!important}
+      html body .mv-desktop-master-search input{font-size:10.5px!important}
+      html body .mv-v1130-search-submit{width:62px!important;min-width:62px!important;padding:0 6px!important}
+      html body .mv-desktop-master-clock strong,html body .mv-desktop-master-clock span{font-size:9px!important;padding:0 6px!important}
+      html body .mv-desktop-master-btn{font-size:9.5px!important;padding:0 7px!important}
+    }
+    

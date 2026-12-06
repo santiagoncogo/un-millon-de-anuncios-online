@@ -1,0 +1,85 @@
+
+      /* Desktop: preserve all existing pills, but guarantee the requested order and compact fit. */
+      @media (min-width:1024px){
+        /* Prioridad: cabecera escritorio real (mv-desktop-master-header). */
+        .mv-desktop-master-nav{flex-wrap:nowrap!important;gap:5px!important;overflow:hidden!important;}
+        .mv-desktop-master-nav>a{min-width:0!important;padding-left:9px!important;padding-right:9px!important;font-size:11.5px!important;}
+        .mv-desktop-master-nav .mv-header-education-link{font-weight:950!important;background:hsl(145 63% 96%)!important;border-color:hsl(145 45% 76%)!important;color:hsl(145 63% 24%)!important;}
+        .mv-desktop-master-nav .mv-header-education-link:hover,.mv-desktop-master-nav .mv-header-education-link:focus-visible{background:hsl(145 63% 32%)!important;color:#fff!important;border-color:hsl(145 63% 32%)!important;}
+
+        .mv-bar3-links{display:flex!important;align-items:center!important;flex-wrap:nowrap!important;gap:2px!important;justify-content:flex-start!important;min-width:0!important;width:100%!important;}
+        .mv-bar3-link{min-width:0!important;flex:0 1 auto!important;padding-inline:clamp(5px,.55vw,9px)!important;font-size:clamp(8.6px,.64vw,10.5px)!important;white-space:nowrap!important;}
+        .mv-bar3-link--services{max-width:132px!important;}
+        .mv-bar3-link--services strong{font-size:.88em!important;}
+        .mv-bar3-link--services small{font-size:7.5px!important;}
+      }
+
+      /* Stores: category imagery is compact, uniform and fully interactive. */
+      .uma1820-groups{align-items:stretch!important;}
+      .uma1820-group-media{aspect-ratio:16/9!important;overflow:hidden!important;}
+      .uma1820-group-media img{width:100%!important;height:100%!important;object-fit:cover!important;display:block!important;}
+      .uma1920-store-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:26px 0!important;}
+      .uma1920-store-action{position:relative!important;min-height:260px!important;overflow:hidden!important;border:1px solid var(--mv-border,#dbe4df)!important;border-radius:20px!important;background:var(--mv-card,#fff)!important;box-shadow:var(--mv-shadow-card,0 8px 24px rgba(15,23,42,.08))!important;}
+      .uma1920-store-action img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;display:block!important;}
+      .uma1920-store-action:after{content:"";position:absolute!important;inset:0!important;background:linear-gradient(90deg,rgba(7,26,18,.88),rgba(7,26,18,.40),rgba(7,26,18,.10))!important;pointer-events:none!important;}
+      .uma1920-store-action>div{position:relative!important;z-index:2!important;max-width:620px!important;padding:30px!important;color:#fff!important;}
+      .uma1920-store-action h2{margin:.25rem 0 .45rem!important;font-size:clamp(24px,3vw,38px)!important;}
+      .uma1920-store-action p{max-width:560px!important;line-height:1.55!important;}
+      .uma1920-store-action .mv-btn{margin-top:10px!important;}
+      .uma1820-commerce-promo-media{display:block!important;cursor:pointer!important;overflow:hidden!important;border-radius:14px!important;}
+      .uma1820-commerce-promo-media img{transition:transform .22s ease,filter .22s ease!important;}
+      .uma1820-commerce-promo-media:hover img,.uma1820-commerce-promo-media:focus-visible img{transform:scale(1.02)!important;filter:saturate(1.05)!important;}
+      .uma1820-group-media{cursor:pointer!important;}
+      .uma1820-group-media img{transition:transform .22s ease,filter .22s ease!important;}
+      .uma1820-group-media:hover img,.uma1820-group-media:focus-visible img{transform:scale(1.025)!important;filter:saturate(1.05)!important;}
+
+      /* Employment cards: same-height grid, enough room below the flyer, no hidden salary. */
+      .uma1850-job-grid{align-items:stretch!important;}
+      .uma1850-job-card{aspect-ratio:auto!important;min-height:560px!important;height:100%!important;}
+      .uma1850-job-media{height:230px!important;min-height:230px!important;flex:0 0 230px!important;background:rgba(23,107,58,.05)!important;}
+      .uma1850-job-media img{width:100%!important;height:100%!important;object-fit:cover!important;display:block!important;}
+      .uma1850-job-media--empty{display:grid!important;place-items:center!important;text-decoration:none!important;color:inherit!important;background:linear-gradient(135deg,rgba(23,107,58,.10),rgba(23,107,58,.03))!important;}
+      .uma1850-job-media--empty span{font-size:3rem!important;}
+      .uma1850-job-body{min-height:300px!important;gap:0!important;}
+      .uma1850-job-body h3 a{color:inherit!important;text-decoration:none!important;}
+      .uma1850-job-body h3 a:hover,.uma1850-job-body h3 a:focus-visible{text-decoration:underline!important;}
+      .uma1850-job-author{margin:5px 0!important;}
+      .uma1850-job-body small a{color:inherit!important;font-weight:800!important;text-decoration:none!important;}
+      .uma1850-job-body small a:hover,.uma1850-job-body small a:focus-visible{text-decoration:underline!important;}
+      .uma1850-job-salary{min-height:1.2em!important;display:block!important;}
+      .uma1850-job-desc{min-height:2.8em!important;}
+      .uma1850-job-body>.mv-btn{margin-top:auto!important;}
+
+      /* Mobile: exactly one row, no Blog, no hidden overflow and no artificial gap. */
+      @media(max-width:800px){
+        body{padding-bottom:68px!important;}
+        .mv-app-bottombar.mv-app-bottombar--complete{
+          display:grid!important;grid-template-columns:repeat(10,minmax(0,1fr))!important;grid-template-rows:1fr!important;
+          position:fixed!important;left:0!important;right:0!important;bottom:0!important;width:100%!important;height:64px!important;min-height:64px!important;max-height:64px!important;
+          overflow:hidden!important;gap:0!important;padding:3px max(3px,env(safe-area-inset-left)) max(3px,env(safe-area-inset-bottom))!important;box-sizing:border-box!important;align-items:stretch!important;justify-content:stretch!important;
+        }
+        .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-group{display:contents!important;}
+        .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-item,
+        .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-publish{
+          grid-column:auto!important;grid-row:1!important;order:initial!important;position:relative!important;display:flex!important;flex:1 1 0!important;width:auto!important;min-width:0!important;max-width:none!important;height:100%!important;margin:0!important;padding:2px 1px!important;align-items:center!important;justify-content:center!important;flex-direction:column!important;gap:2px!important;overflow:hidden!important;white-space:nowrap!important;border-radius:8px!important;
+        }
+        .mv-app-bottombar .mv-abn-ico{font-size:clamp(12px,3.8vw,16px)!important;line-height:1!important;}
+        .mv-app-bottombar .mv-abn-lbl{font-size:clamp(6.6px,1.95vw,8.8px)!important;line-height:1.05!important;max-width:100%!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;text-align:center!important;}
+        .mv-app-bottombar .mv-abn-publish{transform:none!important;top:auto!important;left:auto!important;z-index:auto!important;}
+        .mv-floating-lang,.mv-floating-lang--v96{bottom:74px!important;z-index:10010!important;}
+        .mv-wa-float--v93{bottom:74px!important;z-index:10009!important;}
+        .uma1820-groups{grid-template-columns:1fr 1fr!important;gap:10px!important;}
+        .uma1820-group-media{aspect-ratio:16/9!important;}
+        .uma1920-store-actions{grid-template-columns:1fr!important;gap:12px!important;}
+        .uma1920-store-action{min-height:230px!important;}
+        .uma1920-store-action>div{padding:22px!important;}
+        .uma1850-job-card{min-height:420px!important;}
+        .uma1850-job-media{height:180px!important;min-height:180px!important;flex-basis:180px!important;}
+        .uma1850-job-body{min-height:240px!important;padding:10px!important;}
+      }
+      @media(max-width:560px){
+        .uma1820-groups{grid-template-columns:1fr 1fr!important;}
+        .uma1820-group-media{aspect-ratio:16/9!important;}
+        .uma1850-job-card{min-height:400px!important;}
+      }
+    

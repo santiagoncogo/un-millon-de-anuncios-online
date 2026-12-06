@@ -1,0 +1,14 @@
+
+	/* Oculta splash, overlays de carga, pantallas azules residuales */
+	.mv-splash, .mv-splashscreen, #mv-splash, .mv-loading-overlay,
+	.mv-preloader, .preloader, #preloader, .page-loader,
+	.mv-page-transition, .mv-route-overlay, .mv-logo-overlay,
+	.mv-intro-screen, .mv-loading-screen, .lovable-splash,
+	[class*="route-overlay"], [class*="page-transition"], [id*="page-transition"] {
+		display: none !important;
+		opacity: 0 !important;
+		visibility: hidden !important;
+		pointer-events: none !important;
+	}
+	html, body { opacity: 1 !important; visibility: visible !important; }
+	

@@ -1,0 +1,15 @@
+
+
+    .uma-listing-whatsapp-field{margin:18px 0;padding:16px;border:1px solid #b7e4c7;border-radius:14px;background:linear-gradient(135deg,#f4fff7,#fff);color:#173b2a}
+    .uma-listing-whatsapp-field h3{margin:0 0 6px;font-size:1.05rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .uma-listing-whatsapp-field p{margin:0 0 12px;line-height:1.5}
+    .uma-listing-whatsapp-field small{display:block;margin-top:8px;color:#4b6255}
+    .uma-optional-label{font-size:.72rem;font-weight:600;padding:3px 8px;border-radius:999px;background:#e4f7eb;color:#176b38}
+    .uma-2064-whatsapp-card{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:20px 0;padding:16px;border:1px solid #b7e4c7;border-radius:14px;background:#f4fff7}
+    .uma-2064-whatsapp-card strong{display:block;color:#163d28;font-size:1.05rem}.uma-2064-whatsapp-card p{margin:4px 0 0;color:#466452}
+    .uma-2064-whatsapp-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:999px;background:#168344;color:#fff!important;font-weight:700;text-decoration:none!important;transition:background .18s ease,transform .18s ease}
+    .uma-2064-whatsapp-button:hover{background:#106b36;transform:translateY(-1px)}.uma-2064-whatsapp-button:focus-visible{outline:3px solid #164e2c;outline-offset:3px}
+    @media(max-width:560px){.uma-listing-whatsapp-field{padding:12px}.uma-2064-whatsapp-card{align-items:stretch}.uma-2064-whatsapp-button{width:100%;box-sizing:border-box}}
+    @media(prefers-reduced-motion:reduce){.uma-2064-whatsapp-button{transition:none}.uma-2064-whatsapp-button:hover{transform:none}}
+    
+/*# sourceURL=uma-2064-enhancements-inline-css */

@@ -1,0 +1,6 @@
+
+.mv-hero-actions.uma2333-home-actions{min-width:0;max-width:100%;}
+.mv-hero-actions.uma2333-home-actions .uma2333-contact-open{display:inline-flex;align-items:center;justify-content:center;gap:8px;}
+.uma2336-contact-megaphone{font-size:18px;line-height:1;flex:0 0 auto}
+.uma2336-contact-whatsapp{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;color:#168b4b}
+@media(max-width:650px){.mv-hero-actions.uma2333-home-actions{display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;gap:10px!important}.mv-hero-actions.uma2333-home-actions>a{display:flex!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;justify-content:center!important;white-space:normal!important;text-align:center!important}.mv-hero-actions.uma2333-home-actions .uma2333-contact-open{grid-column:auto!important}}

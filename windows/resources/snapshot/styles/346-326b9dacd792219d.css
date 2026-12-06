@@ -1,0 +1,38 @@
+
+@media (min-width:701px){
+  .mv-desktop-master-nav a[href$="/solicitud-publicidad/"]{display:none!important}
+  .mv-desktop-master-nav a.mv-v1089-publication-plan{display:inline-flex!important}
+}
+@media (max-width:700px){
+  /* Preserve the corrected order and restore the prominent Publish tile. */
+  body .mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-publish{
+    height:68px!important;min-height:68px!important;transform:translateY(-16px)!important;
+    margin-bottom:-16px!important;border-radius:12px 12px 4px 4px!important;
+    background:#e5242a!important;color:#fff!important;box-shadow:0 -4px 14px rgba(229,36,42,.34)!important;
+    z-index:20!important;overflow:visible!important;
+  }
+  body .mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-publish .mv-abn-lbl{font-size:7px!important;font-weight:900!important;color:#fff!important}
+  body .mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-publish .mv-abn-ico{font-size:17px!important;color:#fff!important}
+
+  /* Export dialog: compact, fully visible below the header, no full-screen card. */
+  #mv-v1076-export{padding:48px 8px 8px!important;align-items:flex-start!important;overflow:hidden!important}
+  #mv-v1076-export .mv-fe-export-card{
+    width:calc(100vw - 24px)!important;max-width:360px!important;height:auto!important;
+    max-height:calc(100vh - 64px)!important;margin:0 auto!important;padding:5px 6px!important;
+    border-radius:10px!important;overflow:hidden!important;box-sizing:border-box!important;
+  }
+  #mv-v1076-export .mv-fe-export-card h3{font-size:11px!important;line-height:1!important;margin:1px 30px 3px 0!important}
+  #mv-v1076-export .mv-fe-export-card>label,
+  #mv-v1076-export #mv76-users label,
+  #mv-v1076-export #mv76-activity label{font-size:7px!important;line-height:1!important;padding:2px!important;min-height:34px!important}
+  #mv-v1076-export .mv-fe-export-card>label{width:calc(50% - 2px)!important;margin:0 1px 2px 0!important}
+  #mv-v1076-export #mv76-users,#mv-v1076-export #mv76-activity{gap:2px!important;margin:0 0 2px!important}
+  #mv-v1076-export select,#mv-v1076-export input{height:23px!important;min-height:23px!important;padding:2px 4px!important;margin-top:2px!important;font-size:7.5px!important;line-height:1!important;border-radius:6px!important}
+  #mv-v1076-export .mv-export-formats{gap:3px!important;margin-top:3px!important}
+  #mv-v1076-export .mv-export-formats button{height:25px!important;min-height:25px!important;padding:2px 4px!important;font-size:8px!important;border-radius:6px!important}
+  #mv-v1076-export .mv-fe-export-x{position:absolute!important;right:6px!important;top:5px!important;width:24px!important;height:24px!important;min-width:24px!important;min-height:24px!important;font-size:19px!important;z-index:2147483647!important;display:flex!important;visibility:visible!important;opacity:1!important}
+
+  /* Keep all analytics families full-width and compact. */
+  .mv-v1085-analytics{padding:2px!important}
+  .mv-v1085-insights-grid>.mv-v1085-card,.mv-v1085-insights-grid>.mv-v1085-wide{margin-bottom:5px!important;padding:7px!important;width:100%!important}
+}

@@ -1,0 +1,7 @@
+
+ @media (min-width:1024px) {
+  html body header.mv-desktop-master-header > nav.mv-desktop-master-nav {display:flex!important;flex-flow:row nowrap!important;align-items:center!important;justify-content:center!important;gap:clamp(4px,.42vw,7px)!important;width:100%!important;max-width:100%!important;min-width:0!important;min-height:46px!important;height:auto!important;margin:0 auto!important;padding:5px 12px!important;box-sizing:border-box!important;overflow:visible!important;white-space:nowrap!important;}
+  html body header.mv-desktop-master-header > nav.mv-desktop-master-nav > a.mv-desktop-master-social-link {display:inline-flex!important;visibility:visible!important;opacity:1!important;position:static!important;flex:0 0 27px!important;width:27px!important;min-width:27px!important;max-width:27px!important;height:27px!important;min-height:27px!important;max-height:27px!important;margin:0!important;padding:4px!important;align-items:center!important;justify-content:center!important;border-radius:50%!important;background:#fff!important;border:1px solid #d5e3da!important;color:#176b3b!important;pointer-events:auto!important;box-sizing:border-box!important;}
+  html body header.mv-desktop-master-header > nav.mv-desktop-master-nav > a.mv-desktop-master-social-link svg {display:block!important;visibility:visible!important;opacity:1!important;width:17px!important;height:17px!important;min-width:17px!important;min-height:17px!important;fill:currentColor!important;}
+ }
+ 

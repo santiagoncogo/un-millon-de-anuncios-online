@@ -1,0 +1,6 @@
+
+@media(max-width:700px){
+ .uma2082-wa-fab{display:none!important;visibility:hidden!important;pointer-events:none!important}
+ .mv142-lang-picker{left:10px!important;bottom:calc(70px + env(safe-area-inset-bottom,0px))!important}
+}
+@media(min-width:701px){.uma2082-wa-fab{display:none!important}}

@@ -1,0 +1,43 @@
+'use strict';
+const test = require('node:test'), assert = require('node:assert/strict');
+const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+const { spawn } = require('node:child_process');
+test('Windows uses the full desktop website at 1280, 1440 and 1920 pixels with every initial resource local', { timeout: 65000 }, async t => {
+  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'uma-desktop-layout-'));
+  t.after(() => fs.rmSync(temporary, { recursive: true, force: true }));
+  const output = path.join(temporary, 'result.json'), root = path.resolve(__dirname, '..');
+  const evidence = path.join(root, 'test-results/desktop-layout');
+  const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE;
+  const args = [path.join(__dirname, 'helpers/desktop-layout-browser.cjs'), output, evidence];
+  if (process.platform === 'linux') args.push('--ozone-platform=headless', '--disable-gpu');
+  const child = spawn(require('electron'), args, { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] });
+  let logs = ''; child.stdout.on('data', data => { logs += data; }); child.stderr.on('data', data => { logs += data; });
+  const timer = setTimeout(() => child.kill(), 58000);
+  const code = await new Promise((resolve, reject) => { child.once('error', reject); child.once('exit', resolve); }); clearTimeout(timer);
+  assert.equal(code, 0, logs.slice(-5000));
+  const result = JSON.parse(fs.readFileSync(output, 'utf8'));
+  assert.equal(result.layout, 'desktop');
+  assert.equal(result.networkRequests, 0, 'Fresh installation must render without HTTP requests');
+  assert.equal(result.sizes.length, 3);
+  for (const size of result.sizes) {
+    const message = JSON.stringify(size);
+    assert.ok(size.documentWidth <= size.viewport, 'Horizontal overflow: ' + message);
+    assert.equal(size.header.position, 'fixed', message);
+    assert.equal(size.header.y, 0, message);
+    assert.equal(size.headerAfterScroll.y, 0, 'The desktop header must remain visible during scroll');
+    assert.ok(size.header.width >= size.viewport - 20, message);
+    assert.ok(size.desktopMain.height >= 70, message);
+    assert.ok(size.navigation.width > 1000 && size.navigation.height > 40 && size.navigationCount >= 8, message);
+    assert.equal(size.mobileHeader.display, 'none', message);
+    assert.equal(size.mobileNavigation.display, 'none', message);
+    assert.equal(size.mobileCampaign.display, 'none', message);
+    assert.ok(size.banner.height > 30 && Math.abs(size.banner.y - size.header.height) < 2, message);
+    assert.ok(Math.abs(size.workbar.y - size.header.height - size.banner.height) < 2, 'The page must not reserve the fixed header twice: ' + message);
+    assert.ok(size.desktopCampaign.width > 300 && size.desktopCampaign.height > 100, message);
+    assert.ok(size.right.x > size.left.x + size.left.width - 2 && size.left.width > 300 && size.right.width > 300, 'Desktop welcome and carousel must remain side by side: ' + message);
+    assert.equal(size.activeHome, true, message);
+    assert.equal(size.footer, true, message);
+    assert.ok(size.localImages.length >= 3, message);
+    assert.ok(size.localImages.every(image => image.loaded && image.src.startsWith('uma://app/assets/')), 'A visible image was not available locally: ' + message);
+  }
+});

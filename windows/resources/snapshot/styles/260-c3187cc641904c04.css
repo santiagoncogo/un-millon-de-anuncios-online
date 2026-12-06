@@ -1,0 +1,77 @@
+
+    @media (min-width:1024px) {
+      html body #mv-header-v674,
+      html body .mv-sticky-stack,
+      html body .mv-bar2-brand,
+      html body .mv-bar3-menu,
+      html body .mv-desktop-header-shell,
+      html body .mv-desktop-header-top,
+      html body .mvx-desktop-header,
+      html body #mv-b11-wrap,
+      html body .mv-b11,
+      html body .mv-mobile-stack-only,
+      html body .mv-mnav,
+      html body .mv-mnav-primary,
+      html body .mv-mnav-secondary,
+      html body .elementor-location-header {
+        display:none!important; visibility:hidden!important; opacity:0!important;
+        pointer-events:none!important; height:0!important; min-height:0!important;
+        max-height:0!important; margin:0!important; padding:0!important;
+        border:0!important; overflow:hidden!important; position:absolute!important;
+        left:-100000px!important; top:-100000px!important;
+      }
+      html body header.mv-desktop-master-header {
+        display:block!important; visibility:visible!important; opacity:1!important;
+        position:fixed!important; inset:0 0 auto 0!important; width:100%!important;
+        max-width:100vw!important; height:auto!important; max-height:none!important;
+        overflow:visible!important; z-index:2147483600!important;
+        pointer-events:auto!important; transform:none!important;
+      }
+      html body header.mv-desktop-master-header>.mv-desktop-master-promo,
+      html body header.mv-desktop-master-header>.mv-desktop-master-main,
+      html body header.mv-desktop-master-header>nav.mv-desktop-master-nav {
+        visibility:visible!important; opacity:1!important; position:relative!important;
+      }
+      html body header.mv-desktop-master-header>nav.mv-desktop-master-nav {
+        display:flex!important; flex-flow:row nowrap!important; align-items:center!important;
+        justify-content:flex-start!important; gap:clamp(3px,.42vw,7px)!important;
+        width:100%!important; max-width:none!important; min-width:0!important;
+        min-height:44px!important; height:auto!important; max-height:none!important;
+        padding:6px clamp(8px,1vw,16px)!important; margin:0!important;
+        box-sizing:border-box!important; overflow:visible!important; white-space:nowrap!important;
+      }
+      html body header.mv-desktop-master-header>nav.mv-desktop-master-nav>a:not(.mv-desktop-master-social-link) {
+        display:inline-flex!important; flex:0 1 auto!important; min-width:0!important;
+        max-width:none!important; height:32px!important; padding:0 clamp(4px,.55vw,9px)!important;
+        margin:0!important; align-items:center!important; justify-content:center!important;
+        white-space:nowrap!important; overflow:visible!important; text-overflow:clip!important;
+        font-size:clamp(9px,.72vw,11px)!important; line-height:1.1!important;
+      }
+      /* Los cuatro iconos están en el mismo nav, inmediatamente después de WhatsApp. */
+      html body header.mv-desktop-master-header>nav.mv-desktop-master-nav>a.mv-desktop-master-social-link,
+      html body header.mv-desktop-master-header>nav.mv-desktop-master-nav>a.mv-desktop-master-social-link[aria-label] {
+        display:inline-flex!important; visibility:visible!important; opacity:1!important;
+        position:static!important; flex:0 0 29px!important; width:29px!important;
+        min-width:29px!important; max-width:29px!important; height:29px!important;
+        min-height:29px!important; max-height:29px!important; margin:0!important;
+        padding:5px!important; align-items:center!important; justify-content:center!important;
+        border-radius:50%!important; overflow:hidden!important; background:#fff!important;
+        border:1px solid #d8e5dc!important; color:#176b3b!important;
+        pointer-events:auto!important; box-sizing:border-box!important;
+      }
+      html body header.mv-desktop-master-header>nav.mv-desktop-master-nav>a.mv-desktop-master-social-link[aria-label="Facebook"] {margin-left:auto!important;}
+      html body header.mv-desktop-master-header>nav.mv-desktop-master-nav>a.mv-desktop-master-social-link svg {
+        display:block!important; visibility:visible!important; opacity:1!important;
+        width:18px!important; height:18px!important; min-width:18px!important;
+        min-height:18px!important; max-width:18px!important; max-height:18px!important;
+        flex:0 0 18px!important; fill:currentColor!important;
+      }
+      html body {padding-top:158px!important; margin-top:0!important;}
+      html body.admin-bar {padding-top:190px!important;}
+    }
+    @media (min-width:1024px) and (max-width:1280px) {
+      html body header.mv-desktop-master-header>nav.mv-desktop-master-nav {gap:2px!important;padding-left:5px!important;padding-right:5px!important;}
+      html body header.mv-desktop-master-header>nav.mv-desktop-master-nav>a:not(.mv-desktop-master-social-link) {font-size:9px!important;padding-left:3px!important;padding-right:3px!important;}
+      html body header.mv-desktop-master-header>nav.mv-desktop-master-nav>a.mv-desktop-master-social-link {flex-basis:25px!important;width:25px!important;min-width:25px!important;max-width:25px!important;height:25px!important;min-height:25px!important;max-height:25px!important;padding:4px!important;}
+    }
+    

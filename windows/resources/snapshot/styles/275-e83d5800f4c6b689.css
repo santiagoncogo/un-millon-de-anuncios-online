@@ -1,0 +1,28 @@
+
+    @media (max-width:1023.98px) {
+      html body header.mv-desktop-master-header > .mv-mobile-header-final > .uma2276-mobile-identity-row {
+        padding-top:1mm!important;
+        padding-right:0!important;
+        box-sizing:border-box!important;
+        min-height:54px!important;height:54px!important;max-height:54px!important;
+      }
+      html body header.mv-desktop-master-header .uma2276-mobile-identity-row .mv-mobile-final-logo {
+        flex:0 0 44px!important;width:44px!important;min-width:44px!important;
+        height:44px!important;min-height:44px!important;max-height:44px!important;
+      }
+      html body header.mv-desktop-master-header .uma2276-mobile-identity-row .uma2261-brand-copy strong {
+        font-size:clamp(11.5px,3.45vw,14px)!important;
+        line-height:1.08!important;letter-spacing:-.3px!important;
+      }
+      html body header.mv-desktop-master-header .uma2276-mobile-identity-row .uma2261-brand-copy small {
+        font-size:clamp(8.5px,2.45vw,9.8px)!important;
+        line-height:1.08!important;letter-spacing:-.15px!important;
+      }
+      html body header.mv-desktop-master-header .uma2276-mobile-identity-row > .uma2263-mobile-actions {
+        gap:9px!important;
+        margin-left:auto!important;margin-right:4px!important;
+        padding-right:0!important;
+        justify-content:flex-end!important;
+      }
+    }
+    

@@ -1,0 +1,114 @@
+
+/* --- Tipografía premium del título principal --- */
+.mv-desktop-header-name{
+    font-family:'Poppins','Inter',system-ui,-apple-system,sans-serif !important;
+    font-weight:900 !important;
+    letter-spacing:.5px !important;
+    text-transform:uppercase;
+    background:linear-gradient(180deg,#ffffff 0%,#e9fff0 100%);
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;
+    text-shadow:0 2px 12px rgba(0,0,0,.18);
+}
+html.mv-dark .mv-desktop-header-name{
+    background:linear-gradient(180deg,#fff 0%,#bef0c7 100%);
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+}
+
+/* --- De-duplicar Mi Perfil en escritorio --- */
+@media (min-width:1024px){
+    .mv-mhdr-profile,.mv-mnav-primary{display:none !important;}
+    /* Sólo un mv-desktop-profile-pill visible */
+    .mv-desktop-profile-pill ~ .mv-desktop-profile-pill,
+    .mv-desktop-header-actions a.mv-desktop-profile-pill + a.mv-desktop-profile-pill{display:none !important;}
+}
+
+/* --- Acciones del header escritorio (tema/idioma/perfil) --- */
+.mv-desktop-action,.mv-desktop-profile-pill{
+    transition:transform .2s ease, box-shadow .2s ease, background .2s ease !important;
+    border-radius:14px !important;
+}
+.mv-desktop-action:hover,.mv-desktop-profile-pill:hover{
+    transform:translateY(-2px);
+    box-shadow:0 10px 22px -12px rgba(0,0,0,.35);
+}
+.mv-desktop-action svg.mv-action-svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+/* --- Fecha/hora/ubicación del header --- */
+.mv-hdr-datetime{font-weight:700;font-size:14px}
+.mv-hdr-locationline{font-size:13px;opacity:.95;display:flex;align-items:center;gap:6px;justify-content:center}
+.mv-hdr-locationline::before{content:"📍";}
+
+
+/* --- Menú principal: pills modernos --- */
+.mv-bar3-link{
+    border:1px solid #e5e7eb !important;
+    background:#fff !important;
+    box-shadow:0 2px 6px rgba(15,23,42,.04);
+    transition:all .2s ease;
+    border-radius:12px !important;
+    padding:8px 14px !important;
+}
+.mv-bar3-link:hover{
+    transform:translateY(-2px);
+    box-shadow:0 12px 22px -14px rgba(15,23,42,.25);
+    border-color:hsl(145 63% 32%) !important;
+    color:hsl(145 63% 26%) !important;
+}
+.mv-bar3-link.mv-bar3-cta{
+    background:linear-gradient(135deg,hsl(145 63% 32%),hsl(145 63% 24%)) !important;
+    color:#fff !important;border-color:transparent !important;
+}
+.mv-bar3-link.mv-bar3-cta:hover{color:#fff !important}
+
+/* --- Hero CTAs premium --- */
+.mv-hero .mv-btn,.mv-home-cta .mv-btn,.mv-btn-primary,.mv-btn-accent{
+    border-radius:14px !important;
+    padding:12px 22px !important;
+    font-weight:800 !important;
+    box-shadow:0 10px 22px -12px rgba(0,0,0,.35);
+    transition:transform .2s ease, box-shadow .2s ease, filter .2s ease;
+}
+.mv-btn-primary{background:linear-gradient(135deg,hsl(145 63% 32%),hsl(145 63% 22%)) !important;color:#fff !important}
+.mv-btn-accent{background:linear-gradient(135deg,hsl(330 65% 45%),hsl(330 70% 35%)) !important;color:#fff !important}
+.mv-hero .mv-btn:hover,.mv-btn-primary:hover,.mv-btn-accent:hover{transform:translateY(-3px);filter:brightness(1.05);box-shadow:0 16px 28px -14px rgba(0,0,0,.4)}
+
+/* --- Slider derecho: transiciones e indicadores --- */
+.mv-hero-slider .mv-slide{transition:opacity .55s ease, transform .55s ease}
+.mv-hero-slider .mv-slide-dots span,
+.mv-hero-slider .mv-dots span{
+    width:8px;height:8px;border-radius:999px;background:rgba(255,255,255,.5);
+    transition:all .3s ease;display:inline-block;margin:0 3px;
+}
+.mv-hero-slider .mv-slide-dots .is-active,
+.mv-hero-slider .mv-dots .is-active{width:24px;background:#fff}
+.mv-hero-slider .mv-slide-arrow,.mv-hero-slider button.mv-slide-prev,.mv-hero-slider button.mv-slide-next{
+    backdrop-filter:blur(6px);
+    background:rgba(255,255,255,.85) !important;
+    border-radius:999px !important;
+    box-shadow:0 8px 20px -10px rgba(0,0,0,.4);
+    transition:transform .2s ease;
+}
+.mv-hero-slider .mv-slide-arrow:hover{transform:translateY(-2px) scale(1.05)}
+
+/* --- Página "Planes de publicidad": eliminar caja verde translúcida y métodos de pago --- */
+body.page-template-default.page[id*="comprar-publicidad"] .mv-pay-info,
+body[class*="comprar-publicidad"] .mv-pay-methods,
+body[class*="comprar-publicidad"] .mv-payment-methods,
+body[class*="comprar-publicidad"] .mv-ad-card .mv-pay-block,
+body[class*="comprar-publicidad"] .mv-plan-pay-instructions,
+body[class*="comprar-publicidad"] [class*="green-overlay"],
+body[class*="comprar-publicidad"] .mv-plan-card::before{display:none !important}
+body[class*="comprar-publicidad"] .mv-plan-card,
+body[class*="comprar-publicidad"] .mv-ad-card{
+    background:#fff !important;
+    box-shadow:0 8px 22px -16px rgba(15,23,42,.18) !important;
+    border:1px solid #e5e7eb !important;
+}
+body[class*="comprar-publicidad"] .mv-plan-card *[style*="rgba(30, 140, 69"],
+body[class*="comprar-publicidad"] *[style*="rgba(46, 175, 90"]{background:transparent !important}
+
+/* Responsive */
+@media (max-width:768px){
+    .mv-desktop-header-name{font-size:22px !important}
+}

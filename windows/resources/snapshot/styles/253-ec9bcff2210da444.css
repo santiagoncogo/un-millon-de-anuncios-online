@@ -1,0 +1,88 @@
+
+    /* Escritorio: una única navegación maestra. No mostrar la antigua barra sin redes. */
+    @media (min-width:1024px) {
+      html body .mv-sticky-stack,
+      html body .mv-bar3-menu,
+      html body .mv-bar3-links,
+      html body .mv-mnav-primary,
+      html body .mv-mnav-secondary,
+      html body nav.mv-mnav,
+      html body .mv-desktop-header-shell {
+        display:none!important; visibility:hidden!important; opacity:0!important;
+        pointer-events:none!important; height:0!important; min-height:0!important;
+        max-height:0!important; overflow:hidden!important;
+      }
+      html body header.mv-desktop-master-header {
+        display:block!important; position:fixed!important; top:0!important; left:0!important;
+        right:0!important; width:100%!important; max-width:100vw!important;
+        z-index:2147483600!important; visibility:visible!important; opacity:1!important;
+        overflow:visible!important; background:#fff!important;
+      }
+      html body header.mv-desktop-master-header .mv-desktop-master-promo {
+        display:flex!important; width:100%!important; height:36px!important; min-height:36px!important;
+        align-items:center!important; justify-content:center!important;
+      }
+      html body header.mv-desktop-master-header .mv-desktop-master-main {
+        display:grid!important; width:100%!important; max-width:1600px!important;
+        margin:0 auto!important; box-sizing:border-box!important; overflow:visible!important;
+      }
+      /* Flex-wrap y centrado real: los enlaces se reparten en una o dos líneas según ancho disponible. */
+      html body header.mv-desktop-master-header nav.mv-desktop-master-nav {
+        display:flex!important; flex-flow:row wrap!important; align-items:center!important;
+        justify-content:center!important; align-content:center!important;
+        gap:6px 8px!important; width:100%!important; max-width:1600px!important;
+        min-height:50px!important; height:auto!important; max-height:none!important;
+        margin:0 auto!important; padding:7px clamp(12px,2vw,28px)!important;
+        box-sizing:border-box!important; overflow:visible!important;
+        white-space:normal!important; text-align:center!important;
+        background:#f8fbf9!important; border-top:1px solid #e3ece6!important;
+      }
+      html body header.mv-desktop-master-header nav.mv-desktop-master-nav > a {
+        display:inline-flex!important; flex:0 0 auto!important; float:none!important;
+        position:static!important; inset:auto!important; transform:none!important;
+        align-items:center!important; justify-content:center!important;
+        min-height:32px!important; height:auto!important; max-width:none!important;
+        margin:0!important; padding:6px 11px!important; box-sizing:border-box!important;
+        border-radius:999px!important; white-space:nowrap!important;
+        text-decoration:none!important; line-height:1.15!important;
+      }
+      html body header.mv-desktop-master-header nav.mv-desktop-master-nav > a.mv-desktop-master-social-link {
+        display:inline-flex!important; flex:0 0 30px!important;
+        width:30px!important; min-width:30px!important; max-width:30px!important;
+        height:30px!important; min-height:30px!important; padding:5px!important;
+        align-items:center!important; justify-content:center!important;
+        border-radius:50%!important; overflow:hidden!important;
+        background:#fff!important; border:1px solid #dce8df!important;
+        color:#087a3d!important; visibility:visible!important; opacity:1!important;
+      }
+      html body header.mv-desktop-master-header nav.mv-desktop-master-nav > a.mv-desktop-master-social-link svg {
+        display:block!important; width:18px!important; height:18px!important;
+        min-width:18px!important; min-height:18px!important; max-width:18px!important;
+        max-height:18px!important; fill:currentColor!important;
+      }
+      /* El panel de notificaciones no queda recortado por el header ni por el borde derecho. */
+      html body header.mv-desktop-master-header .uma2218-bell-panel:not([hidden]) {
+        position:fixed!important; top:122px!important; right:12px!important; left:auto!important;
+        width:min(390px,calc(100vw - 24px))!important;
+        max-width:calc(100vw - 24px)!important; max-height:min(68vh,560px)!important;
+        overflow-x:hidden!important; overflow-y:auto!important; z-index:2147483647!important;
+        box-sizing:border-box!important;
+      }
+      /* Compensar la cabecera de dos niveles, incluida la segunda línea cuando haga falta. */
+      html body { padding-top:205px!important; padding-bottom:0!important; margin-top:0!important; }
+      html body.admin-bar { padding-top:237px!important; }
+    }
+    @media (min-width:1024px) and (max-width:1279px) {
+      html body header.mv-desktop-master-header .mv-desktop-master-main {
+        grid-template-columns:44px minmax(145px,.8fr) minmax(190px,1.2fr) auto auto!important;
+        gap:7px!important; padding-left:10px!important; padding-right:10px!important;
+      }
+      html body header.mv-desktop-master-header .mv-desktop-master-nav > a {
+        font-size:11px!important; padding:5px 8px!important;
+      }
+      html body header.mv-desktop-master-header .mv-desktop-master-nav > a.mv-desktop-master-social-link {
+        flex-basis:27px!important; width:27px!important; min-width:27px!important;
+        max-width:27px!important; height:27px!important; min-height:27px!important;
+      }
+    }
+    

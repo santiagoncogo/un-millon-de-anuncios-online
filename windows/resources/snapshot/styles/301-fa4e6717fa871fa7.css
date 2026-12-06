@@ -1,0 +1,9 @@
+
+@media(min-width:1024px){
+html body .mv-hero-split-left>.uma515-company{display:block!important;visibility:visible!important;opacity:1!important;order:-10!important;width:100%!important;min-height:var(--uma515-height)!important;flex:0 0 var(--uma515-height)!important;margin:0 0 6px!important}
+html body .uma515-company .uma515-slide:not([hidden]){display:block!important}html body .uma515-company .uma515-slide img{display:block!important;object-fit:cover!important}
+html body header.mv-desktop-master-header .mv-desktop-master-main{grid-template-columns:64px minmax(180px,1.2fr) minmax(130px,260px) minmax(120px,auto) max-content!important;justify-content:space-between!important;gap:8px!important}
+html body header.mv-desktop-master-header .mv-desktop-master-search{width:100%!important;min-width:0!important;justify-self:stretch!important}
+html body header.mv-desktop-master-header>.mv-desktop-master-nav>a:not(.mv-desktop-master-social-link){font-size:clamp(11px,.9vw,14px)!important;font-weight:500!important;white-space:nowrap!important}
+html body .uma507-ticker .uma507-totals span,html body .uma507-ticker .uma507-totals em,html body .uma507-ticker .uma507-totals b,html body .uma507-ticker .uma515-country-detail small,html body .uma507-ticker .uma515-country-detail b{font-size:clamp(10px,.9vw,14px)!important;line-height:1.15!important}html body .uma507-ticker .uma507-totals b,html body .uma507-ticker .uma515-country-detail b{font-weight:700!important}
+}

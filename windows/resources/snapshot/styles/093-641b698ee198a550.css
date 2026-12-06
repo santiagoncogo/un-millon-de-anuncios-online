@@ -1,0 +1,107 @@
+
+	@media (min-width: 1024px) {
+		/* Compactar el header: una sola fila funcional */
+		.mv-header, .site-header {
+			position: sticky; top: 0; z-index: 90;
+			min-height: 60px !important;
+			max-height: 72px;
+			background: #fff;
+			box-shadow: 0 2px 12px -4px rgba(15,42,28,.12);
+			backdrop-filter: saturate(160%) blur(10px);
+		}
+		body.admin-bar .mv-header, body.admin-bar .site-header { top: 32px; }
+
+		/* Topbar más compacta */
+		.mv-topbar { padding: 4px 0 !important; font-size: 12px; line-height: 1.2; }
+		.mv-topbar .mv-topbar-extra,
+		.mv-topbar .mv-topbar-secondary { display: none !important; }
+
+		/* Ocultar pillbars/segundo nivel duplicado de navegación */
+		.mv-pillbar, .mv-mobile-nav, .mv-secondary-nav,
+		.mv-header .mv-header-row--secondary,
+		.mv-header .mv-header-actions--duplicate {
+			display: none !important;
+		}
+
+		/* Buscar visible y accesible en el header */
+		.mv-header .mv-search, .mv-header form.search-form {
+			flex: 1 1 360px; max-width: 520px; margin: 0 12px;
+		}
+		.mv-header .mv-search input,
+		.mv-header .search-field {
+			height: 38px; border-radius: 10px;
+			border: 1px solid hsl(150 12% 88%);
+			padding: 0 14px; width: 100%;
+		}
+
+		/* Slider sin ser tapado */
+		.home-hero, .mv-hero, .mv-hero-slider, .swiper.mv-hero {
+			margin-top: 0 !important;
+			padding-top: 12px !important;
+		}
+		.mv-hero-slider, .swiper.mv-hero { max-height: 480px; }
+		.mv-hero-slider img, .swiper.mv-hero img { object-fit: cover; }
+
+		/* Botón PUBLICAR destacado */
+		.mv-header .mv-btn-publish,
+		.mv-header a[href*="publicar"].mv-btn,
+		.mv-header a[href*="publish"].mv-btn {
+			background: linear-gradient(135deg, hsl(330 65% 45%), hsl(340 70% 50%)) !important;
+			color: #fff !important;
+			font-weight: 800 !important;
+			padding: 9px 18px !important;
+			border-radius: 999px !important;
+			box-shadow: 0 8px 20px -6px hsl(330 65% 45% / .55) !important;
+			letter-spacing: .02em;
+			text-transform: uppercase;
+			font-size: 13px;
+			border: none !important;
+		}
+		.mv-header .mv-btn-publish:hover { transform: translateY(-1px); filter: brightness(1.05); }
+
+		/* Botón MI CUENTA siempre visible al lado */
+		.mv-header .mv-btn-account,
+		.mv-header a[href*="perfil"].mv-btn,
+		.mv-header a[href*="mi-cuenta"].mv-btn {
+			display: inline-flex !important;
+			align-items: center; gap: 6px;
+			background: hsl(145 63% 32%) !important;
+			color: #fff !important;
+			padding: 8px 14px !important;
+			border-radius: 999px !important;
+			font-weight: 700 !important;
+			font-size: 13px;
+			border: none !important;
+		}
+		.mv-header .mv-btn-account:hover { background: hsl(145 63% 26%) !important; }
+
+		/* Logo + nombre alineados */
+		.mv-header .mv-logo, .mv-header .site-branding {
+			display: inline-flex; align-items: center; gap: 10px;
+			min-height: 44px;
+		}
+		.mv-header .mv-logo img, .mv-header .custom-logo {
+			max-height: 42px !important; width: auto !important;
+		}
+		.mv-header .mv-site-title, .mv-header .site-title {
+			font-family: 'Poppins', system-ui, sans-serif;
+			font-weight: 800; font-size: 15px; letter-spacing: .03em;
+			text-transform: uppercase; color: hsl(145 63% 22%);
+			white-space: nowrap;
+		}
+
+		/* Selector de idiomas compacto */
+		.mv-header .mv-lang, .mv-header .mv-language-switcher {
+			height: 36px; display: inline-flex; align-items: center;
+		}
+
+		/* Asegura que el contenido no quede tapado */
+		main.site-main, .mv-page-content, .site-content {
+			scroll-margin-top: 80px;
+		}
+
+		/* Sin botones duplicados en floating */
+		.mv-floating-buttons .mv-fab--duplicate,
+		.mv-fab[data-duplicate="1"] { display: none !important; }
+	}
+	

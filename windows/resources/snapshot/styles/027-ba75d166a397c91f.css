@@ -1,0 +1,147 @@
+.uma-inmo-disclosure{max-width:760px;margin:2rem auto;text-align:center}.uma-inmo-toggle{min-width:240px;transition:transform .2s ease}.uma-inmo-toggle:hover{transform:translateY(-1px)}.uma-inmo-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px;overflow:hidden;max-height:0;opacity:0;transform:translateY(-10px);transition:max-height .36s ease,opacity .28s ease,transform .36s ease}.uma-inmo-options.is-open{opacity:1;transform:translateY(0)}.uma-inmo-option{display:flex;align-items:center;gap:14px;padding:18px;border:1px solid var(--mv-border,#d9e2dc);border-radius:18px;background:#fff;text-decoration:none;color:inherit;box-shadow:0 8px 24px rgba(0,0,0,.06);transition:transform .2s ease,box-shadow .2s ease}.uma-inmo-option:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(0,0,0,.1)}.uma-inmo-option-icon{font-size:2rem}.uma-inmo-option span:last-child{display:grid;text-align:left;gap:4px}.uma-inmo-option small{color:#64748b}.uma-property-form{margin:20px 0}.uma-property-form-grid{display:grid;gap:18px}.uma-property-form-grid fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;border:1px solid var(--mv-border,#d9e2dc);border-radius:16px;padding:18px}.uma-property-form-grid legend{font-weight:700;padding:0 8px}.uma-property-form-grid label{display:grid;gap:6px;font-weight:600}.uma-property-form-grid label:has(textarea),.uma-property-form-grid label:has(input[type=file]){grid-column:1/-1}.uma-property-form-grid input,.uma-property-form-grid select,.uma-property-form-grid textarea{width:100%;box-sizing:border-box;padding:.75rem;border:1px solid #cbd5e1;border-radius:10px;background:#fff}.uma-property-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}.uma-property-card{overflow:hidden;border:1px solid var(--mv-border,#d9e2dc);border-radius:18px;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.06)}.uma-property-card img{width:100%;height:210px;object-fit:cover;display:block}.uma-property-card-body{padding:16px}.uma-property-card h3{margin:.45rem 0}.uma-property-card h3 a{text-decoration:none;color:inherit}.uma-property-operation{display:inline-block;font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:.28rem .55rem;border-radius:999px;background:#e8f7ed;color:#18723a}.uma-property-price{font-weight:800;font-size:1.1rem}.uma-property-single-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:24px;margin-top:20px}.uma-property-gallery{background:#fff;border-radius:18px;overflow:hidden;border:1px solid var(--mv-border,#d9e2dc)}.uma-property-gallery>img{width:100%;max-height:620px;object-fit:cover;display:block}.uma-property-thumbs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:8px}.uma-property-thumbs img{width:100%;height:70px;object-fit:cover;border-radius:8px}.uma-property-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:1rem 0 1.5rem}.uma-property-facts div{display:grid;gap:3px;padding:10px;border-radius:10px;background:#f8fafc}.uma-property-facts span{color:#475569}.uma-doc-status{padding:12px;border-radius:10px;background:#eef8f1}.uma-property-detail h2{margin-top:1.5rem}@media(max-width:700px){
+.uma-inmo-options,.uma-property-single-grid,.uma-property-form-grid fieldset{grid-template-columns:1fr}
+.uma-property-facts{grid-template-columns:1fr}
+.uma-property-thumbs{grid-template-columns:repeat(4,1fr)}
+.uma-property-form-grid{gap:12px;width:100%;min-width:0}
+.uma-property-form-grid fieldset{min-width:0;padding:12px;border-radius:12px;gap:10px}
+.uma-property-form-grid legend{font-size:1rem;line-height:1.25;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.uma-property-form-grid label{font-size:.92rem;line-height:1.35;min-width:0;overflow-wrap:anywhere}
+.uma-property-form-grid input,.uma-property-form-grid select,.uma-property-form-grid textarea{font-size:16px;line-height:1.35;padding:.65rem;min-height:44px;max-width:100%}
+.uma-property-form-grid textarea{min-height:120px;resize:vertical}
+.uma-property-form-grid input[type=file]{font-size:14px;padding:.55rem;white-space:normal}
+.uma-property-form-grid label:has(input[type=file]){overflow:hidden}
+.uma-property-form-grid fieldset + fieldset{margin-top:2px}
+}
+
+/* v9.3.7 — carrusel inmobiliario independiente de los anuncios generales. */
+.uma-home-inmo-carousel{position:relative}
+.uma-home-inmo-track{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:4px 2px 14px;scrollbar-width:thin}
+.uma-home-inmo-card{flex:0 0 min(330px,86vw);scroll-snap-align:start;border:1px solid var(--mv-border,#d9e2dc);border-radius:18px;background:#fff;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.06)}
+.uma-home-inmo-card-link{display:block;color:inherit;text-decoration:none;height:100%}
+.uma-home-inmo-card img,.uma-home-inmo-placeholder{width:100%;height:190px;object-fit:cover;display:block;background:#eef4f0}
+.uma-home-inmo-placeholder{display:grid;place-items:center;font-size:3rem}
+.uma-home-inmo-card-body{display:grid;gap:7px;padding:15px}
+.uma-home-inmo-card-body h3{margin:0;font-size:1.05rem;line-height:1.3}
+.uma-home-inmo-card-body>span{color:#475569;font-size:.9rem}
+.uma-home-inmo-meta{display:flex;gap:8px;flex-wrap:wrap;color:#64748b;font-size:.82rem}
+.uma-home-inmo-controls{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+.uma-home-inmo-controls button{width:42px;height:42px;border:1px solid var(--mv-border,#d9e2dc);border-radius:50%;background:#fff;font-size:1.5rem;cursor:pointer}
+@media(max-width:700px){.uma-home-inmo-track{margin-right:-4px;padding-right:4px}.uma-home-inmo-card{flex-basis:82vw}.uma-home-inmo-card img,.uma-home-inmo-placeholder{height:165px}.uma-home-inmo-controls{justify-content:center}}
+/* La portada solo expone el botón único Inmobiliarias; los accesos de operación viven en /inmobiliarias/. */
+body.home .uma-v934-realestate-actions, body.home .uma-v934-realestate-actions a[href*="venta-de-casas"], body.home .uma-v934-realestate-actions a[href*="alquiler-de-casas"]{display:none!important}
+
+/* v9.3.8 — landing inmobiliaria abierta al entrar, sin segunda animación. */
+.uma-inmo-hero-card{max-width:900px;margin:20px auto;padding:24px;border:1px solid var(--mv-border,#d9e2dc);border-radius:20px;background:linear-gradient(180deg,#f7fcf8,#fff);box-shadow:0 10px 30px rgba(0,0,0,.05)}
+.uma-inmo-hero-badge{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;background:#e8f7ed;color:#18723a;font-weight:800;font-size:.82rem}
+.uma-inmo-hero-card h2{margin:.75rem 0 .4rem}.uma-inmo-hero-card p{margin:.45rem 0;line-height:1.6}.uma-inmo-help-note{padding:12px 14px;border-left:4px solid #18723a;background:#f3faf5;border-radius:8px}
+.uma-inmo-disclosure--always-open{margin:22px auto 0;max-width:980px}.uma-inmo-toggle-static{display:inline-flex;justify-content:center;align-items:center;min-width:240px;cursor:default}.uma-inmo-disclosure--always-open .uma-inmo-options{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));max-height:none!important;opacity:1!important;transform:none!important;overflow:visible!important;margin-top:16px}
+.mv-bar3-link--inmo{background:#e8f7ed!important;color:#12652f!important;border:1px solid rgba(24,114,58,.22)!important;border-radius:12px!important;font-weight:900!important}
+.mv-mobile-inmo-cta{background:linear-gradient(135deg,#18723a,#2a9a55)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 8px 22px rgba(24,114,58,.24)!important}
+.mv-mobile-overlay-list a.is-inmo{background:#e8f7ed!important;color:#12652f!important;border-color:rgba(24,114,58,.25)!important}.mv-mobile-overlay-list a.is-inmo small{display:block;margin-top:3px;font-size:11px;font-weight:650;opacity:.78}
+.mv-abn-inmo{background:#e8f7ed!important;color:#12652f!important;border-radius:12px!important;font-weight:850!important}
+@media(max-width:700px){
+  .uma-inmo-page .mv-container,.uma-inmo-operation .mv-container{width:100%!important;max-width:none!important;box-sizing:border-box!important;padding-left:6px!important;padding-right:6px!important;margin-left:auto!important;margin-right:auto!important}
+  .uma-inmo-page .mv-section,.uma-inmo-operation .mv-section{padding-left:0!important;padding-right:0!important}
+  .uma-inmo-page .mv-section-soft,.uma-inmo-operation .mv-section-soft{margin-left:0!important;margin-right:0!important}
+  .uma-inmo-hero-card{margin-left:0!important;margin-right:0!important;padding:16px;border-radius:14px}
+  .uma-inmo-disclosure--always-open .uma-inmo-options{grid-template-columns:1fr;gap:10px}
+  .uma-inmo-option{padding:14px;gap:10px;border-radius:14px}
+  .uma-inmo-option small{font-size:.84rem;line-height:1.35}
+  .uma-property-form{margin-left:0!important;margin-right:0!important}
+  .uma-property-form-grid fieldset{padding-left:10px!important;padding-right:10px!important}
+  .uma-property-form-grid label{font-size:.9rem;line-height:1.3}
+  .uma-property-form-grid legend{font-size:.95rem}
+  .uma-property-form-grid input,.uma-property-form-grid select,.uma-property-form-grid textarea{width:100%!important;max-width:100%!important}
+}
+@media(max-width:700px){.mv-mnav-inmo{background:#e8f7ed!important;color:#12652f!important;font-weight:900!important;border-radius:10px!important}.mv-mnav-inmo .mv-mnav-ico{transform:scale(1.08)}}
+
+
+/* v9.3.9 — formularios móviles, precios y carruseles unificados. */
+.uma-operation-carousel{position:relative;margin-top:18px}.uma-operation-track{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:4px 2px 14px;scrollbar-width:thin}.uma-operation-track .uma-property-card{flex:0 0 min(330px,86vw);scroll-snap-align:start}.uma-property-card-link{display:block}.uma-property-card-link img{width:100%;height:210px;object-fit:cover;display:block}.uma-operation-controls{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}.uma-operation-controls button{width:42px;height:42px;border:1px solid var(--mv-border,#d9e2dc);border-radius:50%;background:#fff;font-size:1.5rem;cursor:pointer}.uma-price-input{font-variant-numeric:tabular-nums}.uma-manage-actions{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 18px}.uma-manage-table{overflow-x:auto}.uma-manage-table table{width:100%;border-collapse:collapse}.uma-manage-table th,.uma-manage-table td{padding:10px;border-bottom:1px solid var(--mv-border,#d9e2dc);text-align:left;vertical-align:middle}.uma-manage-table td small{display:block;color:#64748b;margin-top:3px}.uma-existing-image img{width:140px;height:100px;object-fit:cover;border-radius:10px;border:1px solid var(--mv-border,#d9e2dc)}.mv-admin-inmo-cta{border-color:#18723a!important;color:#12652f!important;background:#e8f7ed!important;font-weight:900!important}
+@media(max-width:700px){
+  .uma-property-form-grid legend{font-size:.84rem!important;line-height:1.15!important;font-weight:700!important;padding:0 5px!important}
+  .uma-property-form-grid fieldset{padding:8px!important;gap:8px!important;border-radius:10px!important}
+  .uma-property-form-grid label{font-size:.86rem!important;line-height:1.22!important}
+  .uma-property-form-grid input,.uma-property-form-grid select,.uma-property-form-grid textarea{font-size:16px!important;padding:.58rem!important;min-height:42px!important}
+  .uma-property-form-grid label:has(input[type=file]) small{font-size:.75rem!important;line-height:1.2!important}
+  .uma-operation-track{margin-left:-2px;margin-right:-2px;padding-left:2px;padding-right:2px}.uma-operation-track .uma-property-card{flex-basis:84vw}.uma-property-card-link img{height:175px}.uma-operation-controls{justify-content:center}
+  .uma-manage-table th,.uma-manage-table td{font-size:.82rem;padding:8px}.uma-manage-actions .mv-btn{flex:1 1 100%;text-align:center}.uma-existing-image img{width:110px;height:82px}
+}
+
+
+/* v9.4.0 — inmobiliarias: carrusel diferenciado y formularios compactos. */
+.uma-inmo-page .uma-inmo-hero-badge,.uma-inmo-page .uma-inmo-toggle-static{display:none!important;}
+.uma-inmo-page .mv-section-head h1{margin-bottom:.35rem;}
+.uma-inmo-page .mv-section-head p{max-width:760px;margin-left:auto;margin-right:auto;}
+.uma-inmo-disclosure--always-open{margin-top:18px!important;}
+.uma-inmo-disclosure--always-open .uma-inmo-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}
+.uma-inmo-option{background:linear-gradient(135deg,#f0faf3,#ffffff)!important;border:1px solid rgba(24,114,58,.22)!important;box-shadow:0 10px 26px rgba(24,114,58,.08)!important;}
+.uma-inmo-option strong{font-size:1rem;}
+.uma-inmo-option small{display:block;margin-top:4px;line-height:1.45;}
+.uma-inmo-operation .mv-section-head .mv-pill{display:none!important;}
+.uma-inmo-operation .mv-section-head h1{font-size:clamp(1.45rem,3vw,2rem);margin:0 0 .35rem;}
+.uma-operation-carousel{padding:12px 0 2px;border-top:3px solid #18723a;background:linear-gradient(180deg,#f3faf5 0,#fff 42%);border-radius:18px;}
+.uma-operation-track{padding:8px 12px 16px!important;}
+.uma-operation-track .uma-property-card{border:1px solid rgba(24,114,58,.2)!important;border-radius:14px!important;box-shadow:0 10px 28px rgba(24,114,58,.1)!important;background:#fff!important;}
+.uma-operation-track .uma-property-card:before{content:'🏠';position:absolute;z-index:2;margin:10px;padding:6px 8px;border-radius:999px;background:#18723a;color:#fff;font-size:.72rem;font-weight:800;}
+.uma-operation-track .uma-property-card{position:relative;}
+.uma-operation-track .uma-property-operation{background:#e8f7ed!important;color:#12652f!important;}
+.uma-operation-track .uma-property-card img{height:200px!important;}
+.uma-operation-controls button{border-color:rgba(24,114,58,.25)!important;color:#12652f!important;}
+@media(max-width:700px){
+  .uma-inmo-page .mv-container,.uma-inmo-operation .mv-container{padding-left:4px!important;padding-right:4px!important;}
+  .uma-inmo-page .mv-section-head h1{font-size:1.35rem!important;}
+  .uma-inmo-page .mv-section-head p,.uma-inmo-operation .mv-section-head p{font-size:.84rem!important;line-height:1.35!important;}
+  .uma-inmo-disclosure--always-open .uma-inmo-options{grid-template-columns:1fr!important;}
+  .uma-inmo-option{padding:11px!important;}
+  .uma-inmo-option strong{font-size:.92rem!important;}
+  .uma-inmo-option small{font-size:.76rem!important;line-height:1.3!important;}
+  .uma-inmo-operation .mv-single-card{padding:10px!important;border-radius:12px!important;}
+  .uma-inmo-operation .mv-single-card h2{font-size:1rem!important;}
+  .uma-operation-carousel{border-radius:14px!important;padding-top:8px!important;}
+  .uma-operation-track{gap:10px!important;padding:6px 8px 12px!important;}
+  .uma-operation-track .uma-property-card{flex-basis:82vw!important;}
+  .uma-operation-track .uma-property-card img{height:160px!important;}
+}
+
+/* v9.5.0 — una sola cabecera y máximo aprovechamiento del ancho móvil */
+.uma-inmo-page .uma-inmo-hero-card h2{margin-top:0}
+@media(max-width:700px){
+  .uma-inmo-page .mv-section,.uma-inmo-operation .mv-section{padding-left:0!important;padding-right:0!important}
+  .uma-inmo-page .mv-container,.uma-inmo-operation .mv-container{width:100%!important;max-width:none!important;padding-left:6px!important;padding-right:6px!important}
+  .uma-inmo-page .uma-inmo-options{margin-left:0!important;margin-right:0!important}
+  .uma-inmo-page .uma-inmo-option{margin-left:0!important;margin-right:0!important}
+  .uma-inmo-operation .uma-property-form-grid{margin-left:0!important;margin-right:0!important}
+}
+
+
+/* v9.8.1 — precio libre y carrusel inmobiliario destacado */
+.mv-inmo-featured-cta{background:linear-gradient(135deg,#18723a 0%,#239451 55%,#0f6a34 100%)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 14px 34px rgba(24,114,58,.30)!important;transform:translateZ(0);}
+.mv-inmo-featured-cta strong,.mv-inmo-featured-cta small{color:#fff!important}.mv-inmo-featured-cta:hover{transform:translateY(-2px) scale(1.01);box-shadow:0 18px 40px rgba(24,114,58,.36)!important}.uma-home-inmo-carousel{position:relative;overflow:hidden;background:linear-gradient(180deg,#edf9f1 0%,#fff 55%,#f7fcf8 100%)!important;border-top:4px solid #18723a;border-bottom:1px solid rgba(24,114,58,.18);}
+.uma-home-inmo-carousel:before{content:'🏠';position:absolute;right:5%;top:10px;font-size:4.5rem;opacity:.08;pointer-events:none}.uma-home-inmo-track{display:flex!important;gap:18px!important;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 4px 18px!important;scroll-behavior:smooth}.uma-home-inmo-card{flex:0 0 min(360px,82vw)!important;scroll-snap-align:start;border:1px solid rgba(24,114,58,.22);border-radius:22px;overflow:hidden;background:#fff;box-shadow:0 14px 34px rgba(24,114,58,.14);transition:transform .22s ease,box-shadow .22s ease}.uma-home-inmo-card:hover{transform:translateY(-5px);box-shadow:0 22px 46px rgba(24,114,58,.20)}.uma-home-inmo-card img{height:225px!important;transition:transform .35s ease}.uma-home-inmo-card:hover img{transform:scale(1.035)}.uma-home-inmo-card-body{padding:16px!important}.uma-property-operation{background:#18723a!important;color:#fff!important;border-radius:999px!important;padding:5px 9px!important}.uma-property-price{font-size:1.15rem!important;color:#18723a!important}.uma-home-inmo-controls button{background:#18723a!important;color:#fff!important;border-color:#18723a!important;box-shadow:0 7px 18px rgba(24,114,58,.20)}
+@media(max-width:700px){.uma-home-inmo-card{flex-basis:88vw!important}.uma-home-inmo-card img{height:190px!important}.uma-home-inmo-carousel{border-top-width:3px}.mv-inmo-featured-cta{border-radius:18px!important;padding:13px 15px!important}.mv-inmo-featured-cta .mv-inmo-house{font-size:1.7rem!important}}
+
+
+/* V10.54 — Gestión de inmobiliarias: compacta y legible en móvil. */
+@media (max-width:700px){
+  .uma-inmo-manage .mv-container{padding-left:5px!important;padding-right:5px!important;}
+  .uma-inmo-manage .mv-section-head h1{font-size:1.05rem!important;line-height:1.12!important;margin:.15rem 0 .25rem!important;}
+  .uma-inmo-manage .mv-section-head p{font-size:.72rem!important;line-height:1.25!important;margin:0!important;}
+  .uma-inmo-manage .mv-pill{font-size:.62rem!important;padding:3px 6px!important;}
+  .uma-manage-actions{gap:5px!important;margin-bottom:10px!important;}
+  .uma-manage-actions .mv-btn{font-size:.72rem!important;line-height:1.1!important;padding:7px 6px!important;min-height:34px!important;}
+  .uma-inmo-manage .mv-single-card{padding:9px!important;border-radius:10px!important;}
+  .uma-inmo-manage .mv-single-card h2{font-size:.9rem!important;line-height:1.15!important;margin:.1rem 0 .5rem!important;}
+  .uma-manage-table th,.uma-manage-table td{font-size:.68rem!important;padding:6px 5px!important;line-height:1.15!important;}
+  .uma-manage-table .mv-btn-sm{font-size:.62rem!important;padding:5px 6px!important;line-height:1.05!important;min-height:28px!important;white-space:normal!important;}
+  .uma-manage-editor h2{font-size:.88rem!important;line-height:1.15!important;}
+  .uma-manage-editor .uma-property-form-grid{gap:7px!important;}
+  .uma-manage-editor .uma-property-form-grid fieldset{padding:7px!important;gap:7px!important;}
+  .uma-manage-editor .uma-property-form-grid legend{font-size:.74rem!important;}
+  .uma-manage-editor .uma-property-form-grid label{font-size:.72rem!important;line-height:1.15!important;}
+  .uma-manage-editor .uma-property-form-grid input,
+  .uma-manage-editor .uma-property-form-grid select,
+  .uma-manage-editor .uma-property-form-grid textarea{font-size:14px!important;padding:.45rem!important;min-height:36px!important;}
+  .uma-manage-editor-actions{gap:5px!important;margin-top:7px!important;}
+  .uma-manage-editor-actions .mv-btn{font-size:.68rem!important;padding:6px 7px!important;min-height:30px!important;}
+}

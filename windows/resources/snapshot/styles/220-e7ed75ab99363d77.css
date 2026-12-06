@@ -1,0 +1,62 @@
+
+@media (max-width:700px){
+  /* IMPORTANT: the real modal ID is mv-fe-export-modal. Previous fixes targeted an obsolete ID. */
+  #mv-fe-export-modal{
+    position:fixed!important; inset:0!important; z-index:2147483640!important;
+    display:grid!important; place-items:start center!important;
+    padding:calc(var(--mv-final-header-h,0px) + 8px) 10px 10px!important;
+    box-sizing:border-box!important; overflow:hidden!important;
+  }
+  #mv-fe-export-modal[hidden]{display:none!important}
+  #mv-fe-export-modal .mv-fe-export-backdrop{position:absolute!important;inset:0!important}
+  #mv-fe-export-modal .mv-fe-export-card{
+    position:relative!important; z-index:2!important;
+    width:min(94vw,336px)!important; max-width:336px!important;
+    max-height:calc(100dvh - var(--mv-final-header-h,0px) - 20px)!important;
+    margin:0!important; padding:7px!important; border-radius:10px!important;
+    overflow:hidden!important; box-sizing:border-box!important;
+    display:flex!important; flex-wrap:wrap!important; align-content:flex-start!important; gap:3px!important;
+  }
+  #mv-fe-export-modal .mv-fe-export-card h3{width:calc(100% - 30px)!important;margin:0!important;font-size:12px!important;line-height:1.05!important}
+  #mv-fe-export-modal .mv-fe-export-card>p{display:none!important}
+  #mv-fe-export-modal .mv-fe-export-card>small{width:100%!important;margin:0!important;font-size:6px!important;line-height:1.05!important}
+  #mv-fe-export-modal .mv-fe-export-card>label,
+  #mv-fe-export-modal #mv-export-user-filters>label{
+    width:calc(50% - 2px)!important; min-width:0!important; margin:0!important;
+    padding:2px!important; font-size:7px!important; line-height:1.05!important; box-sizing:border-box!important;
+  }
+  #mv-fe-export-modal #mv-export-user-filters{width:100%!important;display:flex!important;gap:3px!important;margin:0!important}
+  #mv-fe-export-modal #mv-export-user-filters>label{flex:1 1 0!important}
+  #mv-fe-export-modal select,#mv-fe-export-modal input{
+    width:100%!important; height:24px!important; min-height:24px!important;
+    margin:2px 0 0!important; padding:2px 4px!important; font-size:8px!important;
+    line-height:1!important; border-radius:6px!important; box-sizing:border-box!important;
+  }
+  #mv-fe-export-modal .mv-export-formats{width:100%!important;display:grid!important;grid-template-columns:1fr 1fr!important;gap:4px!important;margin:1px 0 0!important}
+  #mv-fe-export-modal .mv-export-formats button{height:27px!important;min-height:27px!important;padding:2px 4px!important;font-size:8px!important;line-height:1!important;border-radius:7px!important}
+  #mv-fe-export-modal .mv-fe-export-x{
+    position:absolute!important;right:6px!important;top:5px!important;
+    width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important;
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    font-size:21px!important;line-height:1!important;z-index:20!important;
+    background:#fff!important;color:#111!important;border:1px solid #d6d6d6!important;border-radius:50%!important;
+    cursor:pointer!important;visibility:visible!important;opacity:1!important;
+  }
+
+  /* Keep current corrected mobile order; only restore the Publish tile geometry. */
+  body .mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-publish{
+    height:62px!important;min-height:62px!important;align-self:stretch!important;
+    margin:0!important; transform:translateY(-10px)!important;
+    border-radius:4px 4px 0 0!important;
+    background:linear-gradient(180deg,#e52a31 0%,#c4141d 100%)!important;
+    border:1px solid rgba(255,255,255,.18)!important;
+    box-shadow:0 -4px 13px rgba(180,10,20,.34)!important;
+    color:#fff!important; z-index:30!important; overflow:visible!important;
+  }
+  body .mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-publish .mv-abn-ico,
+  body .mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-publish .mv-abn-lbl{color:#fff!important;-webkit-text-fill-color:#fff!important}
+
+  /* Prevent the plan manager from repeating the same page heading in mobile. */
+  body:has(.mv-v1084-manager) .entry-header .entry-title,
+  body:has(.mv-v1084-manager) .page-header .page-title{display:none!important}
+}

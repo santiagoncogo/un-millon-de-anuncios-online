@@ -1,0 +1,35 @@
+
+/* UMA 23.50.2: critical compact layout, no changes to advertising sliders. */
+html body .mv-card[data-post-id]{display:flex!important;flex-direction:column!important;border:1px solid var(--mv-border,#dce7df)!important;border-radius:16px!important;overflow:hidden!important;box-shadow:0 3px 12px #163d2310!important;animation:none!important;transition:none!important;transform:none!important;opacity:1!important;visibility:visible!important}
+html body .mv-card[data-post-id] .mv-card-body{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;gap:5px!important;padding:9px!important;min-width:0!important}
+html body .mv-card[data-post-id] .mv-card-title{font-size:14px!important;line-height:1.25!important;margin:0!important;overflow-wrap:anywhere!important}
+html body .mv-card[data-post-id] .mv-card-price{font-size:15px!important;font-weight:800!important;margin:0!important}
+html body .mv-card[data-post-id] .mv-card-description{display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important;font-size:12px!important;margin:0!important}
+html body .mv-card[data-post-id] .mv-reaction-module--compact{display:flex!important;flex-wrap:wrap!important;gap:3px!important;margin-top:auto!important;padding:5px 0 0!important;border-top:1px solid var(--mv-border,#dce7df)!important}
+html body .mv-card[data-post-id] .mv-reaction-module--compact .mv-reaction-tile{flex:1 1 22px!important;min-width:0!important;min-height:28px!important;padding:2px!important;gap:2px!important;font-size:10px!important;border-radius:7px!important}
+html body .mv-card[data-post-id] .mv-reaction-module--compact .mv-reaction-name{display:none!important}
+html body .mv-card[data-post-id] .mv-reaction-module--compact .mv-reaction-emoji{font-size:12px!important}
+html body .mv-hero-split-left .mv-hero-search{display:grid!important;grid-template-columns:minmax(0,1.5fr) minmax(0,1.5fr) auto!important;gap:4px!important;padding:4px!important;margin:8px 0!important;align-items:center!important;min-height:0!important}
+html body .mv-hero-split-left .mv-hero-search .mv-inline-field{display:flex!important;flex-wrap:nowrap!important;min-width:0!important;gap:3px!important;padding:0 4px!important;margin:0!important;min-height:34px!important;height:34px!important}
+html body .mv-hero-split-left .mv-hero-search input,html body .mv-hero-split-left .mv-hero-search select{width:0!important;flex:1 1 0!important;min-width:0!important;max-width:100%!important;font-size:12px!important;height:32px!important;min-height:0!important;padding:2px!important;margin:0!important}
+html body .mv-hero-split-left .mv-hero-search .mv-icon{width:14px!important;height:14px!important;flex:0 0 14px!important}
+html body .mv-hero-split-left .mv-hero-search button{min-height:34px!important;height:34px!important;padding:0 8px!important;margin:0!important;font-size:12px!important}
+html body .mv-hero-split-left .uma2333-home-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;margin:6px 0!important;padding:0!important}
+html body .mv-hero-split-left .uma2333-home-actions>a{min-height:36px!important;height:auto!important;padding:7px 5px!important;margin:0!important;font-size:13px!important;white-space:nowrap!important;width:100%!important;box-sizing:border-box!important}
+html body .mv-hero-split-left .mv-hero-pill{display:inline-block!important;max-width:100%!important;white-space:nowrap!important;font-size:clamp(9px,2.6vw,12px)!important;padding:5px 7px!important;line-height:1.2!important;background:#e8f5ec!important;color:#146338!important;border-radius:20px!important}
+html body .mv-hero-split-left .mv-hero-trust{display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:6px!important;margin:6px 0!important;font-size:11px!important}
+html body .uma502-brand-count{display:inline-flex!important;align-items:center!important;gap:5px!important;border:1px solid #b8d8c2!important;border-radius:10px!important;padding:3px 6px!important}
+html body .uma502-brand-count img{width:28px!important;height:28px!important;object-fit:contain!important}
+html body .uma1500-discovery .uma1500-discovery-actions{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:5px!important;min-width:0!important}
+html body .uma1500-discovery .uma1500-discovery-actions>*{flex:0 1 auto!important;white-space:nowrap!important;min-width:0!important;font-size:11px!important;padding:5px 6px!important}
+html body .uma1500-discovery .uma1500-category-chip{border-radius:14px!important;border:1px solid #c9dfd0!important;box-shadow:0 2px 5px #143c2010!important}
+html body #uma2303-mobile-drawer .uma2303-panel{transition:none!important;background:#f4f8f5!important}
+html body #uma2303-mobile-drawer .uma2303-head{padding:16px 12px!important;background:#146338!important;color:#fff!important}
+html body #uma2303-mobile-drawer .uma2303-brand-mark img{object-fit:contain!important;background:white!important;border-radius:10px!important;padding:3px!important}
+html body #uma2303-mobile-drawer .uma2303-links a{background:#fff!important;border:1px solid #d9e6dc!important;border-radius:12px!important;padding:10px 12px!important;margin:3px 0!important;min-height:44px!important;font-weight:600!important;transition:none!important}
+html body #uma2303-mobile-drawer .uma2303-foot{background:#e5f1e8!important;padding:12px!important;border-top:1px solid #c9dfd0!important}
+html.mv-dark body #uma2303-mobile-drawer .uma2303-panel{background:#14231b!important;color:#f2f8f4!important}
+html.mv-dark body #uma2303-mobile-drawer .uma2303-links a{background:#20352a!important;color:#f2f8f4!important;border-color:#385343!important}
+html body .mv-reveal,html body .mv-fade-in,html body main#main{animation:none!important;transition:none!important;opacity:1!important;visibility:visible!important;transform:none!important}
+@media(max-width:600px){html body .mv-hero-split-left .mv-hero-search{grid-template-columns:minmax(0,1.25fr) minmax(0,1.5fr) auto!important}html body .mv-hero-split-left .mv-hero-search .mv-icon{display:none!important}html body .mv-hero-split-left .mv-hero-search input,html body .mv-hero-split-left .mv-hero-search select{font-size:11px!important}html body .mv-hero-split-left .mv-hero-search button{font-size:11px!important;padding:0 5px!important}html body .uma1500-discovery .mv-section-head{gap:5px!important}html body .mv-hero-split-left .mv-hero-split-tagline{margin:4px 0!important;font-size:13px!important}}
+

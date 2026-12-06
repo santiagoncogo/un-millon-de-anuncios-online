@@ -1,0 +1,13 @@
+
+      .mv-v1197-home-ticker .mv-v1197-track-inner{
+        animation:none!important;
+        transform:translate3d(0,0,0)!important;
+        will-change:transform!important;
+      }
+      .mv-v1197-home-ticker .mv-v1197-track{overflow:hidden!important;}
+      .mv-v1197-home-ticker .mv-v1197-loop{display:flex!important;flex:0 0 auto!important;width:max-content!important;min-width:max-content!important;}
+      .mv-v1197-home-ticker .mv-v1197-item{flex:0 0 auto!important;white-space:nowrap!important;}
+      @media(prefers-reduced-motion:reduce){
+        .mv-v1197-home-ticker .mv-v1197-track-inner{transform:none!important;}
+      }
+    

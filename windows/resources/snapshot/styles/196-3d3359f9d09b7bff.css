@@ -1,0 +1,9 @@
+
+@media(max-width:700px){
+ body.mv-v1050-fab-open .mv-wa-float,body.mv-v1050-fab-open .mv-wa-float-left,body.mv-v1050-fab-open .mv-whatsapp-float{bottom:calc(126px + env(safe-area-inset-bottom,0px))!important}
+ body.mv-v1050-fab-open .mv-v1042-theme-fab{bottom:calc(176px + env(safe-area-inset-bottom,0px))!important}
+ body.mv-v1050-fab-open .mv-v1080-offers{bottom:calc(226px + env(safe-area-inset-bottom,0px))!important}
+ body.mv-v1050-fab-open .mv-v1080-realestate{bottom:calc(278px + env(safe-area-inset-bottom,0px))!important}
+ body.mv-v1050-fab-open .mv-copy-here-menu{bottom:calc(330px + env(safe-area-inset-bottom,0px))!important}
+ body.mv-v1050-fab-open .mv-v1044-social-fab-wrap{bottom:calc(382px + env(safe-area-inset-bottom,0px))!important}
+}

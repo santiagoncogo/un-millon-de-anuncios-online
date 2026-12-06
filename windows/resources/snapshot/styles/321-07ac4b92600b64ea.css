@@ -1,0 +1,40 @@
+
+	.mv-social-topbar{display:none}
+	@media(min-width:1024px){
+		.mv-social-topbar{
+			display:none!important;align-items:center;justify-content:flex-end;gap:6px;
+			padding:4px 18px;background:hsl(150 30% 10%);color:#fff;
+			font-size:12px;line-height:1;
+			border-bottom:1px solid hsl(145 60% 22%);
+		}
+		.mv-social-topbar .mv-social-link{
+			display:inline-flex;align-items:center;justify-content:center;
+			width:26px;height:26px;border-radius:50%;
+			background:hsl(0 0% 100% / .08);color:#fff;text-decoration:none;
+			transition:background .2s, transform .2s;
+		}
+		.mv-social-topbar .mv-social-link:hover{background:hsl(145 63% 32%);transform:translateY(-1px)}
+		.mv-social-whatsapp{background:#25D366 !important}
+	}
+	/* Bloque transporte */
+	.mv-transport-cta-block{
+		margin:1.5rem 0;padding:1rem 1.1rem;border-radius:14px;
+		background:linear-gradient(135deg,hsl(145 63% 96%),hsl(330 65% 97%));
+		border:1px solid hsl(145 40% 80%);
+		box-shadow:0 2px 12px -4px hsl(150 30% 10% / .1);
+	}
+	.mv-transport-head{display:flex;align-items:center;gap:.7rem;margin-bottom:.8rem}
+	.mv-transport-ico{font-size:28px}
+	.mv-transport-head strong{display:block;font-size:16px;color:hsl(150 30% 14%)}
+	.mv-transport-head small{display:block;color:hsl(150 15% 38%);font-size:12px;margin-top:2px}
+	.mv-transport-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.7rem}
+	.mv-transport-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;font-size:13px;color:hsl(150 15% 30%)}
+	@media(max-width:600px){.mv-transport-meta{grid-template-columns:1fr}}
+	.mv-transport-meta a{color:hsl(145 63% 28%);text-decoration:none}
+	/* WhatsApp popover */
+	.mv-wa-popover{position:absolute;z-index:9999;background:#fff;border:1px solid hsl(140 20% 86%);border-radius:12px;box-shadow:0 12px 36px -10px hsl(150 30% 10% / .3);padding:.55rem;min-width:240px;display:none}
+	.mv-wa-popover.is-open{display:block}
+	.mv-wa-popover a{display:flex;align-items:center;gap:.5rem;padding:.55rem .7rem;border-radius:8px;text-decoration:none;color:hsl(150 30% 14%);font-size:13.5px;font-weight:600}
+	.mv-wa-popover a:hover{background:hsl(140 25% 96%)}
+	.mv-wa-popover a small{display:block;font-weight:400;color:hsl(150 15% 45%);font-size:11.5px}
+	

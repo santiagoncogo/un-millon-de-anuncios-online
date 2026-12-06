@@ -1,0 +1,37 @@
+
+    @media(max-width:1023.98px){
+      #uma2266-menu-trigger{display:inline-flex!important;position:relative!important;align-items:center!important;justify-content:center!important;flex-direction:column!important;gap:5px!important;cursor:pointer!important;touch-action:manipulation!important;-webkit-tap-highlight-color:transparent!important;z-index:20!important}
+      #uma2266-menu-trigger>span{display:block!important;width:21px!important;height:2px!important;min-height:2px!important;border-radius:5px!important;background:currentColor!important;transform-origin:center!important;transition:transform .22s ease,opacity .16s ease!important}
+      #uma2266-menu-trigger[aria-expanded="true"]>span:nth-child(1){transform:translateY(7px) rotate(45deg)!important}
+      #uma2266-menu-trigger[aria-expanded="true"]>span:nth-child(2){opacity:0!important}
+      #uma2266-menu-trigger[aria-expanded="true"]>span:nth-child(3){transform:translateY(-7px) rotate(-45deg)!important}
+      #uma2303-mobile-drawer[hidden]{display:none!important}
+      #uma2303-mobile-drawer{display:block!important;position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;z-index:2147483647!important;visibility:hidden!important;pointer-events:none!important}
+      #uma2303-mobile-drawer.is-open{visibility:visible!important;pointer-events:auto!important}
+      #uma2303-mobile-drawer .uma2303-backdrop{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;border:0!important;border-radius:0!important;background:rgba(7,20,13,.58)!important;opacity:0!important;transition:opacity .24s ease!important;backdrop-filter:blur(2px)!important;-webkit-backdrop-filter:blur(2px)!important}
+      #uma2303-mobile-drawer.is-open .uma2303-backdrop{opacity:1!important}
+      #uma2303-mobile-drawer .uma2303-panel{position:absolute!important;top:0!important;right:0!important;bottom:0!important;width:min(88vw,390px)!important;max-width:calc(100vw - 28px)!important;height:100%!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;background:#fff!important;color:#17251d!important;box-shadow:-18px 0 48px rgba(0,0,0,.22)!important;transform:translateX(105%)!important;transition:transform .28s cubic-bezier(.22,1,.36,1)!important;will-change:transform!important}
+      #uma2303-mobile-drawer.is-open .uma2303-panel{transform:translateX(0)!important}
+      #uma2303-mobile-drawer .uma2303-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:20px 16px!important;background:linear-gradient(135deg,#087b43,#075b35)!important;color:#fff!important;min-height:82px!important;box-sizing:border-box!important}
+      #uma2303-mobile-drawer .uma2303-brand{display:flex!important;align-items:center!important;gap:11px!important;min-width:0!important}
+      #uma2303-mobile-drawer .uma2303-brand-mark{display:flex!important;align-items:center!important;justify-content:center!important;width:42px!important;height:42px!important;flex:0 0 42px!important;border-radius:12px!important;background:rgba(255,255,255,.16)!important;color:#fff!important;font-size:16px!important;font-weight:900!important}
+      #uma2303-mobile-drawer .uma2303-brand strong{display:block!important;font-size:13px!important;line-height:1.25!important;font-weight:900!important;color:#fff!important}
+      #uma2303-mobile-drawer .uma2303-brand small{display:block!important;margin-top:4px!important;font-size:10px!important;line-height:1.3!important;color:rgba(255,255,255,.82)!important}
+      #uma2303-mobile-drawer .uma2303-close{display:flex!important;align-items:center!important;justify-content:center!important;width:38px!important;height:38px!important;flex:0 0 38px!important;border:1px solid rgba(255,255,255,.35)!important;border-radius:50%!important;background:rgba(255,255,255,.12)!important;color:#fff!important;font-size:27px!important;line-height:1!important;padding:0!important}
+      #uma2303-mobile-drawer .uma2303-section-label{padding:18px 18px 8px!important;color:#7a8980!important;font-size:10px!important;font-weight:800!important;letter-spacing:1.2px!important}
+      #uma2303-mobile-drawer .uma2303-nav{flex:1 1 auto!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;padding:0 12px 14px!important}
+      #uma2303-mobile-drawer .uma2303-links{display:flex!important;flex-direction:column!important;list-style:none!important;margin:0!important;padding:0!important;gap:3px!important}
+      #uma2303-mobile-drawer .uma2303-links li{display:block!important;margin:0!important;padding:0!important;list-style:none!important}
+      #uma2303-mobile-drawer .uma2303-links a{display:flex!important;align-items:center!important;gap:12px!important;min-height:48px!important;padding:8px 10px!important;border-radius:10px!important;color:#20372a!important;text-decoration:none!important;font-size:14px!important;font-weight:650!important;line-height:1.3!important;background:transparent!important}
+      #uma2303-mobile-drawer .uma2303-links a:active,#uma2303-mobile-drawer .uma2303-links a:hover{background:#edf7f0!important;color:#087b43!important}
+      #uma2303-mobile-drawer .uma2303-icon{display:flex!important;align-items:center!important;justify-content:center!important;width:30px!important;height:30px!important;flex:0 0 30px!important;border-radius:9px!important;background:#edf6ef!important;color:#087b43!important;font-size:18px!important;font-weight:800!important}
+      #uma2303-mobile-drawer .uma2303-chevron{margin-left:auto!important;color:#9aa79e!important;font-size:22px!important;font-weight:400!important}
+      #uma2303-mobile-drawer .sub-menu{display:block!important;margin:0 0 6px 42px!important;padding:0 0 0 10px!important;border-left:2px solid #e1eee5!important;list-style:none!important}
+      #uma2303-mobile-drawer .sub-menu a{min-height:38px!important;font-size:13px!important}
+      #uma2303-mobile-drawer .uma2303-foot{flex:0 0 auto!important;padding:14px 18px calc(16px + env(safe-area-inset-bottom))!important;border-top:1px solid #e9efeb!important;background:#fbfdfb!important}
+      #uma2303-mobile-drawer .uma2303-foot span{display:block!important;color:#7b8980!important;font-size:11px!important;margin-bottom:5px!important}
+      #uma2303-mobile-drawer .uma2303-foot a{color:#087b43!important;text-decoration:none!important;font-size:13px!important;font-weight:800!important}
+      body.uma2303-menu-open{overflow:hidden!important;touch-action:none!important}
+    }
+    @media(min-width:1024px){#uma2303-mobile-drawer{display:none!important}}
+    

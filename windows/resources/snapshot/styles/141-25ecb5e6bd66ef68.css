@@ -1,0 +1,8 @@
+
+      .uma-v2078-desktop-back{display:none;}
+      @media (min-width:1024px){
+        body:not(.home):not(.front-page) .uma-v2078-desktop-back{position:fixed!important;left:18px!important;top:112px!important;z-index:2147483000!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-height:42px!important;padding:0 15px!important;border:1px solid #d5e3da!important;border-radius:999px!important;background:#fff!important;color:#176b3b!important;box-shadow:0 5px 18px rgba(0,0,0,.14)!important;font:700 14px/1.2 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;text-decoration:none!important;cursor:pointer!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important}
+        body:not(.home):not(.front-page) .uma-v2078-desktop-back span[aria-hidden="true"]{font-size:22px!important;line-height:1!important}
+        body:not(.home):not(.front-page) .uma-v2078-desktop-back:hover{background:#176b3b!important;color:#fff!important}
+      }
+    

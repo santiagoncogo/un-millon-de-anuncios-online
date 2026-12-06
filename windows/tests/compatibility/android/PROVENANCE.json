@@ -1,0 +1,16 @@
+{
+  "source": "UMA-Fuentes-Android-1.4.2.zip",
+  "archive_sha256": "4ab845aaa3e7303688be8cb47df3afe4386874c34cd11cc1d080467984ebad3c",
+  "source_tree": "8821e7f9a7083430d45bfb509b90af61e590a7bb",
+  "source_library_id": "libfile_22f4777c27908191a8b91b11a289a64b",
+  "files": {
+    "DraftArchive.java": {
+      "sha256": "8a1ecb65e5e1490dfc3591db77d1e8a916c4fd7535f1dcae482df49569ec091c",
+      "git_blob": "57f6644f431296a0952ff3edf41a8e8aaca64188"
+    },
+    "DraftFields.java": {
+      "sha256": "bb02e3d2733d777e308886be0454480fc94eb085dbe2ec5448ff1ef9efe59f8a",
+      "git_blob": "459329797873510532d834747d81f49c35d6a227"
+    }
+  }
+}

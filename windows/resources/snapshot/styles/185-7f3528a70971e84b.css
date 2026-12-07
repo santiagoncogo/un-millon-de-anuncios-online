@@ -1,0 +1,10 @@
+
+      /* Banderas limpias: sin fondo blanco ni círculo permanente; solo un aro verde al seleccionar. */
+      .uma1520-map-pin{width:auto!important;height:auto!important;padding:0!important;font-size:16px!important;line-height:1!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;opacity:1!important;filter:none!important;text-shadow:0 1px 2px rgba(0,0,0,.22)!important}
+      .uma1520-map-pin.is-selected-country{border:2px solid #176b3a!important;border-radius:50%!important;padding:3px!important;background:transparent!important;box-shadow:0 0 0 2px rgba(23,107,58,.18)!important;transform:translate(-50%,-50%) scale(1.08)!important;z-index:100!important}
+      .uma1520-country-button.is-selected-country{border:2px solid #176b3a!important;box-shadow:0 0 0 3px rgba(23,107,58,.12)!important;background:rgba(23,107,58,.06)!important}
+      .uma1520-country-button .uma1520-country-flag{font-size:20px!important}
+      .uma1520-country-modal-card{width:min(390px,92vw)!important;padding:16px!important}
+      .uma1520-country-modal-actions{gap:7px!important}.uma1520-country-modal-actions a,.uma1520-country-modal-actions button{min-height:40px!important;display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important}
+      @media(max-width:560px){.uma1520-map-pin{font-size:13px!important}.uma1520-map-pin.is-selected-country{border-width:2px!important;padding:2px!important;transform:translate(-50%,-50%) scale(1.06)!important}.uma1520-country-button .uma1520-country-flag{font-size:17px!important}}
+    

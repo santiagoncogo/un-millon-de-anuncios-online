@@ -1,0 +1,71 @@
+
+      @media (min-width: 1024px) {
+        /* Píldoras de cabecera: espacio real para el contenido completo. */
+        .mv-hdr-datetime-wrap { min-width: 440px !important; }
+        .mv-hdr-datetime,
+        .mv-hdr-datetime--minimal {
+          min-width: 420px !important;
+          width: auto !important;
+          padding-left: 30px !important;
+          padding-right: 30px !important;
+          overflow: visible !important;
+        }
+        .mv-hdr-dt-day { white-space: nowrap !important; }
+        .mv-desktop-action--theme {
+          min-width: 150px !important;
+          width: 150px !important;
+          padding-left: 22px !important;
+          padding-right: 22px !important;
+        }
+        .mv-desktop-publish-pill {
+          min-width: 150px !important;
+          padding-left: 24px !important;
+          padding-right: 24px !important;
+        }
+        .mv-desktop-profile-pill {
+          min-width: 210px !important;
+          padding-left: 26px !important;
+          padding-right: 26px !important;
+        }
+      }
+
+      /* Evita que capas antiguas vuelvan a insertar el mapa al final de la ficha. */
+      body.single-mv_listing .mv-single-google-map { display:none !important; }
+
+      @media (min-width: 701px) {
+        /* La ficha ocupa el ancho disponible y elimina el hueco visual. */
+        body.single-mv_listing .mv-single-layout {
+          width: 100% !important;
+          max-width: 1440px !important;
+          grid-template-columns: minmax(0, 1.35fr) minmax(560px, 1fr) !important;
+          gap: 20px !important;
+        }
+        body.single-mv_listing .mv-sidebar {
+          width: 100% !important;
+          min-width: 0 !important;
+          display: grid !important;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+          gap: 16px !important;
+          align-items: stretch !important;
+        }
+        body.single-mv_listing .mv-sidebar > .mv-single-sidebar,
+        body.single-mv_listing .mv-sidebar > .mv-v1172-map-desktop {
+          width: 100% !important;
+          min-width: 0 !important;
+          box-sizing: border-box !important;
+        }
+        body.single-mv_listing .mv-sidebar > .mv-single-sidebar { grid-column: 1 !important; grid-row: 1 !important; }
+        body.single-mv_listing .mv-sidebar > .mv-v1172-map-desktop { grid-column: 2 !important; grid-row: 1 !important; }
+        body.single-mv_listing .mv-sidebar > form { grid-column: 1 / -1 !important; grid-row: 2 !important; width:100% !important; }
+        body.single-mv_listing .mv-sidebar .mv-quick-contact { width:100% !important; box-sizing:border-box !important; }
+        body.single-mv_listing .mv-sidebar .mv-v1172-map-card { width:100% !important; height:100% !important; margin:0 !important; }
+        body.single-mv_listing .mv-sidebar .mv-v1172-map-card iframe { min-height: 360px !important; height: calc(100% - 98px) !important; }
+      }
+
+      @media (max-width: 700px) {
+        /* En móvil el mapa es inmediatamente posterior a las imágenes/galería. */
+        body.single-mv_listing .mv-v1172-map-mobile { display:block !important; width:100% !important; margin:12px 0 0 !important; }
+        body.single-mv_listing .mv-v1172-map-mobile .mv-v1172-map-card { width:100% !important; margin:0 !important; }
+        body.single-mv_listing .mv-single-google-map { display:none !important; }
+      }
+    

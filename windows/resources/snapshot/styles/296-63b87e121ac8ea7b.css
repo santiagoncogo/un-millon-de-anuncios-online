@@ -1,0 +1,4 @@
+
+html body.mv-body-3bars.mv-has-mobilenav{padding-top:var(--uma2236-top-stack,234px)!important;margin-top:0!important;transition:none!important;animation:none!important}
+html body .mv-main,html body #main,html body .mv-reveal,html body .mv-fade-in{transition:none!important;animation:none!important}
+@media(max-width:1023.98px){html body.mv-body-3bars.mv-has-mobilenav{padding-top:var(--uma2236-top-stack,144px)!important}}

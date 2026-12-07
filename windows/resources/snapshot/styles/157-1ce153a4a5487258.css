@@ -1,0 +1,33 @@
+
+    @media (min-width:1024px){
+      html body header.mv-desktop-master-header .mv-desktop-master-main{
+        grid-template-columns:48px minmax(175px,220px) minmax(155px,1fr) minmax(235px,max-content) max-content!important;
+        gap:8px!important;min-height:70px!important;padding:7px clamp(10px,1.3vw,20px)!important;
+      }
+      html body header.mv-desktop-master-header .mv-desktop-master-title{min-width:0!important;overflow:visible!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-title strong{font-size:clamp(14px,1.18vw,19px)!important;line-height:1.05!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-title span{display:block!important;font-size:clamp(8px,.58vw,9.5px)!important;letter-spacing:.025em!important;line-height:1.2!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-search{height:38px!important;min-width:0!important;width:100%!important;gap:5px!important;padding:3px 4px 3px 11px!important;box-sizing:border-box!important;overflow:hidden!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-search svg{width:16px!important;height:16px!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-search input{font-size:11.5px!important;line-height:1.15!important;min-width:0!important;padding:0 2px!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-search input::placeholder{font-size:11px!important;opacity:.78!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-search button,
+      html body header.mv-desktop-master-header .mv-desktop-master-search .mv-v1130-search-submit{height:28px!important;min-height:28px!important;padding:0 10px!important;font-size:11px!important;line-height:1!important;flex:0 0 auto!important;align-self:center!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-clock{min-width:0!important;width:max-content!important;gap:5px!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-clock strong{height:28px!important;max-width:none!important;min-width:0!important;padding:0 7px!important;font-size:9.5px!important;line-height:1!important;overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-clock span{height:28px!important;padding:0 7px!important;font-size:9.5px!important;line-height:1!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-actions{gap:5px!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-btn{height:34px!important;padding:0 9px!important;font-size:10.5px!important;}
+    }
+    @media (min-width:1024px) and (max-width:1180px){
+      html body header.mv-desktop-master-header .mv-desktop-master-main{grid-template-columns:42px minmax(160px,185px) minmax(145px,1fr) minmax(220px,max-content) max-content!important;gap:5px!important;padding-left:8px!important;padding-right:8px!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-title strong{font-size:13px!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-title span{font-size:8px!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-search{height:35px!important;padding-left:8px!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-search button,
+      html body header.mv-desktop-master-header .mv-desktop-master-search .mv-v1130-search-submit{height:26px!important;min-height:26px!important;padding:0 7px!important;font-size:10px!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-clock strong{font-size:8.8px!important;padding:0 5px!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-clock span{font-size:8.8px!important;padding:0 5px!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-btn{padding:0 6px!important;font-size:9.5px!important;}
+    }
+    

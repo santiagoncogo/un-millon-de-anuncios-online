@@ -1,0 +1,226 @@
+
+/* v14.9.14 — recent mobile card: text-only metadata and readable description. */
+@media(max-width:768px){
+  .mv-recent-mobile-card .mv-recent-mobile-body{padding:10px 11px 11px!important;gap:5px!important;min-width:0!important;max-width:100%!important;}
+  .mv-recent-mobile-card .mv-recent-mobile-body h3{margin:0!important;overflow-wrap:anywhere!important;}
+  .mv-recent-mobile-card .mv-recent-mobile-desc{margin:0!important;font-size:.78rem!important;line-height:1.35!important;color:var(--mv-muted,#647067)!important;white-space:normal!important;overflow-wrap:anywhere!important;}
+  .mv-recent-mobile-card .mv-recent-mobile-loc{font-size:.72rem!important;line-height:1.3!important;}
+  .mv-recent-mobile-card .mv-recent-mobile-btn{margin-top:3px!important;align-self:flex-start!important;max-width:100%!important;}
+}
+
+/* Root: never allow a mobile child to become narrower than the viewport. */
+html,body{max-width:100%!important;overflow-x:hidden!important;}
+.mv-main,.mv-container,.mv-section,.mv-page-shell,.mv-content-shell,.mv-archive-shell,.mv-single-shell{min-width:0!important;max-width:100%!important;box-sizing:border-box!important;}
+
+/* REAL marketplace cards used by recent / viewed / featured / verified / recommended. */
+.mv-listings-grid,.mv-listing-grid,.mv-home-primary-listings,.mv-related-grid,.mv-grid,.mv-archive-grid{min-width:0!important;max-width:100%!important;box-sizing:border-box!important;}
+.mv-listings-grid .mv-card,.mv-listing-grid .mv-card,.mv-home-primary-listings .mv-card,.mv-related-grid .mv-card,.mv-grid .mv-card,.mv-archive-grid .mv-card,.mv-card,.mv-listing-card{box-sizing:border-box!important;min-width:0!important;width:auto!important;max-width:100%!important;height:auto!important;min-height:0!important;display:flex!important;flex-direction:column!important;align-self:stretch!important;writing-mode:horizontal-tb!important;text-orientation:mixed!important;direction:inherit!important;overflow:hidden!important;}
+.mv-card *,.mv-listing-card *{box-sizing:border-box!important;min-width:0!important;writing-mode:horizontal-tb!important;text-orientation:mixed!important;}
+.mv-card-media,.mv-card-media--logo{position:relative!important;display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;flex:0 0 auto!important;overflow:hidden!important;}
+.mv-card-media img,.mv-card-image img,.mv-card img{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;object-fit:cover!important;writing-mode:horizontal-tb!important;}
+.mv-card-body{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;width:100%!important;min-width:0!important;max-width:100%!important;overflow:visible!important;}
+.mv-card-title,.mv-card-title a,.mv-card-price,.mv-card-description,.mv-card-tags,.mv-card-tags .mv-tag,.mv-card-metrics,.mv-card-metric,.mv-card-flags,.mv-card-flags *,.mv-flag,.mv-badge{writing-mode:horizontal-tb!important;text-orientation:mixed!important;direction:inherit!important;white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere!important;word-wrap:break-word!important;hyphens:auto!important;max-width:100%!important;}
+.mv-card-title a{display:block!important;}
+.mv-card .mv-reaction-module,.mv-card .mv-reaction-module--compact{width:100%!important;max-width:100%!important;min-width:0!important;writing-mode:horizontal-tb!important;direction:inherit!important;}
+.mv-card .mv-reaction-module *,.mv-card .mv-reaction-module--compact *{writing-mode:horizontal-tb!important;text-orientation:mixed!important;}
+
+/* Recent mobile rail: horizontal scrolling belongs to the RAIL, never to the card text. */
+.mv-recent-mobile-rail{display:flex!important;min-width:0!important;max-width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;flex-wrap:nowrap!important;}
+.mv-recent-mobile-card{box-sizing:border-box!important;display:flex!important;flex:0 0 min(86vw,360px)!important;width:min(86vw,360px)!important;min-width:0!important;max-width:360px!important;height:auto!important;min-height:0!important;flex-direction:column!important;writing-mode:horizontal-tb!important;text-orientation:mixed!important;direction:inherit!important;overflow:hidden!important;}
+.mv-recent-mobile-card *{min-width:0!important;writing-mode:horizontal-tb!important;text-orientation:mixed!important;direction:inherit!important;}
+.mv-recent-mobile-imgwrap{display:block!important;position:relative!important;width:100%!important;min-width:0!important;max-width:100%!important;aspect-ratio:16/10!important;overflow:hidden!important;flex:0 0 auto!important;}
+.mv-recent-mobile-img,.mv-recent-mobile-card.is-vertical .mv-recent-mobile-img,.mv-recent-mobile-card.is-horizontal .mv-recent-mobile-img{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;object-fit:cover!important;}
+.mv-recent-mobile-body{display:flex!important;flex-direction:column!important;width:100%!important;min-width:0!important;max-width:100%!important;}
+.mv-recent-mobile-body h3,.mv-recent-mobile-price,.mv-recent-mobile-loc,.mv-recent-mobile-btn{writing-mode:horizontal-tb!important;text-orientation:mixed!important;direction:inherit!important;white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere!important;max-width:100%!important;}
+
+/* Property / verified / recommendation blocks. */
+.uma-home-inmo-carousel,.uma-home-inmo-track,.uma-home-inmo-card,.uma-home-inmo-card-link,.uma-home-inmo-card-body,.mv-feature-card{min-width:0!important;max-width:100%!important;box-sizing:border-box!important;writing-mode:horizontal-tb!important;text-orientation:mixed!important;}
+.uma-home-inmo-track{display:flex!important;overflow-x:auto!important;overflow-y:hidden!important;flex-wrap:nowrap!important;}
+.uma-home-inmo-card{flex:0 0 min(86vw,380px)!important;width:min(86vw,380px)!important;height:auto!important;display:block!important;overflow:hidden!important;}
+.uma-home-inmo-card-link{display:block!important;width:100%!important;}
+.uma-home-inmo-card img{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;aspect-ratio:16/10!important;object-fit:cover!important;}
+.uma-home-inmo-card-body{display:flex!important;flex-direction:column!important;width:100%!important;}
+.uma-home-inmo-card-body h3,.uma-home-inmo-card-body span,.uma-property-price,.uma-home-inmo-meta,.uma-home-inmo-meta span{writing-mode:horizontal-tb!important;text-orientation:mixed!important;direction:inherit!important;white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere!important;max-width:100%!important;}
+
+/* Catalog manager + public catalog: cards are independent, never joined into a vertical text strip. */
+.mv-v1024-cat-manager,.mv-v1024-cat-manager .mv-panel,.mv-v1024-cat-manager .mv-form-card,.mv-v1024-cat-manager .mv-related-grid,.mv-v1024-cat-manager .mv-single-card,.mv-v1024-cat-manager input,.mv-v1024-cat-manager textarea,.mv-v1024-cat-manager select,.mv-related-grid,.mv-single-card{box-sizing:border-box!important;min-width:0!important;max-width:100%!important;writing-mode:horizontal-tb!important;text-orientation:mixed!important;direction:inherit!important;}
+.mv-v1024-cat-manager .mv-related-grid,.mv-related-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:16px!important;}
+.mv-v1024-cat-manager .mv-single-card,.mv-related-grid .mv-single-card{width:100%!important;height:auto!important;display:block!important;overflow:hidden!important;}
+.mv-v1024-cat-manager .mv-single-card *,.mv-related-grid .mv-single-card *{writing-mode:horizontal-tb!important;text-orientation:mixed!important;direction:inherit!important;white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere!important;max-width:100%!important;}
+.mv-v1024-cat-manager .mv-single-card img,.mv-related-grid .mv-single-card img{display:block!important;width:100%!important;height:auto!important;max-width:100%!important;object-fit:cover!important;}
+.mv-v1024-cat-manager .mv-form-card label{display:flex!important;flex-direction:column!important;min-width:0!important;max-width:100%!important;}
+.mv-v1024-cat-manager .mv-form-card input,.mv-v1024-cat-manager .mv-form-card textarea,.mv-v1024-cat-manager .mv-form-card select{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;}
+
+/* Prevent global mobile rules from turning a whole section into a 2-line ellipsis box. */
+@media(max-width:768px){
+  .mv-section,.mv-page-shell,.mv-archive-shell,.mv-single-shell,.mv-content-shell{display:block!important;-webkit-line-clamp:unset!important;-webkit-box-orient:initial!important;overflow:visible!important;}
+  .mv-listings-grid,.mv-listing-grid,.mv-home-primary-listings .mv-listings-grid,.mv-related-grid,.mv-grid,.mv-archive-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;width:100%!important;}
+  .mv-listings-grid .mv-card,.mv-listing-grid .mv-card,.mv-home-primary-listings .mv-card,.mv-related-grid .mv-card,.mv-grid .mv-card,.mv-archive-grid .mv-card{grid-column:auto!important;width:100%!important;max-width:100%!important;}
+  .mv-card-media{aspect-ratio:16/10!important;}
+  .mv-card-media img{width:100%!important;height:100%!important;object-fit:cover!important;}
+  .mv-card-body{padding:12px 14px 14px!important;}
+  .mv-card-title{font-size:1rem!important;line-height:1.3!important;}
+  .mv-card-description{font-size:.9rem!important;line-height:1.45!important;}
+  .mv-v1024-cat-manager .mv-related-grid,.mv-related-grid{grid-template-columns:minmax(0,1fr)!important;gap:12px!important;}
+  .uma-home-inmo-card{flex-basis:min(88vw,360px)!important;width:min(88vw,360px)!important;}
+}
+@media(max-width:430px){
+  .mv-card-title,.mv-card-description,.mv-card-price,.mv-recent-mobile-body h3,.uma-home-inmo-card-body h3,.mv-single-card h1,.mv-single-card h2,.mv-single-card h3{font-size:inherit!important;line-height:1.35!important;}
+  .mv-card-title,.mv-card-title a{font-size:1rem!important;}
+}
+
+/* v10.1.21 — mobile runtime layout correction. The broken blocks are not all
+   marketplace .mv-card elements: profile listing views, verified/subscription
+   rows and real-estate cards use different wrappers. Keep every item as an
+   independent block and force readable horizontal text. */
+@media(max-width:768px){
+  body.home .mv-home-primary-listings .mv-listings-grid.is-carousel,
+  body.home .mv-section .mv-listings-grid.is-carousel,
+  body.home .mv-section .mv-listings-grid{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-auto-flow:row!important;
+    grid-auto-columns:auto!important;
+    width:100%!important;
+    max-width:100%!important;
+    overflow:visible!important;
+    gap:14px!important;
+  }
+  body.home .mv-section .mv-listings-grid.is-carousel > .mv-card,
+  body.home .mv-section .mv-listings-grid > .mv-card{
+    display:flex!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    grid-column:1!important;
+    writing-mode:horizontal-tb!important;
+    direction:inherit!important;
+  }
+  /* Profile: "Ver anuncio" / subscription listing view must be one normal
+     two-column card on phones, collapsing to one column only when necessary. */
+  .mv-listing-view-card{
+    display:grid!important;
+    grid-template-columns:minmax(110px,34%) minmax(0,1fr)!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    gap:12px!important;
+    overflow:hidden!important;
+    writing-mode:horizontal-tb!important;
+    direction:inherit!important;
+  }
+  .mv-listing-view-card > *{min-width:0!important;max-width:100%!important;writing-mode:horizontal-tb!important;direction:inherit!important;}
+  .mv-listing-view-card img{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;aspect-ratio:4/3!important;object-fit:cover!important;}
+  .mv-listing-view-card h1,.mv-listing-view-card h2,.mv-listing-view-card h3,
+  .mv-listing-view-card p,.mv-listing-view-card span,.mv-listing-view-card strong,
+  .mv-listing-view-card div,.mv-listing-view-card a{
+    writing-mode:horizontal-tb!important;
+    text-orientation:mixed!important;
+    direction:inherit!important;
+    white-space:normal!important;
+    word-break:normal!important;
+    overflow-wrap:anywhere!important;
+    max-width:100%!important;
+  }
+  .mv-listing-view-meta{display:grid!important;gap:5px!important;width:100%!important;min-width:0!important;}
+  /* Subscription/admin listing tables: never allow a cell to become a
+     one-character-wide vertical strip. Horizontal scrolling belongs to the
+     table wrapper, not to its text. */
+  .mv-admin-fe-table,.mv-admin-fe-table--usuarios{width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch!important;}
+  .mv-admin-fe-table table{width:100%!important;min-width:620px!important;writing-mode:horizontal-tb!important;}
+  .mv-admin-fe-table th,.mv-admin-fe-table td,
+  .mv-admin-fe-table th *,.mv-admin-fe-table td *{
+    writing-mode:horizontal-tb!important;text-orientation:mixed!important;direction:inherit!important;
+    white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere!important;
+  }
+  /* Real-estate sale/rent cards. Each card stays an independent horizontal
+     card inside the carousel. */
+  .uma-operation-track{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;width:100%!important;max-width:100%!important;}
+  .uma-operation-track .uma-property-card{flex:0 0 84vw!important;width:84vw!important;max-width:380px!important;min-width:0!important;display:block!important;writing-mode:horizontal-tb!important;direction:inherit!important;overflow:hidden!important;}
+  .uma-property-card,.uma-property-card *,.uma-home-inmo-card,.uma-home-inmo-card *{
+    writing-mode:horizontal-tb!important;text-orientation:mixed!important;direction:inherit!important;
+  }
+  .uma-property-card h1,.uma-property-card h2,.uma-property-card h3,.uma-property-card p,
+  .uma-property-card span,.uma-property-card strong,.uma-property-card a{
+    white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere!important;max-width:100%!important;
+  }
+  /* Catch legacy cards that are not .mv-card but inherit a narrow grid/flex
+     item from an older mobile rule. */
+  .mv-recent-card,.mv-feature-card,.mv-listing-card,.mv-single-card{
+    min-width:0!important;max-width:100%!important;box-sizing:border-box!important;
+    writing-mode:horizontal-tb!important;direction:inherit!important;
+  }
+  .mv-recent-card{display:grid!important;grid-template-columns:minmax(105px,34%) minmax(0,1fr)!important;width:100%!important;}
+  .mv-recent-card > *{min-width:0!important;max-width:100%!important;}
+  .mv-recent-card h2,.mv-recent-card h3,.mv-recent-card p,.mv-recent-card span,.mv-recent-card a,
+  .mv-feature-card h2,.mv-feature-card h3,.mv-feature-card p,.mv-feature-card span,.mv-feature-card a,
+  .mv-single-card h1,.mv-single-card h2,.mv-single-card h3,.mv-single-card p,.mv-single-card span,.mv-single-card a{
+    writing-mode:horizontal-tb!important;text-orientation:mixed!important;direction:inherit!important;
+    white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere!important;max-width:100%!important;
+  }
+}
+@media(max-width:430px){
+  .mv-listing-view-card,.mv-recent-card{grid-template-columns:1fr!important;}
+  .mv-listing-view-card img,.mv-recent-card img{max-height:230px!important;aspect-ratio:16/10!important;}
+}
+
+/* v10.1.22 — Final cascade: homepage listing sections are horizontal rails, not vertical stacks. */
+body.home .mv-home-primary-listings .mv-listings-grid.is-carousel{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:none!important;width:100%!important;max-width:100%!important;gap:16px!important;padding:4px 2px 12px!important;scroll-snap-type:x proximity!important;-webkit-overflow-scrolling:touch!important;}
+body.home .mv-home-primary-listings .mv-listings-grid.is-carousel>.mv-card{display:flex!important;flex-direction:column!important;flex:0 0 292px!important;width:292px!important;max-width:292px!important;min-width:0!important;grid-column:auto!important;scroll-snap-align:start!important;align-self:stretch!important;}
+body.home .mv-home-recientes .mv-listings-grid.is-carousel>.mv-card{flex-basis:305px!important;width:305px!important;max-width:305px!important;}
+body.home .mv-home-vistas .mv-listings-grid.is-carousel>.mv-card{flex-basis:275px!important;width:275px!important;max-width:275px!important;}
+body.home .mv-home-destacados .mv-listings-grid.is-carousel>.mv-card{flex-basis:255px!important;width:255px!important;max-width:255px!important;}
+body.home .mv-home-verificados .mv-listings-grid.is-carousel>.mv-card,body.home .mv-home-recomendados .mv-listings-grid.is-carousel>.mv-card{flex-basis:280px!important;width:280px!important;max-width:280px!important;}
+@media(max-width:768px){body.home .mv-home-primary-listings .mv-listings-grid.is-carousel{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:none!important;gap:12px!important;width:100%!important;}body.home .mv-home-primary-listings .mv-listings-grid.is-carousel>.mv-card{flex:0 0 78vw!important;width:78vw!important;max-width:330px!important;grid-column:auto!important;}body.home .mv-home-recientes .mv-listings-grid.is-carousel>.mv-card{flex-basis:82vw!important;width:82vw!important;max-width:340px!important;}body.home .mv-home-vistas .mv-listings-grid.is-carousel>.mv-card{flex-basis:72vw!important;width:72vw!important;max-width:310px!important;}body.home .mv-home-destacados .mv-listings-grid.is-carousel>.mv-card{flex-basis:68vw!important;width:68vw!important;max-width:295px!important;}body.home .mv-home-verificados .mv-listings-grid.is-carousel>.mv-card,body.home .mv-home-recomendados .mv-listings-grid.is-carousel>.mv-card{flex-basis:74vw!important;width:74vw!important;max-width:315px!important;}}
+
+/* v10.1.23 — Compact mobile carousel cards: horizontal rails remain, but cards no longer consume the viewport. */
+body.home .mv-home-primary-listings .mv-listings-grid.is-carousel > .mv-card{
+  border-radius:16px!important;
+  overflow:hidden!important;
+  box-shadow:0 4px 16px rgba(20,40,28,.10)!important;
+  scroll-snap-align:start!important;
+}
+body.home .mv-home-recientes .mv-listings-grid.is-carousel > .mv-card{
+  flex-basis:270px!important;width:270px!important;max-width:270px!important;
+}
+body.home .mv-home-vistas .mv-listings-grid.is-carousel > .mv-card{
+  flex-basis:235px!important;width:235px!important;max-width:235px!important;
+}
+body.home .mv-home-destacados .mv-listings-grid.is-carousel > .mv-card{
+  flex-basis:215px!important;width:215px!important;max-width:215px!important;
+}
+body.home .mv-home-verificados .mv-listings-grid.is-carousel > .mv-card,
+body.home .mv-home-recomendados .mv-listings-grid.is-carousel > .mv-card{
+  flex-basis:245px!important;width:245px!important;max-width:245px!important;
+}
+.mv-recent-mobile-card{
+  flex-basis:270px!important;width:270px!important;max-width:270px!important;
+  border-radius:16px!important;box-shadow:0 4px 16px rgba(20,40,28,.10)!important;
+}
+.uma-home-inmo-card{border-radius:16px!important;overflow:hidden!important;box-shadow:0 4px 16px rgba(20,40,28,.10)!important;}
+@media(max-width:768px){
+  body.home .mv-home-primary-listings .mv-listings-grid.is-carousel{gap:10px!important;padding:3px 2px 10px!important;}
+  body.home .mv-home-recientes .mv-listings-grid.is-carousel > .mv-card{flex-basis:66vw!important;width:66vw!important;max-width:270px!important;}
+  body.home .mv-home-vistas .mv-listings-grid.is-carousel > .mv-card{flex-basis:58vw!important;width:58vw!important;max-width:235px!important;}
+  body.home .mv-home-destacados .mv-listings-grid.is-carousel > .mv-card{flex-basis:53vw!important;width:53vw!important;max-width:215px!important;}
+  body.home .mv-home-verificados .mv-listings-grid.is-carousel > .mv-card,
+  body.home .mv-home-recomendados .mv-listings-grid.is-carousel > .mv-card{flex-basis:60vw!important;width:60vw!important;max-width:245px!important;}
+  .mv-recent-mobile-card{flex-basis:68vw!important;width:68vw!important;max-width:270px!important;}
+  .uma-operation-track .uma-property-card{flex-basis:68vw!important;width:68vw!important;max-width:270px!important;}
+  body.home .mv-home-primary-listings .mv-card-body{padding:10px 11px 12px!important;}
+  body.home .mv-home-primary-listings .mv-card-title{font-size:.94rem!important;line-height:1.25!important;}
+  body.home .mv-home-primary-listings .mv-card-description{font-size:.82rem!important;line-height:1.35!important;}
+  body.home .mv-home-primary-listings .mv-card-price{font-size:.9rem!important;}
+  .mv-recent-mobile-body{padding:9px 10px 10px!important;}
+  .mv-recent-mobile-body h3{font-size:.92rem!important;line-height:1.25!important;}
+  .mv-recent-mobile-price{font-size:.88rem!important;}
+  .mv-recent-mobile-loc{font-size:.72rem!important;}
+}
+@media(max-width:430px){
+  body.home .mv-home-recientes .mv-listings-grid.is-carousel > .mv-card{flex-basis:64vw!important;width:64vw!important;max-width:245px!important;}
+  body.home .mv-home-vistas .mv-listings-grid.is-carousel > .mv-card{flex-basis:56vw!important;width:56vw!important;max-width:220px!important;}
+  body.home .mv-home-destacados .mv-listings-grid.is-carousel > .mv-card{flex-basis:51vw!important;width:51vw!important;max-width:200px!important;}
+  body.home .mv-home-verificados .mv-listings-grid.is-carousel > .mv-card,
+  body.home .mv-home-recomendados .mv-listings-grid.is-carousel > .mv-card{flex-basis:58vw!important;width:58vw!important;max-width:225px!important;}
+  .mv-recent-mobile-card{flex-basis:64vw!important;width:64vw!important;max-width:245px!important;}
+}

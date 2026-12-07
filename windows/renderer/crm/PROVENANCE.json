@@ -1,0 +1,23 @@
+{
+  "source": "UMA-Fuentes-Android-1.5.3.zip",
+  "crmVersion": "1.4.1",
+  "sourcePath": "source-continuation/wordpress70/uma-msv-crm/assets",
+  "files": {
+    "offline-core.js": "c44d36180803c8a96b73593ccdb7b8c645257dfa380850bf4cd20a121a4760b5",
+    "offline-runner.js": "1c725825de9b0801f18ec85260516dfacef31c145a6be7c551dedb52294157ed",
+    "crm.css": "92cd9f34f515bf1b442be9f52db8403cd9d0a4ba0c4c3bb4968ceb57257e6635",
+    "crm-i18n.js": "14a288dbc29fc907d3a534b94802828ffd54bc251d89eb97facec926a8e20b3c"
+  },
+  "adapted": {
+    "crm-web.js": {
+      "source": "crm.js",
+      "sourceSha256": "d165a3de491def4487d3bd847c77cd5e8e2c9dd6d9e60300bef9806eb995fa8b",
+      "changes": [
+        "IPC controller dependency injection",
+        "Scoped window listeners and timers cleanup",
+        "CSV native save availability",
+        "Commercial wording"
+      ]
+    }
+  }
+}

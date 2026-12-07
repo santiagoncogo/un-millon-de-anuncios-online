@@ -1,0 +1,45 @@
+
+/* Móvil: el efecto Liquid Glass pertenece exclusivamente a la barra inferior. */
+@media (max-width:1023.98px) {
+ html body header.mv-desktop-master-header { background:#fff!important; box-shadow:0 3px 14px rgba(15,35,25,.12)!important; }
+ html body header.mv-desktop-master-header .mv-desktop-master-promo { background:linear-gradient(100deg,#087a3d 0%,#168c49 100%)!important; color:#fff!important; }
+ html body header.mv-desktop-master-header .mv-desktop-master-promo a,
+ html body header.mv-desktop-master-header .uma2212-promo-message { font-size:10px!important; line-height:1.1!important; }
+ html body header.mv-desktop-master-header .mv-mobile-header-final { background:#fff!important; border:0!important; border-radius:0!important; box-shadow:none!important; backdrop-filter:none!important; -webkit-backdrop-filter:none!important; }
+ html body header.mv-desktop-master-header .mv-mobile-final-logo { flex:0 0 48px!important; width:48px!important; height:48px!important; }
+ html body header.mv-desktop-master-header .mv-mobile-final-logo img,
+ html body header.mv-desktop-master-header .mv-mobile-final-logo svg { width:100%!important; height:100%!important; max-width:48px!important; max-height:48px!important; object-fit:contain!important; }
+ html body header.mv-desktop-master-header .mv-mobile-final-brand strong { font-size:clamp(13px,3.5vw,17px)!important; line-height:1.08!important; font-weight:950!important; color:#153a27!important; }
+ html body header.mv-desktop-master-header .mv-mobile-final-theme,
+ html body header.mv-desktop-master-header .mv-mobile-final-menu,
+ html body header.mv-desktop-master-header .uma2218-bell-button { background:#f5f8f6!important; color:#087a3d!important; border:1px solid #dce8df!important; box-shadow:0 1px 4px rgba(0,0,0,.08)!important; }
+ /* Quitar únicamente los enlaces solicitados de la barra inferior. */
+ html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-social,
+ html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-stores,
+ html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-categories { display:none!important; }
+ html body .mv-app-bottombar.mv-app-bottombar--complete { grid-template-columns:repeat(8,minmax(0,1fr))!important; background:linear-gradient(105deg,rgba(8,119,61,.86),rgba(219,62,137,.84) 53%,rgba(12,126,70,.88))!important; backdrop-filter:blur(25px) saturate(185%)!important; -webkit-backdrop-filter:blur(25px) saturate(185%)!important; }
+ html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-item { grid-column:auto!important; }
+ html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-home { order:1!important; }
+ html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-plans { order:2!important; }
+ html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-directories { order:3!important; }
+ html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-whatsapp { order:4!important; }
+ html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-publish { order:5!important; }
+ html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-transport { order:6!important; }
+ html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-offers { order:7!important; }
+ html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-profile { order:8!important; }
+ html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-lbl { font-size:clamp(8px,2.15vw,10px)!important; }
+}
+/* Escritorio: conservar enlaces y redes sociales, centrados en una sola línea desplazable. */
+@media (min-width:1024px) {
+ html body header.mv-desktop-master-header .mv-desktop-master-nav { display:flex!important; flex-flow:row nowrap!important; align-items:center!important; justify-content:center!important; width:100%!important; margin-inline:auto!important; gap:7px!important; overflow-x:auto!important; overflow-y:hidden!important; }
+ html body header.mv-desktop-master-header .mv-desktop-master-nav>a { flex:0 0 auto!important; }
+}
+/* Filtro de novedades: usable en móvil y escritorio. */
+#mv-mobile-menu-overlay[hidden]{display:none!important}#mv-mobile-menu-overlay.is-open{display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+.uma2224-news-filter{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:18px 0;padding:14px;border:1px solid #dce8df;border-radius:14px;background:#f7faf8}
+.uma2224-news-filter label{display:flex;flex:1 1 180px;flex-direction:column;gap:5px;font-weight:750;color:#183b29}
+.uma2224-news-filter select,.uma2224-news-filter input{width:100%;min-height:42px;padding:8px 10px;border:1px solid #cbd9cf;border-radius:9px;background:#fff;color:#17251d}
+.uma2224-news-filter button{min-height:42px;padding:8px 18px;border:0;border-radius:9px;background:#087a3d;color:#fff;font-weight:850;cursor:pointer}
+.uma2224-news-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.uma2224-news-card{min-width:0;padding:13px;border:1px solid #e0e8e2;border-radius:13px;background:#fff}
+.uma2224-news-card h3{margin:0 0 7px;font-size:16px}.uma2224-news-card p{margin:0;color:#53635a;font-size:13px}

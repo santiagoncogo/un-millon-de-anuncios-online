@@ -1,0 +1,91 @@
+
+
+    @media (max-width:800px) {
+      html body .mv-app-bottombar.mv-app-bottombar--complete {grid-template-columns:repeat(10,minmax(0,1fr))!important;gap:0!important;padding-left:0!important;padding-right:0!important;}
+      html body .mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-item {height:60px!important;min-height:60px!important;width:100%!important;min-width:0!important;padding:3px 0!important;margin:0!important;box-sizing:border-box!important;}
+      html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-ico {font-size:15px!important;line-height:1!important;}
+      html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-lbl {font-size:6.5px!important;line-height:1.05!important;max-width:100%!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;}
+      html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-lbl-multiline {display:flex!important;flex-direction:column!important;align-items:center!important;gap:0!important;font-size:6px!important;line-height:1.03!important;white-space:normal!important;}
+      html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-lbl-multiline span {display:block!important;}
+      html body .mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-publish {height:64px!important;min-height:64px!important;transform:translateY(-4px) scale(1.04)!important;z-index:5!important;border-radius:12px!important;}
+      html body .mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-publish .mv-abn-ico {font-size:21px!important;}
+      html body .mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-publish .mv-abn-lbl {font-size:7px!important;}
+    }
+    @media (max-width:380px) {
+      html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-lbl {font-size:5.8px!important;}
+      html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-lbl-multiline {font-size:5.3px!important;}
+    }
+    @media (min-width:1024px) {
+      html body .mv-desktop-master-promo {display:flex!important;justify-content:center!important;gap:0!important;}
+      html body .mv-desktop-master-promo .uma2212-promo-rotator {flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;gap:9px;overflow:hidden;}
+      html body .mv-desktop-master-promo .uma2212-promo-message {display:inline-block;animation:uma2212PromoIn .7s ease both;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-size:clamp(16px,1.35vw,21px);font-weight:900;line-height:1.2;}
+      html body .mv-desktop-master-promo>a:not(.uma2212-promo-message) {display:none!important;}
+    }
+    @keyframes uma2212PromoIn {from{opacity:0;transform:translateY(100%)}to{opacity:1;transform:translateY(0)}}
+
+    /* Escritorio: marca con espacio suficiente, buscador compacto y fecha independiente. */
+    @media (min-width:1024px) {
+      html body header.mv-desktop-master-header .mv-desktop-master-main {
+        display:grid!important;
+        grid-template-columns:52px minmax(285px,350px) minmax(120px,145px) minmax(125px,max-content) minmax(245px,max-content)!important;
+        align-items:center!important;gap:10px!important;width:100%!important;max-width:1600px!important;
+        padding:8px clamp(12px,1.5vw,24px)!important;box-sizing:border-box!important;overflow:visible!important;
+      }
+      html body header.mv-desktop-master-header .mv-desktop-master-logo {width:50px!important;height:50px!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-title {width:100%!important;max-width:350px!important;min-width:0!important;gap:3px!important;overflow:visible!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-title strong {font-size:clamp(20px,1.75vw,27px)!important;line-height:1.02!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;letter-spacing:-.25px!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-title span {display:block!important;width:100%!important;max-width:100%!important;font-size:8.5px!important;line-height:1.15!important;letter-spacing:0!important;text-transform:none!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-search {width:100%!important;min-width:0!important;max-width:145px!important;justify-self:center!important;margin:0 auto!important;height:36px!important;min-height:36px!important;padding:3px 5px 3px 9px!important;gap:5px!important;overflow:hidden!important;box-sizing:border-box!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-search svg {width:15px!important;height:15px!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-search input {display:block!important;flex:1 1 auto!important;width:auto!important;min-width:0!important;font-size:10px!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-search button {height:27px!important;flex:0 0 43px!important;width:43px!important;min-width:43px!important;padding:0 3px!important;font-size:9px!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-clock {display:flex!important;flex-direction:column!important;align-items:center!important;justify-self:center!important;gap:3px!important;min-width:max-content!important;white-space:nowrap!important;position:relative!important;z-index:2!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-clock strong {max-width:none!important;overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important;font-size:11px!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-actions {display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:6px!important;min-width:max-content!important;white-space:nowrap!important;}
+      html body header.mv-desktop-master-header .mv-v1039-theme-btn {display:inline-flex!important;flex:0 0 auto!important;min-width:88px!important;width:auto!important;height:35px!important;min-height:35px!important;padding:0 10px!important;align-items:center!important;justify-content:center!important;gap:5px!important;border-radius:999px!important;font-size:10px!important;white-space:nowrap!important;}
+      /* Solo se conserva el control textual Día/Noche en escritorio. */
+      html body header.mv-desktop-master-header .uma2089-theme-toggle,
+      html body header.mv-desktop-master-header .mv-desktop-action--theme,
+      html body header.mv-desktop-master-header .mv-b11-theme {display:none!important;}
+    }
+    @media (min-width:1024px) and (max-width:1250px) {
+      html body header.mv-desktop-master-header .mv-desktop-master-main {grid-template-columns:44px minmax(235px,280px) minmax(110px,130px) minmax(120px,max-content) minmax(210px,max-content)!important;gap:6px!important;padding-left:9px!important;padding-right:9px!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-title strong {font-size:clamp(17px,1.5vw,20px)!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-title span {font-size:7px!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-search {max-width:130px!important;height:33px!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-clock strong {font-size:10px!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-actions .mv-desktop-master-btn {padding:0 7px!important;font-size:9px!important;}
+      html body header.mv-desktop-master-header .mv-v1039-theme-btn {min-width:78px!important;padding:0 7px!important;font-size:9px!important;}
+    }
+    /* El FAB de WhatsApp deja de ocupar la esquina inferior izquierda: ahora vive en la barra fija. */
+    @media (max-width:800px) {
+      html body .uma2082-wa-fab {display:none!important;visibility:hidden!important;pointer-events:none!important;}
+      html body .mv-app-bottombar.mv-app-bottombar--complete {
+        display:grid!important;grid-template-columns:repeat(10,minmax(0,1fr))!important;grid-auto-flow:row!important;
+        gap:0!important;left:0!important;right:0!important;bottom:0!important;width:100%!important;max-width:none!important;
+        padding:3px 1px calc(4px + env(safe-area-inset-bottom,0px))!important;overflow:hidden!important;
+      }
+      html body .mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-item {
+        order:initial!important;grid-row:1!important;grid-column:auto!important;min-width:0!important;width:100%!important;
+        max-width:none!important;min-height:58px!important;height:58px!important;margin:0!important;padding:3px 1px!important;
+        display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+        gap:3px!important;border-radius:8px!important;overflow:hidden!important;white-space:nowrap!important;box-sizing:border-box!important;
+      }
+      html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-ico {font-size:15px!important;line-height:1!important;}
+      html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-lbl {display:block!important;max-width:100%!important;font-size:6.6px!important;line-height:1.05!important;letter-spacing:-.08px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important;}
+      html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-lbl-multiline {font-size:6.1px!important;line-height:1.04!important;white-space:normal!important;overflow:visible!important;}
+      html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-lbl-multiline span {display:block!important;}
+      html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-publish {transform:translateY(-3px)!important;min-height:58px!important;height:58px!important;background:linear-gradient(135deg,#1687ff,#0b62d6)!important;color:#fff!important;box-shadow:0 6px 16px rgba(11,98,214,.3)!important;border-radius:12px!important;}
+      html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-publish .mv-abn-ico {font-size:20px!important;}
+      html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-publish .mv-abn-lbl {font-size:7.2px!important;font-weight:900!important;color:#fff!important;}
+      html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-transport {background:rgba(20,93,160,.08)!important;color:#145da0!important;}
+      html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-whatsapp {background:rgba(8,123,82,.07)!important;color:#087b52!important;}
+      html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-profile {justify-self:stretch!important;}
+      html body {padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))!important;}
+    }
+    @media (max-width:380px) {
+      html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-lbl {font-size:5.8px!important;}
+      html body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-lbl-multiline {font-size:5.5px!important;}
+    }
+    @media (min-width:801px) {html body .mv-app-bottombar.mv-app-bottombar--complete{display:none!important;}}
+    

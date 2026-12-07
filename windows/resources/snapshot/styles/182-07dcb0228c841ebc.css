@@ -1,0 +1,10 @@
+
+      .uma1580-map-legend{display:none!important}
+      .uma1580-country-flag-pin,.uma1590-preserved-flag{opacity:1!important;filter:none!important;z-index:20!important;background:rgba(255,255,255,.98)!important;border:2px solid rgba(23,107,58,.65)!important;box-shadow:0 0 0 2px rgba(23,107,58,.12),0 5px 14px rgba(20,60,40,.22)!important}
+      .uma1520-map-pin.uma1580-active-flag,.uma1520-map-pin.uma1590-real-flag{opacity:1!important;filter:none!important;z-index:40!important;background:rgba(255,255,255,.98)!important;border:2px solid #176b3a!important;box-shadow:0 0 0 3px rgba(23,107,58,.18),0 7px 20px rgba(20,60,40,.25)!important;color:inherit!important}
+      .uma1520-map-pin.uma1590-real-flag:hover,.uma1520-map-pin.uma1590-real-flag:focus-visible{transform:translate(-50%,-50%) scale(1.2)!important}
+      .uma1520-country-button{border-width:1px!important}
+      .uma1520-country-button .uma1520-country-flag{opacity:1!important;filter:none!important}
+      .uma1520-country-stat{font-weight:800;color:inherit!important;opacity:1!important}
+      .uma1590-unique-note{font-size:.7rem;opacity:.68;margin-top:3px}
+    

@@ -1,0 +1,47 @@
+
+      /* Misma tarjeta: solo limita texto y hace que el cuerpo pueda ocupar la altura común del grid. */
+      body .mv-listings-grid > .mv-card,
+      body .mv-search-results-grid > .mv-card,
+      body .mv-related-grid > .mv-card,
+      body .mv-carousel > .mv-card{height:100%!important;align-self:stretch!important;min-width:0!important}
+      body .mv-listings-grid > .mv-card .mv-card-body,
+      body .mv-search-results-grid > .mv-card .mv-card-body,
+      body .mv-related-grid > .mv-card .mv-card-body,
+      body .mv-carousel > .mv-card .mv-card-body{display:flex!important;flex-direction:column!important;min-width:0!important;box-sizing:border-box!important}
+      body .mv-listings-grid > .mv-card .mv-card-description,
+      body .mv-search-results-grid > .mv-card .mv-card-description,
+      body .mv-related-grid > .mv-card .mv-card-description,
+      body .mv-carousel > .mv-card .mv-card-description{font-size:.88rem!important;line-height:1.45!important;display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:3!important;overflow:hidden!important;min-height:4.35em!important;max-height:4.35em!important}
+      body .mv-listings-grid > .mv-card .mv-card-title,
+      body .mv-search-results-grid > .mv-card .mv-card-title,
+      body .mv-related-grid > .mv-card .mv-card-title,
+      body .mv-carousel > .mv-card .mv-card-title{display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;overflow:hidden!important;min-height:2.7em!important;max-height:2.7em!important}
+      body .mv-listings-grid > .mv-card .mv-card-meta,
+      body .mv-search-results-grid > .mv-card .mv-card-meta,
+      body .mv-related-grid > .mv-card .mv-card-meta,
+      body .mv-carousel > .mv-card .mv-card-meta{margin-top:auto!important;min-width:0!important}
+
+      /* Búsqueda: escala el componente de reacciones existente, sin reemplazarlo. */
+      body .mv-search-results-grid .mv-reaction-module--compact .mv-reaction-tile{width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important;padding:1px!important}
+      body .mv-search-results-grid .mv-reaction-module--compact .mv-reaction-emoji{font-size:14px!important;line-height:1!important}
+      body .mv-search-results-grid .mv-reaction-module--compact .mv-reaction-count{font-size:8px!important}
+
+      /* Centro: conserva sus componentes y columnas; solo aumenta aire y legibilidad. */
+      .uma1510-wrap{padding-top:28px!important;padding-bottom:60px!important}
+      .uma1510-hero{margin-bottom:20px!important}
+      .uma1510-search{margin-bottom:8px!important}
+      .uma1510-section{margin-top:28px!important}
+      .uma1510-tariff-grid{gap:16px!important}
+      .uma1510-card{padding:19px!important}
+      .uma1510-results{gap:14px!important;margin-top:14px!important}
+      .uma1510-faq-body{padding-bottom:20px!important}
+      .uma1510-quick{margin-top:16px!important}
+      @media(max-width:560px){
+        .uma1510-wrap{padding:16px 12px 44px!important}
+        .uma1510-section{margin-top:22px!important}
+        .uma1510-tariff-grid{gap:10px!important}
+        .uma1510-results{gap:10px!important}
+        .uma1510-card{padding:16px!important}
+      }
+      html.mv-dark .uma1510-card,html.mv-dark .uma1510-faq,html.mv-dark .uma1510-search,html.mv-dark .uma1510-hero{border-color:#34473b!important}
+    

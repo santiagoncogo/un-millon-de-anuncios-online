@@ -1,0 +1,16 @@
+
+html body .mv-hero-split-left .uma503-welcome{display:flex!important;align-items:center!important;gap:8px!important;max-width:100%!important;margin:8px 0!important}
+html body .uma503-welcome>img{width:clamp(40px,13vw,72px)!important;height:clamp(40px,13vw,72px)!important;object-fit:contain!important;flex:none!important}
+html body .uma503-welcome-text{display:flex!important;flex-direction:column!important;min-width:0!important;flex:1!important;container-type:inline-size}
+html body .uma503-welcome-text>span{display:block!important;white-space:nowrap!important;line-height:1.15!important;font-size:clamp(12px,8cqw,32px)!important;letter-spacing:-.035em!important}
+html body .mv-card[data-post-id] .mv-card-media{display:block!important;position:relative!important;aspect-ratio:4/3!important;height:auto!important;overflow:hidden!important;background-image:none!important;background-color:var(--mv-surface,#edf3ee)!important}
+html body .mv-card[data-post-id] .mv-card-media img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;opacity:1!important;animation:none!important;transition:none!important}
+html body .mv-card[data-post-id] .mv-card-media--logo img{object-fit:contain!important}
+html body .mv-card[data-post-id] .mv-card-meta{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:3px!important;font-size:11px!important;margin:3px 0!important}
+html body .mv-card[data-post-id] .mv-card-meta-row{display:flex!important;align-items:center!important;gap:5px!important;min-width:0!important}
+html body .mv-card[data-post-id] .mv-card-meta-item{overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;min-width:0!important}
+html body .mv-card[data-post-id] .mv-card-price{color:#168344!important}
+html body .mv-card[data-post-id] .mv-card-body{padding:10px!important}
+html body .mv-card[data-post-id] .mv-reaction-module--compact{flex-wrap:nowrap!important;overflow-x:auto!important}
+html body .mv-card[data-post-id] .mv-reaction-module--compact .mv-reaction-tile{flex:1 0 24px!important}
+html body .mv-hero-search .uma2207-geo-autocomplete{display:none!important}

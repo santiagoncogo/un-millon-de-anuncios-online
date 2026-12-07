@@ -1,0 +1,43 @@
+
+@media (max-width:1023.98px) {
+  html body { padding-top:var(--uma-mobile-header-height,100px)!important; padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))!important; }
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete {
+    display:grid!important; grid-template-columns:repeat(8,minmax(0,1fr))!important;
+    grid-auto-flow:row!important; grid-template-rows:1fr!important;
+    height:68px!important; min-height:68px!important; max-height:68px!important;
+    left:10px!important; right:10px!important; bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;
+    width:calc(100% - 20px)!important; max-width:calc(100vw - 20px)!important;
+    padding:4px!important; gap:1px!important; border-radius:16px!important; overflow:hidden!important;
+  }
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-item { display:none!important; }
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-home,
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-plans,
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-directories,
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-whatsapp,
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-publish,
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-transport,
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-offers,
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-profile { display:flex!important; }
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-home { grid-column:1!important; }
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-plans { grid-column:2!important; }
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-directories { grid-column:3!important; }
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-whatsapp { grid-column:4!important; }
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-publish { grid-column:5!important; }
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-transport { grid-column:6!important; }
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-offers { grid-column:7!important; }
+  html body nav.mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-profile { grid-column:8!important; }
+
+  /* El personalizador puede ocultar overlays; al abrir, esta regla tiene prioridad por ID. */
+  #mv-mobile-menu-overlay.is-open,
+  #mv-mobile-menu-overlay.mv-mobile-menu-open {
+    display:block!important; position:fixed!important; inset:0!important;
+    width:100vw!important; height:100dvh!important; min-height:100vh!important;
+    visibility:visible!important; opacity:1!important; pointer-events:auto!important;
+    z-index:2147483647!important; overflow:hidden!important;
+  }
+  #mv-mobile-menu-overlay:not(.is-open):not(.mv-mobile-menu-open) { display:none!important; }
+  #mv-mobile-menu-overlay.is-open .mv-mobile-overlay-backdrop { display:block!important; position:absolute!important; inset:0!important; opacity:1!important; pointer-events:auto!important; }
+  #mv-mobile-menu-overlay.is-open .mv-mobile-overlay-panel { display:flex!important; position:absolute!important; top:0!important; right:0!important; bottom:0!important; width:min(88vw,380px)!important; max-width:calc(100vw - 24px)!important; height:100%!important; max-height:100dvh!important; overflow-y:auto!important; overscroll-behavior:contain!important; transform:translateX(0)!important; visibility:visible!important; pointer-events:auto!important; z-index:2!important; }
+  body.mv-mobile-menu-active { overflow:hidden!important; touch-action:none!important; }
+}
+@media (min-width:1024px) { #mv-mobile-menu-overlay { display:none!important; } }

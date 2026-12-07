@@ -1,0 +1,1271 @@
+{
+ "/buscar-talento/": {
+  "title": "Buscar talento",
+  "parts": [
+   [
+    "h1",
+    "Buscar talento"
+   ],
+   [
+    "p",
+    "Encuentra perfiles profesionales que han decidido hacer pública su información laboral."
+   ],
+   [
+    "h3",
+    "No hay perfiles profesionales públicos que coincidan."
+   ]
+  ]
+ },
+ "/buscar-transporte/": {
+  "title": "Busca tu transporte",
+  "parts": [
+   [
+    "link",
+    "← Volver a Transporte",
+    "https://unmillondeanuncios.online/transporte/"
+   ],
+   [
+    "h1",
+    "Busca tu transporte"
+   ],
+   [
+    "p",
+    "Escribe lo que necesitas, por ejemplo taxi, autobús o mudanza, y elige dónde quieres encontrarlo."
+   ],
+   [
+    "h2",
+    "Resultados de búsqueda"
+   ],
+   [
+    "p",
+    "Transportes que coinciden con los criterios seleccionados."
+   ]
+  ]
+ },
+ "/centro-de-informacion/": {
+  "title": "Centro de información",
+  "parts": [
+   [
+    "h1",
+    "Centro de información"
+   ],
+   [
+    "h2",
+    "🔒 Acceso restringido"
+   ],
+   [
+    "p",
+    "Este Centro de Información está disponible para administradores, editores y agentes comerciales autorizados."
+   ]
+  ]
+ },
+ "/cookies/": {
+  "title": "Política de Cookies",
+  "parts": [
+   [
+    "h1",
+    "Política de Cookies"
+   ],
+   [
+    "p",
+    "Última actualización 06/12/2026"
+   ],
+   [
+    "h2",
+    "1. ¿Qué son?"
+   ],
+   [
+    "p",
+    "Pequeños ficheros que se almacenan en tu dispositivo para mejorar la experiencia de navegación."
+   ],
+   [
+    "h2",
+    "2. Cookies que usamos"
+   ],
+   [
+    "li",
+    "Técnicas: sesión, idioma, tema claro/oscuro, carrito."
+   ],
+   [
+    "li",
+    "Analíticas: medir tráfico y mejorar la plataforma."
+   ],
+   [
+    "li",
+    "Personalización: recordar preferencias de notificación y ubicación."
+   ],
+   [
+    "li",
+    "Seguridad: prevención de fraude y protección de sesión."
+   ],
+   [
+    "h2",
+    "3. Gestión"
+   ],
+   [
+    "p",
+    "Puedes desactivar las cookies desde la configuración de tu navegador."
+   ]
+  ]
+ },
+ "/directorio/eden-gallery-sl/": {
+  "title": "EDEN GALLERY SL",
+  "parts": [
+   [
+    "h1",
+    "EDEN GALLERY SL"
+   ],
+   [
+    "p",
+    "📍 Malabo"
+   ],
+   [
+    "h2",
+    "Información"
+   ],
+   [
+    "p",
+    "Gestión de Patrimonio"
+   ],
+   [
+    "p",
+    "Dirección: Calle Acacio Mañe, En frente del colegio Santa Teresita"
+   ],
+   [
+    "h2",
+    "Contacto"
+   ],
+   [
+    "link",
+    "← Atrás",
+    "https://unmillondeanuncios.online/directorios/"
+   ],
+   [
+    "link",
+    "📂 Directorios",
+    "https://unmillondeanuncios.online/directorios/"
+   ]
+  ]
+ },
+ "/directorio/msv-sl/": {
+  "title": "MSV SL",
+  "parts": [
+   [
+    "h1",
+    "MSV SL"
+   ],
+   [
+    "p",
+    "📍 Malabo · Sampaka"
+   ],
+   [
+    "h2",
+    "Información"
+   ],
+   [
+    "p",
+    "Servicios profesionales para empresas y particulares"
+   ],
+   [
+    "p",
+    "Dirección: Sampaka"
+   ],
+   [
+    "p",
+    "Web: https://unmillondeanuncios.online"
+   ],
+   [
+    "link",
+    "https://unmillondeanuncios.online",
+    "https://unmillondeanuncios.online"
+   ],
+   [
+    "h2",
+    "Contacto"
+   ],
+   [
+    "link",
+    "← Atrás",
+    "https://unmillondeanuncios.online/directorios/"
+   ],
+   [
+    "link",
+    "📂 Directorios",
+    "https://unmillondeanuncios.online/directorios/"
+   ]
+  ]
+ },
+ "/educacion/colegios/": {
+  "title": "Colegios",
+  "parts": [
+   [
+    "h1",
+    "Colegios"
+   ],
+   [
+    "link",
+    "Inicio",
+    "https://unmillondeanuncios.online/"
+   ],
+   [
+    "link",
+    "Educación",
+    "https://unmillondeanuncios.online/educacion/"
+   ],
+   [
+    "p",
+    "Formación escolar para niños y jóvenes."
+   ],
+   [
+    "link",
+    "Explorar centros →",
+    "https://unmillondeanuncios.online/educacion/colegios/"
+   ],
+   [
+    "h3",
+    "No hay centros publicados en esta categoría."
+   ],
+   [
+    "h2",
+    "¿Representas a un centro?"
+   ],
+   [
+    "link",
+    "Registrar mi colegio",
+    "https://unmillondeanuncios.online/educacion/registrar/"
+   ]
+  ]
+ },
+ "/educacion/escuelas-profesionales/": {
+  "title": "Escuelas Profesionales",
+  "parts": [
+   [
+    "h1",
+    "Escuelas Profesionales"
+   ],
+   [
+    "link",
+    "Inicio",
+    "https://unmillondeanuncios.online/"
+   ],
+   [
+    "link",
+    "Educación",
+    "https://unmillondeanuncios.online/educacion/"
+   ],
+   [
+    "p",
+    "Formación técnica y profesional orientada al trabajo."
+   ],
+   [
+    "link",
+    "Explorar centros →",
+    "https://unmillondeanuncios.online/educacion/escuelas-profesionales/"
+   ],
+   [
+    "h3",
+    "No hay centros publicados en esta categoría."
+   ],
+   [
+    "h2",
+    "¿Representas a un centro?"
+   ],
+   [
+    "link",
+    "Registrar mi escuela profesional",
+    "https://unmillondeanuncios.online/educacion/registrar/"
+   ]
+  ]
+ },
+ "/educacion/guarderias/": {
+  "title": "Guarderías",
+  "parts": [
+   [
+    "h1",
+    "Guarderías"
+   ],
+   [
+    "link",
+    "Inicio",
+    "https://unmillondeanuncios.online/"
+   ],
+   [
+    "link",
+    "Educación",
+    "https://unmillondeanuncios.online/educacion/"
+   ],
+   [
+    "h1",
+    "Guarderías y Educación Infantil"
+   ],
+   [
+    "p",
+    "Centros y servicios para la primera infancia."
+   ],
+   [
+    "link",
+    "Explorar centros →",
+    "https://unmillondeanuncios.online/educacion/guarderias/"
+   ],
+   [
+    "h3",
+    "No hay centros publicados en esta categoría."
+   ],
+   [
+    "h2",
+    "¿Representas a un centro?"
+   ],
+   [
+    "link",
+    "Registrar mi guardería",
+    "https://unmillondeanuncios.online/educacion/registrar/"
+   ]
+  ]
+ },
+ "/educacion/institutos/": {
+  "title": "Institutos",
+  "parts": [
+   [
+    "h1",
+    "Institutos"
+   ],
+   [
+    "link",
+    "Inicio",
+    "https://unmillondeanuncios.online/"
+   ],
+   [
+    "link",
+    "Educación",
+    "https://unmillondeanuncios.online/educacion/"
+   ],
+   [
+    "p",
+    "Educación secundaria y preparación académica."
+   ],
+   [
+    "link",
+    "Explorar centros →",
+    "https://unmillondeanuncios.online/educacion/institutos/"
+   ],
+   [
+    "h3",
+    "No hay centros publicados en esta categoría."
+   ],
+   [
+    "h2",
+    "¿Representas a un centro?"
+   ],
+   [
+    "link",
+    "Registrar mi instituto",
+    "https://unmillondeanuncios.online/educacion/registrar/"
+   ]
+  ]
+ },
+ "/educacion/preescolar/": {
+  "title": "Preescolar",
+  "parts": [
+   [
+    "h1",
+    "Preescolar"
+   ],
+   [
+    "link",
+    "Inicio",
+    "https://unmillondeanuncios.online/"
+   ],
+   [
+    "link",
+    "Educación",
+    "https://unmillondeanuncios.online/educacion/"
+   ],
+   [
+    "p",
+    "Educación preescolar y aprendizaje temprano."
+   ],
+   [
+    "link",
+    "Explorar centros →",
+    "https://unmillondeanuncios.online/educacion/preescolar/"
+   ],
+   [
+    "h3",
+    "No hay centros publicados en esta categoría."
+   ],
+   [
+    "h2",
+    "¿Representas a un centro?"
+   ],
+   [
+    "link",
+    "Registrar mi centro",
+    "https://unmillondeanuncios.online/educacion/registrar/"
+   ]
+  ]
+ },
+ "/educacion/universidades/": {
+  "title": "Universidades",
+  "parts": [
+   [
+    "h1",
+    "Universidades"
+   ],
+   [
+    "link",
+    "Inicio",
+    "https://unmillondeanuncios.online/"
+   ],
+   [
+    "link",
+    "Educación",
+    "https://unmillondeanuncios.online/educacion/"
+   ],
+   [
+    "p",
+    "Educación superior, campus, tecnología e investigación."
+   ],
+   [
+    "link",
+    "Explorar centros →",
+    "https://unmillondeanuncios.online/educacion/universidades/"
+   ],
+   [
+    "h3",
+    "No hay centros publicados en esta categoría."
+   ],
+   [
+    "h2",
+    "¿Representas a un centro?"
+   ],
+   [
+    "link",
+    "Registrar mi universidad",
+    "https://unmillondeanuncios.online/educacion/registrar/"
+   ]
+  ]
+ },
+ "/explorar-transportes/": {
+  "title": "Explora transportes",
+  "parts": [
+   [
+    "link",
+    "← Volver",
+    "https://unmillondeanuncios.online/transporte/"
+   ],
+   [
+    "h1",
+    "Explora transportes"
+   ],
+   [
+    "p",
+    "Encuentra vehículos y empresas disponibles. Filtra por lo que necesitas, disponibilidad y precio."
+   ],
+   [
+    "h2",
+    "Resultados disponibles"
+   ],
+   [
+    "p",
+    "Publicaciones aprobadas que coinciden con tu búsqueda."
+   ]
+  ]
+ },
+ "/inmobiliaria/alquiler-de-apartamentos-y-locales/": {
+  "title": "Alquiler de apartamentos y locales",
+  "parts": [
+   [
+    "link",
+    "← Volver a alquiler",
+    "https://unmillondeanuncios.online/alquiler-de-casas/"
+   ],
+   [
+    "h1",
+    "Alquiler de apartamentos y locales"
+   ],
+   [
+    "p",
+    "📍 Malabo, Guinea Ecuatorial"
+   ],
+   [
+    "link",
+    "♡",
+    "https://unmillondeanuncios.online/login/"
+   ],
+   [
+    "h2",
+    "Descripción"
+   ],
+   [
+    "p",
+    "Alquiler de locales y apartamentos"
+   ],
+   [
+    "h2",
+    "Documentación y credibilidad"
+   ],
+   [
+    "p",
+    "La ficha declara la titularidad y los datos documentales aportados por el anunciante. La documentación original se conserva como expediente de revisión y no se expone públicamente."
+   ],
+   [
+    "p",
+    "La documentación está pendiente de aportar o comprobar."
+   ]
+  ]
+ },
+ "/inmobiliaria/aquiler-de-un-local-comercial/": {
+  "title": "AQUILER DE UN LOCAL COMERCIAL",
+  "parts": [
+   [
+    "link",
+    "← Volver a alquiler",
+    "https://unmillondeanuncios.online/alquiler-de-casas/"
+   ],
+   [
+    "h1",
+    "AQUILER DE UN LOCAL COMERCIAL"
+   ],
+   [
+    "p",
+    "📍 Bata, Guinea Ecuatorial"
+   ],
+   [
+    "link",
+    "♡",
+    "https://unmillondeanuncios.online/login/"
+   ],
+   [
+    "h2",
+    "Descripción"
+   ],
+   [
+    "p",
+    "Local comercial con habitación y un campo abierto"
+   ],
+   [
+    "h2",
+    "Documentación y credibilidad"
+   ],
+   [
+    "p",
+    "La ficha declara la titularidad y los datos documentales aportados por el anunciante. La documentación original se conserva como expediente de revisión y no se expone públicamente."
+   ],
+   [
+    "p",
+    "✓ Documentación aportada para revisión"
+   ]
+  ]
+ },
+ "/inmobiliaria/casa-en-venta/": {
+  "title": "Casa en venta",
+  "parts": [
+   [
+    "link",
+    "← Volver a venta",
+    "https://unmillondeanuncios.online/venta-de-casas/"
+   ],
+   [
+    "h1",
+    "Casa en venta"
+   ],
+   [
+    "p",
+    "📍 Malabo, Guinea Ecuatorial"
+   ],
+   [
+    "link",
+    "♡",
+    "https://unmillondeanuncios.online/login/"
+   ],
+   [
+    "h2",
+    "Descripción"
+   ],
+   [
+    "h2",
+    "Documentación y credibilidad"
+   ],
+   [
+    "p",
+    "La ficha declara la titularidad y los datos documentales aportados por el anunciante. La documentación original se conserva como expediente de revisión y no se expone públicamente."
+   ],
+   [
+    "p",
+    "La documentación está pendiente de aportar o comprobar."
+   ]
+  ]
+ },
+ "/inmobiliaria/terreno-en-venta-1-500m2/": {
+  "title": "Terreno en venta 1.500m2",
+  "parts": [
+   [
+    "link",
+    "← Volver a venta",
+    "https://unmillondeanuncios.online/venta-de-casas/"
+   ],
+   [
+    "h1",
+    "Terreno en venta 1.500m2"
+   ],
+   [
+    "p",
+    "📍 MALABO, Guinea Ecuatorial"
+   ],
+   [
+    "link",
+    "♡",
+    "https://unmillondeanuncios.online/login/"
+   ],
+   [
+    "h2",
+    "Descripción"
+   ],
+   [
+    "p",
+    "Terreno en venta"
+   ],
+   [
+    "h2",
+    "Documentación y credibilidad"
+   ],
+   [
+    "p",
+    "La ficha declara la titularidad y los datos documentales aportados por el anunciante. La documentación original se conserva como expediente de revisión y no se expone públicamente."
+   ],
+   [
+    "p",
+    "La documentación está pendiente de aportar o comprobar."
+   ]
+  ]
+ },
+ "/inmobiliaria/terreno-en-venta/": {
+  "title": "TERRENO EN VENTA",
+  "parts": [
+   [
+    "link",
+    "← Volver a venta",
+    "https://unmillondeanuncios.online/venta-de-casas/"
+   ],
+   [
+    "h1",
+    "TERRENO EN VENTA"
+   ],
+   [
+    "p",
+    "📍 Malabo, Guinea Ecuatorial"
+   ],
+   [
+    "link",
+    "♡",
+    "https://unmillondeanuncios.online/login/"
+   ],
+   [
+    "h2",
+    "Descripción"
+   ],
+   [
+    "p",
+    "Terreno en venta 200m2"
+   ],
+   [
+    "h2",
+    "Documentación y credibilidad"
+   ],
+   [
+    "p",
+    "La ficha declara la titularidad y los datos documentales aportados por el anunciante. La documentación original se conserva como expediente de revisión y no se expone públicamente."
+   ],
+   [
+    "p",
+    "La documentación está pendiente de aportar o comprobar."
+   ]
+  ]
+ },
+ "/inmobiliaria/venta-de-apartamento/": {
+  "title": "VENTA DE APARTAMENTO",
+  "parts": [
+   [
+    "link",
+    "← Volver a venta",
+    "https://unmillondeanuncios.online/venta-de-casas/"
+   ],
+   [
+    "h1",
+    "VENTA DE APARTAMENTO"
+   ],
+   [
+    "p",
+    "📍 MALABO, Guinea Ecuatorial"
+   ],
+   [
+    "link",
+    "♡",
+    "https://unmillondeanuncios.online/login/"
+   ],
+   [
+    "h2",
+    "Descripción"
+   ],
+   [
+    "p",
+    "Apartamento de las viviendas sociales en venta"
+   ],
+   [
+    "h2",
+    "Documentación y credibilidad"
+   ],
+   [
+    "p",
+    "La ficha declara la titularidad y los datos documentales aportados por el anunciante. La documentación original se conserva como expediente de revisión y no se expone públicamente."
+   ],
+   [
+    "p",
+    "La documentación está pendiente de aportar o comprobar."
+   ]
+  ]
+ },
+ "/inmobiliaria/venta-de-terreno-en-bata/": {
+  "title": "VENTA DE TERRENO EN BATA",
+  "parts": [
+   [
+    "link",
+    "← Volver a venta",
+    "https://unmillondeanuncios.online/venta-de-casas/"
+   ],
+   [
+    "h1",
+    "VENTA DE TERRENO EN BATA"
+   ],
+   [
+    "p",
+    "📍 Bata, Guinea Ecuatorial"
+   ],
+   [
+    "link",
+    "♡",
+    "https://unmillondeanuncios.online/login/"
+   ],
+   [
+    "h2",
+    "Descripción"
+   ],
+   [
+    "p",
+    "Terreno situado en la carretera y vallado totalmente"
+   ],
+   [
+    "h2",
+    "Documentación y credibilidad"
+   ],
+   [
+    "p",
+    "La ficha declara la titularidad y los datos documentales aportados por el anunciante. La documentación original se conserva como expediente de revisión y no se expone públicamente."
+   ],
+   [
+    "p",
+    "✓ Documentación aportada para revisión"
+   ]
+  ]
+ },
+ "/inmobiliaria/venta-de-terreno/": {
+  "title": "VENTA DE TERRENO",
+  "parts": [
+   [
+    "link",
+    "← Volver a venta",
+    "https://unmillondeanuncios.online/venta-de-casas/"
+   ],
+   [
+    "h1",
+    "VENTA DE TERRENO"
+   ],
+   [
+    "p",
+    "📍 Bata, Guinea Ecuatorial"
+   ],
+   [
+    "link",
+    "♡",
+    "https://unmillondeanuncios.online/login/"
+   ],
+   [
+    "h2",
+    "Descripción"
+   ],
+   [
+    "p",
+    "Terreno extenso cerca de la playa"
+   ],
+   [
+    "h2",
+    "Documentación y credibilidad"
+   ],
+   [
+    "p",
+    "La ficha declara la titularidad y los datos documentales aportados por el anunciante. La documentación original se conserva como expediente de revisión y no se expone públicamente."
+   ],
+   [
+    "p",
+    "La documentación está pendiente de aportar o comprobar."
+   ]
+  ]
+ },
+ "/inmobiliaria/venta-de-terrenos-urbanizados/": {
+  "title": "VENTA DE TERRENOS URBANIZADOS",
+  "parts": [
+   [
+    "link",
+    "← Volver a venta",
+    "https://unmillondeanuncios.online/venta-de-casas/"
+   ],
+   [
+    "h1",
+    "VENTA DE TERRENOS URBANIZADOS"
+   ],
+   [
+    "p",
+    "📍 Fiston Poblado, Guinea Ecuatorial"
+   ],
+   [
+    "link",
+    "♡",
+    "https://unmillondeanuncios.online/login/"
+   ],
+   [
+    "h2",
+    "Descripción"
+   ],
+   [
+    "p",
+    "Se venden terrenos urbanizados"
+   ],
+   [
+    "h2",
+    "Documentación y credibilidad"
+   ],
+   [
+    "p",
+    "La ficha declara la titularidad y los datos documentales aportados por el anunciante. La documentación original se conserva como expediente de revisión y no se expone públicamente."
+   ],
+   [
+    "p",
+    "La documentación está pendiente de aportar o comprobar."
+   ]
+  ]
+ },
+ "/inmobiliaria/venta-de-un-terreno-con-fundamento-de-piso/": {
+  "title": "Venta de un terreno con fundamento de piso. Se acepta calendario",
+  "parts": [
+   [
+    "link",
+    "← Volver a venta",
+    "https://unmillondeanuncios.online/venta-de-casas/"
+   ],
+   [
+    "h1",
+    "Venta de un terreno con fundamento de piso. Se acepta calendario"
+   ],
+   [
+    "p",
+    "📍 Buena Esperanza 1, Malabo, Bioko Norte, Guinea Ecuatorial"
+   ],
+   [
+    "link",
+    "♡",
+    "https://unmillondeanuncios.online/login/"
+   ],
+   [
+    "h2",
+    "Descripción"
+   ],
+   [
+    "p",
+    "Se vende este terreno de 310m2 con un fundamento de piso"
+   ],
+   [
+    "h2",
+    "Documentación y credibilidad"
+   ],
+   [
+    "p",
+    "La ficha declara la titularidad y los datos documentales aportados por el anunciante. La documentación original se conserva como expediente de revisión y no se expone públicamente."
+   ],
+   [
+    "p",
+    "✓ Documentación aportada para revisión"
+   ]
+  ]
+ },
+ "/inmobiliaria/venta-de-vivienda/": {
+  "title": "Venta de vivienda",
+  "parts": [
+   [
+    "link",
+    "← Volver a venta",
+    "https://unmillondeanuncios.online/venta-de-casas/"
+   ],
+   [
+    "h1",
+    "Venta de vivienda"
+   ],
+   [
+    "p",
+    "📍 Malabo, Guinea Ecuatorial"
+   ],
+   [
+    "link",
+    "♡",
+    "https://unmillondeanuncios.online/login/"
+   ],
+   [
+    "h2",
+    "Descripción"
+   ],
+   [
+    "p",
+    "Venta de duplex"
+   ],
+   [
+    "h2",
+    "Documentación y credibilidad"
+   ],
+   [
+    "p",
+    "La ficha declara la titularidad y los datos documentales aportados por el anunciante. La documentación original se conserva como expediente de revisión y no se expone públicamente."
+   ],
+   [
+    "p",
+    "La documentación está pendiente de aportar o comprobar."
+   ]
+  ]
+ },
+ "/inmobiliaria/viendo-duplex-en-venta/": {
+  "title": "SE VENDE APARTAMENTO DUPLEX AMUEBLADO",
+  "parts": [
+   [
+    "link",
+    "← Volver a venta",
+    "https://unmillondeanuncios.online/venta-de-casas/"
+   ],
+   [
+    "h1",
+    "SE VENDE APARTAMENTO DUPLEX AMUEBLADO"
+   ],
+   [
+    "p",
+    "📍 Malabo, Malabo, Guinea Ecuatorial"
+   ],
+   [
+    "link",
+    "♡",
+    "https://unmillondeanuncios.online/login/"
+   ],
+   [
+    "h2",
+    "Descripción"
+   ],
+   [
+    "p",
+    "Se vende este magnífico apartamento amueblado con casa anexa y varias dependencias. casa principal 4 habitaciones , 2 salones 4 baños vestidores 2 cocinas, casa del sereno con baño y baño extra, habitacion de invitados con baño, habitación para el servicio oficina y barbacoa, pozo propio, superficie total 1200 metros cuadrados"
+   ],
+   [
+    "h2",
+    "Documentación y credibilidad"
+   ],
+   [
+    "p",
+    "La ficha declara la titularidad y los datos documentales aportados por el anunciante. La documentación original se conserva como expediente de revisión y no se expone públicamente."
+   ],
+   [
+    "p",
+    "La documentación está pendiente de aportar o comprobar."
+   ]
+  ]
+ },
+ "/servicio-importacion/msv-sl/": {
+  "title": "MSV SL",
+  "parts": [
+   [
+    "h1",
+    "MSV SL"
+   ],
+   [
+    "p",
+    "Hacemos las compras por ti, puedes también comprar y te lo hacemos llegar a tu casa."
+   ],
+   [
+    "h2",
+    "Contactar al anunciante"
+   ],
+   [
+    "p",
+    "Un Millón de Anuncios · MSV SL"
+   ]
+  ]
+ },
+ "/tiendas-productos/hombre/": {
+  "title": "Hombre",
+  "parts": [
+   [
+    "h1",
+    "Hombre"
+   ],
+   [
+    "p",
+    "Moda masculina, ropa, calzado, chaquetas y accesorios para hombre."
+   ],
+   [
+    "link",
+    "Crear mi tienda",
+    "https://unmillondeanuncios.online/mi-catalogo/"
+   ],
+   [
+    "link",
+    "Mujer",
+    "https://unmillondeanuncios.online/tiendas-productos/mujer/"
+   ],
+   [
+    "link",
+    "Niños",
+    "https://unmillondeanuncios.online/tiendas-productos/ninos/"
+   ],
+   [
+    "link",
+    "Otros productos",
+    "https://unmillondeanuncios.online/tiendas-productos/otros-productos/"
+   ],
+   [
+    "h2",
+    "Buscar productos"
+   ],
+   [
+    "p",
+    "0 resultados reales de esta categoría."
+   ],
+   [
+    "h2",
+    "Productos de Hombre"
+   ],
+   [
+    "p",
+    "Solo publicaciones aprobadas del catálogo actual."
+   ],
+   [
+    "h3",
+    "Todavía no hay productos publicados en esta categoría."
+   ],
+   [
+    "p",
+    "Cuando existan productos aprobados y relacionados con esta categoría, aparecerán aquí automáticamente."
+   ],
+   [
+    "h2",
+    "Crea tu escaparate y publica tus productos."
+   ],
+   [
+    "link",
+    "Crear mi tienda →",
+    "https://unmillondeanuncios.online/mi-catalogo/"
+   ]
+  ]
+ },
+ "/tiendas-productos/mujer/": {
+  "title": "Mujer",
+  "parts": [
+   [
+    "h1",
+    "Mujer"
+   ],
+   [
+    "p",
+    "Moda femenina, vestidos, zapatos, bolsos, accesorios y productos de belleza relacionados."
+   ],
+   [
+    "link",
+    "Crear mi tienda",
+    "https://unmillondeanuncios.online/mi-catalogo/"
+   ],
+   [
+    "link",
+    "Hombre",
+    "https://unmillondeanuncios.online/tiendas-productos/hombre/"
+   ],
+   [
+    "link",
+    "Niños",
+    "https://unmillondeanuncios.online/tiendas-productos/ninos/"
+   ],
+   [
+    "link",
+    "Otros productos",
+    "https://unmillondeanuncios.online/tiendas-productos/otros-productos/"
+   ],
+   [
+    "h2",
+    "Buscar productos"
+   ],
+   [
+    "p",
+    "0 resultados reales de esta categoría."
+   ],
+   [
+    "h2",
+    "Productos de Mujer"
+   ],
+   [
+    "p",
+    "Solo publicaciones aprobadas del catálogo actual."
+   ],
+   [
+    "h3",
+    "Todavía no hay productos publicados en esta categoría."
+   ],
+   [
+    "p",
+    "Cuando existan productos aprobados y relacionados con esta categoría, aparecerán aquí automáticamente."
+   ],
+   [
+    "h2",
+    "Crea tu escaparate y publica tus productos."
+   ],
+   [
+    "link",
+    "Crear mi tienda →",
+    "https://unmillondeanuncios.online/mi-catalogo/"
+   ]
+  ]
+ },
+ "/tiendas-productos/ninos/": {
+  "title": "Niños",
+  "parts": [
+   [
+    "h1",
+    "Niños"
+   ],
+   [
+    "p",
+    "Ropa infantil, calzado, juguetes, accesorios y productos para niños."
+   ],
+   [
+    "link",
+    "Crear mi tienda",
+    "https://unmillondeanuncios.online/mi-catalogo/"
+   ],
+   [
+    "link",
+    "Mujer",
+    "https://unmillondeanuncios.online/tiendas-productos/mujer/"
+   ],
+   [
+    "link",
+    "Hombre",
+    "https://unmillondeanuncios.online/tiendas-productos/hombre/"
+   ],
+   [
+    "link",
+    "Otros productos",
+    "https://unmillondeanuncios.online/tiendas-productos/otros-productos/"
+   ],
+   [
+    "h2",
+    "Buscar productos"
+   ],
+   [
+    "p",
+    "0 resultados reales de esta categoría."
+   ],
+   [
+    "h2",
+    "Productos de Niños"
+   ],
+   [
+    "p",
+    "Solo publicaciones aprobadas del catálogo actual."
+   ],
+   [
+    "h3",
+    "Todavía no hay productos publicados en esta categoría."
+   ],
+   [
+    "p",
+    "Cuando existan productos aprobados y relacionados con esta categoría, aparecerán aquí automáticamente."
+   ],
+   [
+    "h2",
+    "Crea tu escaparate y publica tus productos."
+   ],
+   [
+    "link",
+    "Crear mi tienda →",
+    "https://unmillondeanuncios.online/mi-catalogo/"
+   ]
+  ]
+ },
+ "/tiendas-productos/otros-productos/": {
+  "title": "Otros productos",
+  "parts": [
+   [
+    "h1",
+    "Otros productos"
+   ],
+   [
+    "p",
+    "Electrónica, hogar, tecnología, accesorios, productos importados y otras novedades."
+   ],
+   [
+    "link",
+    "Crear mi tienda",
+    "https://unmillondeanuncios.online/mi-catalogo/"
+   ],
+   [
+    "link",
+    "Mujer",
+    "https://unmillondeanuncios.online/tiendas-productos/mujer/"
+   ],
+   [
+    "link",
+    "Hombre",
+    "https://unmillondeanuncios.online/tiendas-productos/hombre/"
+   ],
+   [
+    "link",
+    "Niños",
+    "https://unmillondeanuncios.online/tiendas-productos/ninos/"
+   ],
+   [
+    "h2",
+    "Buscar productos"
+   ],
+   [
+    "p",
+    "0 resultados reales de esta categoría."
+   ],
+   [
+    "h2",
+    "Productos de Otros productos"
+   ],
+   [
+    "p",
+    "Solo publicaciones aprobadas del catálogo actual."
+   ],
+   [
+    "h3",
+    "Todavía no hay productos publicados en esta categoría."
+   ],
+   [
+    "p",
+    "Cuando existan productos aprobados y relacionados con esta categoría, aparecerán aquí automáticamente."
+   ],
+   [
+    "h2",
+    "Crea tu escaparate y publica tus productos."
+   ],
+   [
+    "link",
+    "Crear mi tienda →",
+    "https://unmillondeanuncios.online/mi-catalogo/"
+   ]
+  ]
+ }
+}

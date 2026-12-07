@@ -1,0 +1,7 @@
+/* Brand geometry is owned by the header plugin. These rules only accommodate scripts. */
+.umahb-wordmark-html[lang="ar"]{font-family:Tahoma,Arial,sans-serif!important;line-height:1.12!important}
+.umahb-wordmark-html[lang="zh"]{font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif!important}
+.umahb-wordmark-html[lang="ar"] .umahb-wordmark-row,.umahb-wordmark-html[lang="ar"] .umahb-wordmark-bottom{direction:rtl}
+.umahb-wordmark-html .umahb-wordmark-un:empty{display:none!important}
+[data-uma-i18n],[data-uma-i18n-attr]{overflow-wrap:break-word}
+.uma2310-map-gesture-note{margin:0;padding:9px 13px;background:#f1f6fc;border-top:1px solid #dce6f1;color:#536b84;font-size:12px;line-height:1.45;text-align:center}.uma2247-live-map-wrap .uma2310-map-gesture-note{display:block}

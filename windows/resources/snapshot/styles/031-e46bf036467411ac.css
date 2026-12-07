@@ -1,0 +1,52 @@
+
+.mv-sticky-stack,.mv-stack-v3,.mv-bar1-promoslider,.mv-bar2-brand,.mv-bar3-menu,
+.mv-bar3-wrap,.mv-b10-wrap,.mv-b9-wrap,.mv-b8-wrap,
+.mv-mnav-primary,.mv-mnav-secondary,.mv-desktop-header-shell,.mv-desktop-header-top,
+.mv-mobile-headerbtns,.mv-mobile-datetime,#mv-mobile-menu-overlay,
+header.site-header:not(.mv-b11-header),#masthead:not(.mv-b11-header){
+  display:none !important;visibility:hidden !important;height:0 !important;max-height:0 !important;
+  overflow:hidden !important;position:absolute !important;pointer-events:none !important;opacity:0 !important;
+}
+/* === Eliminar franja blanca superior en móvil === */
+html,body{margin-top:0 !important;padding-top:0 !important;}
+body::before,html::before{display:none !important;content:none !important;}
+#wpadminbar,.admin-bar #wpadminbar{display:none !important;height:0 !important;}
+body.admin-bar{margin-top:0 !important;}
+#mv-b11-wrap{margin-top:0 !important;padding-top:0 !important;}
+@media (max-width:900px){
+  #mv-b11-wrap,.mv-b11{position:sticky !important;top:0 !important;left:0;right:0;width:100%;z-index:var(--mv-header-zindex,60) !important;}
+  body{padding-top:130px !important;}
+}
+/* === Hero principal en negrita total === */
+.mv-hero h1,.mv-hero h2,.mv-hero p,.mv-hero-title,.mv-hero-sub,
+.hero-title,.hero-subtitle,[class*="hero"] h1,[class*="hero"] h2,[class*="hero"] p{
+  font-weight:800 !important;
+}
+/* === Limpiar etiquetas/badges duplicadas en planes === */
+.mv-plan-card .mv-plan-badge,.mv-plan-card .mv-plan-tag,.mv-plan-card .mv-plan-dot,
+.plan-card .badge-floating,.plan-card .tag-overlay,.plan-card .dot-purple,
+.mv-plan-floating,.mv-plan-overlay-tag,.mv-plan-subtitle-tag{display:none !important;}
+/* === Ocultar bloque métodos de pago en página de publicar === */
+.page-template-publicar .mv-payment-methods,.page-template-publicar .mv-payments-block,
+.single-publicar .mv-payment-methods,body.page-publicar .mv-payment-methods,
+body.page-publicar .mv-payments-block,body.page-publicar .mv-payments-cash,
+body.page-publicar .mv-payments-transfer,body.page-publicar .mv-payments-section,
+.mv-publish-form ~ .mv-payment-methods,.mv-publish-form + .mv-payments-block{display:none !important;}
+/* === Ocultar correos comerciales/soporte; conservar WhatsApp === */
+.mv-contact-commercial-email,.mv-contact-support-email,
+.mv-commercial-email,.mv-support-email,
+[data-mv-contact="commercial-email"],[data-mv-contact="support-email"]{display:none !important;}
+/* Kill any blocking overlay / page transition / loader */
+.mv-page-transition,.mv-route-overlay,.mv-logo-overlay,.mv-loading-overlay,.mv-page-loader,
+.page-transition,.route-overlay,#page-loader,.preloader,.loader-overlay,
+.mv-modal-backdrop:not(.mv-b11-drawer-back),.mv-overlay-block,.mv-splash,.mv-intro-overlay,
+[class*="splash"],[id*="splash"],[class*="preloader"],[id*="preloader"],[class*="page-loader"],[id*="page-loader"],[class*="route-overlay"],[class*="page-transition"]{
+  display:none !important;opacity:0 !important;pointer-events:none !important;
+}
+html,body{scroll-behavior:auto !important;}
+html{margin-top:0 !important;}
+body.admin-bar{margin-top:0 !important;}
+#wpadminbar{display:none !important;}
+body.mv-body-3bars,body.mv-has-mobilenav{padding-top:0 !important;}
+img,svg,video{max-width:100%;height:auto;}
+*{box-sizing:border-box;}

@@ -1,0 +1,4 @@
+
+    #uma2340-desktop-back{display:none!important}
+    @media(min-width:1024px){#uma2340-desktop-back{position:fixed!important;left:18px!important;top:calc(104px + env(safe-area-inset-top,0px))!important;z-index:2147483000!important;display:inline-flex!important;align-items:center!important;gap:8px!important;min-height:42px!important;padding:8px 15px!important;border:1px solid #0d7137!important;border-radius:999px!important;background:#168344!important;color:#fff!important;font:700 14px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif!important;box-shadow:0 5px 18px rgba(0,0,0,.18)!important;text-decoration:none!important;cursor:pointer!important}#uma2340-desktop-back:hover{background:#0e6935!important;color:#fff!important}body.admin-bar #uma2340-desktop-back{top:calc(136px + env(safe-area-inset-top,0px))!important}}
+    

@@ -1,0 +1,15 @@
+
+    @media (min-width:1024px){
+      html body .mv-sticky-stack.mv-stack-v3, html body .mv-sticky-stack{display:none!important;visibility:hidden!important;pointer-events:none!important;height:0!important;min-height:0!important;overflow:hidden!important;position:absolute!important;top:-9999px!important;}
+      .mv-desktop-master-main{grid-template-columns:58px minmax(190px,1fr) minmax(360px,1.65fr) auto auto!important;gap:12px!important;min-height:74px!important;padding:8px clamp(18px,2.4vw,36px)!important;}
+      .mv-desktop-master-search{width:100%!important;min-width:0!important;box-sizing:border-box!important;}
+      .mv-desktop-master-clock{flex-direction:row!important;align-items:center!important;gap:7px!important;}
+      .mv-desktop-master-clock strong{height:36px!important;}
+      .mv-desktop-master-clock span{height:36px!important;display:inline-flex!important;align-items:center!important;padding:0 9px!important;border:1px solid hsl(140 15% 86%)!important;border-radius:999px!important;background:hsl(140 20% 96%)!important;}
+      .mv-desktop-master-actions{gap:6px!important;}
+    }
+    @media (min-width:1024px) and (max-width:1250px){
+      .mv-desktop-master-main{grid-template-columns:42px minmax(170px,1fr) minmax(190px,1.2fr) minmax(112px,max-content) max-content!important;gap:7px!important;}
+      .mv-desktop-master-actions{grid-column:auto!important;justify-content:flex-end!important;flex-wrap:nowrap!important;}
+    }
+    

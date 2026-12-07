@@ -1,0 +1,82 @@
+{
+    "protocol_version": 2,
+    "user_id": 101,
+    "account_schema": 1,
+    "generated_at": 1796382221,
+    "sections": {
+        "profile": {
+            "state": "ready",
+            "checked_at": 1796382221,
+            "refresh_after": 900,
+            "complete": true,
+            "data": {
+                "id": 101,
+                "name": "Account 101",
+                "slug": "account101",
+                "email": "fixture@example.test",
+                "roles": [
+                    "subscriber"
+                ]
+            }
+        },
+        "listings": {
+            "state": "ready",
+            "checked_at": 1796382221,
+            "refresh_after": 900,
+            "complete": true,
+            "limit": 40,
+            "items": [
+                {
+                    "id": 12,
+                    "type": "mv_listing",
+                    "title": "Revisión sintética",
+                    "state": "pending",
+                    "url": "",
+                    "modified_at": 1796374800
+                },
+                {
+                    "id": 11,
+                    "type": "post",
+                    "title": "Anuncio sintético — 测试",
+                    "state": "publish",
+                    "url": "https://unmillondeanuncios.online/record/11/",
+                    "modified_at": 1796374800
+                }
+            ]
+        },
+        "requests": {
+            "state": "ready",
+            "checked_at": 1796382221,
+            "refresh_after": 900,
+            "complete": true,
+            "limit": 40,
+            "items": [
+                {
+                    "id": 21,
+                    "type": "mv_pub_request",
+                    "title": "Solicitud sintética",
+                    "state": "draft",
+                    "url": "",
+                    "modified_at": 1796374800
+                }
+            ]
+        },
+        "bookings": {
+            "state": "ready",
+            "checked_at": 1796382221,
+            "refresh_after": 900,
+            "complete": true,
+            "limit": 40,
+            "items": [
+                {
+                    "id": 31,
+                    "type": "uma_booking",
+                    "title": "Reserva sintética",
+                    "state": "future",
+                    "url": "",
+                    "modified_at": 1796374800
+                }
+            ]
+        }
+    }
+}

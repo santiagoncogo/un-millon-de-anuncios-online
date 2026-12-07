@@ -1,0 +1,12 @@
+.desktop-public-content .uma-local-filter-card[hidden],
+.desktop-public-content .uma-page-empty[hidden],
+.desktop-public-content .uma-page-message-preview[hidden] { display: none !important; }
+.uma-page-scope,.uma-page-status,.uma-page-empty { flex-basis: 100%; grid-column: 1 / -1; margin: .55rem 0; font-size: .9rem; line-height: 1.5; }
+.uma-page-scope { color: #456957; }
+.uma-page-status { color: #174d34; font-weight: 600; }
+.uma-page-empty { padding: .75rem; background: #f2f7f4; border-radius: .5rem; }
+.uma-page-button { margin: .3rem; }
+.uma-page-message-preview { width: 100%; grid-column: 1 / -1; min-height: 12rem; padding: .75rem; border: 1px solid #9bbdac; border-radius: .5rem; background: #fff; color: #153b2a; resize: vertical; }
+.uma-page-contact-dialog { max-width: min(32rem,90vw); padding: 1.4rem; border: 1px solid #9bbdac; border-radius: 1rem; background: #fff; color: #153b2a; }
+.uma-page-contact-dialog::backdrop { background: rgb(0 0 0 / .45); }
+.uma-page-contact-dialog h2 { margin: 0 0 1rem; }

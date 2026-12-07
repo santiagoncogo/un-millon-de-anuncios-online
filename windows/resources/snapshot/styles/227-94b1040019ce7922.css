@@ -1,0 +1,10 @@
+
+      body.page-slug-espacios-publicitarios .mv-btn-whatsapp,
+      body.page-slug-espacios-publicitarios [data-mv-ad-wa],
+      body.page-slug-espacios-publicitarios .mv-v1090-wa-chooser,
+      body.page-slug-espacios-publicitarios .mv-v1030-attention,
+      body.page-slug-espacios-publicitarios .mv-v1028-attention{display:none!important}
+      body.page-slug-espacios-publicitarios .mv-1065-commercial{overflow:visible!important}
+      .mv-1065-commercial h1,.mv-1065-commercial h2,.mv-1065-commercial h3,.mv-1065-commercial p,.mv-1065-commercial li{overflow-wrap:anywhere;word-break:normal}
+      .mv-1065-card{min-width:0;box-sizing:border-box}
+    

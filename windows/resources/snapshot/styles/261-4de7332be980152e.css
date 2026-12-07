@@ -1,0 +1,119 @@
+
+    @media (min-width:1024px) {
+      /* Una sola fila visual centrada: enlaces y redes como un único conjunto. */
+      html body header.mv-desktop-master-header > nav.mv-desktop-master-nav {
+        display:flex!important;
+        flex-flow:row nowrap!important;
+        align-items:center!important;
+        justify-content:center!important;
+        align-content:center!important;
+        gap:clamp(3px,.38vw,6px)!important;
+        width:100%!important;
+        max-width:100%!important;
+        min-height:46px!important;
+        height:auto!important;
+        margin:0 auto!important;
+        padding:5px 10px!important;
+        box-sizing:border-box!important;
+        overflow:visible!important;
+        white-space:nowrap!important;
+        text-align:center!important;
+      }
+      html body header.mv-desktop-master-header > nav.mv-desktop-master-nav > a:not(.mv-desktop-master-social-link) {
+        display:inline-flex!important;
+        flex:0 1 auto!important;
+        min-width:0!important;
+        max-width:none!important;
+        height:30px!important;
+        min-height:30px!important;
+        margin:0!important;
+        padding:0 clamp(3px,.42vw,7px)!important;
+        align-items:center!important;
+        justify-content:center!important;
+        font-size:clamp(9px,.68vw,10.5px)!important;
+        line-height:1.1!important;
+        white-space:nowrap!important;
+        box-sizing:border-box!important;
+      }
+      /* Anula explícitamente el display:none histórico de UMA 20.84. */
+      html body header.mv-desktop-master-header > nav.mv-desktop-master-nav > a.mv-desktop-master-social-link,
+      html body header.mv-desktop-master-header > nav.mv-desktop-master-nav > a.mv-desktop-master-social-link[aria-label] {
+        display:inline-flex!important;
+        visibility:visible!important;
+        opacity:1!important;
+        position:static!important;
+        float:none!important;
+        inset:auto!important;
+        transform:none!important;
+        flex:0 0 26px!important;
+        width:26px!important;
+        min-width:26px!important;
+        max-width:26px!important;
+        height:26px!important;
+        min-height:26px!important;
+        max-height:26px!important;
+        margin:0!important;
+        padding:4px!important;
+        align-items:center!important;
+        justify-content:center!important;
+        border-radius:50%!important;
+        background:#fff!important;
+        border:1px solid #d5e3da!important;
+        color:#176b3b!important;
+        box-sizing:border-box!important;
+        pointer-events:auto!important;
+      }
+      /* Sin margin-left:auto: las cuatro redes siguen inmediatamente a WhatsApp. */
+      html body header.mv-desktop-master-header > nav.mv-desktop-master-nav > a.mv-desktop-master-social-link[aria-label="Facebook"],
+      html body header.mv-desktop-master-header > nav.mv-desktop-master-nav > a.mv-desktop-master-social-link[aria-label="Instagram"],
+      html body header.mv-desktop-master-header > nav.mv-desktop-master-nav > a.mv-desktop-master-social-link[aria-label="TikTok"],
+      html body header.mv-desktop-master-header > nav.mv-desktop-master-nav > a.mv-desktop-master-social-link[aria-label="LinkedIn"] {
+        margin-left:0!important;
+      }
+      html body header.mv-desktop-master-header > nav.mv-desktop-master-nav > a.mv-desktop-master-social-link svg {
+        display:block!important;
+        visibility:visible!important;
+        opacity:1!important;
+        width:17px!important;
+        height:17px!important;
+        min-width:17px!important;
+        min-height:17px!important;
+        max-width:17px!important;
+        max-height:17px!important;
+        fill:currentColor!important;
+      }
+      /* Búsqueda algo más compacta, conservando campo y acción funcionales. */
+      html body header.mv-desktop-master-header .mv-desktop-master-search {
+        height:34px!important;
+        min-height:34px!important;
+        max-width:410px!important;
+        padding:2px 3px 2px 9px!important;
+        gap:4px!important;
+        border-radius:999px!important;
+        box-sizing:border-box!important;
+      }
+      html body header.mv-desktop-master-header .mv-desktop-master-search input {
+        min-width:0!important;
+        padding-left:2px!important;
+        padding-right:2px!important;
+      }
+      html body header.mv-desktop-master-header .mv-desktop-master-search button,
+      html body header.mv-desktop-master-header .mv-desktop-master-search .mv-v1130-search-submit {
+        height:25px!important;
+        min-height:25px!important;
+        max-height:25px!important;
+        padding:0 8px!important;
+        font-size:10px!important;
+        line-height:1!important;
+        align-self:center!important;
+      }
+    }
+    @media (min-width:1024px) and (max-width:1280px) {
+      html body header.mv-desktop-master-header > nav.mv-desktop-master-nav {gap:2px!important;padding-left:5px!important;padding-right:5px!important;}
+      html body header.mv-desktop-master-header > nav.mv-desktop-master-nav > a:not(.mv-desktop-master-social-link) {font-size:8.8px!important;padding-left:2px!important;padding-right:2px!important;}
+      html body header.mv-desktop-master-header > nav.mv-desktop-master-nav > a.mv-desktop-master-social-link {flex-basis:23px!important;width:23px!important;min-width:23px!important;max-width:23px!important;height:23px!important;min-height:23px!important;max-height:23px!important;padding:3px!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-search {max-width:360px!important;height:32px!important;min-height:32px!important;}
+      html body header.mv-desktop-master-header .mv-desktop-master-search button,
+      html body header.mv-desktop-master-header .mv-desktop-master-search .mv-v1130-search-submit {height:24px!important;min-height:24px!important;max-height:24px!important;padding:0 6px!important;font-size:9.5px!important;}
+    }
+    

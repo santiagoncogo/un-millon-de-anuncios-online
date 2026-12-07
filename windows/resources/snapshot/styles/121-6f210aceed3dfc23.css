@@ -1,0 +1,98 @@
+
+      /* Portada: eliminar completamente las acciones/reacciones que aparecen dentro de las tarjetas de anuncios. */
+      body.home .mv-reaction-module,
+      body.home .mv-reactions,
+      body.home [data-mv-reaction-module],
+      body.home .mv-card .mv-reaction-module,
+      body.home .mv-card .mv-reactions {
+        display:none!important;
+        visibility:hidden!important;
+        height:0!important;
+        min-height:0!important;
+        margin:0!important;
+        padding:0!important;
+        border:0!important;
+        overflow:hidden!important;
+      }
+
+      /* Escritorio: ampliar ligeramente las tres píldoras para que el contenido no quede cortado. */
+      @media (min-width:1024px) {
+        .mv-hdr-datetime--minimal,
+        .mv-hdr-datetime {
+          min-width:420px!important;
+          width:auto!important;
+          padding-left:26px!important;
+          padding-right:26px!important;
+          box-sizing:border-box!important;
+        }
+        .mv-desktop-action--theme {
+          min-width:150px!important;
+          width:150px!important;
+          padding-left:18px!important;
+          padding-right:18px!important;
+          box-sizing:border-box!important;
+        }
+        .mv-desktop-profile-pill {
+          min-width:210px!important;
+          width:auto!important;
+          padding-left:24px!important;
+          padding-right:24px!important;
+          box-sizing:border-box!important;
+        }
+      }
+
+      /* Ficha individual de anuncio: eliminar huecos y usar toda la anchura útil.
+       * Contacto ocupa toda la columna izquierda y el mapa toda la columna derecha.
+       */
+      @media (min-width: 701px) {
+        body.single-mv_listing .mv-single-layout {
+          grid-template-columns: minmax(0, 1.45fr) minmax(420px, 1fr) !important;
+          gap: 18px !important;
+          width: 100% !important;
+          max-width: 1400px !important;
+          box-sizing: border-box !important;
+        }
+        body.single-mv_listing .mv-single-layout > .mv-sidebar {
+          display: grid !important;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+          gap: 14px !important;
+          width: 100% !important;
+          min-width: 0 !important;
+        }
+        body.single-mv_listing .mv-single-layout > .mv-sidebar > .mv-single-sidebar {
+          grid-column: 1 !important;
+          grid-row: 1 !important;
+          width: 100% !important;
+          min-width: 0 !important;
+          box-sizing: border-box !important;
+        }
+        body.single-mv_listing .mv-single-layout > .mv-sidebar > .mv-v1172-map-desktop {
+          grid-column: 2 !important;
+          grid-row: 1 !important;
+          width: 100% !important;
+          min-width: 0 !important;
+        }
+        body.single-mv_listing .mv-single-layout > .mv-sidebar > .mv-v1172-map-desktop .mv-v1172-map-card {
+          width: 100% !important;
+          margin: 0 !important;
+        }
+        body.single-mv_listing .mv-single-layout > .mv-sidebar > form {
+          grid-column: 1 / -1 !important;
+          grid-row: 2 !important;
+          width: 100% !important;
+        }
+        body.single-mv_listing .mv-quick-contact {
+          width: 100% !important;
+          box-sizing: border-box !important;
+        }
+      }
+
+      /* El mapa antiguo que se imprimía al final de wp_footer queda desactivado:
+       * el único mapa visible es el colocado en la posición correcta de la ficha. */
+      body.single-mv_listing .mv-single-google-map {
+        display: none !important;
+      }
+      body.single-mv_listing .mv-single-location {
+        display: none !important;
+      }
+    

@@ -1,0 +1,41 @@
+
+      .uma-v1400-category-sections{margin:18px auto 0}
+      .uma-v1400-category-block{margin:0 0 16px;padding:12px 14px;border:1px solid var(--mv-border,#dbe4df);border-radius:14px;background:var(--mv-card,#fff);overflow:hidden}
+      .uma-v1400-category-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px;min-width:0}
+      .uma-v1400-category-head>div:first-child{min-width:0}
+      .uma-v1400-category-block h2{margin:3px 0 0;font-size:1.08rem;line-height:1.2;overflow-wrap:anywhere;word-break:normal}
+      .uma-v1400-category-hint{margin:2px 0 0;font-size:.72rem;line-height:1.25}
+      .uma-v1400-category-actions{display:flex;align-items:center;gap:5px;flex:0 0 auto;white-space:nowrap}
+      .uma-v1400-category-actions>a{font-size:.78rem;text-decoration:none}
+      .uma-v1400-arrow{width:30px;height:30px;border:1px solid var(--mv-border,#dbe4df);border-radius:50%;background:var(--mv-card,#fff);cursor:pointer;display:grid;place-items:center;padding:0;font-size:1rem;line-height:1}
+      .uma-v1400-arrow:disabled{opacity:.35;cursor:not-allowed}
+      .uma-v1400-category-grid{display:flex!important;flex-direction:row!important;gap:9px!important;width:100%!important;max-width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain!important;scroll-snap-type:x proximity!important;scrollbar-width:none!important;-webkit-overflow-scrolling:touch!important;padding:1px 1px 7px!important;align-items:stretch!important}
+      .uma-v1400-category-grid::-webkit-scrollbar{display:none}
+      .uma-v1400-category-grid>.mv-card{flex:0 0 168px!important;width:168px!important;min-width:168px!important;max-width:168px!important;margin:0!important;scroll-snap-align:start!important;box-sizing:border-box!important}
+      .uma-v1400-category-grid .mv-card-media{height:108px!important;min-height:108px!important;aspect-ratio:auto!important}
+      .uma-v1400-category-grid .mv-card-media img{width:100%!important;height:100%!important;object-fit:cover!important;display:block!important}
+      .uma-v1400-category-grid .mv-card-body{padding:7px 8px!important;gap:3px!important}
+      .uma-v1400-category-grid .mv-card-title{font-size:.83rem!important;line-height:1.2!important;margin:0!important;display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important;min-height:2em}
+      .uma-v1400-category-grid .mv-card-price{font-size:.82rem!important;line-height:1.15!important}
+      .uma-v1400-category-grid .mv-card-description,.uma-v1400-category-grid .mv-card-tags{display:none!important}
+      .uma-v1400-category-grid .mv-card .mv-card-favorite,.uma-v1400-category-grid .mv-card .mv-favorite-button{transform:scale(.88);transform-origin:top right}
+      .uma-v1400-category-more{display:none;text-align:right;font-size:.68rem;color:var(--mv-muted,#64748b);padding-top:1px}
+      .uma-v1400-category-more.is-hidden{display:none}
+      @media(min-width:1200px){.uma-v1400-category-grid>.mv-card{flex-basis:172px!important;width:172px!important;min-width:172px!important;max-width:172px!important}.uma-v1400-category-block{padding-left:15px;padding-right:15px}}
+      @media(max-width:700px){
+        .uma-v1400-category-block{padding:10px 10px 8px;border-radius:12px;margin-bottom:12px}
+        .uma-v1400-category-head{align-items:flex-start;margin-bottom:7px}
+        .uma-v1400-category-hint{font-size:.65rem}
+        .uma-v1400-category-actions>a{display:none}
+        .uma-v1400-arrow{width:28px;height:28px}
+        .uma-v1400-category-grid{gap:8px!important;padding-bottom:5px!important}
+        .uma-v1400-category-grid>.mv-card{flex-basis:154px!important;width:154px!important;min-width:154px!important;max-width:154px!important}
+        .uma-v1400-category-grid .mv-card-media{height:96px!important;min-height:96px!important}
+        .uma-v1400-category-grid .mv-card-body{padding:6px 7px!important}
+        .uma-v1400-category-grid .mv-card-title{font-size:.78rem!important}
+        .uma-v1400-category-grid .mv-card-price{font-size:.76rem!important}
+        .uma-v1400-category-more{display:block}
+      }
+      @media(max-width:360px){.uma-v1400-category-grid>.mv-card{flex-basis:146px!important;width:146px!important;min-width:146px!important;max-width:146px!important}.uma-v1400-category-grid .mv-card-media{height:90px!important;min-height:90px!important}}
+      @media(prefers-reduced-motion:reduce){.uma-v1400-category-grid{scroll-behavior:auto!important}.uma-v1400-arrow{transition:none!important}}
+    

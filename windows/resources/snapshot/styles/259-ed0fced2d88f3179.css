@@ -1,0 +1,100 @@
+
+      /* Header: permanece fijo en cualquier plantilla, no solo en inicio. */
+      html body header.mv-desktop-master-header{
+        position:fixed!important;top:0!important;left:0!important;right:0!important;width:100%!important;
+        z-index:2147483600!important;transform:none!important;
+      }
+      :root{--uma2236-header-bottom:154px;--uma2236-ad-height:0px;--uma2236-top-stack:234px}
+      @media(max-width:1023.98px){
+        :root{--uma2236-header-bottom:64px;--uma2236-ad-height:0px;--uma2236-top-stack:144px}
+        html body header.mv-desktop-master-header{top:0!important;height:64px!important;min-height:64px!important;max-height:64px!important}
+        html body header.mv-desktop-master-header .mv-mobile-header-final{position:absolute!important;inset:0!important;height:64px!important;min-height:64px!important;max-height:64px!important;z-index:2!important}
+      }
+      @media(min-width:1024px){body.admin-bar{--uma2236-header-bottom:186px!important}body.admin-bar header.mv-desktop-master-header{top:32px!important}}
+      @media(max-width:1023.98px){body:has(.mv-global-ad-fixed) ,body:has([data-mv-global-ad]){--uma2236-ad-height:12.5vw!important;--uma2236-top-stack:calc(64px + 12.5vw + 80px)!important}}
+      @media(min-width:1024px){body:has(.mv-global-ad-fixed),body:has([data-mv-global-ad]){--uma2236-ad-height:min(12.5vw,150px);--uma2236-top-stack:calc(var(--uma2236-header-bottom) + var(--uma2236-ad-height) + 80px)}}
+
+      /* Banner publicitario: fijo justo debajo del header y sin botón/cierre añadido. */
+      html body .mv-global-ad-fixed,html body [data-mv-global-ad]{
+        position:fixed!important;top:var(--uma2236-header-bottom,64px)!important;left:0!important;right:0!important;
+        bottom:auto!important;width:100%!important;max-width:none!important;margin:0!important;
+        transform:none!important;z-index:2147483590!important;visibility:visible!important;
+      }
+      html body .mv-global-ad-fixed .mv-global-ad-track,html body [data-mv-global-ad] .mv-global-ad-track{
+        width:100%!important;aspect-ratio:var(--mv-ad-ratio,1200 / 150)!important;overflow:hidden!important;
+      }
+      /* Pista verde: queda fija debajo del banner, ocupando todo el ancho. */
+      html body #mv-v1215-slot{height:0!important;min-height:0!important;max-height:0!important;overflow:visible!important}
+      html body #mv-v1215-pista,html body #mv-v1215-pista.is-pinned{
+        display:flex!important;position:fixed!important;top:calc(var(--uma2236-header-bottom,64px) + var(--uma2236-ad-height,0px))!important;
+        left:0!important;right:0!important;bottom:auto!important;width:100%!important;height:38px!important;
+        min-height:38px!important;max-height:38px!important;margin:0!important;transform:none!important;
+        z-index:2147483596!important;background:#087a3d!important;color:#fff!important;
+      }
+      html body #mv-v1215-pista *{color:#fff!important}
+
+      /* La página fluye por debajo de header + anuncio + pista. */
+      html body{padding-top:var(--uma2236-top-stack,102px)!important;margin-top:0!important}
+      html{scroll-padding-top:var(--uma2236-top-stack,102px)!important}
+      @media(min-width:1024px){html body.admin-bar{padding-top:var(--uma2236-top-stack,220px)!important}}
+
+      /* Barra inferior existente: panel verde continuo de borde a borde.
+         Se mantienen exactamente los enlaces y acciones originales (Inicio, Publicar, Perfil, etc.). */
+      @media(max-width:1023.98px){
+        html body nav.mv-app-bottombar.mv-app-bottombar--complete{
+          display:grid!important;position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;
+          width:100vw!important;max-width:100vw!important;height:64px!important;min-height:64px!important;max-height:64px!important;
+          grid-template-columns:repeat(8,minmax(0,1fr))!important;grid-template-rows:1fr!important;grid-auto-flow:column!important;
+          gap:0!important;margin:0!important;padding:3px 3px calc(3px + env(safe-area-inset-bottom,0px))!important;
+          box-sizing:border-box!important;overflow:hidden!important;border:0!important;border-radius:0!important;
+          background:#087a3d!important;box-shadow:0 -4px 16px rgba(0,0,0,.18)!important;
+          -webkit-backdrop-filter:none!important;backdrop-filter:none!important;z-index:2147483602!important;
+        }
+        html body nav.mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-item{display:none!important}
+        html body nav.mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-home,
+        html body nav.mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-plans,
+        html body nav.mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-directories,
+        html body nav.mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-whatsapp,
+        html body nav.mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-publish,
+        html body nav.mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-transport,
+        html body nav.mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-offers,
+        html body nav.mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-profile{display:flex!important}
+        html body nav.mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-home{grid-column:1!important}
+        html body nav.mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-plans{grid-column:2!important}
+        html body nav.mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-directories{grid-column:3!important}
+        html body nav.mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-whatsapp{grid-column:4!important}
+        html body nav.mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-publish{grid-column:5!important}
+        html body nav.mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-transport{grid-column:6!important}
+        html body nav.mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-offers{grid-column:7!important}
+        html body nav.mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-profile{grid-column:8!important}
+        html body nav.mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-item{
+          flex-direction:column!important;align-items:center!important;justify-content:center!important;
+          min-width:0!important;width:100%!important;height:56px!important;min-height:56px!important;
+          margin:0!important;padding:3px 1px!important;gap:3px!important;border:0!important;border-radius:0!important;
+          background:transparent!important;color:#fff!important;text-decoration:none!important;box-shadow:none!important;
+        }
+        html body nav.mv-app-bottombar.mv-app-bottombar--complete .mv-abn-ico,
+        html body nav.mv-app-bottombar.mv-app-bottombar--complete .mv-abn-lbl{color:#fff!important}
+        html body nav.mv-app-bottombar.mv-app-bottombar--complete .mv-abn-ico{font-size:17px!important;line-height:1!important}
+        html body nav.mv-app-bottombar.mv-app-bottombar--complete .mv-abn-lbl{
+          display:block!important;width:100%!important;font-size:clamp(7px,1.8vw,9px)!important;font-weight:800!important;
+          line-height:1.05!important;text-align:center!important;white-space:normal!important;overflow:hidden!important;
+        }
+        html body nav.mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-publish{
+          background:#fff!important;border-radius:12px!important;margin:2px 1px!important;
+        }
+        html body nav.mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-publish .mv-abn-ico,
+        html body nav.mv-app-bottombar.mv-app-bottombar--complete>.mv-abn-publish .mv-abn-lbl{color:#087a3d!important}
+        html body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))!important}
+      }
+      /* Filtros plegables y selectores compactos en Transporte. */
+      html body .uma2216-radius-wrap{display:flex!important;flex-direction:column!important;gap:7px!important;max-width:100%!important}
+      html body .uma2216-radius-wrap select{width:100%!important;min-height:44px!important;padding:9px 12px!important;border:1px solid #cbd5d1!important;border-radius:10px!important;background:#fff!important;color:#17251d!important}
+      html body details.uma-t-filter-panel{border:1px solid #dce8e0!important;border-radius:14px!important;background:#fff!important;overflow:hidden!important}
+      html body details.uma-t-filter-panel>summary{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;min-height:48px!important;padding:12px 14px!important;cursor:pointer!important;list-style:none!important;font-weight:800!important}
+      html body details.uma-t-filter-panel>summary::-webkit-details-marker{display:none!important}
+      html body details.uma-t-filter-panel>summary:after{content:'＋';font-size:18px!important;color:#087a3d!important;margin-left:auto!important}
+      html body details.uma-t-filter-panel[open]>summary:after{content:'−'}
+      html body details.uma-t-filter-panel:not([open])>.uma-t-search{display:none!important}
+      @media(min-width:1024px){html body nav.mv-app-bottombar.mv-app-bottombar--complete{display:none!important}}
+    

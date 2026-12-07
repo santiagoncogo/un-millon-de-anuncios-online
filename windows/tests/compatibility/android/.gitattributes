@@ -1,0 +1,2 @@
+# Preserve the exact Android source bytes recorded in PROVENANCE.json on Windows.
+*.java text eol=lf

@@ -1,0 +1,38 @@
+
+    @media (max-width:1023px){
+      :root{--mv-float-right:8px;--mv-float-size:36px;--mv-float-gap:44px;--mv-float-base:calc(82px + env(safe-area-inset-bottom,0px));}
+      body .mv-wa-float,body .mv-wa-float-left,body .mv-whatsapp-float,
+      body .mv-share-fab,body .mv-support-fab,
+      body .mv-quicklinks-float,body .mv-fab,body .mv-floating-btn,
+      body .mv-floating-lang,body .mv-floating-lang--v96{
+        position:fixed !important;left:auto !important;right:var(--mv-float-right) !important;
+        width:var(--mv-float-size) !important;height:var(--mv-float-size) !important;min-width:var(--mv-float-size) !important;min-height:var(--mv-float-size) !important;
+        display:inline-flex !important;align-items:center !important;justify-content:center !important;
+        padding:0 !important;margin:0 !important;border-radius:50% !important;
+        opacity:.78 !important;transform:none !important;transition:opacity .12s ease, transform .12s ease !important;
+        box-shadow:0 5px 14px -8px hsl(150 30% 10% / .45) !important;
+        border:1px solid hsl(0 0% 100% / .55) !important;backdrop-filter:blur(5px) !important;-webkit-backdrop-filter:blur(5px) !important;
+        font-size:14px !important;line-height:1 !important;z-index:2147482400 !important;
+      }
+      body .mv-wa-float::before,body .mv-share-fab::before,body .mv-support-fab::before,
+      body .mv-floating-lang .mv-lang-trigger::before,body .mv-floating-btn::before,body .mv-fab::before{content:"";position:absolute;inset:-4px;border-radius:50%;}
+      body .mv-wa-float:hover,body .mv-wa-float:focus-within,body .mv-share-fab:hover,body .mv-support-fab:hover,body .mv-floating-lang:hover,
+      body .mv-wa-float:active,body .mv-share-fab:active,body .mv-support-fab:active,body .mv-floating-lang:active{opacity:1 !important;transform:scale(1.04) !important;}
+      body .mv-wa-float,body .mv-wa-float-left,body .mv-whatsapp-float{bottom:var(--mv-float-base) !important;z-index:2147482400 !important;}
+      body .mv-share-fab{bottom:calc(var(--mv-float-base) + var(--mv-float-gap)) !important;z-index:2147482410 !important;}
+      body .mv-floating-lang,body .mv-floating-lang--v96{bottom:calc(var(--mv-float-base) + (var(--mv-float-gap) * 2)) !important;z-index:2147482420 !important;}
+      body .mv-support-fab{bottom:calc(var(--mv-float-base) + (var(--mv-float-gap) * 3)) !important;z-index:2147482430 !important;}
+      body .mv-quicklinks-float,body .mv-fab,body .mv-floating-btn{bottom:calc(var(--mv-float-base) + (var(--mv-float-gap) * 4)) !important;z-index:2147482440 !important;}
+      body .mv-wa-btn,body .mv-wa-btn--mini,body .mv-floating-lang .mv-lang-trigger,body .mv-floating-lang-trigger{
+        position:relative !important;width:var(--mv-float-size) !important;height:var(--mv-float-size) !important;min-width:var(--mv-float-size) !important;min-height:var(--mv-float-size) !important;
+        padding:0 !important;border-radius:50% !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;font-size:14px !important;line-height:1 !important;
+      }
+      body .mv-wa-btn svg{width:17px !important;height:17px !important;}
+      body .mv-floating-lang .mv-lang-code{font-size:8px !important;font-weight:900 !important;margin-left:1px !important;}
+      body .mv-share-fab-lbl,body .mv-support-fab-lbl{display:none !important;}
+      body .mv-wa-panel,body .mv-wa-panel--v93,body .mv-wa-panel--v350{right:0 !important;left:auto !important;bottom:calc(var(--mv-float-size) + 10px) !important;width:min(260px,calc(100vw - 22px)) !important;max-height:54dvh !important;overflow-y:auto !important;border-radius:14px !important;}
+      body .mv-floating-lang .mv-lang-menu,body .mv-floating-lang .mv-floating-lang-menu{right:0 !important;left:auto !important;bottom:calc(100% + 9px) !important;top:auto !important;max-width:calc(100vw - 22px) !important;}
+      body.mv-flt-hidden .mv-wa-float,body.mv-flt-hidden .mv-whatsapp-float,body.mv-flt-hidden .mv-quicklinks-float,body.mv-flt-hidden .mv-fab,body.mv-flt-hidden .mv-floating-btn,body.mv-flt-hidden .mv-floating-lang,body.mv-flt-hidden .mv-floating-lang--v96,body.mv-flt-hidden .mv-share-fab,body.mv-flt-hidden .mv-support-fab{opacity:.78 !important;transform:none !important;}
+      html,body{overflow-x:hidden !important;}
+    }
+    

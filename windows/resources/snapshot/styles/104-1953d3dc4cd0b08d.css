@@ -1,0 +1,12 @@
+
+      .mv-marketplace-videos video,
+      .uma-property-single video,
+      .wp-video video,
+      video.mv-public-listing-video {
+        display:block!important;
+        width:100%!important;
+        max-width:100%!important;
+        height:auto!important;
+        background:#000!important;
+      }
+    

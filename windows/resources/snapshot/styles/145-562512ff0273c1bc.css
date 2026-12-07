@@ -1,0 +1,5 @@
+
+.mv-v1188-marketing-ticker{position:relative;z-index:2147483588;width:100%;min-height:42px;display:flex;align-items:center;overflow:hidden;background:linear-gradient(90deg,#10261b,#176b3a,#10261b);color:#fff;border-bottom:1px solid rgba(255,255,255,.16);box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.mv-v1188-ticker-track{display:flex;white-space:nowrap;min-width:max-content;animation:mv1188ticker 30s linear infinite;font-weight:700;font-size:13px;line-height:42px;padding-left:100%}.mv-v1188-ticker-track span{padding-right:70px}.mv-v1188-ticker-wa{flex:0 0 auto;margin-right:10px;padding:7px 12px;border-radius:999px;background:#25d366;color:#fff!important;text-decoration:none!important;font-weight:800;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+@keyframes mv1188ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}@media(prefers-reduced-motion:reduce){.mv-v1188-ticker-track{animation:none;overflow:hidden}.mv-v1188-ticker-track span:nth-child(2){display:none}}@media(max-width:700px){.mv-v1188-marketing-ticker{min-height:38px}.mv-v1188-ticker-track{font-size:11px;line-height:38px}.mv-v1188-ticker-wa{font-size:11px;padding:6px 9px}}
+    

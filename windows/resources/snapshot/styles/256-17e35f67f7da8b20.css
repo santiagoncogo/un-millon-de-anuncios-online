@@ -1,0 +1,38 @@
+
+ @media (min-width:1024px) {
+  html body header.mv-desktop-master-header .mv-desktop-master-nav {
+    display:flex!important; flex-flow:row nowrap!important;
+    align-items:center!important; justify-content:flex-start!important;
+    gap:clamp(3px,.42vw,7px)!important; width:100%!important;
+    max-width:none!important; padding-left:clamp(8px,1vw,16px)!important;
+    padding-right:clamp(8px,1vw,16px)!important; overflow:visible!important;
+    box-sizing:border-box!important;
+  }
+  html body header.mv-desktop-master-header .mv-desktop-master-nav > a:not(.mv-desktop-master-social-link) {
+    flex:0 1 auto!important; min-width:0!important;
+    padding-left:clamp(5px,.55vw,9px)!important;
+    padding-right:clamp(5px,.55vw,9px)!important;
+    font-size:clamp(9px,.72vw,11px)!important;
+    white-space:nowrap!important;
+  }
+  html body header.mv-desktop-master-header .mv-desktop-master-nav > a.mv-desktop-master-social-link:first-of-type {
+    margin-left:auto!important;
+  }
+  html body header.mv-desktop-master-header .mv-desktop-master-nav > a.mv-desktop-master-social-link {
+    display:inline-flex!important; flex:0 0 28px!important;
+    width:28px!important; min-width:28px!important; max-width:28px!important;
+    height:28px!important; padding:5px!important; margin-top:0!important;
+    margin-bottom:0!important; border-radius:50%!important;
+    background:#fff!important; border:1px solid #d8e5dc!important;
+    color:#176b3b!important; visibility:visible!important; opacity:1!important;
+  }
+  html body header.mv-desktop-master-header .mv-desktop-master-nav > a.mv-desktop-master-social-link svg {
+    display:block!important; width:100%!important; height:100%!important;
+  }
+ }
+ @media (min-width:1024px) and (max-width:1180px) {
+  html body header.mv-desktop-master-header .mv-desktop-master-nav {gap:3px!important;padding-left:6px!important;padding-right:6px!important;}
+  html body header.mv-desktop-master-header .mv-desktop-master-nav > a:not(.mv-desktop-master-social-link) {font-size:9px!important;padding-left:4px!important;padding-right:4px!important;}
+  html body header.mv-desktop-master-header .mv-desktop-master-nav > a.mv-desktop-master-social-link {flex-basis:24px!important;width:24px!important;min-width:24px!important;max-width:24px!important;height:24px!important;padding:4px!important;}
+ }
+ 

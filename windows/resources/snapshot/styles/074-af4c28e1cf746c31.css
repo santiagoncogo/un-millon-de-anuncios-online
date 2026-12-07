@@ -1,0 +1,3 @@
+
+/* Oculta controles heredados/duplicados; queda el único botón moderno Exportar. */
+.mv-export-csv,.mv-export-word,.mv-export-excel-legacy,.mv-export-pdf-legacy,.mv-export-options-legacy,[data-export-format="csv"],[data-export-format="word"]{display:none!important}

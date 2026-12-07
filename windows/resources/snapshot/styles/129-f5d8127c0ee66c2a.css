@@ -1,0 +1,9 @@
+
+  .mv-video-stock-home .mv-video-stock-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+  .mv-video-stock-home .mv-video-stock-card{min-width:0}
+  .uma-property-contact .uma-contact-meta{display:flex;align-items:center;gap:.5rem;padding:.55rem .65rem;margin:.4rem 0;border:1px solid rgba(24,114,58,.12);border-radius:10px;background:#f8fbf9}
+  .uma-property-contact .uma-contact-meta a{font-weight:800;text-decoration:none;color:inherit;overflow-wrap:anywhere}
+  .uma-property-contact .uma-contact-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;margin-top:.8rem}
+  .uma-property-contact .uma-contact-actions .mv-btn{width:100%;text-align:center}
+  @media(max-width:900px){.mv-video-stock-home .mv-video-stock-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:650px){.mv-video-stock-home .mv-video-stock-grid{grid-template-columns:1fr;gap:12px}.mv-video-stock-home .mv-video-stock-card{width:100%}.uma-property-contact .uma-contact-actions{grid-template-columns:1fr}}

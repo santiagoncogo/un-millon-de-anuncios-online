@@ -1,0 +1,19 @@
+
+    @view-transition{ navigation: none; }
+    ::view-transition-group(*),::view-transition-image-pair(*),::view-transition-old(*),::view-transition-new(*){animation:none !important;}
+    html{view-transition-name:none !important;scroll-behavior:auto !important;}
+    html,body{opacity:1 !important;visibility:visible !important;}
+    html.mv-loading,body.mv-loading,html.is-loading,body.is-loading,html.loading,body.loading{overflow:auto !important;cursor:auto !important;}
+        body{top:0 !important;}
+    .mv-splash,.mv-splashscreen,#mv-splash,.mv-loading-overlay,.mv-loading-screen,.loading-overlay,
+    .mv-preloader,.preloader,#preloader,.page-loader,#page-loader,.mv-page-loader,.app-loader,#app-loader,
+    .mv-page-transition,.page-transition,[class*="page-transition"],[id*="page-transition"],
+    .mv-route-overlay,.route-overlay,[class*="route-overlay"],[id*="route-overlay"],
+    .mv-logo-overlay,.logo-overlay,.mv-brand-splash,.brand-splash,
+    .mv-intro-overlay,.mv-intro-screen,.intro-splash,.app-splash,.lovable-splash,.site-loader,.loader-overlay,
+    .pace,.pace-progress,.nprogress,#nprogress,.barba-leave,.barba-enter,.swup-transition,.transition-overlay,
+    [class*="splash"],[id*="splash"],[class*="preloader"],[id*="preloader"],[class*="page-loader"],[id*="page-loader"],[class*="brand-loader"],[id*="brand-loader"]{
+      display:none !important;visibility:hidden !important;opacity:0 !important;pointer-events:none !important;width:0 !important;height:0 !important;max-width:0 !important;max-height:0 !important;overflow:hidden !important;position:absolute !important;left:-99999px !important;top:-99999px !important;transform:none !important;animation:none !important;transition:none !important;
+    }
+    body main,body .mv-main,body .mv-page-shell,body .site-main,body .site-content,body #content,body .entry-content{opacity:1 !important;visibility:visible !important;filter:none !important;animation:none !important;transition:none !important;}
+    

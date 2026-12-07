@@ -1,0 +1,83 @@
+
+      @media (max-width:800px){
+        body .mv-app-bottombar.mv-app-bottombar--complete{
+          display:grid!important;
+          grid-template-columns:repeat(10,minmax(0,1fr))!important;
+          grid-template-rows:1fr!important;
+          gap:0!important;
+          position:fixed!important;
+          left:0!important;right:0!important;bottom:0!important;
+          width:100%!important;max-width:100vw!important;min-width:0!important;
+          height:64px!important;min-height:64px!important;max-height:64px!important;
+          padding:3px max(3px,env(safe-area-inset-left)) max(3px,env(safe-area-inset-bottom))!important;
+          box-sizing:border-box!important;
+          overflow:hidden!important;
+          align-items:stretch!important;
+          justify-content:stretch!important;
+          z-index:2147482000!important;
+        }
+        body .mv-app-bottombar.mv-app-bottombar--complete .mv-abn-group{display:contents!important;}
+        body .mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-item,
+        body .mv-app-bottombar.mv-app-bottombar--complete > a.mv-abn-publish{
+          grid-column:auto!important;grid-row:1!important;order:initial!important;
+          position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+          display:flex!important;flex:1 1 0!important;
+          width:auto!important;min-width:0!important;max-width:none!important;
+          height:100%!important;min-height:0!important;max-height:none!important;
+          margin:0!important;padding:2px 1px!important;
+          align-items:center!important;justify-content:center!important;flex-direction:column!important;
+          gap:2px!important;overflow:hidden!important;box-sizing:border-box!important;
+          border-radius:8px!important;transform:none!important;
+        }
+        /* Orden físico exacto: Inicio, Categorías, Búsqueda, Tienda, Publicar, Empleos, Educación, Directorios, Planes, Mi cuenta. Publicar ocupa el centro visual. */
+        body .mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-home{grid-column:1!important;order:1!important;}
+        body .mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-categories{grid-column:2!important;order:2!important;}
+        body .mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-search{grid-column:3!important;order:3!important;}
+        body .mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-publish{grid-column:5!important;order:5!important;}
+        body .mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-catalogos{grid-column:4!important;order:4!important;}
+        body .mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-offers{grid-column:6!important;order:6!important;}
+        body .mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-education{grid-column:7!important;order:7!important;}
+        body .mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-directories{grid-column:8!important;order:8!important;}
+        body .mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-plans{grid-column:9!important;order:9!important;}
+        body .mv-app-bottombar.mv-app-bottombar--complete > .mv-abn-profile{grid-column:10!important;order:10!important;}
+        body .mv-app-bottombar .mv-abn-ico{font-size:16px!important;line-height:1!important;width:auto!important;height:auto!important;}
+        body .mv-app-bottombar .mv-abn-item.is-active{background:rgba(23,107,58,.10)!important;color:var(--mv-primary,#176b3a)!important;}
+        body .mv-app-bottombar .mv-abn-item:focus-visible{outline:2px solid currentColor!important;outline-offset:-2px!important;}
+        body .mv-app-bottombar .mv-abn-lbl{
+          display:block!important;font-size:clamp(5.6px,1.65vw,8px)!important;line-height:1.05!important;
+          max-width:100%!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+          text-align:center!important;letter-spacing:0!important;
+        }
+        body .mv-app-bottombar > .mv-abn-publish{
+          justify-self:stretch!important;align-self:stretch!important;
+          box-shadow:0 7px 18px rgba(8,124,245,.28)!important;border-radius:12px!important;
+          transform:translateY(-5px)!important;
+          background:linear-gradient(135deg,#087cf5,#176b3a)!important;color:#fff!important;
+          margin:0 1px!important;
+          z-index:4!important;
+        }
+        body .mv-app-bottombar > .mv-abn-publish .mv-abn-ico{font-size:20px!important;}
+        body .mv-app-bottombar > .mv-abn-publish .mv-abn-lbl{font-size:clamp(7px,1.85vw,9px)!important;font-weight:900!important;color:#fff!important;}
+        .mv-floating-lang,.mv-floating-lang--v96{
+          bottom:70px!important;z-index:2147481000!important;
+          max-width:calc(100vw - 16px)!important;box-sizing:border-box!important;
+        }
+        .uma1920-store-actions{grid-template-columns:1fr!important;gap:10px!important;margin:16px 0!important;}
+        .uma1920-store-action{min-height:210px!important;border-radius:16px!important;}
+        .uma1920-store-action>div{padding:20px!important;}
+        .uma1920-store-action h2{font-size:24px!important;}
+        .uma1920-store-action p{font-size:.88rem!important;margin:.35rem 0!important;}
+
+        .mv-floating-lang .mv-floating-lang-trigger,.mv-floating-lang--v96 .mv-floating-lang-trigger{
+          max-width:calc(100vw - 16px)!important;box-sizing:border-box!important;
+        }
+
+        /* Las imágenes hero solicitadas sí permanecen visibles en móvil. */
+        .uma1820-commerce .uma1820-commerce-promo{display:flex!important;min-height:0!important;}
+        .uma1820-commerce .uma1820-commerce-promo img{display:block!important;aspect-ratio:16/7!important;height:auto!important;max-height:190px!important;object-fit:cover!important;}
+        .uma1850-jobs .uma1850-jobs-hero>img{display:block!important;width:100%!important;height:auto!important;min-height:180px!important;max-height:220px!important;object-fit:cover!important;}
+      }
+      @media (min-width:801px){
+        .mv-app-bottombar.mv-app-bottombar--complete{display:none!important;}
+      }
+    

@@ -1,0 +1,10 @@
+
+@media (max-width:700px){
+  #mv-v1076-export .mv-fe-export-card{width:calc(100vw - 20px)!important;max-width:calc(100vw - 20px)!important;max-height:calc(100vh - 20px)!important;margin:10px auto!important;padding:14px!important;overflow-y:auto!important;box-sizing:border-box!important}
+  #mv-v1076-export label{font-size:12px!important;line-height:1.25!important;margin:0 0 9px!important}
+  #mv-v1076-export small{font-size:10px!important;line-height:1.25!important;display:block!important}
+  #mv-v1076-export select,#mv-v1076-export input,#mv-v1076-export button{font-size:12px!important;min-height:38px!important;max-width:100%!important;box-sizing:border-box!important}
+  #mv-v1076-export .mv-export-formats{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}
+  #mv-v1076-export h3{font-size:17px!important;line-height:1.2!important;margin:0 28px 8px 0!important}
+  #mv-v1076-export p{font-size:11px!important;line-height:1.35!important}
+}

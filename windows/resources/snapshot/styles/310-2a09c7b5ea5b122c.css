@@ -1,0 +1,19 @@
+
+html body .mv-v1050-fab-launcher,html body #mv-v1050-floating-actions,html body .mv-floating-lang,html body .mv-floating-lang--v96,html body .mv142-lang-picker{display:none!important;visibility:hidden!important;pointer-events:none!important}
+html body .uma523-more-menu{width:min(280px,calc(100vw - 20px))!important;box-sizing:border-box!important;padding:8px!important}
+html body .uma523-more-menu a,html body .uma523-more-menu button{width:100%!important;box-sizing:border-box!important;text-align:start!important;min-height:38px!important;border:1px solid #c9e6d3!important;transition:background .15s,color .15s!important;font-weight:500!important}
+.uma517-menu-icon{display:inline-grid;place-items:center;flex:0 0 25px;height:25px;border-radius:7px;background:#d8efdf;color:#087c3b;font-size:17px}
+@media(min-width:1024px){
+html body .uma-install-app,html body .uma2206-desktop-transport{display:none!important;visibility:hidden!important}
+html body header.mv-desktop-master-header .mv-desktop-master-main{grid-template-columns:auto minmax(0,1fr) minmax(150px,260px) max-content max-content!important;gap:8px!important;align-items:center!important;max-width:1500px!important;margin-inline:auto!important}
+html body header.mv-desktop-master-header .mv-desktop-master-title{margin:0!important;padding:0!important;justify-self:start!important}
+html body header.mv-desktop-master-header .mv-desktop-master-search{min-width:0!important;height:38px!important;padding:3px 4px 3px 10px!important;gap:5px!important;transform:none!important;transition:none!important}
+html body header.mv-desktop-master-header .mv-desktop-master-search button{height:30px!important;padding:0 10px!important}
+html body header.mv-desktop-master-header .mv-desktop-master-promo{display:none!important;height:0!important;min-height:0!important;padding:0!important;margin:0!important}
+html body .mv-sticky-stack,html body .mv-stack-v3,html body .mv-desktop-header-shell,html body #mv-header-v674,html body .mvx-desktop-header,html body #mv-b11-wrap,html body .elementor-location-header{display:none!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important}
+}
+html body.home #mv-home-recientes .mv-listings-grid.is-carousel,html body.home #mv-home-vistas .mv-listings-grid.is-carousel,html body.home .mv-home-vistas .mv-listings-grid.is-carousel{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;gap:8px!important}
+html body.home #mv-home-recientes .mv-listings-grid.is-carousel>article.mv-card,html body.home #mv-home-vistas .mv-listings-grid.is-carousel>article.mv-card,html body.home .mv-home-vistas .mv-listings-grid.is-carousel>article.mv-card,html body.home .uma-home-inmo-track>article.uma-home-inmo-card{flex:0 0 clamp(136px,36vw,176px)!important;width:clamp(136px,36vw,176px)!important;max-width:176px!important;min-width:0!important}
+html body.home .uma-home-inmo-track>article.uma-home-inmo-card img{width:100%!important;height:auto!important;aspect-ratio:4/3!important;object-fit:cover!important}
+html body.home .uma-home-inmo-card-body{padding:6px!important;font-size:12px!important}
+html body.home .uma-home-inmo-card-body h3{font-size:13px!important;line-height:1.15!important}

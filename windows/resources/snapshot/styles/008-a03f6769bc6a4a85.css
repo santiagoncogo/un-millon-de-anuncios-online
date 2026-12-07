@@ -1,0 +1,629 @@
+
+/* UMA Empleos visual — propuesta 2.
+ * Scoped to the employment landing page; the theme header and fixed mobile
+ * navigation remain under their existing controllers and styles.
+ */
+body.uma-empleos-visual-active #uma-v2079-desktop-back,
+body.uma-empleos-visual-active #uma2340-desktop-back { display: none !important; }
+
+body.uma-empleos-visual-active #main.uma-jobs-design {
+  --uj-green: #087b43;
+  --uj-green-dark: #056232;
+  --uj-red: #d60000;
+  --uj-red-dark: #b60000;
+  --uj-ink: #17191c;
+  --uj-muted: #59616b;
+  --uj-border: #e2e5e8;
+  --uj-surface: #f5f6f7;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  padding: 18px 24px 56px;
+  background: #fff;
+  color: var(--uj-ink);
+  font: 400 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  text-align: start;
+  -webkit-text-size-adjust: 100%;
+  overflow-wrap: break-word;
+}
+.uma-jobs-design *,
+.uma-jobs-design *::before,
+.uma-jobs-design *::after { box-sizing: border-box; }
+.uma-jobs-design :where(h1, h2, h3, h4, p, ul, ol, figure, form, fieldset) { margin: 0; padding: 0; }
+.uma-jobs-design :where(h1, h2, h3, h4) { color: var(--uj-ink); font-family: inherit; letter-spacing: -.025em; }
+.uma-jobs-design :where(a) { color: inherit; text-decoration: none; }
+.uma-jobs-design :where(button, input, select, textarea) { font: inherit; }
+.uma-jobs-design :where(button, a, input, select, summary):focus-visible {
+  outline: 3px solid #1459c9;
+  outline-offset: 3px;
+}
+.uma-jobs-design :where(img) { display: block; max-width: 100%; }
+.uma-jobs-design svg {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  flex: 0 0 20px;
+  vertical-align: middle;
+  overflow: hidden;
+}
+.uma-jobs-design [hidden] { display: none !important; }
+.uma-jobs-design .screen-reader-text,
+.uma-jobs-design .uma-jobs-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+.uma-jobs-design .uma-jobs-shell { width: 100%; max-width: 1320px; min-width: 0; margin: 0 auto; }
+.uma-jobs-shell > *,
+.uma-jobs-hero > *,
+.uma-jobs-search > *,
+.uma-jobs-grid > *,
+.uma-job-card-top > *,
+.uma-jobs-employer > * { min-width: 0; }
+
+/* A single page toolbar, with a native country selector. */
+.uma-jobs-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 0 0 13px;
+  border-bottom: 1px solid #edf0f2;
+}
+.uma-jobs-design .uma-jobs-back {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  margin: 0;
+  padding: 7px 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #303640;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: none;
+  cursor: pointer;
+}
+.uma-jobs-design .uma-jobs-back:hover { color: var(--uj-green); }
+.uma-jobs-mobile-title { display: none; }
+.uma-jobs-design .uma-jobs-country-form {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  flex: 0 1 auto;
+  width: auto;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+}
+body.uma-empleos-visual-active #main .uma-jobs-country-form.mv-hero-search {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+}
+.uma-jobs-country-form label { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.uma-jobs-country-form .uma-jobs-country-flag { font-size: 22px; line-height: 1; }
+.uma-jobs-design .uma-jobs-country-form select {
+  display: block;
+  width: auto;
+  max-width: 260px;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  padding: 8px 30px 8px 11px;
+  border: 1px solid var(--uj-border);
+  border-radius: 9px;
+  background-color: #fff;
+  color: var(--uj-ink);
+  font-size: 14px;
+  line-height: 1.2;
+}
+.uma-jobs-country-form button {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--uj-green);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--uj-green);
+  font-weight: 650;
+  cursor: pointer;
+}
+.uma-jobs-country-form .uma-jobs-country-apply { flex: 0 0 36px; width: 36px; min-width: 36px; padding: 7px; }
+
+/* Contextual support uses the configured site contact; no message is sent automatically. */
+.uma-jobs-design .uma-jobs-whatsapp {
+  position: fixed;
+  inset-inline-end: 22px;
+  bottom: 24px;
+  z-index: 85;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #087e20;
+  color: #fff;
+  box-shadow: 0 4px 18px rgba(0,0,0,.16);
+}
+.uma-jobs-design .uma-jobs-whatsapp svg { width: 30px; height: 30px; flex-basis: 30px; }
+@media (max-width: 900px) { .uma-jobs-design .uma-jobs-whatsapp { display: none; } }
+
+/* Approved hero: text left, editorial photo right, actions under the text. */
+.uma-jobs-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  min-height: 302px;
+  margin-bottom: 19px;
+  border: 1px solid #e9f0e9;
+  border-radius: 14px;
+  background: linear-gradient(110deg, #eaf6e9 0%, #f6fbf7 53%, #eaf4ee 100%);
+  overflow: hidden;
+}
+.uma-jobs-hero-copy { grid-column: 1; grid-row: 1; z-index: 1; padding: 29px 14px 0 32px; }
+.uma-jobs-hero-copy .uma-jobs-eyebrow,
+.uma-jobs-hero-copy > small {
+  display: block;
+  margin: 0 0 11px;
+  color: var(--uj-green);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+.uma-jobs-design .uma-jobs-hero-copy h1 {
+  max-width: 17ch;
+  margin: 0;
+  color: #101418;
+  font-size: clamp(31px, 3.05vw, 43px);
+  font-weight: 800;
+  line-height: 1.09;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.uma-jobs-hero-copy p { max-width: 34ch; margin-top: 12px; color: #4a5561; font-size: 18px; line-height: 1.4; }
+.uma-jobs-hero-photo {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  height: 100%;
+  min-height: 302px;
+  margin: 0 0 0 -27px;
+  background: #dce7dc;
+  clip-path: polygon(12% 0, 100% 0, 100% 100%, 0 100%);
+}
+.uma-jobs-hero-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: center 42%;
+}
+.uma-jobs-hero-actions { grid-column: 1; grid-row: 2; z-index: 1; display: flex; flex-wrap: wrap; gap: 11px; padding: 22px 12px 28px 32px; }
+.uma-jobs-design .uma-jobs-button,
+.uma-jobs-design .uma-jobs-search-submit {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: auto;
+  max-width: 100%;
+  min-height: 46px;
+  margin: 0;
+  padding: 12px 20px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--uj-ink);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  box-shadow: none;
+  cursor: pointer;
+  transform: none;
+}
+.uma-jobs-design .uma-jobs-button.is-green,
+.uma-jobs-design .uma-jobs-search-submit { border-color: var(--uj-green); background: var(--uj-green); color: #fff; }
+.uma-jobs-design .uma-jobs-button.is-red { border-color: var(--uj-red); background: var(--uj-red); color: #fff; }
+.uma-jobs-design .uma-jobs-button.is-green:hover,
+.uma-jobs-design .uma-jobs-search-submit:hover { border-color: var(--uj-green-dark); background: var(--uj-green-dark); color: #fff; }
+.uma-jobs-design .uma-jobs-button.is-red:hover { border-color: var(--uj-red-dark); background: var(--uj-red-dark); color: #fff; }
+.uma-jobs-design .uma-jobs-button.is-outline { border-color: var(--uj-green); color: var(--uj-green); }
+.uma-jobs-design .uma-jobs-button.is-outline:hover { background: #edf8f1; }
+
+/* Keyword, location and salary form. Native GET links work without JavaScript. */
+body.uma-empleos-visual-active #main .uma-jobs-search.mv-hero-search {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.1fr) minmax(0, .9fr) auto;
+  align-items: end;
+  gap: 10px 15px;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0 0 17px;
+  padding: 15px 16px 11px;
+  border: 1px solid var(--uj-border);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--uj-ink);
+  box-shadow: 0 3px 12px rgba(24, 43, 31, .045);
+}
+.uma-jobs-design .uma-jobs-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.uma-jobs-design .uma-jobs-field > label,
+.uma-jobs-design .uma-jobs-field > span,
+.uma-jobs-design .uma-jobs-advanced-fields label {
+  display: block;
+  margin: 0;
+  color: #282e35;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.uma-jobs-design .uma-jobs-field input,
+.uma-jobs-design .uma-jobs-field select,
+.uma-jobs-design .uma-jobs-advanced-fields input,
+.uma-jobs-design .uma-jobs-advanced-fields select {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 43px;
+  margin: 0;
+  padding: 9px 11px;
+  border: 1px solid #d5dae0;
+  border-radius: 8px;
+  background-color: #fff;
+  color: var(--uj-ink);
+  font-size: 14px;
+  line-height: 1.3;
+  box-shadow: none;
+}
+.uma-jobs-design .uma-jobs-field select,
+.uma-jobs-design .uma-jobs-advanced-fields select { padding-inline-end: 30px; }
+.uma-jobs-design .uma-jobs-field input::placeholder { color: #677383; opacity: 1; }
+.uma-jobs-design .uma-jobs-field :is(input, select):focus { border-color: var(--uj-green); }
+.uma-jobs-design .uma-jobs-search-submit { min-height: 43px; padding: 10px 21px; }
+.uma-jobs-design .uma-jobs-advanced { grid-column: 1 / -1; min-width: 0; margin: 0; border: 0; background: #fff; }
+.uma-jobs-design .uma-jobs-advanced > summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  min-height: 33px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 5px;
+  background: #fff;
+  color: #3a4653;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.2;
+  list-style: none;
+  cursor: pointer;
+}
+.uma-jobs-advanced > summary::-webkit-details-marker { display: none; }
+.uma-jobs-advanced > summary::after { content: "⌄"; margin-inline-start: 3px; font-size: 17px; line-height: .9; }
+.uma-jobs-advanced[open] > summary::after { content: "⌃"; }
+.uma-jobs-advanced-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px 15px; padding: 13px 0 4px; border-top: 1px solid #edf0f2; }
+.uma-jobs-advanced-fields > label { display: flex !important; flex-direction: column; gap: 6px; min-width: 0; }
+.uma-jobs-advanced-fields p,
+.uma-jobs-advanced-fields .uma-jobs-filter-note { grid-column: 1 / -1; color: var(--uj-muted); font-size: 12px; }
+.uma-jobs-design .uma-jobs-clear { display: inline-flex; align-items: center; min-height: 40px; width: fit-content; color: var(--uj-green-dark); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Employment categories remain ordinary accessible filter links. */
+.uma-jobs-categories {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 22px;
+  padding: 2px 1px 5px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+.uma-jobs-categories > a {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 19px;
+  border: 1px solid #d9dee4;
+  border-radius: 999px;
+  background: #fff;
+  color: #303640;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.uma-jobs-categories > a:hover { border-color: var(--uj-green); color: var(--uj-green); background: #f5fbf6; }
+.uma-jobs-categories > a.is-active { border-color: var(--uj-green); background: var(--uj-green); color: #fff; }
+.uma-jobs-results-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 20px; margin: 0 0 14px; }
+.uma-jobs-design .uma-jobs-results-heading h2 { margin: 0; color: var(--uj-ink); font-size: 26px; font-weight: 800; line-height: 1.2; }
+.uma-jobs-results-heading p { margin-top: 3px; color: var(--uj-muted); font-size: 14px; }
+.uma-jobs-results-heading > a,
+.uma-jobs-results-heading .uma-jobs-view-all { display: inline-flex; align-items: center; gap: 6px; color: var(--uj-red); font-size: 14px; font-weight: 750; white-space: nowrap; }
+.uma-jobs-results-heading > a:hover { text-decoration: underline; }
+.uma-jobs-results-heading select { max-width: 210px; padding: 8px; border: 1px solid var(--uj-border); border-radius: 8px; background: #fff; color: var(--uj-ink); font-size: 13px; }
+.uma-jobs-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.uma-jobs-design .uma-job-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: 17px;
+  border: 1px solid var(--uj-border);
+  border-radius: 13px;
+  background: #fff;
+  color: var(--uj-ink);
+  box-shadow: 0 3px 12px rgba(24, 43, 31, .035);
+}
+.uma-job-card-top { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.uma-job-avatar {
+  display: flex;
+  flex: 0 0 57px;
+  align-items: center;
+  justify-content: center;
+  width: 57px;
+  height: 62px;
+  border-radius: 11px;
+  background: #e9f7e7;
+  color: var(--uj-green);
+  overflow: hidden;
+}
+.uma-job-avatar svg { width: 31px; height: 31px; min-width: 31px; flex-basis: 31px; }
+.uma-job-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.uma-job-card:nth-child(3n + 2) .uma-job-avatar { background: #fff0f0; color: var(--uj-red); }
+.uma-job-card:nth-child(3n) .uma-job-avatar { background: #f0f1f3; color: #45515e; }
+.uma-job-info { flex: 1 1 auto; min-width: 0; }
+.uma-job-info .uma-job-status,
+.uma-job-info .uma-job-topline { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px; min-height: 19px; margin-bottom: 5px; }
+.uma-job-new {
+  display: inline-flex;
+  align-items: center;
+  min-height: 19px;
+  margin: 0 5px 5px 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--uj-green);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1.15;
+}
+.uma-job-info time,
+.uma-job-date { display: inline-block; color: var(--uj-muted); font-size: 11px; line-height: 1.35; }
+.uma-job-info .uma-job-status .uma-job-new,
+.uma-job-info .uma-job-topline .uma-job-new { margin-bottom: 0; }
+.uma-jobs-design .uma-job-info h3 { margin: 2px 0 3px; color: #1a2027; font-size: 18px; font-weight: 750; line-height: 1.22; overflow-wrap: anywhere; }
+.uma-job-info h3 a:hover { color: var(--uj-green); }
+.uma-job-company { margin: 0; color: #58616d; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+.uma-job-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 14px; min-height: 23px; margin: 0 0 13px; color: #46515f; font-size: 12px; line-height: 1.4; }
+.uma-job-meta > span,
+.uma-job-meta > a { display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.uma-job-meta svg { width: 15px; height: 15px; min-width: 15px; flex-basis: 15px; }
+.uma-job-salary { margin: 0 0 13px; color: #175e36; font-size: 15px; font-weight: 700; line-height: 1.3; }
+.uma-job-excerpt { margin: 0 0 13px; color: var(--uj-muted); font-size: 13px; line-height: 1.5; }
+.uma-jobs-design .uma-job-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 41px;
+  margin-top: auto;
+  padding: 8px 12px;
+  border: 1px solid var(--uj-red);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--uj-red);
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+}
+.uma-jobs-design .uma-job-link:hover { background: #fff3f3; color: var(--uj-red-dark); border-color: var(--uj-red-dark); }
+
+/* Empty/results notices and real pagination, without fake placeholder offers. */
+.uma-jobs-empty { grid-column: 1 / -1; padding: 34px 22px; border: 1px solid var(--uj-border); border-radius: 13px; background: #f8faf9; text-align: center; }
+.uma-jobs-empty > svg { width: 37px; height: 37px; color: var(--uj-green); }
+.uma-jobs-design .uma-jobs-empty h2,
+.uma-jobs-design .uma-jobs-empty h3 { margin: 10px 0 7px; font-size: 22px; font-weight: 750; }
+.uma-jobs-empty p { max-width: 54ch; margin: 0 auto 17px; color: var(--uj-muted); }
+.uma-jobs-pagination { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 7px; margin: 24px 0 8px; }
+.uma-jobs-pagination :is(a, span.page-numbers) { display: inline-flex; justify-content: center; align-items: center; min-width: 40px; min-height: 40px; padding: 8px 11px; border: 1px solid var(--uj-border); border-radius: 8px; background: #fff; color: #38424d; font-weight: 650; }
+.uma-jobs-pagination .current,
+.uma-jobs-pagination [aria-current="page"] { border-color: var(--uj-green) !important; background: var(--uj-green) !important; color: #fff !important; }
+.uma-jobs-pagination a:hover { border-color: var(--uj-green); color: var(--uj-green); }
+.uma-jobs-notice { margin: 0 0 16px; padding: 13px 16px; border: 1px solid #b5d9c1; border-radius: 10px; background: #f1faf4; color: #245b38; font-size: 14px; line-height: 1.5; }
+.uma-jobs-notice.is-error { border-color: #edc3c3; background: #fff4f4; color: #8b2424; }
+
+.uma-jobs-employer {
+  display: flex;
+  align-items: center;
+  gap: 19px;
+  margin: 24px 0 0;
+  padding: 20px 23px;
+  border: 1px solid var(--uj-border);
+  border-radius: 13px;
+  background: linear-gradient(110deg, #fafcfb, #fff);
+}
+.uma-jobs-employer > svg,
+.uma-jobs-employer .uma-jobs-employer-icon svg { width: 43px; height: 43px; min-width: 43px; flex: 0 0 43px; color: var(--uj-green); }
+.uma-jobs-employer > div { flex: 1 1 auto; }
+.uma-jobs-design .uma-jobs-employer h2,
+.uma-jobs-design .uma-jobs-employer h3 { margin: 0 0 4px; font-size: 23px; font-weight: 800; line-height: 1.2; }
+.uma-jobs-employer p { color: var(--uj-muted); font-size: 14px; }
+.uma-jobs-employer .uma-jobs-employer-actions { display: flex; flex: 0 0 auto; flex-direction: column; align-items: center; gap: 9px; }
+.uma-jobs-employer small,
+.uma-jobs-employer .uma-jobs-talent-link { color: var(--uj-green); font-size: 13px; font-weight: 650; }
+.uma-jobs-employer .uma-jobs-talent-link:hover { text-decoration: underline; }
+
+/* Bidirectional layout uses logical spacing throughout. */
+.uma-jobs-design[dir="rtl"] .uma-jobs-hero-copy { padding-inline: 32px 14px; }
+.uma-jobs-design[dir="rtl"] .uma-jobs-hero-actions { padding-inline: 32px 12px; }
+.uma-jobs-design[dir="rtl"] .uma-jobs-hero-photo { margin: 0 -27px 0 0; clip-path: polygon(0 0, 88% 0, 100% 100%, 0 100%); }
+.uma-jobs-design[dir="rtl"] .uma-jobs-back svg { transform: scaleX(-1); }
+.uma-jobs-design[dir="rtl"] .uma-jobs-country-form select { padding-inline: 11px 30px; }
+
+@media (max-width: 1100px) {
+  .uma-jobs-hero-copy { padding-inline-start: 25px; }
+  .uma-jobs-hero-actions { padding-inline-start: 25px; gap: 9px; }
+  .uma-jobs-hero-actions .uma-jobs-button { padding: 11px 14px; font-size: 14px; }
+  .uma-jobs-hero-copy p { font-size: 16px; }
+  .uma-jobs-design .uma-job-info h3 { font-size: 17px; }
+  .uma-job-avatar { flex-basis: 47px; width: 47px; height: 53px; }
+  .uma-job-card-top { gap: 10px; }
+  .uma-jobs-employer { gap: 14px; }
+}
+@media (max-width: 900px) {
+  body.uma-empleos-visual-active #main.uma-jobs-design { padding-inline: 18px; }
+  .uma-jobs-hero { min-height: 268px; }
+  .uma-jobs-hero-photo { min-height: 268px; }
+  .uma-jobs-design .uma-jobs-hero-copy h1 { font-size: 32px; }
+  .uma-jobs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body.uma-empleos-visual-active #main .uma-jobs-search.mv-hero-search { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .uma-jobs-search-submit { align-self: end; }
+  .uma-jobs-employer { flex-wrap: wrap; }
+  .uma-jobs-employer .uma-jobs-employer-actions { flex-direction: row; flex-wrap: wrap; gap: 12px; }
+}
+@media (max-width: 640px) {
+  body.uma-empleos-visual-active #main.uma-jobs-design { padding: 12px 13px calc(112px + env(safe-area-inset-bottom, 0px)); font-size: 15px; }
+  .uma-jobs-toolbar { gap: 8px; margin-bottom: 14px; padding-bottom: 10px; }
+  .uma-jobs-design .uma-jobs-back { display: none; }
+  .uma-jobs-mobile-title { display: inline-flex; align-items: center; gap: 8px; color: #17191c; font-size: 21px; font-weight: 800; line-height: 1.25; }
+  .uma-jobs-mobile-title svg { width: 23px; height: 23px; min-width: 23px; }
+  .uma-jobs-design .uma-jobs-country-form { max-width: 59%; gap: 4px; }
+  .uma-jobs-country-form label { gap: 4px; }
+  .uma-jobs-country-form .uma-jobs-country-flag { font-size: 19px; }
+  .uma-jobs-design .uma-jobs-country-form select { min-height: 37px; max-width: 100%; padding: 7px 23px 7px 7px; border-radius: 7px; font-size: 12px; }
+  .uma-jobs-country-form button { min-height: 37px; padding: 7px; font-size: 12px; }
+  .uma-jobs-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr auto; min-height: 0; margin-bottom: 14px; border-radius: 11px; }
+  .uma-jobs-hero-copy { padding: 17px 5px 11px 13px; }
+  .uma-jobs-hero-copy .uma-jobs-eyebrow,
+  .uma-jobs-hero-copy > small { margin-bottom: 6px; font-size: 11px; line-height: 1.1; }
+  .uma-jobs-design .uma-jobs-hero-copy h1 { max-width: 14ch; font-size: clamp(21px, 5.4vw, 27px); line-height: 1.06; letter-spacing: -.03em; }
+  .uma-jobs-hero-copy p { max-width: 24ch; margin-top: 8px; font-size: 12px; line-height: 1.35; }
+  .uma-jobs-hero-photo { grid-column: 2; grid-row: 1; min-height: 169px; margin-inline-start: -12px; clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%); }
+  .uma-jobs-hero-photo img { object-position: center 37%; }
+  .uma-jobs-hero-actions { grid-column: 1 / -1; grid-row: 2; gap: 9px; flex-wrap: nowrap; padding: 9px 9px 10px; }
+  .uma-jobs-design .uma-jobs-hero-actions .uma-jobs-button { flex: 1 1 0; min-width: 0; min-height: 43px; padding: 9px 6px; border-radius: 8px; font-size: 13px; line-height: 1.2; gap: 6px; }
+  .uma-jobs-hero-actions svg { width: 18px; height: 18px; min-width: 18px; flex-basis: 18px; }
+  body.uma-empleos-visual-active #main .uma-jobs-search.mv-hero-search { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 10px; margin-bottom: 13px; padding: 11px 10px; border-radius: 10px; box-shadow: none; }
+  .uma-jobs-field.q { grid-column: 1; grid-row: 1; }
+  .uma-jobs-field.location { grid-column: 2; grid-row: 1; }
+  .uma-jobs-field.salary { grid-column: 1 / -1; grid-row: 3; }
+  .uma-jobs-design .uma-jobs-field > label,
+  .uma-jobs-design .uma-jobs-field > span,
+  .uma-jobs-design .uma-jobs-advanced-fields label { font-size: 12px; }
+  .uma-jobs-design .uma-jobs-field input,
+  .uma-jobs-design .uma-jobs-field select,
+  .uma-jobs-design .uma-jobs-advanced-fields input,
+  .uma-jobs-design .uma-jobs-advanced-fields select { min-height: 43px; padding: 9px 8px; font-size: 16px; }
+  .uma-jobs-design .uma-jobs-field select,
+  .uma-jobs-design .uma-jobs-advanced-fields select { padding-inline-end: 24px; }
+  .uma-jobs-design .uma-jobs-search-submit { z-index: 1; grid-column: 2; grid-row: 2; align-self: start; width: 100%; min-height: 42px; padding: 9px 10px; border-radius: 8px; font-size: 14px; }
+  .uma-jobs-design .uma-jobs-advanced { grid-column: 1 / -1; grid-row: 2; }
+  .uma-jobs-design .uma-jobs-advanced > summary { justify-content: center; width: calc(50% - 5px); min-height: 42px; padding: 8px; border: 1px solid #d5dae0; border-radius: 8px; color: #303640; font-size: 13px; }
+  .uma-jobs-advanced-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; margin-top: 11px; padding-top: 12px; }
+  .uma-jobs-categories { gap: 9px; margin-bottom: 16px; padding-bottom: 4px; scrollbar-width: none; }
+  .uma-jobs-categories::-webkit-scrollbar { display: none; }
+  .uma-jobs-categories > a { min-height: 38px; padding: 7px 16px; font-size: 13px; gap: 6px; }
+  .uma-jobs-categories svg { width: 17px; height: 17px; min-width: 17px; flex-basis: 17px; }
+  .uma-jobs-results-heading { gap: 8px; margin-bottom: 11px; }
+  .uma-jobs-design .uma-jobs-results-heading h2 { font-size: 22px; line-height: 1.16; }
+  .uma-jobs-results-heading p { margin-top: 4px; font-size: 12px; }
+  .uma-jobs-results-heading > a,
+  .uma-jobs-results-heading .uma-jobs-view-all { font-size: 12px; }
+  .uma-jobs-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .uma-jobs-design .uma-job-card { padding: 14px; border-radius: 11px; }
+  .uma-job-card-top { gap: 11px; margin-bottom: 8px; }
+  .uma-job-avatar { flex-basis: 49px; width: 49px; height: 55px; border-radius: 9px; }
+  .uma-job-avatar svg { width: 29px; height: 29px; min-width: 29px; flex-basis: 29px; }
+  .uma-jobs-design .uma-job-info h3 { margin: 2px 0 3px; font-size: 18px; line-height: 1.2; }
+  .uma-job-company { font-size: 13px; }
+  .uma-job-new { min-height: 18px; padding: 2px 7px; font-size: 11px; }
+  .uma-job-meta { gap: 6px 12px; margin-bottom: 10px; font-size: 12px; }
+  .uma-job-meta svg { width: 15px; height: 15px; min-width: 15px; flex-basis: 15px; }
+  .uma-job-salary { margin-bottom: 10px; font-size: 15px; }
+  .uma-jobs-design .uma-job-link { min-height: 43px; border-radius: 8px; font-size: 14px; }
+  .uma-jobs-pagination { gap: 6px; margin-top: 20px; }
+  .uma-jobs-employer { gap: 11px; margin-top: 20px; padding: 17px 15px; border-radius: 11px; }
+  .uma-jobs-employer > svg,
+  .uma-jobs-employer .uma-jobs-employer-icon svg { width: 35px; height: 35px; min-width: 35px; flex-basis: 35px; }
+  .uma-jobs-employer > div { flex-basis: calc(100% - 48px); }
+  .uma-jobs-design .uma-jobs-employer h2,
+  .uma-jobs-design .uma-jobs-employer h3 { font-size: 19px; }
+  .uma-jobs-employer p { font-size: 13px; }
+  .uma-jobs-employer .uma-jobs-employer-actions { flex-basis: 100%; flex-direction: column; align-items: stretch; gap: 10px; text-align: center; }
+  .uma-jobs-employer .uma-jobs-button { width: 100%; min-height: 44px; }
+  .uma-jobs-empty { padding: 27px 17px; }
+  .uma-jobs-design .uma-jobs-empty h2,
+  .uma-jobs-design .uma-jobs-empty h3 { font-size: 20px; }
+  .uma-jobs-design[dir="rtl"] .uma-jobs-hero-copy { padding: 17px 13px 11px 5px; }
+  .uma-jobs-design[dir="rtl"] .uma-jobs-hero-actions { padding: 9px 9px 10px; }
+  .uma-jobs-design[dir="rtl"] .uma-jobs-hero-photo { margin: 0 -12px 0 0; clip-path: polygon(0 0, 86% 0, 100% 100%, 0 100%); }
+  @supports selector(:has(*)) {
+    .uma-jobs-search .uma-jobs-field.salary { display: none; }
+    .uma-jobs-search:has(.uma-jobs-advanced[open]) .uma-jobs-field.salary { display: flex; }
+  }
+}
+@media (max-width: 359px) {
+  body.uma-empleos-visual-active #main.uma-jobs-design { padding-inline: 10px; }
+  .uma-jobs-mobile-title { gap: 5px; font-size: 19px; }
+  .uma-jobs-design .uma-jobs-country-form select { font-size: 11px; }
+  .uma-jobs-hero-copy { padding-inline-start: 11px; }
+  .uma-jobs-design .uma-jobs-hero-copy h1 { font-size: 20px; }
+  .uma-jobs-hero-copy p { font-size: 11px; }
+  .uma-jobs-design .uma-jobs-hero-actions .uma-jobs-button { padding-inline: 5px; font-size: 12px; gap: 5px; }
+  .uma-jobs-advanced-fields { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .uma-jobs-design *,
+  .uma-jobs-design *::before,
+  .uma-jobs-design *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+@media print {
+  .uma-jobs-toolbar, .uma-jobs-search, .uma-jobs-categories,
+  .uma-jobs-hero-actions, .uma-jobs-pagination, .uma-jobs-employer { display: none !important; }
+  body.uma-empleos-visual-active #main.uma-jobs-design { padding: 0; }
+  .uma-job-card { break-inside: avoid; box-shadow: none !important; }
+  .uma-jobs-hero { min-height: 190px; }
+  .uma-jobs-hero-photo { min-height: 190px; }
+}
+
+/*# sourceURL=uma-empleos-visual-inline-css */

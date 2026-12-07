@@ -1,0 +1,74 @@
+
+	/* --- Tokens que faltaban: las tarjetas nuevas heredan el tema real ----- */
+	:root{--mv-surface:var(--mv-card,#fff);--mv-text:var(--mv-foreground,#102018)}
+	html.mv-dark{--mv-surface:var(--mv-card);--mv-text:var(--mv-foreground)}
+	.mv-v1038-hero,.mv-v1038-card,.mv-v1038-panel,.mv-v1038-offer,.mv-v1038-plan,
+	.mv-v1038-empty,.mv-v1039-card{background:var(--mv-card,#fff);color:var(--mv-foreground,#102018)}
+	.mv-v1038-hero-copy h1,.mv-v1038-block-title,.mv-v1038-card h3,.mv-v1038-panel h2,
+	.mv-v1038-empty h2,.mv-v1038-plan h3{color:var(--mv-foreground,#102018)}
+	/* Sin textos casi transparentes: el gris secundario siempre legible. */
+	.mv-v1038-hero-copy p,.mv-v1038-card p,.mv-v1038-panel p,.mv-v1038-empty p,
+	.mv-v1038-offer-meta,.mv-v1038-filters label,.mv-v1038-plan ul,.mv-muted,
+	.mv-v1039-card p{color:var(--mv-muted-foreground,#4d5b53);opacity:1}
+	.mv-v1038-offer-prices del{color:var(--mv-muted-foreground,#4d5b53);opacity:1}
+	.mv-v1038-page ::placeholder{color:var(--mv-muted-foreground,#4d5b53);opacity:.85}
+	html.mv-dark .mv-v1038-pill,html.mv-dark .mv-v1038-disc{background:rgba(45,190,110,.18);color:var(--mv-primary)}
+	html.mv-dark .mv-v1038-offer-media{background:rgba(255,255,255,.04)}
+	html.mv-dark .mv-v1038-hero,html.mv-dark .mv-v1038-card,html.mv-dark .mv-v1038-panel,
+	html.mv-dark .mv-v1038-offer,html.mv-dark .mv-v1038-plan,html.mv-dark .mv-v1038-empty,
+	html.mv-dark .mv-v1039-card{border-color:var(--mv-border);box-shadow:var(--mv-shadow-card,0 2px 12px rgba(0,0,0,.5))}
+	/* Formularios del catálogo con el mismo lenguaje visual del sitio. */
+	.mv-v1038-page input,.mv-v1038-page select,.mv-v1038-page textarea,
+	.mv-catalog-form input,.mv-catalog-form select,.mv-catalog-form textarea{
+		background:var(--mv-card,#fff);color:var(--mv-foreground,#102018);
+		border:1px solid var(--mv-border,#dbe4df);border-radius:12px;padding:11px 12px;font:inherit;
+		width:100%;box-sizing:border-box}
+	.mv-v1038-page input:focus,.mv-v1038-page select:focus,.mv-v1038-page textarea:focus{
+		outline:2px solid var(--mv-primary,#176b3a);outline-offset:1px}
+	/* Estados vacíos profesionales (favoritos, búsquedas, secciones). */
+	.mv-empty-state{border:1px dashed var(--mv-border,#dbe4df);border-radius:18px;
+		background:var(--mv-card,#fff);color:var(--mv-foreground,#102018);
+		padding:28px 18px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
+	.mv-empty-state h3{margin:0;color:var(--mv-foreground,#102018)}
+	.mv-empty-state p{margin:0;max-width:540px;color:var(--mv-muted-foreground,#4d5b53)}
+	.mv-v1039-empty-art{width:min(100%,340px);height:auto;border-radius:16px;display:block}
+	/* Nada de scroll horizontal en ningún tamaño. */
+	html,body{max-width:100%;overflow-x:hidden}
+	img,video,iframe,table{max-width:100%}
+	.mv-v1038-page,.mv-container{box-sizing:border-box}
+	/* Redes sociales del header de escritorio: iconos visibles y uniformes. */
+	.mv-desktop-master-social-link{display:inline-flex;align-items:center;justify-content:center;
+		width:34px;height:34px;margin:0 2px;border-radius:999px;border:1px solid var(--mv-border,#dbe4df);
+		background:var(--mv-card,#fff);color:var(--mv-primary,#176b3a);text-decoration:none;
+		transition:transform .15s ease,background .15s ease}
+	.mv-desktop-master-social-link svg{width:17px;height:17px;display:block}
+	.mv-desktop-master-social-link:hover{transform:translateY(-1px);background:var(--mv-secondary,#f2f7f4)}
+	html.mv-dark .mv-desktop-master-social-link{background:var(--mv-secondary);color:var(--mv-foreground)}
+	/* Botón día/noche también en escritorio. */
+	.mv-v1039-theme-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;
+		border:1px solid var(--mv-border,#dbe4df);background:var(--mv-card,#fff);color:var(--mv-foreground,#102018);
+		font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+	html.mv-dark .mv-v1039-theme-btn{background:var(--mv-secondary);color:var(--mv-foreground)}
+	.mv-v1039-theme-btn .mv-v1039-moon{display:none}
+	html.mv-dark .mv-v1039-theme-btn .mv-v1039-moon{display:inline}
+	html.mv-dark .mv-v1039-theme-btn .mv-v1039-sun{display:none}
+	/* Servicios publicitarios explicados. */
+	.mv-v1039-services{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 20px}
+	.mv-v1039-card{display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid var(--mv-border,#dbe4df);
+		border-radius:16px;background:var(--mv-card,#fff);box-shadow:0 8px 24px rgba(20,60,40,.06)}
+	.mv-v1039-card h3{margin:0;font-size:16.5px}
+	.mv-v1039-demo{border:1px solid var(--mv-border,#dbe4df);border-radius:12px;overflow:hidden;background:var(--mv-secondary,#f4f8f6)}
+	.mv-v1039-demo-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px;
+		background:var(--mv-gradient-primary,linear-gradient(135deg,#176b3a,#0f4a28));color:#fff;font-weight:800;font-size:13px}
+	.mv-v1039-demo-banner span:last-child{padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.22);font-size:11px}
+	.mv-v1039-demo-list{display:flex;flex-direction:column;gap:6px;padding:10px}
+	.mv-v1039-demo-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;
+		background:var(--mv-card,#fff);border:1px solid var(--mv-border,#dbe4df);font-size:12.5px;color:var(--mv-foreground,#102018)}
+	.mv-v1039-demo-row.is-featured{border-color:var(--mv-primary,#176b3a);box-shadow:0 6px 16px rgba(23,107,58,.16);font-weight:800}
+	.mv-v1039-demo-row .mv-v1039-star{color:#e0a300}
+	.mv-v1039-demo-campaign{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:10px}
+	.mv-v1039-demo-campaign span{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;
+		border:1px dashed var(--mv-border,#dbe4df);background:var(--mv-card,#fff);font-size:11.5px;color:var(--mv-muted-foreground,#4d5b53);text-align:center;padding:4px}
+	@media(max-width:980px){.mv-v1039-services{grid-template-columns:repeat(2,minmax(0,1fr))}}
+	@media(max-width:720px){.mv-v1039-services{grid-template-columns:1fr}.mv-desktop-master-social-link{width:32px;height:32px}}
+	

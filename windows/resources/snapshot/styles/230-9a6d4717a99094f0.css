@@ -1,0 +1,27 @@
+
+    @media (min-width:1024px){
+      .mv-desktop-master-main{grid-template-columns:56px minmax(180px,1fr) minmax(260px,1.45fr) auto auto auto!important;gap:10px!important;min-height:76px!important;padding:8px clamp(18px,2.3vw,34px)!important;align-items:center!important}
+      .mv-desktop-master-search{height:44px!important;min-width:0!important;width:100%!important;padding:4px 14px!important;box-sizing:border-box!important}
+      .mv-desktop-master-search button{display:none!important}
+      .mv-v1130-search-submit{display:inline-flex!important;align-items:center!important;justify-content:center!important;height:38px!important;min-width:78px!important;padding:0 15px!important;border:0!important;border-radius:999px!important;background:linear-gradient(135deg,hsl(145 63% 32%),hsl(145 63% 24%))!important;color:#fff!important;font:900 13px/1 Inter,system-ui,sans-serif!important;white-space:nowrap!important;text-decoration:none!important}
+      .mv-desktop-master-clock{flex-direction:row!important;align-items:center!important;gap:7px!important}
+      .mv-desktop-master-clock strong,.mv-desktop-master-clock span{height:36px!important;display:inline-flex!important;align-items:center!important;box-sizing:border-box!important}
+      .mv-desktop-master-actions{gap:6px!important}
+      .mv-desktop-master-title strong{font-size:clamp(17px,1.55vw,24px)!important}
+    }
+    @media (min-width:1024px) and (max-width:1240px){
+      .mv-desktop-master-main{grid-template-columns:52px minmax(150px,.9fr) minmax(245px,1.35fr) 70px 178px!important;gap:8px!important;padding-left:14px!important;padding-right:14px!important}
+      .mv-desktop-master-actions{grid-column:2/-1;justify-content:flex-end;grid-row:2;margin-top:-2px}
+      .mv-desktop-master-main{padding-bottom:5px!important}
+      .mv-desktop-master-search{font-size:13px!important}
+      .mv-v1130-search-submit{min-width:70px;padding:0 12px!important}
+    }
+    @media (min-width:1241px){
+      .mv-v1130-search-submit{grid-column:auto}
+    }
+    @media (min-width:1024px){
+      .mv-desktop-master-title,.mv-desktop-master-search,.mv-v1130-search-submit,.mv-desktop-master-clock,.mv-desktop-master-actions{min-width:0!important;position:relative!important;z-index:2!important}
+      .mv-desktop-master-title span{max-width:100%!important}
+      .mv-desktop-master-search input{min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important}
+    }
+    

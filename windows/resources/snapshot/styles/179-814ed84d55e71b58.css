@@ -1,0 +1,8 @@
+
+    .mv-floating-lang-title{display:none}
+    @media(max-width:700px){
+      .mv-floating-lang .mv-floating-lang-trigger{gap:2px!important}
+      .mv-floating-lang-title{display:block!important;font-size:7px!important;line-height:1!important;font-weight:900!important}
+      .mv-floating-lang-label{font-size:7px!important;line-height:1.05!important;font-weight:800!important;max-width:62px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+    }
+    

@@ -1,0 +1,251 @@
+
+/* PUBLICAR — light mode: target the actual direct child used by footer.php. */
+@media (max-width:1023px){
+  html:not(.mv-dark):not([data-mv-theme="dark"]) body .mv-app-bottombar.mv-app-bottombar--complete > a.mv-abn-publish,
+  html[data-mv-theme="light"] body .mv-app-bottombar.mv-app-bottombar--complete > a.mv-abn-publish,
+  body:not(.dark-mode):not(.msv-dark-mode) .mv-app-bottombar.mv-app-bottombar--complete > a.mv-abn-publish{
+    display:flex!important;
+    position:relative!important;
+    visibility:visible!important;
+    opacity:1!important;
+    background:linear-gradient(135deg,#15803d 0%,#be185d 100%)!important;
+    color:#fff!important;
+    -webkit-text-fill-color:#fff!important;
+    border:0!important;
+    box-shadow:0 4px 12px rgba(0,0,0,.16)!important;
+    mix-blend-mode:normal!important;
+    filter:none!important;
+    text-shadow:none!important;
+  }
+  html:not(.mv-dark):not([data-mv-theme="dark"]) body .mv-app-bottombar.mv-app-bottombar--complete > a.mv-abn-publish .mv-abn-ico,
+  html:not(.mv-dark):not([data-mv-theme="dark"]) body .mv-app-bottombar.mv-app-bottombar--complete > a.mv-abn-publish .mv-abn-lbl,
+  html[data-mv-theme="light"] body .mv-app-bottombar.mv-app-bottombar--complete > a.mv-abn-publish .mv-abn-ico,
+  html[data-mv-theme="light"] body .mv-app-bottombar.mv-app-bottombar--complete > a.mv-abn-publish .mv-abn-lbl{
+    color:#fff!important;-webkit-text-fill-color:#fff!important;opacity:1!important;visibility:visible!important;
+  }
+}
+
+/* IMPORTACIONES — use the viewport as the reference box. Remove inherited
+   centering/offsets and prevent every child from establishing a wider min-content box. */
+@media (max-width:767px){
+  html,body{max-width:100vw!important;overflow-x:hidden!important;}
+  body:has(.mv-v1046-import){overflow-x:hidden!important;}
+  body:has(.mv-v1046-import) main,
+  body:has(.mv-v1046-import) #main,
+  body:has(.mv-v1046-import) .site-main,
+  body:has(.mv-v1046-import) .mv-main{
+    width:100%!important;max-width:100%!important;min-width:0!important;margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important;box-sizing:border-box!important;overflow-x:visible!important;
+  }
+  .mv-v1046-import.mv-v1045-page{
+    position:static!important;
+    inset:auto!important;
+    transform:none!important;
+    left:auto!important;right:auto!important;
+    width:100%!important;max-width:100%!important;min-width:0!important;
+    margin:0!important;
+    padding:8px 2px 72px!important;
+    box-sizing:border-box!important;
+    overflow:visible!important;
+  }
+  .mv-v1046-import.mv-v1045-page > *{
+    position:static!important;
+    left:auto!important;right:auto!important;
+    transform:none!important;
+    width:100%!important;max-width:100%!important;min-width:0!important;
+    margin-left:0!important;margin-right:0!important;
+    box-sizing:border-box!important;
+  }
+  .mv-v1046-import .mv-v1045-hero,
+  .mv-v1046-import .mv-v1045-block,
+  .mv-v1046-import .mv-v1045-cards,
+  .mv-v1046-import .mv-v1045-card,
+  .mv-v1046-import .mv-v1046-form-wrap,
+  .mv-v1046-import .mv-v1046-form,
+  .mv-v1046-import .mv-v1046-grid2,
+  .mv-v1046-import .mv-v1046-countries,
+  .mv-v1046-import fieldset{
+    position:static!important;left:auto!important;right:auto!important;transform:none!important;
+    width:100%!important;max-width:100%!important;min-width:0!important;
+    margin-left:0!important;margin-right:0!important;box-sizing:border-box!important;
+  }
+  .mv-v1046-import .mv-v1045-hero{grid-template-columns:minmax(0,1fr)!important;overflow:hidden!important;padding:10px!important;}
+  .mv-v1046-import .mv-v1045-hero-copy,
+  .mv-v1046-import .mv-v1045-hero-media,
+  .mv-v1046-import .mv-v1045-hero-actions,
+  .mv-v1046-import .mv-v1045-block-title{
+    width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;
+  }
+  .mv-v1046-import .mv-v1045-hero-copy *,
+  .mv-v1046-import .mv-v1045-hero-media *{
+    max-width:100%!important;min-width:0!important;box-sizing:border-box!important;
+  }
+  .mv-v1046-import h1,.mv-v1046-import h2,.mv-v1046-import h3,.mv-v1046-import h4,
+  .mv-v1046-import p,.mv-v1046-import label,.mv-v1046-import legend,.mv-v1046-import span,
+  .mv-v1046-import strong,.mv-v1046-import small,.mv-v1046-import a,.mv-v1046-import li{
+    width:auto!important;max-width:100%!important;min-width:0!important;
+    white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important;
+    box-sizing:border-box!important;
+  }
+  .mv-v1046-import input,.mv-v1046-import select,.mv-v1046-import textarea,.mv-v1046-import button,
+  .mv-v1046-import img,.mv-v1046-import video,.mv-v1046-import iframe,.mv-v1046-import svg,
+  .mv-v1046-import table{
+    width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;
+  }
+  .mv-v1046-import .mv-v1046-country input{width:auto!important;max-width:none!important;}
+}
+
+  /* IMPORTACIONES — ajuste final de contenido desde «¿Cómo funciona?» hacia abajo.
+     El contenedor ya no debe dejar columnas laterales ni permitir que el texto
+     se desplace fuera de la pantalla. Se conserva únicamente una separación
+     mínima de seguridad. */
+  .mv-v1046-import .mv-v1045-block,
+  .mv-v1046-import .mv-v1046-form-wrap{
+    width:100%!important;
+    max-width:100%!important;
+    margin-left:0!important;
+    margin-right:0!important;
+    box-sizing:border-box!important;
+  }
+  .mv-v1046-import .mv-v1045-block-title{
+    width:100%!important;
+    max-width:100%!important;
+    margin-left:0!important;
+    margin-right:0!important;
+    box-sizing:border-box!important;
+    overflow-wrap:anywhere!important;
+  }
+  .mv-v1046-import .mv-v1045-cards{
+    width:100%!important;
+    max-width:100%!important;
+    margin-left:0!important;
+    margin-right:0!important;
+    padding:0!important;
+    box-sizing:border-box!important;
+    gap:8px!important;
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+  .mv-v1046-import .mv-v1045-card{
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    margin:0!important;
+    padding:10px!important;
+    box-sizing:border-box!important;
+    overflow:hidden!important;
+  }
+  .mv-v1046-import .mv-v1045-card > *{
+    min-width:0!important;
+    max-width:100%!important;
+    box-sizing:border-box!important;
+  }
+  .mv-v1046-import .mv-v1045-card h3,
+  .mv-v1046-import .mv-v1045-card p,
+  .mv-v1046-import .mv-v1045-card a,
+  .mv-v1046-import .mv-v1045-card span{
+    overflow-wrap:anywhere!important;
+    word-break:break-word!important;
+  }
+  .mv-v1046-import .mv-v1046-tags{
+    max-width:100%!important;
+    overflow:hidden!important;
+  }
+  .mv-v1046-import .mv-v1046-chip{
+    max-width:100%!important;
+    overflow-wrap:anywhere!important;
+    word-break:break-word!important;
+  }
+  @media(max-width:767px){
+    .mv-v1046-import.mv-v1045-page{
+      padding-left:2px!important;
+      padding-right:2px!important;
+    }
+    .mv-v1046-import .mv-v1045-block{
+      gap:8px!important;
+    }
+    .mv-v1046-import .mv-v1045-block-title{
+      padding-left:2px!important;
+      padding-right:2px!important;
+    }
+    .mv-v1046-import .mv-v1045-card{
+      padding:8px!important;
+    }
+    .mv-v1046-import .mv-v1045-card .mv-btn{
+      max-width:100%!important;
+      white-space:normal!important;
+      overflow-wrap:anywhere!important;
+    }
+  }
+
+
+  /* IMPORTADORES — corrección estructural: la página debe usar el mismo
+     contenedor de contenido que Ofertas. El wrapper general de page.php
+     ya no debe encerrarla en .mv-content ni aplicar desplazamientos. */
+  body .mv-v1046-import.mv-v1045-page{
+    position:relative!important;
+    left:auto!important; right:auto!important;
+    transform:none!important;
+    translate:none!important;
+    width:100%!important;
+    max-width:1200px!important;
+    margin-left:auto!important;
+    margin-right:auto!important;
+    padding-left:6px!important;
+    padding-right:6px!important;
+    box-sizing:border-box!important;
+    overflow:visible!important;
+  }
+  body .mv-v1046-import.mv-v1045-page > *{
+    position:relative!important;
+    left:auto!important; right:auto!important;
+    transform:none!important;
+    translate:none!important;
+    width:100%!important;
+    max-width:100%!important;
+    margin-left:0!important; margin-right:0!important;
+    box-sizing:border-box!important;
+  }
+  body .mv-v1046-import .mv-v1045-hero-copy,
+  body .mv-v1046-import .mv-v1045-hero-media,
+  body .mv-v1046-import .mv-v1045-hero-actions,
+  body .mv-v1046-import .mv-v1045-cards,
+  body .mv-v1046-import .mv-v1046-form-wrap{
+    min-width:0!important; max-width:100%!important;
+    box-sizing:border-box!important;
+  }
+  @media(max-width:767px){
+    body .mv-v1046-import.mv-v1045-page{
+      width:100%!important; max-width:100%!important;
+      margin:0!important; padding-left:6px!important; padding-right:6px!important;
+    }
+    body .mv-v1046-import .mv-v1045-hero{
+      width:100%!important; max-width:100%!important;
+      margin:0 0 8px!important; padding:8px!important;
+      box-sizing:border-box!important; overflow:visible!important;
+    }
+    body .mv-v1046-import .mv-v1045-block,
+    body .mv-v1046-import .mv-v1046-form-wrap{
+      width:100%!important; max-width:100%!important;
+      margin:0 0 8px!important; padding:0!important;
+      box-sizing:border-box!important;
+    }
+    body .mv-v1046-import .mv-v1045-cards{
+      width:100%!important; max-width:100%!important;
+      grid-template-columns:minmax(0,1fr)!important;
+      margin:0!important; padding:0!important;
+    }
+    body .mv-v1046-import .mv-v1045-card{
+      width:100%!important; max-width:100%!important; min-width:0!important;
+      margin:0!important; padding:8px!important;
+      box-sizing:border-box!important; overflow:visible!important;
+    }
+    body .mv-v1046-import .mv-v1045-card *{
+      min-width:0!important; max-width:100%!important;
+      box-sizing:border-box!important;
+      overflow-wrap:anywhere!important; word-break:break-word!important;
+    }
+    body .mv-v1046-import .mv-v1045-hero *{
+      min-width:0!important; max-width:100%!important;
+      box-sizing:border-box!important;
+      overflow-wrap:anywhere!important; word-break:break-word!important;
+    }
+  }

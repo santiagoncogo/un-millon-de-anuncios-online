@@ -1,0 +1,81 @@
+
+    /* Capa A duplicada del header: ocultar/eliminar en cualquier viewport */
+    .mvh-desktop, #mvh-desktop, .mvx-desktop-header, #mvx-desktop-header,
+    .mvh-top, .mvh-main, .mvh-nav, .mvx-topbar, .mvx-mainbar, .mvx-navbar{
+        display:none !important; visibility:hidden !important;
+        height:0 !important; max-height:0 !important; overflow:hidden !important;
+        position:absolute !important; left:-99999px !important; top:-99999px !important;
+        pointer-events:none !important;
+    }
+    /* Nada de animaciones globales que retrasen la pintura inicial */
+    html.mv-prenav, html.mv-prenav body, html.mv-prenav body *{
+        animation-duration:0s !important;
+        animation-delay:0s !important;
+        transition-duration:0s !important;
+        transition-delay:0s !important;
+    }
+    /* Overlays / preloaders adicionales (Elementor, Divi, Astra, WPBakery, etc.) */
+    .elementor-loading, .elementor-preloader, .et_pb_preload, .astra-loader,
+    .wpb_preloader, .vc_preloader, .site-preloader, .page-loading-screen,
+    .pace, .pace-progress, #pace, #pace-progress,
+    .ct-preloader, .oxy-preloader, .breakdance-loader,
+    .mv-brand-splash, .mv-logo-splash, [data-loader], [data-preloader],
+    .loading-bar, .progress-bar-loader, .global-loader,
+    .splashscreen, #splashscreen, .splash-screen, #splash-screen,
+    .loading-screen, #loading-screen, .pre-loader, #pre-loader{
+        display:none !important; visibility:hidden !important; opacity:0 !important;
+        pointer-events:none !important; width:0 !important; height:0 !important;
+        position:absolute !important; left:-99999px !important; top:-99999px !important;
+    }
+    /* CRÍTICO v7.07: clamp inmediato del logo para eliminar el "flash" de logo
+       gigante que aparecía durante la transición entre páginas. Se inyecta al
+       inicio del <head> con !important y prioridad 1 para ganar la carrera al
+       primer paint antes de que carguen theme-overrides.css. */
+    .mv-brand-logo-frame, .mv-mobile-final-logo,
+    .mv-bar2-brand .mv-brand-logo-frame{
+        max-width:88px !important; max-height:88px !important;
+        width:auto !important; height:auto !important;
+        display:inline-flex !important; align-items:center; justify-content:center;
+        overflow:hidden !important;
+    }
+    .mv-brand-logo-frame img, .mv-brand-logo-frame svg,
+    .mv-mobile-final-logo img, .mv-mobile-final-logo svg,
+    .mv-brand-premium-img, .mv-mobile-final-logo-img{
+        max-width:56px !important; max-height:56px !important;
+        width:auto !important; height:auto !important;
+    }
+    @media (min-width:1024px){
+      .mv-brand-logo-frame{ max-width:64px !important; max-height:64px !important; }
+      .mv-brand-logo-frame img, .mv-brand-logo-frame svg, .mv-brand-premium-img{
+        max-width:48px !important; max-height:48px !important;
+      }
+    }
+    /* Sin transiciones de página: cero overlays, fades o splashs intermedios */
+    .mv-page-transition,.page-transition,[class*="page-transition"],
+    .mv-route-overlay,[class*="route-overlay"],
+    .mv-brand-splash,.mv-logo-splash,.brand-splash,.logo-splash,
+    .mv-intro-overlay,.mv-intro-screen,.app-splash,.site-splash,
+    .lovable-splash,.site-loader,.loader-overlay,
+    #preloader,.preloader,.page-preloader,.loading-overlay,
+    .mv-splash,.splash-screen{
+        display:none !important; visibility:hidden !important; opacity:0 !important;
+        pointer-events:none !important; width:0 !important; height:0 !important;
+        position:absolute !important; left:-99999px !important; top:-99999px !important;
+    }
+    /* Bloquea cualquier animación global sobre <html>/<body> que provoque
+       pantalla intermedia. La página debe pintarse instantáneamente. */
+    html, body{ opacity:1 !important; visibility:visible !important; animation:none !important; transition:none !important; }
+    /* Realce jerarquía: "Mi Cuenta" (principal) + "Publicar" (secundario) */
+    .mv-desktop-profile-pill{
+        background:var(--mv-gradient-primary,linear-gradient(135deg,hsl(145 63% 32%),hsl(145 63% 26%))) !important;
+        color:#fff !important;
+        box-shadow:0 8px 22px -10px hsl(145 63% 20% / .55) !important;
+        font-weight:700 !important;
+    }
+    .mv-desktop-profile-pill strong{ color:#fff !important; }
+    .mv-desktop-publish-pill{
+        background:var(--mv-gradient-accent,linear-gradient(135deg,hsl(330 65% 45%),hsl(330 65% 38%))) !important;
+        color:#fff !important;
+        font-weight:700 !important;
+    }
+    

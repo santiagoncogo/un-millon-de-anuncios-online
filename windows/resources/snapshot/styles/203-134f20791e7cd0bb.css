@@ -1,0 +1,48 @@
+
+@media(max-width:700px){
+  /* Bottom bar: from the right edge: Profile → Offers → Publication plans → Advertising plans → Publish. */
+  .mv-app-bottombar--complete .mv-abn-group--right{display:contents!important}
+  .mv-app-bottombar--complete .mv-abn-profile{order:10!important}
+  .mv-app-bottombar--complete .mv-abn-offers{order:9!important}
+  .mv-app-bottombar--complete .mv-abn-publication-plans{order:8!important}
+  .mv-app-bottombar--complete .mv-abn-advertising-plans{order:7!important}
+  .mv-app-bottombar--complete>.mv-abn-publish{order:6!important}
+  .mv-abn-publication-plans .mv-abn-lbl span,.mv-abn-advertising-plans .mv-abn-lbl span{display:block!important;white-space:nowrap!important}
+  .mv-abn-publication-plans .mv-abn-lbl,.mv-abn-advertising-plans .mv-abn-lbl{font-size:5.2px!important;line-height:1.02!important}
+
+  /* Más opciones: compact, opaque and correctly ordered. */
+  body.mv-v1050-fab-open .mv-wa-float,body.mv-v1050-fab-open .mv-wa-float-left,body.mv-v1050-fab-open .mv-whatsapp-float,
+  body.mv-v1050-fab-open .mv-v1042-theme-fab,body.mv-v1050-fab-open .mv-v1080-realestate,
+  body.mv-v1050-fab-open .mv-v1044-social-fab-wrap{display:inline-flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;background-color:var(--mv-card,#fff)!important;color:var(--mv-foreground,#172033)!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;right:8px!important;left:auto!important;filter:none!important}
+  body.mv-v1050-fab-open .mv-wa-float,body.mv-v1050-fab-open .mv-wa-float-left,body.mv-v1050-fab-open .mv-whatsapp-float{bottom:calc(116px + env(safe-area-inset-bottom,0px))!important}
+  body.mv-v1050-fab-open .mv-v1042-theme-fab{bottom:calc(158px + env(safe-area-inset-bottom,0px))!important}
+  body.mv-v1050-fab-open .mv-v1080-realestate{bottom:calc(200px + env(safe-area-inset-bottom,0px))!important}
+  body.mv-v1050-fab-open .mv-v1044-social-fab-wrap{display:block!important;bottom:calc(242px + env(safe-area-inset-bottom,0px))!important;overflow:visible!important}
+  body.mv-v1050-fab-open .mv-v1044-social-fab{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;opacity:1!important;visibility:visible!important}
+  body.mv-v1050-fab-open .mv-v1044-social-fab-wrap.is-open .mv-v1044-social-panel{position:fixed!important;right:8px!important;left:auto!important;top:auto!important;bottom:calc(286px + env(safe-area-inset-bottom,0px))!important;display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;width:34px!important;max-width:34px!important;max-height:180px!important;overflow-y:auto!important;overflow-x:hidden!important;flex-direction:column!important;align-items:center!important;gap:5px!important;padding:5px!important;z-index:2147483000!important;background:var(--mv-card,#fff)!important}
+  body.mv-v1050-fab-open .mv-v1044-social-fab-wrap.is-open .mv-v1044-social-links-row{display:flex!important;flex-direction:column!important;align-items:center!important;gap:5px!important;width:100%!important;direction:ltr!important}
+  body.mv-v1050-fab-open .mv-v1044-social-fab-wrap.is-open .mv-v1044-social-link{width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;flex:0 0 28px!important;opacity:1!important;visibility:visible!important}
+
+  /* Compact export: always below header, visible close button, internal scrolling only. */
+  #mv-v1076-export{padding:calc(62px + env(safe-area-inset-top,0px)) 10px 12px!important;align-items:start!important;justify-content:center!important;box-sizing:border-box!important}
+  #mv-v1076-export .mv-fe-export-card{position:relative!important;width:min(90vw,338px)!important;max-width:90vw!important;max-height:calc(100vh - 86px)!important;margin:0!important;padding:8px!important;border-radius:12px!important;overflow:auto!important;box-sizing:border-box!important}
+  #mv-v1076-export .mv-fe-export-card h3{font-size:13px!important;line-height:1.15!important;margin:0 34px 5px 0!important}
+  #mv-v1076-export .mv-fe-export-card p{font-size:8px!important;line-height:1.15!important;margin:0 0 5px!important}
+  #mv-v1076-export .mv-fe-export-card label{font-size:8.5px!important;line-height:1.1!important;padding:5px!important;margin:0 0 4px!important}
+  #mv-v1076-export .mv-fe-export-card small{font-size:7.4px!important;line-height:1.12!important;margin-top:2px!important}
+  #mv-v1076-export select,#mv-v1076-export input,#mv-v1076-export button{font-size:9px!important;min-height:28px!important;padding:4px 6px!important}
+  #mv-v1076-export .mv-export-formats{margin-top:8px!important;gap:6px!important}
+  #mv-v1076-export .mv-fe-export-x{position:sticky!important;float:right!important;top:0!important;right:0!important;z-index:2147483647!important;width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;font-size:22px!important;line-height:1!important;background:var(--mv-card,#fff)!important;color:inherit!important;border-radius:50%!important;cursor:pointer!important}
+
+  /* Plan management: no horizontal page scroll; table becomes compact cards. */
+  html,body{overflow-x:hidden!important}
+  .mv-v1084-manager{width:100%!important;max-width:100%!important;padding:10px!important;box-sizing:border-box!important;overflow-x:hidden!important}
+  .mv-v1084-manager header{margin-bottom:10px!important}.mv-v1084-manager h1{font-size:20px!important;line-height:1.15!important;margin:4px 0!important}
+  .mv-v1084-table-wrap{width:100%!important;overflow:visible!important}
+  .mv-v1084-table,.mv-v1084-table tbody,.mv-v1084-table tr,.mv-v1084-table td{display:block!important;width:100%!important;min-width:0!important;box-sizing:border-box!important}
+  .mv-v1084-table{font-size:10px!important;border:0!important}.mv-v1084-table thead{display:none!important}.mv-v1084-table tr{margin:0 0 8px!important;border:1px solid var(--mv-border,#dbe4df)!important;border-radius:10px!important;padding:6px!important;background:var(--mv-card,#fff)!important}.mv-v1084-table td{border:0!important;border-bottom:1px solid var(--mv-border,#dbe4df)!important;padding:5px 2px!important;overflow-wrap:anywhere!important}.mv-v1084-table td:last-child{border-bottom:0!important}.mv-v1084-table td:nth-child(1):before{content:'Usuario: ';font-weight:800}.mv-v1084-table td:nth-child(2):before{content:'Plan: ';font-weight:800}.mv-v1084-table td:nth-child(3):before{content:'Precio: ';font-weight:800}.mv-v1084-table td:nth-child(4):before{content:'Solicitud: ';font-weight:800}.mv-v1084-table td:nth-child(5):before{content:'Estado: ';font-weight:800}.mv-v1084-table td:nth-child(6):before{content:'Gestión: ';font-weight:800;display:block;margin-bottom:4px}.mv-v1084-action-form{grid-template-columns:1fr!important;gap:4px!important}.mv-v1084-action-form input,.mv-v1084-action-form select,.mv-v1084-action-form button{width:100%!important;max-width:100%!important;font-size:9px!important;min-width:0!important;box-sizing:border-box!important}
+}
+/* Analytics stays native-looking, responsive and readable. */
+.mv-v1085-insights-grid{align-items:start}.mv-v1085-card{min-height:0}.mv-v1085-list-row{align-items:center}.mv-v1085-list-row span{min-width:0}
+html.mv-dark .mv-v1085-analytics *,html[data-theme="dark"] .mv-v1085-analytics *{text-shadow:none!important}
+html.mv-dark .mv-v1085-source,html.mv-dark .mv-v1085-periods a,html.mv-dark .mv-v1085-empty,html[data-theme="dark"] .mv-v1085-source,html[data-theme="dark"] .mv-v1085-periods a,html[data-theme="dark"] .mv-v1085-empty{background:#172019!important;color:#f4f7f5!important;border-color:#3d5144!important}

@@ -1,0 +1,633 @@
+{
+  "schema_version": 1,
+  "languages": [
+    "es",
+    "en",
+    "fr",
+    "pt",
+    "zh",
+    "ar"
+  ],
+  "fields": {
+    "title": {
+      "es": "Título del anuncio",
+      "en": "Listing title",
+      "fr": "Titre de l’annonce",
+      "pt": "Título do anúncio",
+      "zh": "广告标题",
+      "ar": "عنوان الإعلان"
+    },
+    "content": {
+      "es": "Descripción completa",
+      "en": "Full description",
+      "fr": "Description complète",
+      "pt": "Descrição completa",
+      "zh": "完整描述",
+      "ar": "الوصف الكامل"
+    },
+    "excerpt": {
+      "es": "Resumen breve",
+      "en": "Short summary",
+      "fr": "Résumé bref",
+      "pt": "Resumo breve",
+      "zh": "简短摘要",
+      "ar": "ملخص موجز"
+    },
+    "category_id": {
+      "es": "Categoría",
+      "en": "Category",
+      "fr": "Catégorie",
+      "pt": "Categoria",
+      "zh": "分类",
+      "ar": "الفئة"
+    },
+    "subcategory_id": {
+      "es": "Subcategoría",
+      "en": "Subcategory",
+      "fr": "Sous-catégorie",
+      "pt": "Subcategoria",
+      "zh": "子分类",
+      "ar": "الفئة الفرعية"
+    },
+    "mv_condition": {
+      "es": "Estado del producto",
+      "en": "Item condition",
+      "fr": "État du produit",
+      "pt": "Estado do produto",
+      "zh": "商品状况",
+      "ar": "حالة المنتج"
+    },
+    "mv_price": {
+      "es": "Precio",
+      "en": "Price",
+      "fr": "Prix",
+      "pt": "Preço",
+      "zh": "价格",
+      "ar": "السعر"
+    },
+    "mv_currency": {
+      "es": "Moneda",
+      "en": "Currency",
+      "fr": "Devise",
+      "pt": "Moeda",
+      "zh": "货币",
+      "ar": "العملة"
+    },
+    "mv_is_offer": {
+      "es": "¿Quieres poner este anuncio en oferta?",
+      "en": "Offer a discount on this listing?",
+      "fr": "Proposer une promotion pour cette annonce ?",
+      "pt": "Quer colocar este anúncio em promoção?",
+      "zh": "是否为此广告提供优惠？",
+      "ar": "هل تريد تقديم عرض خاص لهذا الإعلان؟"
+    },
+    "mv_original_price": {
+      "es": "Precio original",
+      "en": "Original price",
+      "fr": "Prix d’origine",
+      "pt": "Preço original",
+      "zh": "原价",
+      "ar": "السعر الأصلي"
+    },
+    "mv_offer_price": {
+      "es": "Precio de oferta",
+      "en": "Sale price",
+      "fr": "Prix promotionnel",
+      "pt": "Preço promocional",
+      "zh": "优惠价",
+      "ar": "سعر العرض"
+    },
+    "mv_country": {
+      "es": "País",
+      "en": "Country",
+      "fr": "Pays",
+      "pt": "País",
+      "zh": "国家",
+      "ar": "البلد"
+    },
+    "mv_city": {
+      "es": "Ciudad",
+      "en": "City",
+      "fr": "Ville",
+      "pt": "Cidade",
+      "zh": "城市",
+      "ar": "المدينة"
+    },
+    "mv_address": {
+      "es": "Dirección o zona (opcional)",
+      "en": "Address or area (optional)",
+      "fr": "Adresse ou quartier (facultatif)",
+      "pt": "Morada ou zona (opcional)",
+      "zh": "地址或地区（可选）",
+      "ar": "العنوان أو المنطقة (اختياري)"
+    },
+    "mv_google_maps_url": {
+      "es": "Ubicación en Google Maps (opcional)",
+      "en": "Google Maps location (optional)",
+      "fr": "Lieu sur Google Maps (facultatif)",
+      "pt": "Localização no Google Maps (opcional)",
+      "zh": "Google 地图位置（可选）",
+      "ar": "الموقع على خرائط Google (اختياري)"
+    },
+    "mv_phone": {
+      "es": "Teléfono de contacto",
+      "en": "Contact phone",
+      "fr": "Téléphone de contact",
+      "pt": "Telefone de contacto",
+      "zh": "联系电话",
+      "ar": "هاتف الاتصال"
+    },
+    "mv_whatsapp": {
+      "es": "WhatsApp (opcional)",
+      "en": "WhatsApp (optional)",
+      "fr": "WhatsApp (facultatif)",
+      "pt": "WhatsApp (opcional)",
+      "zh": "WhatsApp（可选）",
+      "ar": "واتساب (اختياري)"
+    },
+    "mv_email": {
+      "es": "Email de contacto (opcional)",
+      "en": "Contact email (optional)",
+      "fr": "E-mail de contact (facultatif)",
+      "pt": "Email de contacto (opcional)",
+      "zh": "联系邮箱（可选）",
+      "ar": "البريد الإلكتروني للتواصل (اختياري)"
+    },
+    "featured_image": {
+      "es": "Imagen destacada",
+      "en": "Main image",
+      "fr": "Image principale",
+      "pt": "Imagem principal",
+      "zh": "主图",
+      "ar": "الصورة الرئيسية"
+    },
+    "gallery[]": {
+      "es": "Galería de imágenes",
+      "en": "Image gallery",
+      "fr": "Galerie d’images",
+      "pt": "Galeria de imagens",
+      "zh": "图片库",
+      "ar": "معرض الصور"
+    },
+    "videos[]": {
+      "es": "Vídeos del anuncio (opcional)",
+      "en": "Listing videos (optional)",
+      "fr": "Vidéos de l’annonce (facultatif)",
+      "pt": "Vídeos do anúncio (opcional)",
+      "zh": "广告视频（可选）",
+      "ar": "فيديوهات الإعلان (اختياري)"
+    },
+    "needs_flyer": {
+      "es": "Solicitar un flyer",
+      "en": "Request a promotional flyer",
+      "fr": "Demander un flyer publicitaire",
+      "pt": "Pedir um flyer publicitário",
+      "zh": "申请宣传海报",
+      "ar": "طلب ملصق إعلاني"
+    },
+    "flyer_details": {
+      "es": "Detalles para el flyer",
+      "en": "Details for the flyer",
+      "fr": "Détails pour le flyer",
+      "pt": "Detalhes para o flyer",
+      "zh": "海报设计要求",
+      "ar": "تفاصيل الملصق"
+    },
+    "flyer_images": {
+      "es": "Imágenes que quieres que aparezcan",
+      "en": "Images to include",
+      "fr": "Images à inclure",
+      "pt": "Imagens a incluir",
+      "zh": "需要包含的图片",
+      "ar": "الصور المراد إدراجها"
+    },
+    "mv_tags": {
+      "es": "Etiquetas (opcional, separadas por coma)",
+      "en": "Tags (optional, comma-separated)",
+      "fr": "Mots-clés (facultatifs, séparés par des virgules)",
+      "pt": "Etiquetas (opcional, separadas por vírgulas)",
+      "zh": "标签（可选，以逗号分隔）",
+      "ar": "الوسوم (اختيارية، تفصل بينها فواصل)"
+    },
+    "_uma_whatsapp": {
+      "es": "WhatsApp (número)",
+      "en": "WhatsApp number",
+      "fr": "Numéro WhatsApp",
+      "pt": "Número de WhatsApp",
+      "zh": "WhatsApp 号码",
+      "ar": "رقم واتساب"
+    },
+    "_uma_whatsapp_group": {
+      "es": "Grupo de WhatsApp (enlace)",
+      "en": "WhatsApp group link",
+      "fr": "Lien du groupe WhatsApp",
+      "pt": "Ligação do grupo de WhatsApp",
+      "zh": "WhatsApp 群组链接",
+      "ar": "رابط مجموعة واتساب"
+    },
+    "_uma_whatsapp_channel": {
+      "es": "Canal de WhatsApp (enlace)",
+      "en": "WhatsApp channel link",
+      "fr": "Lien de la chaîne WhatsApp",
+      "pt": "Ligação do canal de WhatsApp",
+      "zh": "WhatsApp 频道链接",
+      "ar": "رابط قناة واتساب"
+    },
+    "_uma_facebook": {
+      "es": "Facebook",
+      "en": "Facebook",
+      "fr": "Facebook",
+      "pt": "Facebook",
+      "zh": "Facebook",
+      "ar": "فيسبوك"
+    },
+    "_uma_instagram": {
+      "es": "Instagram",
+      "en": "Instagram",
+      "fr": "Instagram",
+      "pt": "Instagram",
+      "zh": "Instagram",
+      "ar": "إنستغرام"
+    },
+    "_uma_tiktok": {
+      "es": "TikTok",
+      "en": "TikTok",
+      "fr": "TikTok",
+      "pt": "TikTok",
+      "zh": "TikTok",
+      "ar": "تيك توك"
+    },
+    "_uma_links_public": {
+      "es": "Mostrar mis enlaces en el anuncio",
+      "en": "Show my links in the listing",
+      "fr": "Afficher mes liens dans l’annonce",
+      "pt": "Mostrar as minhas ligações no anúncio",
+      "zh": "在广告中显示我的链接",
+      "ar": "إظهار روابطي في الإعلان"
+    },
+    "mv_accept_responsibility": {
+      "es": "Acepto la responsabilidad por el contenido de este anuncio",
+      "en": "I accept responsibility for the content of this listing",
+      "fr": "J’accepte la responsabilité du contenu de cette annonce",
+      "pt": "Aceito a responsabilidade pelo conteúdo deste anúncio",
+      "zh": "我同意对本广告的内容承担责任",
+      "ar": "أتحمل المسؤولية عن محتوى هذا الإعلان"
+    }
+  },
+  "categories": {
+    "48": {
+      "es": "Agencias de viaje",
+      "en": "Travel agencies",
+      "fr": "Agences de voyages",
+      "pt": "Agências de viagens",
+      "zh": "旅行社",
+      "ar": "وكالات السفر"
+    },
+    "427": {
+      "es": "Agricultura y ganadería",
+      "en": "Agriculture and livestock",
+      "fr": "Agriculture et élevage",
+      "pt": "Agricultura e pecuária",
+      "zh": "农业与畜牧业",
+      "ar": "الزراعة وتربية المواشي"
+    },
+    "437": {
+      "es": "Animales",
+      "en": "Animals",
+      "fr": "Animaux",
+      "pt": "Animais",
+      "zh": "动物",
+      "ar": "الحيوانات"
+    },
+    "724": {
+      "es": "Anuncios",
+      "en": "Listings",
+      "fr": "Annonces",
+      "pt": "Anúncios",
+      "zh": "分类广告",
+      "ar": "الإعلانات"
+    },
+    "37": {
+      "es": "Bancos",
+      "en": "Banks",
+      "fr": "Banques",
+      "pt": "Bancos",
+      "zh": "银行",
+      "ar": "البنوك"
+    },
+    "92": {
+      "es": "Belleza",
+      "en": "Beauty",
+      "fr": "Beauté",
+      "pt": "Beleza",
+      "zh": "美容",
+      "ar": "الجمال"
+    },
+    "415": {
+      "es": "Construcción",
+      "en": "Construction",
+      "fr": "Construction",
+      "pt": "Construção",
+      "zh": "建筑",
+      "ar": "البناء"
+    },
+    "86": {
+      "es": "Deporte y Ocio",
+      "en": "Sports and leisure",
+      "fr": "Sports et loisirs",
+      "pt": "Desporto e lazer",
+      "zh": "体育与休闲",
+      "ar": "الرياضة والترفيه"
+    },
+    "82": {
+      "es": "Educación",
+      "en": "Education",
+      "fr": "Éducation",
+      "pt": "Educação",
+      "zh": "教育",
+      "ar": "التعليم"
+    },
+    "19": {
+      "es": "Electrónica",
+      "en": "Electronics",
+      "fr": "Électronique",
+      "pt": "Eletrónica",
+      "zh": "电子产品",
+      "ar": "الإلكترونيات"
+    },
+    "26": {
+      "es": "Empleo",
+      "en": "Jobs",
+      "fr": "Emploi",
+      "pt": "Emprego",
+      "zh": "招聘求职",
+      "ar": "الوظائف"
+    },
+    "32": {
+      "es": "Empresas",
+      "en": "Companies",
+      "fr": "Entreprises",
+      "pt": "Empresas",
+      "zh": "企业",
+      "ar": "الشركات"
+    },
+    "78": {
+      "es": "Hoteles",
+      "en": "Hotels",
+      "fr": "Hôtels",
+      "pt": "Hotéis",
+      "zh": "酒店",
+      "ar": "الفنادق"
+    },
+    "374": {
+      "es": "Informática",
+      "en": "Computing",
+      "fr": "Informatique",
+      "pt": "Informática",
+      "zh": "计算机与信息技术",
+      "ar": "الحوسبة"
+    },
+    "12": {
+      "es": "Inmobiliaria",
+      "en": "Real estate",
+      "fr": "Immobilier",
+      "pt": "Imobiliário",
+      "zh": "房地产",
+      "ar": "العقارات"
+    },
+    "54": {
+      "es": "Muebles y hogar",
+      "en": "Furniture and home",
+      "fr": "Meubles et maison",
+      "pt": "Móveis e casa",
+      "zh": "家具与家居",
+      "ar": "الأثاث والمنزل"
+    },
+    "100": {
+      "es": "Restaurantes",
+      "en": "Restaurants",
+      "fr": "Restaurants",
+      "pt": "Restaurantes",
+      "zh": "餐厅",
+      "ar": "المطاعم"
+    },
+    "59": {
+      "es": "Ropa",
+      "en": "Clothing",
+      "fr": "Vêtements",
+      "pt": "Roupa",
+      "zh": "服装",
+      "ar": "الملابس"
+    },
+    "70": {
+      "es": "Salud",
+      "en": "Health",
+      "fr": "Santé",
+      "pt": "Saúde",
+      "zh": "健康",
+      "ar": "الصحة"
+    },
+    "42": {
+      "es": "Seguros",
+      "en": "Insurance",
+      "fr": "Assurances",
+      "pt": "Seguros",
+      "zh": "保险",
+      "ar": "التأمين"
+    },
+    "63": {
+      "es": "Servicios",
+      "en": "Services",
+      "fr": "Services",
+      "pt": "Serviços",
+      "zh": "服务",
+      "ar": "الخدمات"
+    },
+    "294": {
+      "es": "Servicios internos de nuestra empresa",
+      "en": "Our company’s internal services",
+      "fr": "Services internes de notre entreprise",
+      "pt": "Serviços internos da nossa empresa",
+      "zh": "本公司内部服务",
+      "ar": "الخدمات الداخلية لشركتنا"
+    },
+    "74": {
+      "es": "Supermercados",
+      "en": "Supermarkets",
+      "fr": "Supermarchés",
+      "pt": "Supermercados",
+      "zh": "超市",
+      "ar": "محلات السوبرماركت"
+    },
+    "364": {
+      "es": "Telefonía",
+      "en": "Phones and telecommunications",
+      "fr": "Téléphonie",
+      "pt": "Telefonia",
+      "zh": "电话与通信",
+      "ar": "الاتصالات الهاتفية"
+    },
+    "406": {
+      "es": "Transporte y logística",
+      "en": "Transport and logistics",
+      "fr": "Transport et logistique",
+      "pt": "Transportes e logística",
+      "zh": "运输与物流",
+      "ar": "النقل والخدمات اللوجستية"
+    },
+    "2": {
+      "es": "Vehículos",
+      "en": "Vehicles",
+      "fr": "Véhicules",
+      "pt": "Veículos",
+      "zh": "车辆",
+      "ar": "المركبات"
+    }
+  },
+  "options": {
+    "mv_condition": {
+      "": {
+        "es": "Sin especificar",
+        "en": "Not specified",
+        "fr": "Non précisé",
+        "pt": "Não especificado",
+        "zh": "未指定",
+        "ar": "غير محدد"
+      },
+      "nuevo": {
+        "es": "Nuevo",
+        "en": "New",
+        "fr": "Neuf",
+        "pt": "Novo",
+        "zh": "全新",
+        "ar": "جديد"
+      },
+      "como-nuevo": {
+        "es": "Como nuevo",
+        "en": "Like new",
+        "fr": "Comme neuf",
+        "pt": "Como novo",
+        "zh": "几乎全新",
+        "ar": "كالجديد"
+      },
+      "usado": {
+        "es": "Usado",
+        "en": "Used",
+        "fr": "D’occasion",
+        "pt": "Usado",
+        "zh": "二手",
+        "ar": "مستعمل"
+      },
+      "reacondicionado": {
+        "es": "Reacondicionado",
+        "en": "Refurbished",
+        "fr": "Reconditionné",
+        "pt": "Recondicionado",
+        "zh": "翻新",
+        "ar": "مجدّد"
+      }
+    },
+    "mv_is_offer": {
+      "0": {
+        "es": "No",
+        "en": "No",
+        "fr": "Non",
+        "pt": "Não",
+        "zh": "否",
+        "ar": "لا"
+      },
+      "1": {
+        "es": "Sí",
+        "en": "Yes",
+        "fr": "Oui",
+        "pt": "Sim",
+        "zh": "是",
+        "ar": "نعم"
+      }
+    },
+    "mv_currency": {
+      "XAF": {
+        "es": "XAF (FCFA)",
+        "en": "XAF (CFA franc)",
+        "fr": "XAF (FCFA)",
+        "pt": "XAF (franco CFA)",
+        "zh": "XAF（中非法郎）",
+        "ar": "XAF (فرنك وسط إفريقيا)"
+      },
+      "EUR": {
+        "es": "EUR (€)",
+        "en": "EUR (€)",
+        "fr": "EUR (€)",
+        "pt": "EUR (€)",
+        "zh": "EUR (€)",
+        "ar": "EUR (€)"
+      },
+      "USD": {
+        "es": "USD ($)",
+        "en": "USD ($)",
+        "fr": "USD ($)",
+        "pt": "USD ($)",
+        "zh": "USD ($)",
+        "ar": "USD ($)"
+      }
+    }
+  },
+  "messages": {
+    "chooseCategory": {
+      "es": "Selecciona una categoría",
+      "en": "Choose a category",
+      "fr": "Choisissez une catégorie",
+      "pt": "Escolha uma categoria",
+      "zh": "选择分类",
+      "ar": "اختر فئة"
+    },
+    "chooseSubcategory": {
+      "es": "Selecciona una subcategoría",
+      "en": "Choose a subcategory",
+      "fr": "Choisissez une sous-catégorie",
+      "pt": "Escolha uma subcategoria",
+      "zh": "选择子分类",
+      "ar": "اختر فئة فرعية"
+    },
+    "chooseCategoryFirst": {
+      "es": "Selecciona primero una categoría",
+      "en": "Choose a category first",
+      "fr": "Choisissez d’abord une catégorie",
+      "pt": "Escolha primeiro uma categoria",
+      "zh": "请先选择分类",
+      "ar": "اختر فئة أولاً"
+    },
+    "chooseCountry": {
+      "es": "Selecciona un país",
+      "en": "Choose a country",
+      "fr": "Choisissez un pays",
+      "pt": "Escolha um país",
+      "zh": "选择国家",
+      "ar": "اختر بلداً"
+    },
+    "savedChoice": {
+      "es": "Selección guardada pendiente de revisión",
+      "en": "Saved selection to review",
+      "fr": "Choix enregistré à vérifier",
+      "pt": "Seleção guardada a rever",
+      "zh": "待检查的已保存选项",
+      "ar": "اختيار محفوظ للمراجعة"
+    },
+    "oldSelection": {
+      "es": "Se conserva una opción guardada que ya no está disponible. Revísala antes de enviar.",
+      "en": "A saved option is no longer available and has been kept. Review it before submitting.",
+      "fr": "Un choix enregistré n’est plus disponible et a été conservé. Vérifiez-le avant l’envoi.",
+      "pt": "Uma opção guardada já não está disponível e foi mantida. Reveja-a antes de enviar.",
+      "zh": "已保留一个不再可用的选项。请在提交前检查。",
+      "ar": "تم الاحتفاظ باختيار محفوظ لم يعد متاحاً. راجعه قبل الإرسال."
+    },
+    "subcategoryOriginal": {
+      "es": "Las subcategorías conservan sus nombres originales del catálogo. El contenido de tus anuncios no se traduce automáticamente.",
+      "en": "Subcategories keep their original catalogue names. Your listing content is not translated automatically.",
+      "fr": "Les sous-catégories conservent leurs noms d’origine du catalogue. Le contenu de vos annonces n’est pas traduit automatiquement.",
+      "pt": "As subcategorias mantêm os nomes originais do catálogo. O conteúdo dos seus anúncios não é traduzido automaticamente.",
+      "zh": "子分类保留目录中的原始名称。您的广告内容不会自动翻译。",
+      "ar": "تحتفظ الفئات الفرعية بأسمائها الأصلية في الدليل. لا تُترجم محتويات إعلاناتك تلقائياً."
+    }
+  }
+}

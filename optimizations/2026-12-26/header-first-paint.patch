@@ -1,0 +1,48 @@
+--- a/assets/header-b.js
++++ b/assets/header-b.js
+@@ -119,10 +119,12 @@
+     if (!track || !loop || !viewport || !control) return;
+     var speed = Math.max(10,Math.min(100,parseFloat(strip.getAttribute('data-speed')) || 42));
+     var length = 0, offset = 0, frame = 0, previousTime = 0, manualPause = false, hoverPause = false, focusPause = false;
++    // Keep the first paint stationary; animation is decorative and may wait for load.
++    var firstPaintSettled = false;
+     var motion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+     function reduced() { return strip.getAttribute('data-motion') === 'static' || !!(motion && motion.matches); }
+     function stop() { if (frame) window.cancelAnimationFrame(frame); frame = 0; previousTime = 0; }
+-    function canMove() { return !document.hidden && !manualPause && !hoverPause && !focusPause && !reduced() && length > 0; }
++    function canMove() { return firstPaintSettled && !document.hidden && !manualPause && !hoverPause && !focusPause && !reduced() && length > 0; }
+     function advance(time) {
+       frame = 0;
+       if (!canMove()) { previousTime = 0; return; }
+@@ -164,6 +166,16 @@
+     if (motion && motion.addEventListener) motion.addEventListener('change',measure);
+     if (window.ResizeObserver) { var observer = new ResizeObserver(measure); observer.observe(loop); }
+     measure();
++    // A slow request or font cannot make the announcement track jump during initial rendering.
++    // No dependency or network request: the existing pause, accessibility and visibility logic is preserved.
++    function settleFirstPaint() {
++      window.setTimeout(function () {
++        firstPaintSettled = true;
++        measure();
++      }, 1600);
++    }
++    if (document.readyState === 'complete') settleFirstPaint();
++    else window.addEventListener('load',settleFirstPaint,{once:true});
+   }
+   initAnnouncementStrip();
+   var lastContactFocus = null;
+--- a/assets/header-b.css
++++ b/assets/header-b.css
+@@ -609,3 +609,12 @@
+     color: #fff !important; stroke: #fff !important; fill: none !important;
+   }
+ }
++
++/* UMA2027: stability of the existing header, no palette or layout replacement. */
++#uma-header-b .umahb-announcement-viewport{min-width:0;overflow:hidden;white-space:nowrap}
++#uma-header-b .umahb-announcement-track{flex-shrink:0;white-space:nowrap}
++#uma-header-b [data-umahb-clock-time],#uma-header-b .uma-ticker-figures,#uma-header-b .uma-ticker-place{font-variant-numeric:tabular-nums}
++#uma-header-b [data-umahb-clock-date],#uma-header-b [data-umahb-clock-time]{unicode-bidi:isolate}
++@media (min-width:1024px) and (max-width:1450px){
++  #uma-header-b .mv-desktop-master-clock [data-umahb-clock-date]{min-block-size:2lh}
++}

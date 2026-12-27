@@ -28,8 +28,8 @@ void main(){
     final store=UmaStore(account:_FormSession());
     await tester.pumpWidget(MaterialApp(home:DirectoryFormPage(s:store,initialType:'hotel')));
     await tester.pumpAndSettle();
-    expect(find.byWidgetPredicate((w)=>w is TextField&&w.decoration?.labelText=='Habitaciones'),findsOneWidget);
-    expect(find.byWidgetPredicate((w)=>w is TextField&&w.decoration?.labelText=='Sector'),findsNothing);
+    expect(find.byWidgetPredicate((w)=>w is TextField&&w.decoration?.label is UmaLabel&&(w.decoration!.label as UmaLabel).data=='Habitaciones'),findsOneWidget);
+    expect(find.byWidgetPredicate((w)=>w is TextField&&w.decoration?.label is UmaLabel&&(w.decoration!.label as UmaLabel).data=='Sector'),findsNothing);
     expect(find.text('Malabo'),findsNothing);
     await tester.ensureVisible(find.text('Bioko Norte'));
     await tester.tap(find.text('Bioko Norte'));

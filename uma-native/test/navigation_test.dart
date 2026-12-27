@@ -21,12 +21,14 @@ void main(){
   await tester.pump();
   expect(find.text('Bienvenido a Un Millón de Anuncios'),findsOneWidget);
   expect(tester.takeException(),isNull);
+  for(final key in primaryKeys){expect(find.byKey(ValueKey('nav-$key')),findsOneWidget);expect(tester.getRect(find.byKey(ValueKey('nav-$key'))).width,greaterThanOrEqualTo(60));}
+  expect(find.byKey(const ValueKey('static-ad-slot')),findsOneWidget);
   await tester.tap(find.byTooltip('Abrir menú').first);await tester.pumpAndSettle();
   await tester.tap(find.widgetWithText(ListTile,'Transporte').first);await tester.pumpAndSettle();
   expect(find.text('Transporte y movilidad'),findsOneWidget);expect(find.text('Actualizar mi ubicación'),findsOneWidget);
   expect(tester.takeException(),isNull);
   await tester.tap(find.byTooltip('Abrir menú').first);await tester.pumpAndSettle();
-  await tester.tap(find.widgetWithText(ListTile,'Cuenta').first);await tester.pumpAndSettle();
+  await tester.tap(find.widgetWithText(ListTile,'Mi cuenta').first);await tester.pumpAndSettle();
   expect(find.text('Mi cuenta'),findsOneWidget);expect(tester.takeException(),isNull);
   await tester.tap(find.byTooltip('Abrir menú').first);await tester.pumpAndSettle();
   await tester.tap(find.widgetWithText(ListTile,'Directorios').first);await tester.pumpAndSettle();

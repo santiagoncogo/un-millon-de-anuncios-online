@@ -55,7 +55,7 @@ class PublicApi {
  final HttpClient client;
  PublicApi([HttpClient? client]):client=client??HttpClient() {this.client.connectionTimeout=const Duration(seconds:10);}
  Future<Obj> get(String path,{Map<String,String>? query}) async {
-  if(!RegExp(r'^/wp-json/uma/v1/(listings|directories|categories|plans|featured|public-metrics|app/config|transport/live|transport/gps/nearby)$|^/wp-json/uma-offline/v[12]/(catalog|version|capabilities)$').hasMatch(path))throw StateError('Recurso no permitido');
+  if(!RegExp(r'^/wp-json/uma/v1/(listings(?:/\d+)?|directories|categories|plans|featured|public-metrics|advertising|reviews|comments|reactions/\d+|app/config|transport/live|transport/gps/nearby)$|^/wp-json/uma-offline/v[12]/(catalog|version|capabilities)$').hasMatch(path))throw StateError('Recurso no permitido');
   final uri=Uri.https(host,path,query);final request=await client.getUrl(uri).timeout(const Duration(seconds:12));request.followRedirects=false;request.headers.set(HttpHeaders.acceptHeader,'application/json');
   final res=await request.close().timeout(const Duration(seconds:15));if(res.statusCode!=200){await res.drain<void>();throw HttpException('HTTP ${res.statusCode}');}
   final chunks=<int>[];await for(final c in res.timeout(const Duration(seconds:15))){if(chunks.length+c.length>2500000)throw const FormatException('Respuesta demasiado grande');chunks.addAll(c);}
@@ -81,7 +81,7 @@ class UmaStore extends ChangeNotifier {
  String _draftScope='guest';
  void _accountChanged(){final next=account.connected&&account.profile['id']!=null?'user.${account.profile['id']}':'guest';if(next!=_draftScope){_draftScope=next;draft={};unawaited(_loadDraft(next));}notifyListeners();}
  Future<void> _loadDraft(String scope)async{try{String? stored=await secure.read(key:'uma.native.private.draft.$scope');if(stored==null&&scope=='guest'){stored=await secure.read(key:'uma.native.private.draft');if(stored!=null)await secure.write(key:'uma.native.private.draft.guest',value:stored);}final result=obj(jsonDecode(stored??'{}'));if(_draftScope==scope){draft=result;notifyListeners();}}catch(_){}}
- Obj catalog={};List<Listing> listings=[];Set<String> favorites={};
+ Obj catalog={},metrics={};List<Obj> advertising=[];List<Listing> listings=[];Set<String> favorites={};
  String lang='es';bool dark=false,loading=false,ready=false,online=false;
  DateTime? lastSync;String message='Conectando al catálogo…';Obj draft={};
  late SharedPreferences prefs;
@@ -95,12 +95,14 @@ class UmaStore extends ChangeNotifier {
   try{final c=obj(jsonDecode(prefs.getString('uma.native.public.v1')??'{}'));lastSync=DateTime.tryParse(txt(c['at']));revision=txt(c['revision']);if(lastSync!=null&&DateTime.now().difference(lastSync!)<const Duration(days:2)){listings=objs(c['items']).map(Listing.new).where((l)=>l.live).toList();}}catch(_){}
   // Private drafts are never saved in public cache or cleartext preferences.
   await _loadDraft('guest');
+  try{final old=obj(jsonDecode(prefs.getString('uma.native.presentation.v1')??'{}'));final at=DateTime.tryParse(txt(old['at']));if(at!=null&&DateTime.now().difference(at)<const Duration(hours:12)){advertising=publicAds(old['ads']);metrics=obj(old['metrics']);}}catch(_){}
   ready=true;message=listings.isEmpty?'Sin catálogo local. Conéctate para actualizar.':'Mostrando copia local';notifyListeners();
   if(synchronize){unawaited(account.restore());unawaited(refresh());retry=Timer.periodic(const Duration(seconds:60),(_){unawaited(refresh());});network=Connectivity().onConnectivityChanged.listen((results){if(results.any((r)=>r!=ConnectivityResult.none))unawaited(refresh());},onError:(_){ });}
  }
  Future<void> refresh() => _flight??=_refresh().whenComplete((){_flight=null;});
  Future<void> _refresh() async {
   if(account.connected)unawaited(account.refresh());
+  unawaited(refreshPresentation());
   loading=true;notifyListeners();
   try{
    String serverRevision='';
@@ -114,13 +116,40 @@ class UmaStore extends ChangeNotifier {
   }catch(_){online=false;message=listings.isEmpty?'No se pudo conectar. Reintentar.':'Sin conexión al catálogo · datos guardados';}
   finally{loading=false;notifyListeners();}
  }
+ Future<void>? _presentation;bool _disposed=false;
+ Future<void> refreshPresentation()=>_presentation??=_loadPresentation().whenComplete(()=>_presentation=null);
+ Future<void> _loadPresentation()async{
+  try{
+   final data=await Future.wait([api.get('/wp-json/uma/v1/advertising',query:{'lang':lang}),api.get('/wp-json/uma/v1/public-metrics')]);
+   advertising=publicAds(obj(data[0]['data'])['items']);metrics=obj(data[1]['values']??obj(data[1]['data'])['values']);
+   if(ready){await prefs.setString('uma.native.presentation.v1',jsonEncode({'at':DateTime.now().toIso8601String(),'ads':advertising,'metrics':metrics}));}
+   if(!_disposed)notifyListeners();
+  }catch(_){}
+ }
  Future<void> favorite(String id)async { if(favorites.contains(id)){favorites.remove(id);}else{favorites.add(id);}notifyListeners();await prefs.setStringList('uma.native.favorites',favorites.toList());}
- Future<void> language(String v)async{if(!['es','fr','en','pt','zh','ar'].contains(v))return;lang=v;notifyListeners();await prefs.setString('uma.native.lang',v);}
+ Future<void> language(String v)async{if(!['es','fr','en','pt','zh','ar'].contains(v))return;lang=v;notifyListeners();await prefs.setString('uma.native.lang',v);unawaited(refreshPresentation());}
  Future<void> theme()async{dark=!dark;notifyListeners();await prefs.setBool('uma.native.dark',dark);}
  Future<void> saveDraft(Obj v)async{await secure.write(key:'uma.native.private.draft.$_draftScope',value:jsonEncode(v));draft=Map.of(v);notifyListeners();}
  List<Obj> get routes=>objs(catalog['routes']).where((r)=>permittedRoute(txt(r['path']))).toList();
  List<Obj> get categories=>objs(catalog['categories']);
  List<Obj> get campaigns=>objs(catalog['campaigns']);
+ List<Obj> get activeAds=>publicAds(advertising);
+ List<Listing> related(Listing l){final ids=l.categories.map((a)=>txt(a['id'])).toSet();return listings.where((a)=>a.id!=l.id&&a.live&&a.categories.any((c)=>ids.contains(txt(c['id'])))).take(8).toList();}
  String label(String key,String fallback){return txt(obj(obj(catalog['translations'])[lang])[key]).isEmpty?fallback:txt(obj(obj(catalog['translations'])[lang])[key]);}
- @override void dispose(){retry?.cancel();network?.cancel();account.removeListener(_accountChanged);account.dispose();super.dispose();}
+ @override void dispose(){_disposed=true;retry?.cancel();network?.cancel();account.removeListener(_accountChanged);account.dispose();super.dispose();}
 }
+
+// The API is authoritative; reject expired, non-HTTPS and non-home-top entries.
+List<Obj> publicAds(dynamic value,{DateTime? now}){
+ final time=now??DateTime.now();return objs(value).where((a){
+  final start=DateTime.tryParse(txt(a['start'])),end=DateTime.tryParse(txt(a['end']));
+  return txt(a['position'])=='home_top'&&validSite(txt(a['image']))&&(start==null||!start.isAfter(time))&&(end==null||end.isAfter(time));
+ }).take(12).toList();
+}
+Uri? listingDirections(Listing x){
+ final lat=double.tryParse(txt(x.location['latitude'])),lon=double.tryParse(txt(x.location['longitude']));
+ final precise=lat!=null&&lon!=null&&lat.isFinite&&lon.isFinite&&lat.abs()<=90&&lon.abs()<=180&&(lat!=0||lon!=0);
+ final dest=precise?'$lat,$lon':[clean(x.location['address']),x.city,x.country].where((a)=>a.isNotEmpty).join(', ');
+ if(dest.isEmpty)return null;return Uri.https('www.google.com','/maps/dir/',{'api':'1','destination':dest});
+}
+List<Obj> listingReviews(dynamic value,String id)=>objs(value).where((x)=>txt(x['listing_id'])==id).toList();

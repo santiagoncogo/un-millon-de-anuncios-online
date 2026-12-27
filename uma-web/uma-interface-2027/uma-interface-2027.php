@@ -2,7 +2,7 @@
 /**
  * Plugin Name: UMA 2027 · Nueva interfaz
  * Description: Portada UMA reversible, con catálogo real, enlaces originales y conexión autenticada nativa.
- * Version: 0.1.3
+ * Version: 0.1.4
  * Author: Un Millón de Anuncios
  */
 defined('ABSPATH') || exit;

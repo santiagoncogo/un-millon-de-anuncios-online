@@ -18,10 +18,13 @@ if (root/'android').exists() and not o.windows_only:
  ns='http://schemas.android.com/apk/res/android';ET.register_namespace('android',ns);p=root/'android/app/src/main/AndroidManifest.xml';doc=ET.parse(p);r=doc.getroot()
  for name in ['INTERNET','ACCESS_COARSE_LOCATION','ACCESS_FINE_LOCATION','POST_NOTIFICATIONS','CAMERA']:
   r.insert(0,ET.Element('uses-permission',{f'{{{ns}}}name':'android.permission.'+name}))
- r.insert(0,ET.Element('uses-feature',{f'{{{ns}}}name':'android.hardware.camera',f'{{{ns}}}required':'false'}))
+ for feature in ['camera','camera.autofocus','location','location.gps','location.network']:
+  r.insert(0,ET.Element('uses-feature',{f'{{{ns}}}name':'android.hardware.'+feature,f'{{{ns}}}required':'false'}))
  app=r.find('application');app.set(f'{{{ns}}}label','UMA Laboratorio' if o.lab else 'Un Millón de Anuncios');app.set(f'{{{ns}}}usesCleartextTraffic','false')
  for name,value in [('firebase_messaging_auto_init_enabled','false'),('firebase_analytics_collection_enabled','false'),('com.google.firebase.messaging.default_notification_channel_id','uma_public_updates')]:
   ET.SubElement(app,'meta-data',{f'{{{ns}}}name':name,f'{{{ns}}}value':value})
+ ET.SubElement(app,'meta-data',{f'{{{ns}}}name':'com.google.firebase.messaging.default_notification_icon',f'{{{ns}}}resource':'@drawable/uma_notification'})
+ icon=root/'android/app/src/main/res/drawable/uma_notification.xml';icon.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(root/'tools/android/uma_notification.xml',icon)
  service=ET.SubElement(app,'service',{f'{{{ns}}}name':'com.unmillondeanuncios.app.UmaMessagingService',f'{{{ns}}}exported':'false'})
  event=ET.SubElement(service,'intent-filter')
  ET.SubElement(event,'action',{f'{{{ns}}}name':'com.google.firebase.MESSAGING_EVENT'})

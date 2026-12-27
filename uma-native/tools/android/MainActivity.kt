@@ -65,6 +65,10 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "uma/push").setMethodCallHandler { call,result ->
             when(call.method) {
                 "status" -> result.success(UmaPush.enabled(applicationContext))
+                "diagnostics" -> result.success(UmaPush.diagnostics(applicationContext))
+                "testLocal" -> result.success(UmaPush.localTest(applicationContext))
+                "openSettings" -> result.success(UmaPush.settings(applicationContext))
+                "pair" -> UmaPush.pair(applicationContext) { runOnUiThread { result.success(it) } }
                 "enable" -> UmaPush.optIn(applicationContext) { runOnUiThread { result.success(it) } }
                 "disable" -> UmaPush.disable(applicationContext) { runOnUiThread { result.success(it) } }
                 else -> result.notImplemented()

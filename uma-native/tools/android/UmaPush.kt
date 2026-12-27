@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
@@ -17,49 +18,74 @@ import java.net.URL
 import javax.net.ssl.HttpsURLConnection
 import java.util.concurrent.Executors
 
-/** Public publication alerts only. Private account notices stay in the authenticated API. */
+/** Public alerts only. Account notices remain in the authenticated API. */
 object UmaPush {
     private const val channel = "uma_public_updates"
     private const val original = "com.unmillondeanuncios.app"
+    private const val api = "https://unmillondeanuncios.online/wp-json/"
     private val executor = Executors.newSingleThreadExecutor()
     private fun prefs(c: Context) = c.getSharedPreferences("uma_push_preferences", Context.MODE_PRIVATE)
+    private fun manager(c: Context) = c.getSystemService(NotificationManager::class.java)
     fun enabled(c: Context) = c.packageName == original && prefs(c).getBoolean("public_opt_in", false)
-    fun allowed(c: Context): Boolean = c.getSystemService(NotificationManager::class.java).areNotificationsEnabled() &&
+    private fun permission(c: Context) = manager(c).areNotificationsEnabled() &&
         (Build.VERSION.SDK_INT < 33 || c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
     fun createChannel(c: Context) {
-        if (Build.VERSION.SDK_INT >= 26) c.getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= 26) manager(c)
             .createNotificationChannel(NotificationChannel(channel,"Nuevas publicaciones UMA",NotificationManager.IMPORTANCE_DEFAULT))
+    }
+    private fun channelAllowed(c: Context): Boolean {
+        createChannel(c)
+        return Build.VERSION.SDK_INT < 26 || manager(c).getNotificationChannel(channel)?.importance != NotificationManager.IMPORTANCE_NONE
+    }
+    fun allowed(c: Context) = permission(c) && channelAllowed(c)
+    fun diagnostics(c: Context): Map<String,Any> = mapOf(
+        "enabled" to enabled(c), "permission" to permission(c), "channel" to channelAllowed(c),
+        "registered" to prefs(c).getLong("registered_at",0),
+        "lastReceived" to prefs(c).getLong("last_received",0),
+        "lastResult" to (prefs(c).getString("last_result","") ?: "")
+    )
+    private fun post(path:String, body:JSONObject): JSONObject? {
+        var conn: HttpsURLConnection? = null
+        return try {
+            conn = URL(api+path).openConnection() as HttpsURLConnection
+            conn.requestMethod = "POST"
+            conn.instanceFollowRedirects = false
+            conn.connectTimeout = 12000
+            conn.readTimeout = 12000
+            conn.doOutput = true
+            conn.setRequestProperty("Content-Type","application/json")
+            conn.setRequestProperty("Cache-Control","no-store")
+            conn.setRequestProperty("User-Agent","UMA-Android/2.0.12")
+            conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            if(conn.responseCode !in 200..299) null else conn.inputStream.use { stream ->
+                val bytes = stream.readNBytesCompat(8192)
+                JSONObject(String(bytes,Charsets.UTF_8))
+            }
+        } catch (_: Exception) { null } finally { conn?.disconnect() }
+    }
+    private fun java.io.InputStream.readNBytesCompat(limit:Int): ByteArray {
+        val result = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(1024)
+        while(result.size() < limit) {
+            val n = read(buffer,0,minOf(buffer.size,limit-result.size()))
+            if(n < 0) break
+            result.write(buffer,0,n)
+        }
+        require(result.size() < limit)
+        return result.toByteArray()
     }
     fun register(c: Context, token: String, done: (Boolean) -> Unit = {}) {
         if (!enabled(c) || !allowed(c) || token.length !in 30..4096) { done(false); return }
         executor.execute {
-            var conn: HttpsURLConnection? = null
-            try {
-                if (!enabled(c) || !allowed(c)) { done(false); return@execute }
-                conn = URL("https://unmillondeanuncios.online/wp-json/uma-fcm/v1/token").openConnection() as HttpsURLConnection
-                conn.requestMethod = "POST"
-                conn.instanceFollowRedirects = false
-                conn.connectTimeout = 12000
-                conn.readTimeout = 12000
-                conn.doOutput = true
-                conn.setRequestProperty("Content-Type","application/json")
-                conn.setRequestProperty("Cache-Control","no-store")
-                // No cookies, bearer, email or user identifier: public announcements only.
-                conn.outputStream.use { it.write(JSONObject().put("token",token).toString().toByteArray(Charsets.UTF_8)) }
-                val ok = conn.responseCode in 200..299
-                val confirmed = ok && conn.inputStream.use { stream ->
-                    val bytes = ByteArray(4096)
-                    val n = stream.read(bytes)
-                    n > 0 && JSONObject(String(bytes,0,n,Charsets.UTF_8)).optBoolean("success",false)
-                }
-                done(confirmed)
-            } catch (_: Exception) { done(false) } finally { conn?.disconnect() }
+            if (!enabled(c) || !allowed(c)) { done(false); return@execute }
+            val confirmed = post("uma-fcm/v1/token",JSONObject().put("token",token))?.optBoolean("success",false)==true
+            if(enabled(c)) prefs(c).edit().putLong("registered_at",if(confirmed) System.currentTimeMillis() else 0).apply()
+            done(confirmed && enabled(c))
         }
     }
     fun optIn(c: Context, done: (Boolean) -> Unit) {
         if (c.packageName != original || !allowed(c)) { done(false); return }
         try {
-            createChannel(c)
             prefs(c).edit().putBoolean("public_opt_in",true).apply()
             val f = FirebaseMessaging.getInstance()
             f.isAutoInitEnabled = true
@@ -68,25 +94,65 @@ object UmaPush {
     }
     fun disable(c: Context, done: (Boolean) -> Unit) {
         if (c.packageName != original) { done(false); return }
-        prefs(c).edit().putBoolean("public_opt_in",false).apply()
+        prefs(c).edit().putBoolean("public_opt_in",false).remove("registered_at").apply()
         try {
             val f = FirebaseMessaging.getInstance()
             f.isAutoInitEnabled = false
             f.deleteToken().addOnSuccessListener { done(true) }.addOnFailureListener { done(false) }
         } catch (_: Exception) { done(false) }
     }
-    fun show(c: Context) {
-        if (!enabled(c) || !allowed(c)) return
-        createChannel(c)
-        val intent = c.packageManager.getLaunchIntentForPackage(c.packageName) ?: Intent(c,MainActivity::class.java)
-        val pending = PendingIntent.getActivity(c,152,intent,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(c,channel) else Notification.Builder(c)
-        c.getSystemService(NotificationManager::class.java).notify(153,builder.setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("Un Millón de Anuncios").setContentText("Hay novedades en UMA. Abre la aplicación para verlas.")
-            .setAutoCancel(true).setContentIntent(pending).build())
+    fun settings(c: Context): Boolean {
+        return try {
+            createChannel(c)
+            val i = if(Build.VERSION.SDK_INT >= 26) Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE,c.packageName).putExtra(Settings.EXTRA_CHANNEL_ID,channel)
+            else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+c.packageName))
+            c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));true
+        } catch (_: Exception) { false }
+    }
+    private fun show(c: Context, test:Boolean=false): String {
+        if(!enabled(c)) return "disabled"
+        if(!permission(c)) return "permission"
+        if(!channelAllowed(c)) return "channel"
+        return try {
+            val intent = c.packageManager.getLaunchIntentForPackage(c.packageName) ?: Intent(c,MainActivity::class.java)
+            val pending = PendingIntent.getActivity(c,152,intent,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(c,channel) else Notification.Builder(c)
+            manager(c).notify(if(test) 155 else 153,builder.setSmallIcon(R.drawable.uma_notification)
+                .setContentTitle("Un Millón de Anuncios")
+                .setContentText(if(test) "Prueba de notificación UMA." else "Hay novedades en UMA. Abre la aplicación para verlas.")
+                .setAutoCancel(true).setContentIntent(pending).build())
+            "posted"
+        } catch (_: Exception) { "failed" }
+    }
+    fun localTest(c:Context) = show(c,true)=="posted"
+    fun pair(c:Context, done:(String?) -> Unit) {
+        if(!enabled(c)||!allowed(c)){done(null);return}
+        try {
+            FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
+                register(c,token) { registered ->
+                    if(!registered || !enabled(c)) { done(null); return@register }
+                    executor.execute {
+                        if(!enabled(c)){done(null);return@execute}
+                        val code=post("uma-push-diag/v1/pair",JSONObject().put("token",token))?.optString("code","")
+                        done(code?.takeIf { it.matches(Regex("[A-F0-9]{12}")) })
+                    }
+                }
+            }.addOnFailureListener { done(null) }
+        } catch (_:Exception) {done(null)}
+    }
+    fun receive(c:Context,message:RemoteMessage) {
+        val directed=message.data["uma_kind"]=="device_test"
+        val receipt=message.data["receipt"] ?: ""
+        if(directed && !receipt.matches(Regex("[a-f0-9]{32}"))) return
+        val status=show(c,directed)
+        prefs(c).edit().putLong("last_received",System.currentTimeMillis()).putString("last_result",status).apply()
+        if(directed) executor.execute {
+            post("uma-push-diag/v1/receipt",JSONObject().put("receipt",receipt).put("status",status))
+        }
     }
 }
 class UmaMessagingService: FirebaseMessagingService(){
     override fun onNewToken(token: String) { UmaPush.register(applicationContext,token) }
-    override fun onMessageReceived(message: RemoteMessage) { UmaPush.show(applicationContext) }
+    override fun onMessageReceived(message: RemoteMessage) { UmaPush.receive(applicationContext,message) }
 }

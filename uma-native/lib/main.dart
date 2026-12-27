@@ -657,23 +657,51 @@ class PublicPushSettings extends StatefulWidget{
  const PublicPushSettings({super.key});
  @override State<PublicPushSettings> createState()=>_PublicPushSettingsState();
 }
-class _PublicPushSettingsState extends State<PublicPushSettings>{
+class _PublicPushSettingsState extends State<PublicPushSettings> with WidgetsBindingObserver{
  static const channel=MethodChannel('uma/push');
- bool enabled=false,busy=false;String message='';
- @override void initState(){super.initState();unawaited(load());}
- Future<void> load()async{try{final state=await channel.invokeMethod<bool>('status')??false;if(mounted)setState(()=>enabled=state);}catch(_){}}
+ bool enabled=false,busy=false;String message='',pairCode='';
+ Map<String,dynamic> diagnostics={};
+ @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);unawaited(load());}
+ @override void dispose(){WidgetsBinding.instance.removeObserver(this);super.dispose();}
+ @override void didChangeAppLifecycleState(AppLifecycleState state){if(state==AppLifecycleState.resumed)unawaited(load());}
+ Future<void> load()async{try{final state=await channel.invokeMapMethod<String,dynamic>('diagnostics')??{};if(mounted)setState((){diagnostics=state;enabled=state['enabled']==true;});}catch(_){}}
  Future<void> toggle()async{if(busy)return;setState(()=>busy=true);
   try{
    if(!enabled){final granted=await const MethodChannel('uma/permissions').invokeMethod<bool>('notifications')??false;if(!granted){if(mounted)setState(()=>message='Permiso de notificaciones no concedido.');return;}}
    final wasEnabled=enabled;
    final ok=await channel.invokeMethod<bool>(wasEnabled?'disable':'enable')??false;
    await load();
-   if(mounted)setState(()=>message=ok?(wasEnabled?'Avisos públicos desactivados.':'Dispositivo registrado para avisos públicos de UMA.'):'No se confirmó el cambio. Comprueba conexión y versión de la aplicación.');
+   if(mounted)setState((){pairCode='';message=ok?(wasEnabled?'Avisos públicos desactivados.':'Registro de avisos confirmado por el servidor.'):'No se confirmó el cambio. Comprueba los permisos, el canal y la conexión.';});
   }catch(_){if(mounted)setState(()=>message='No se pudo configurar Firebase en esta instalación.');}finally{if(mounted)setState(()=>busy=false);}
  }
+ Future<void> action(String method)async{if(busy)return;setState(()=>busy=true);
+  try{
+   if(method=='pair'){
+    final code=await channel.invokeMethod<String>('pair');if(mounted)setState((){pairCode=code??'';message=code==null?'No se pudo preparar la prueba dirigida. Comprueba conexión y permisos.':'Código válido durante 15 minutos, para una única prueba de este teléfono.';});
+   }else{
+    final ok=await channel.invokeMethod<bool>(method)??false;
+    if(mounted)setState(()=>message=method=='testLocal'?(ok?'Aviso local solicitado a Android. Revisa la bandeja de notificaciones. No usa Firebase.':'Android no permitió mostrar el aviso local.'):(ok?'Revisa los ajustes de notificaciones de Android.':'No se pudieron abrir los ajustes.'));
+   }
+   await load();
+  }catch(_){if(mounted)setState(()=>message='No se pudo completar la comprobación.');}finally{if(mounted)setState(()=>busy=false);}
+ }
+ String dateLabel(dynamic value){if(value is! int||value<=0)return 'Sin confirmar';final d=DateTime.fromMillisecondsSinceEpoch(value);return MaterialLocalizations.of(context).formatShortDate(d)+' '+MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(d));}
+ String deliveryLabel(dynamic result)=>switch(result){'posted'=>'Aviso solicitado a Android','disabled'=>'Avisos desactivados','permission'=>'Permiso bloqueado','channel'=>'Canal bloqueado','failed'=>'Error al mostrar aviso',_=>'Sin comprobar'};
  @override Widget build(BuildContext c)=>panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
   heading('Avisos en el teléfono',subtitle:'Nuevas publicaciones públicas mediante Firebase. Se activa únicamente si lo eliges.'),
-  gap(8),FilledButton.icon(onPressed:busy?null:toggle,icon:Icon(enabled?Icons.notifications_off_outlined:Icons.notifications_active_outlined),label:Text(busy?'Configurando…':enabled?'Desactivar avisos públicos':'Activar avisos públicos')),if(message.isNotEmpty)Text(message),
+  gap(8),FilledButton.icon(onPressed:busy?null:toggle,icon:Icon(enabled?Icons.notifications_off_outlined:Icons.notifications_active_outlined),label:Text(busy?'Configurando…':enabled?'Desactivar avisos públicos':'Activar avisos públicos')),
+  gap(8),Text('Permiso Android: '+(diagnostics['permission']==true?'Permitido':'Sin permiso')),
+  Text('Canal de avisos: '+(diagnostics['channel']==true?'Habilitado':'Bloqueado o pendiente')),
+  Text('Último registro confirmado: '+dateLabel(diagnostics['registered'])),
+  Text('Última recepción: '+dateLabel(diagnostics['lastReceived'])+' · '+deliveryLabel(diagnostics['lastResult'])),
+  gap(8),Wrap(spacing:8,runSpacing:6,children:[
+   OutlinedButton(onPressed:busy?null:()=>action('openSettings'),child:const Text('Ajustes Android')),
+   OutlinedButton(onPressed:busy||!enabled?null:()=>action('testLocal'),child:const Text('Prueba local')),
+   OutlinedButton(onPressed:busy||!enabled?null:()=>action('pair'),child:const Text('Prueba dirigida')),
+   OutlinedButton(onPressed:busy?null:load,child:const Text('Comprobar')),
+  ]),
+  if(pairCode.isNotEmpty)...[gap(8),const Text('Código de prueba (solo para soporte UMA)'),SelectableText(pairCode,style:const TextStyle(fontWeight:FontWeight.bold,fontSize:20))],
+  if(message.isNotEmpty)...[gap(8),Text(message)],
  ]));
 }
 class Notices extends StatefulWidget{

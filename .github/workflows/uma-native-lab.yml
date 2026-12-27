@@ -1,4 +1,4 @@
-name: UMA Native c154 candidate
+name: UMA Native c155 candidate
 on:
   push:
     branches:
@@ -33,19 +33,19 @@ jobs:
       - run: flutter test --timeout 45s
       - run: |
           cd android
-          printf '\nflutter.versionCode=154\nflutter.versionName=2.0.11\n' >> local.properties
+          printf '\nflutter.versionCode=155\nflutter.versionName=2.0.12\n' >> local.properties
           ./gradlew assembleRelease bundleRelease
       - run: |
           mkdir -p candidate
           find build -type f -name '*release*unsigned.apk' -print
           APK=$(find build -type f -name '*release*unsigned.apk' | head -1)
           test -n "$APK"
-          cp "$APK" candidate/UMA-c154-PRODUCCION-SIN-FIRMA.apk
+          cp "$APK" candidate/UMA-c155-PRODUCCION-SIN-FIRMA.apk
           AAB=$(find build -type f -name "*.aab" | head -1)
           test -n "$AAB"
-          cp "$AAB" candidate/UMA-c154-PRODUCCION-SIN-FIRMA.aab
+          cp "$AAB" candidate/UMA-c155-PRODUCCION-SIN-FIRMA.aab
           AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort | tail -1)
-          "$AAPT" dump badging "$APK" | grep "name='com.unmillondeanuncios.app' versionCode='154' versionName='2.0.11'"
+          "$AAPT" dump badging "$APK" | grep "name='com.unmillondeanuncios.app' versionCode='155' versionName='2.0.12'"
           # Fail closed if any signing block was accidentally added.
           mkdir -p candidate/signing-tools/lib
           BUILD_TOOLS=$(dirname "$AAPT")
@@ -54,7 +54,7 @@ jobs:
           sha256sum candidate/*.apk > candidate/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-native-c154-PRODUCCION-SIN-FIRMA
+          name: UMA-native-c155-PRODUCCION-SIN-FIRMA
           path: uma-native/candidate/
           retention-days: 7
       - run: |
@@ -63,7 +63,7 @@ jobs:
           flutter build apk --release --split-per-abi
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-native-c154-LAB-APK-split
+          name: UMA-native-c155-LAB-APK-split
           path: uma-native/build/app/outputs/flutter-apk/app-*-release.apk
           retention-days: 7
   windows:
@@ -84,7 +84,7 @@ jobs:
       - run: flutter build windows --release
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-native-c154-Windows-LAB
+          name: UMA-native-c155-Windows-LAB
           path: uma-native/build/windows/x64/runner/Release/
           retention-days: 7
   php:
@@ -92,6 +92,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: php -l uma-web/uma-flutter-2027/uma-flutter-2027.php
+      - run: php -l uma-web/uma-push-diagnostics/uma-push-diagnostics.php
       - run: php -l uma-web/uma-interface-2027/uma-interface-2027.php
       - run: php -l uma-web/uma-interface-2027/native-bridge.php
       - run: node --check uma-web/uma-interface-2027/interface.js
@@ -115,9 +116,9 @@ jobs:
           cp -a build/web/. ../uma-web/uma-flutter-2027/app/
           python3 tools/prepare_web_assets.py ../uma-web/uma-flutter-2027/app
           cd ../uma-web
-          zip -q -r UMA-Flutter-Web-c154.zip uma-flutter-2027
+          zip -q -r UMA-Flutter-Web-c155.zip uma-flutter-2027
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-Flutter-Web-c154
-          path: uma-web/UMA-Flutter-Web-c154.zip
+          name: UMA-Flutter-Web-c155
+          path: uma-web/UMA-Flutter-Web-c155.zip
           retention-days: 7

@@ -30,7 +30,7 @@ void main(){
  });
  test('transport-specific catalogue remains distinct from marketplace',()async{
  final raw={...row(4744),'title':'Toyota','transport_service':true,'categories':[{'id':912,'name':'Taxis'}],'route':{'origin':'Malabo Centro','destination':'Bata'}};
- final a=PublicApi(MockClient((r)async{expect(r.url.path,'/wp-json/uma-flutter/v1/transport/services');return http.Response(jsonEncode(page(1,1,false,[raw])),200);}));
+ final a=PublicApi(MockClient((r)async{expect(r.url.path,'/wp-json/uma-flutter/v1/transport/services');return http.Response.bytes(utf8.encode(jsonEncode(page(1,1,false,[raw]))),200,headers:{'content-type':'application/json; charset=utf-8'});}));
  final l=(await a.listings(transport:true)).single;
  expect(l.transportService,true);expect(transportMatches(l,'Taxi','Malabo','Bata'),true);expect(transportMatches(l,'Taxi','Bata','Malabo'),false);
  });
@@ -40,3 +40,4 @@ void main(){
  test('complete pagination with exact IDs',()async{final a=FakeApi([page(1,2,true,[row(1)]),page(2,2,false,[row(2)])]);expect((await a.listings()).map((x)=>x.id),['1','2']);});
  test('partial or duplicate catalog rejected',()async{await expectLater(FakeApi([page(1,2,false,[row(1)])]).listings(),throwsFormatException);await expectLater(FakeApi([page(1,2,true,[row(1)]),page(2,2,false,[row(1)])]).listings(),throwsFormatException);});
 }
+

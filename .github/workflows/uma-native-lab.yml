@@ -130,3 +130,61 @@ jobs:
           name: UMA-c157-Visual-ensayo
           path: uma-native/visual/*.png
           retention-days: 7
+  android_screens:
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: UMA-native-c157-LAB-APK-split
+          path: lab
+      - name: Start a clean API 35 emulator and exercise public navigation
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir screens
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          SYS='system-images;android-35;google_apis;x86_64'
+          sdkmanager "platform-tools" "emulator" "$SYS" >/dev/null
+          echo no | avdmanager create avd --name uma157 -k "$SYS" -d pixel_6 --force
+          if test -e /dev/kvm; then sudo setfacl -m u:$(id -u):rw /dev/kvm; fi
+          emulator -avd uma157 -no-window -no-snapshot -no-boot-anim -no-audio -no-metrics -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/uma-avd.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          timeout 220 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 3; done' || { tail -20 /tmp/uma-avd.log; exit 1; }
+          adb shell input keyevent 82
+          adb shell wm size 1080x1920
+          adb shell wm density 420
+          adb shell settings put system accelerometer_rotation 0
+          adb install "$(find lab -name '*x86_64*.apk' | head -1)"
+          adb shell am start -W -n com.unmillondeanuncios.app.lab/com.unmillondeanuncios.app.MainActivity
+          sleep 14
+          snap() {
+            adb shell pidof com.unmillondeanuncios.app.lab > /dev/null
+            adb exec-out screencap -p > "screens/$1.png"
+          }
+          snap 00-apertura
+          adb shell input keyevent 4
+          sleep 7
+          snap 01-inicio
+          adb shell input tap 465 884
+          sleep 5
+          snap 10-anuncio
+          adb shell input tap 450 185
+          sleep 1
+          for item in 02-categorias:202 03-directorios:337 04-comunidad:472 05-publicar:607 06-transporte:742 07-empleos:877 08-cuenta:1012; do
+            adb shell input tap "${item#*:}" 1710
+            sleep 5
+            snap "${item%:*}"
+          done
+          adb shell input tap 892 185
+          sleep 3
+          snap 09-bandeja
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: UMA-c157-Android-emulador
+          path: screens/*.png
+          retention-days: 7
+          if-no-files-found: warn

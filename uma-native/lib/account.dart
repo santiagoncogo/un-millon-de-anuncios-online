@@ -223,7 +223,19 @@ class AccountSession extends ChangeNotifier{
   changed();
  }
  Future<Json> call(String method,String path,{Json? body,Map<String,String>? query,Map<String,List<MediaAttachment>>? files})async{
-  final t=_token;final g=_generation;if(!connected||t==null)throw const ApiFailure(401);try{final result=await api.send(method,path,token:t,body:body,query:query,files:files);if(g!=_generation||t!=_token)throw const ApiFailure(401);return result;}on ApiFailure catch(e){if(e.status==401&&g==_generation){_generation++;_reset();busy=false;status='Sesión caducada o revocada';changed();if(!kIsWeb){try{await storage.delete(key:'uma.native.session.v2');}catch(_){}}}rethrow;}
+  final t=_token;final g=_generation;if(!connected||t==null)throw const ApiFailure(401);try{final result=await api.send(method,path,token:t,body:body,query:query,files:files);if(g!=_generation||t!=_token)throw const ApiFailure(401);return result;}on ApiFailure catch(e){if(e.status==401&&g==_generation){
+    // An auxiliary endpoint may refuse its own scope. Keep the denied request
+    // denied. Only retain the session if the core endpoint verifies this owner.
+    bool valid=false;
+    if(path!='$win/account'){
+     try{
+      final data=await api.send('GET','$win/account',token:t,query:{'_uma':uuid4()});
+      final id=stringOf(data['id']);
+      valid=FavoriteLedger.validId(id)&&sameSession(g,id);
+     }catch(_){}
+    }
+    if(valid||g!=_generation||t!=_token||_disposed)rethrow;
+    _generation++;_reset();busy=false;status='Sesión caducada o revocada';changed();if(!kIsWeb){try{await storage.delete(key:'uma.native.session.v2');}catch(_){}}}rethrow;}
  }
  Future<void> _accept(Json body,int g)async{
   if(g!=_generation||_disposed)return;

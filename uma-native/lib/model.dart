@@ -53,7 +53,7 @@ class PublicApi {
  final HttpClient client;
  PublicApi([HttpClient? client]):client=client??HttpClient() {this.client.connectionTimeout=const Duration(seconds:10);}
  Future<Obj> get(String path,{Map<String,String>? query}) async {
-  if(!RegExp(r'^/wp-json/uma/v1/(listings|app/config|transport/live|transport/gps/nearby)$|^/wp-json/uma-offline/v[12]/(catalog|version|capabilities)$').hasMatch(path))throw StateError('Recurso no permitido');
+  if(!RegExp(r'^/wp-json/uma/v1/(listings|directories|categories|plans|featured|public-metrics|app/config|transport/live|transport/gps/nearby)$|^/wp-json/uma-offline/v[12]/(catalog|version|capabilities)$').hasMatch(path))throw StateError('Recurso no permitido');
   final uri=Uri.https(host,path,query);final request=await client.getUrl(uri).timeout(const Duration(seconds:12));request.followRedirects=false;request.headers.set(HttpHeaders.acceptHeader,'application/json');
   final res=await request.close().timeout(const Duration(seconds:15));if(res.statusCode!=200){await res.drain<void>();throw HttpException('HTTP ${res.statusCode}');}
   final chunks=<int>[];await for(final c in res.timeout(const Duration(seconds:15))){if(chunks.length+c.length>2500000)throw const FormatException('Respuesta demasiado grande');chunks.addAll(c);}

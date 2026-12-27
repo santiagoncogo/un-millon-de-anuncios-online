@@ -5,11 +5,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:uma_native/main.dart';
 import 'package:uma_native/model.dart';
 
+class NativeModuleApi extends PublicApi {
+ @override Future<Obj> get(String path,{Map<String,String>? query})async {
+  if(path.endsWith('transport/live'))return {'items':[],'count':0};
+  if(path.endsWith('directories'))return {'success':true,'data':{'items':[{'id':1,'name':'Directorio de prueba','description':'Descripción pública','city':'Malabo','zone':'Centro'}]}};
+  return {'success':true,'data':{}};
+ }
+}
 void main(){
  testWidgets('mobile navigation opens local views, no redirection', (tester) async {
   tester.view.physicalSize=const Size(390,844);tester.view.devicePixelRatio=1;
   addTearDown(tester.view.resetPhysicalSize);addTearDown(tester.view.resetDevicePixelRatio);
-  final s=UmaStore();s.catalog=obj(jsonDecode(File('assets/catalog.json').readAsStringSync()));s.ready=true;s.message='Copia local';
+  final s=UmaStore(api:NativeModuleApi());s.catalog=obj(jsonDecode(File('assets/catalog.json').readAsStringSync()));s.ready=true;s.message='Copia local';
   await tester.pumpWidget(MaterialApp(home:Shell(store:s)));
   await tester.pump();
   expect(find.text('Bienvenido a Un Millón de Anuncios'),findsOneWidget);
@@ -21,6 +28,9 @@ void main(){
   await tester.tap(find.byTooltip('Abrir menú').first);await tester.pumpAndSettle();
   await tester.tap(find.widgetWithText(ListTile,'Cuenta').first);await tester.pumpAndSettle();
   expect(find.text('Mi cuenta'),findsOneWidget);expect(tester.takeException(),isNull);
+  await tester.tap(find.byTooltip('Abrir menú').first);await tester.pumpAndSettle();
+  await tester.tap(find.widgetWithText(ListTile,'Directorios').first);await tester.pumpAndSettle();
+  expect(find.text('Directorio de prueba'),findsOneWidget);expect(tester.takeException(),isNull);
   await tester.pumpWidget(const SizedBox.shrink());s.dispose();
  });
 }

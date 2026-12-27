@@ -2,7 +2,7 @@ name: UMA Native experimental builds
 on:
   push:
     branches:
-      - 'uma2027/native-redesign-c144'
+      - 'uma2027/native-api-c145'
     paths:
       - 'uma-native/**'
       - '.github/workflows/uma-native-lab.yml'
@@ -33,7 +33,7 @@ jobs:
       - run: flutter build apk --release --split-per-abi
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-native-c144-LAB-APK-split
+          name: UMA-native-c145-LAB-APK-split
           path: uma-native/build/app/outputs/flutter-apk/app-*-release.apk
           retention-days: 7
   windows:
@@ -54,6 +54,6 @@ jobs:
       - run: flutter build windows --release
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-native-c144-Windows-LAB
+          name: UMA-native-c145-Windows-LAB
           path: uma-native/build/windows/x64/runner/Release/
           retention-days: 7

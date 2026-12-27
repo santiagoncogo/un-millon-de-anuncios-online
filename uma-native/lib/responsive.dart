@@ -150,7 +150,7 @@ class AdaptiveHeader extends StatelessWidget{
  contentPadding:const EdgeInsets.symmetric(vertical:8,horizontal:10),prefixIcon:IconButton(tooltip:umaLocalize(c,'Buscar anuncios'),icon:const Icon(Icons.search,color:green,size:20),onPressed:(){FocusScope.of(c).unfocus();shell.query(shell.ctrl.text.trim());}),
  hintText:umaLocalize(c,'Buscar'),hintStyle:const TextStyle(color:navy),border:OutlineInputBorder(borderSide:BorderSide.none,borderRadius:BorderRadius.circular(24))))))),
  if(wide)...[action('Contáctanos por WhatsApp',Icons.chat,()=>showWhatsApp(c),custom:const WhatsAppMark()),Bell157(s:s,onTap:()=>shell.route('/notificaciones/'),dark:true)],
- if(wide)action('Idioma',Icons.language,shell.languages,custom:LanguageBadge(s.lang)) else IconButton(onPressed:shell.languages,tooltip:umaLocalize(c,'Idioma'),icon:LanguageBadge(s.lang)),if(wide)more
+ if(!wide&&MediaQuery.sizeOf(c).width>=360)IconButton(onPressed:()=>showWhatsApp(c),tooltip:umaLocalize(c,'Contáctanos por WhatsApp'),icon:const WhatsAppMark()),if(wide)action('Idioma',Icons.language,shell.languages,custom:LanguageBadge(s.lang)) else IconButton(onPressed:shell.languages,tooltip:umaLocalize(c,'Idioma'),icon:LanguageBadge(s.lang)),if(wide)more
  ]))) ])));
  }
 }
@@ -285,7 +285,7 @@ class SectionPromo extends StatelessWidget{
  'community'=>('Comunidad de WhatsApp','uma-apps43/campanas/atencion-guinea-comunidad.webp',Icons.chat_outlined),
  'publish'=>('Publicar anuncio','',Icons.add_circle_outline),'marketing'=>('Publicidad y planes','',Icons.campaign_outlined),'services'=>('Servicios','',Icons.business_center_outlined),_=>('Categorías','images/uma-hero-ofertas.jpg',Icons.grid_view_rounded)};
  return LayoutBuilder(builder:(c,co){
- final h=(co.maxWidth*.322).clamp(106.0,286.0).toDouble();
+ final h=online?(co.maxWidth*.322).clamp(106.0,286.0).toDouble():68.0;
  return ClipRRect(borderRadius:BorderRadius.circular(16),child:SizedBox(width:double.infinity,height:h,child:Stack(fit:StackFit.expand,children:[
  const ColoredBox(color:navy),
  if(online)Align(alignment:Alignment.centerRight,child:SizedBox(width:h*1.60,child:IgnorePointer(child:assetPicture('$_pictures157$kind.webp',height:h,width:double.infinity,fit:BoxFit.contain,semanticLabel:a.$1)))),

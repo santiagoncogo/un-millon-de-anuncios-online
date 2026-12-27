@@ -119,7 +119,7 @@ if(path=='/solicitar-publicidad/'){unawaited(showWhatsApp(context));return;}
  body:Directionality(textDirection:Directionality.of(c),child:SafeArea(child:Column(children:[
  StatusRibbon(s:s),AdaptiveHeader(shell:this,wide:wide),
  if(MediaQuery.sizeOf(c).height>410)AdvertisingStrip(s:s,onTap:route),
- Expanded(child:NavigatorPopHandler<Object?>(onPopWithResult:(result){if(contentNav.currentState?.canPop()??false)contentNav.currentState!.pop(result);},child:Navigator(key:contentNav,onGenerateRoute:(settings)=>MaterialPageRoute(settings:settings,builder:(_)=>ListenableBuilder(listenable:Listenable.merge([s,revision]),builder:(_,__)=>!s.ready?const Center(child:UmaLabel('Un Millón de Anuncios')):IndexedStack(index:active,children:List.generate(primary.length,(i)=>visited.contains(i)?TickerMode(enabled:i==active,child:screen(i)):const SizedBox.shrink()))))))),
+ Expanded(child:NavigatorPopHandler<Object?>(onPopWithResult:(result){if(contentNav.currentState?.canPop()??false)unawaited(contentNav.currentState!.maybePop(result));},child:Navigator(key:contentNav,onGenerateRoute:(settings)=>MaterialPageRoute(settings:settings,builder:(_)=>ListenableBuilder(listenable:Listenable.merge([s,revision]),builder:(_,__)=>!s.ready?const Center(child:UmaLabel('Un Millón de Anuncios')):IndexedStack(index:active,children:List.generate(primary.length,(i)=>visited.contains(i)?TickerMode(enabled:i==active,child:screen(i)):const SizedBox.shrink()))))))),
  if(!wide)MobileBar(active:active,select:select,s:s)
  ])))));}
  Widget page(Widget child,String id)=>RefreshIndicator(onRefresh:()=>s.refresh(force:true),child:ListView(key:PageStorageKey(id),physics:const AlwaysScrollableScrollPhysics(),children:[
@@ -190,7 +190,7 @@ class Home extends StatelessWidget{
    });
   }),gap(),heading('Anuncios recientes',trailing:TextButton(onPressed:()=>query(''),child:const UmaLabel('Ver todos'))),gap(8),ListingGrid(items:s.listings.take(20).toList(),onTap:detail,s:s),
   gap(),heading('Destacados'),gap(8),ListingGrid(items:s.listings.where((x)=>x.raw['featured']==true||x.raw['featured']==1).take(8).toList(),onTap:detail,s:s),gap(),heading('Más vistos'),gap(8),ListingGrid(items:(s.listings.where((x)=>(num.tryParse(txt(x.raw['views']))??0)>0).toList()..sort((a,b)=>(num.tryParse(txt(b.raw['views']))??0).compareTo(num.tryParse(txt(a.raw['views']))??0))).take(8).toList(),onTap:detail,s:s),
-  gap(),heading('Explora por categoría',trailing:TextButton(onPressed:()=>category(''),child:const UmaLabel('Ver todas'))),gap(8),CategoryTiles(items:s.categories.toList(),onTap:category),
+  gap(),heading('Explora por categoría',trailing:TextButton(onPressed:()=>category(''),child:const UmaLabel('Ver todas'))),gap(8),CategoryTiles(online:s.online,items:s.categories.toList(),onTap:category),
   gap(),heading('Explorar anuncios por sector'),gap(8),
   for(final a in [('Empresas','empresas'),('Pymes','pymes'),('Vehículos','vehiculos'),('Inmobiliaria','inmobiliaria'),('Deporte y ocio','deporte y ocio'),('Servicios','servicios'),('Educación','educacion')])...[
     heading(a.$1,trailing:TextButton(onPressed:()=>query(a.$2),child:const UmaLabel('Ver todos'))),gap(6),
@@ -270,7 +270,7 @@ class CompactSocial extends StatelessWidget{final UmaStore s;const CompactSocial
 IconData catIcon(String id)=>switch(id){'2'=>Icons.directions_car,'12'=>Icons.home_work_outlined,'26'=>Icons.work_outline,'82'=>Icons.school_outlined,'406'=>Icons.local_taxi_outlined,'19'=>Icons.devices,'32'=>Icons.storefront,'70'=>Icons.health_and_safety_outlined,_=>Icons.category_outlined};
 class CategoryTiles extends StatelessWidget{
  final List<Obj> items;final void Function(String) onTap;
- const CategoryTiles({super.key,required this.items,required this.onTap});
+ final bool online; const CategoryTiles({super.key,required this.items,required this.onTap,this.online=false});
  @override Widget build(BuildContext c)=>LayoutBuilder(builder:(c,co){
   final count=(co.maxWidth/172).floor().clamp(2,8).toInt();
   return GridView.builder(physics:const NeverScrollableScrollPhysics(),shrinkWrap:true,itemCount:items.length,
@@ -278,7 +278,7 @@ class CategoryTiles extends StatelessWidget{
    itemBuilder:(c,i){
     final a=items[i];final id=txt(a['value']);
     return Card(margin:EdgeInsets.zero,elevation:0,clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>onTap(id),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-     Expanded(child:IgnorePointer(child:categoryPhoto(id,width:double.infinity))),
+     Expanded(child:IgnorePointer(child:online?categoryPhoto(id,width:double.infinity):ColoredBox(color:mint,child:Center(child:Icon(catIcon(id),size:35,color:green))))),
      SizedBox(height:MediaQuery.textScalerOf(c).scale(42)+16,child:Padding(padding:const EdgeInsets.symmetric(horizontal:8),child:Center(child:Text(umaLocalize(c,txt(a['label'])),textAlign:TextAlign.center,style:const TextStyle(fontWeight:FontWeight.w700),maxLines:2,overflow:TextOverflow.ellipsis))))
     ])));
    });
@@ -295,10 +295,10 @@ class Categories extends StatelessWidget{
   final subset=terms.where((t)=>search.isNotEmpty?fold(txt(t['label'])).contains(fold(search)):filter.isNotEmpty?txt(t['parent'])==parentSlug:false).toList();
   return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
    heading('Categorías',subtitle:'Productos, servicios y oportunidades'),gap(),
-   if(filter.isEmpty&&search.isEmpty)CategoryTiles(items:s.categories,onTap:onFilter),
+   if(filter.isEmpty&&search.isEmpty)CategoryTiles(online:s.online,items:s.categories,onTap:onFilter),
    if(filter.isNotEmpty||search.isNotEmpty)OutlinedButton.icon(onPressed:onClear,icon:const Icon(Icons.clear),label:const UmaLabel('Limpiar filtro')),
-   if(subset.isNotEmpty)...[gap(),heading('Subcategorías'),gap(7),CategoryTiles(items:subset,onTap:onFilter)],
-   if(filter.isEmpty&&search.isEmpty)...[gap(),ExpansionTile(title:UmaLabel('Todas las subcategorías ('+terms.length.toString()+')'),children:[CategoryTiles(items:terms,onTap:onFilter)])],
+   if(subset.isNotEmpty)...[gap(),heading('Subcategorías'),gap(7),CategoryTiles(online:s.online,items:subset,onTap:onFilter)],
+   if(filter.isEmpty&&search.isEmpty)...[gap(),ExpansionTile(title:UmaLabel('Todas las subcategorías ('+terms.length.toString()+')'),children:[CategoryTiles(online:s.online,items:terms,onTap:onFilter)])],
    gap(),heading(search.isNotEmpty?'Resultados: '+search:'Anuncios disponibles',subtitle:result.length.toString()+' en el catálogo disponible'),gap(8),ListingGrid(items:result,onTap:detail,s:s)
   ]);
  }
@@ -593,7 +593,7 @@ class _PublicationState extends State<Publication> with _DraftGuard157<Publicati
   if(f['type']=='checkbox')return values[name]==true;
   return umaFieldError(f,txt(values[name]))==null;
  }).length;
- return guard157(ListView(padding:const EdgeInsets.all(16),key:const PageStorageKey('publish'),children:[Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:1120),child:Form(key:form,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[SectionPromo(online:widget.s.online,kind:'publish',route:(p)=>openSite(c,p)),gap(10),heading('Publicar anuncio',subtitle:'Prepara tu publicación incluso sin conexión.'),gap(),panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const UmaLabel('Guarda el borrador sin conexión. Adjunta tus archivos antes de enviar; el recibo se registra con un identificador único y no se reenvía automáticamente.'),ReceiptPanel(s:widget.s),gap(),if(requiredFields.isNotEmpty)...[LinearProgressIndicator(value:complete/requiredFields.length),gap(5),Text('$complete / ${requiredFields.length} *'),gap(12)],
+ return guard157(ListView(padding:const EdgeInsets.all(16),key:const PageStorageKey('publish'),children:[Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:1120),child:Form(key:form,autovalidateMode:AutovalidateMode.onUserInteraction,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[SectionPromo(online:widget.s.online,kind:'publish',route:(p)=>openSite(c,p)),gap(10),heading('Publicar anuncio',subtitle:'Prepara tu publicación incluso sin conexión.'),gap(),panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const UmaLabel('Guarda el borrador sin conexión. Adjunta tus archivos antes de enviar; el recibo se registra con un identificador único y no se reenvía automáticamente.'),ReceiptPanel(s:widget.s),gap(),if(requiredFields.isNotEmpty)...[LinearProgressIndicator(value:complete/requiredFields.length),gap(5),Text('$complete / ${requiredFields.length} *'),gap(12)],
  AbsorbPointer(absorbing:saving,child:_fields157([for(final f in fields)KeyedSubtree(key:ValueKey(txt(f['name'])),child:field(f))],full:{for(var i=0;i<fields.length;i++)if(['textarea','checkbox','file'].contains(fields[i]['type']))i})),gap(),
  FilledButton.icon(onPressed:saving?null:send,icon:const Icon(Icons.cloud_upload_outlined),label:const UmaLabel('Enviar anuncio a UMA')),gap(8),FilledButton.icon(onPressed:saving?null:save,icon:const Icon(Icons.save_outlined),label:UmaLabel(saving?'Guardando…':'Guardar borrador')),gap(8),if(status.isNotEmpty)Padding(padding:const EdgeInsets.only(top:8),child:UmaLabel(status))])),gap(22),UmaFooter(route:(p)=>openSite(c,p))]))))]));}
 

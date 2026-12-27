@@ -65,6 +65,12 @@ void main(){
   await capture('empleos-ensayo');
   await tester.tap(find.byKey(const ValueKey('nav-publish')));
   await capture('publicar-ensayo');
+  for(final key in ['categories','directories','transport','community','account']){
+   await tester.tap(find.byKey(ValueKey('nav-$key')));
+   await capture('$key-ensayo');
+  }
+  await tester.tap(find.byTooltip('Notificaciones'));
+  await capture('avisos-ensayo');
   await tester.pumpWidget(const SizedBox.shrink());store.dispose();debugDefaultTargetPlatformOverride=null;
  });
 }

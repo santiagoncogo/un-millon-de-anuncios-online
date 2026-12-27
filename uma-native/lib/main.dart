@@ -1,4 +1,5 @@
 import 'package:video_player/video_player.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'dart:async';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
@@ -123,7 +124,7 @@ if(path=='/solicitar-publicidad/'){unawaited(showWhatsApp(context));return;}
  if(!wide)MobileBar(active:active,select:select,s:s)
  ])))));}
  Widget page(Widget child,String id)=>RefreshIndicator(onRefresh:()=>s.refresh(force:true),child:ListView(key:PageStorageKey(id),physics:const AlwaysScrollableScrollPhysics(),children:[
- Padding(padding:EdgeInsets.symmetric(horizontal:(MediaQuery.sizeOf(context).width*.022).clamp(10.0,62.0).toDouble(),vertical:12),child:child),gap(12),UmaFooter(route:route)]));
+ Padding(padding:EdgeInsets.symmetric(horizontal:(MediaQuery.sizeOf(context).width*.022).clamp(10.0,62.0).toDouble(),vertical:12),child:child),if(id!='account')gap(12),SizedBox(width:double.infinity,child:UmaFooter(route:route))]));
  Widget screen(int i){switch(i){
  case 0:return page(Home(s:s,route:route,category:category,detail:detail,query:query),'home');
  case 1:return page(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[SectionPromo(online:s.online,kind:'categories',route:route),gap(10),Categories(s:s,filter:filter,search:search,onFilter:category,detail:detail,onClear:()=>query(''))]),'categories');
@@ -179,14 +180,10 @@ class Home extends StatelessWidget{
   heading('Servicios principales'),gap(8),
   LayoutBuilder(builder:(c,co){
    final n=co.maxWidth>=860?4:co.maxWidth>=590?3:2;
-   final tight=co.maxWidth/n<178;
-   const colors=[Color(0xff00766e),Color(0xff2154a3),Color(0xffad4806),Color(0xff087b3d),Color(0xff795521),Color(0xffaf204c),Color(0xff6943ab),Color(0xff136485)];
-   final links=[(Icons.directions_car_outlined,'Transporte','/transporte/'),(Icons.storefront_outlined,'Directorios','/directorios/'),(Icons.work_outline,'Empleos','/empleos/'),(Icons.chat_bubble_outline,'Canales y grupos','/comunidad-whatsapp/'),(Icons.local_shipping_outlined,'Importación','/importadores/'),(Icons.video_library_outlined,'Video Stock','/video-stock/'),(Icons.campaign_outlined,'Planes','/planes/'),(Icons.school_outlined,'Educación','/educacion/')];
-   return GridView.builder(gridDelegate:SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:n,mainAxisExtent:(tight?108:74)+MediaQuery.textScalerOf(c).scale(10),crossAxisSpacing:8,mainAxisSpacing:8),shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),itemCount:links.length,itemBuilder:(c,i){
-    final a=links[i];final color=colors[i];
-    final avatar=CircleAvatar(backgroundColor:color,foregroundColor:Colors.white,child:i==3?const WhatsAppMark():Icon(a.$1));
-    final label=Flexible(child:Text(umaLocalize(c,a.$2),textAlign:tight?TextAlign.center:TextAlign.start,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.w700)));
-    return Material(color:Color.alphaBlend(color.withAlpha(18),Theme.of(c).colorScheme.surface),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14),side:BorderSide(color:color.withAlpha(50))),child:InkWell(borderRadius:BorderRadius.circular(14),onTap:()=>route(a.$3),child:Padding(padding:const EdgeInsets.all(8),child:Flex(direction:tight?Axis.vertical:Axis.horizontal,mainAxisAlignment:tight?MainAxisAlignment.center:MainAxisAlignment.start,children:[avatar,const SizedBox(width:9,height:5),label]))));
+   final links=[(Icons.directions_car_outlined,'Transporte','/transporte/','transport'),(Icons.storefront_outlined,'Directorios','/directorios/','directories'),(Icons.work_outline,'Empleos','/empleos/','jobs'),(Icons.chat_bubble_outline,'Canales y grupos','/comunidad-whatsapp/','community'),(Icons.local_shipping_outlined,'Importación','/importadores/','fleet'),(Icons.video_library_outlined,'Video Stock','/video-stock/','publish'),(Icons.campaign_outlined,'Planes','/planes/','marketing'),(Icons.school_outlined,'Educación','/educacion/','education')];
+   final h=(co.maxWidth/n*.43).clamp(96.0,122.0).toDouble();
+   return GridView.builder(gridDelegate:SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:n,mainAxisExtent:h,crossAxisSpacing:8,mainAxisSpacing:8),shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),itemCount:links.length,itemBuilder:(c,i){
+    final a=links[i];return PromoTile158(label:a.$2,icon:a.$1,scene:a.$4,height:h,onTap:()=>route(a.$3));
    });
   }),gap(),heading('Anuncios recientes',trailing:TextButton(onPressed:()=>query(''),child:const UmaLabel('Ver todos'))),gap(8),ListingGrid(items:s.listings.take(20).toList(),onTap:detail,s:s),
   gap(),heading('Destacados'),gap(8),ListingGrid(items:s.listings.where((x)=>x.raw['featured']==true||x.raw['featured']==1).take(8).toList(),onTap:detail,s:s),gap(),heading('Más vistos'),gap(8),ListingGrid(items:(s.listings.where((x)=>(num.tryParse(txt(x.raw['views']))??0)>0).toList()..sort((a,b)=>(num.tryParse(txt(b.raw['views']))??0).compareTo(num.tryParse(txt(a.raw['views']))??0))).take(8).toList(),onTap:detail,s:s),
@@ -221,11 +218,11 @@ class HeaderAction extends StatelessWidget{
 String languageFlag(String code)=>const {'es':'🇪🇸','fr':'🇫🇷','en':'🇺🇸','pt':'🇵🇹','zh':'🇨🇳','ar':'🇸🇦'}[code]??'🌐';
 class WhatsAppMark extends StatelessWidget{
  const WhatsAppMark({super.key});
- @override Widget build(BuildContext c)=>Container(width:25,height:25,decoration:const BoxDecoration(color:Color(0xff25D366),shape:BoxShape.circle),child:const Stack(alignment:Alignment.center,children:[Icon(Icons.chat_bubble_outline_rounded,size:23,color:Colors.white),Padding(padding:EdgeInsets.only(bottom:2),child:Icon(Icons.call_rounded,size:13,color:Colors.white))]));
+ @override Widget build(BuildContext c)=>Container(width:25,height:25,decoration:const BoxDecoration(color:Color(0xff25D366),shape:BoxShape.circle),child:const Center(child:FaIcon(FontAwesomeIcons.whatsapp,size:19,color:Colors.white)));
 }
 class SocialMark extends StatelessWidget{
  final String name;final IconData icon;final Color color;const SocialMark({super.key,required this.name,required this.icon,required this.color});
- @override Widget build(BuildContext c)=>Container(width:27,height:27,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(7),gradient:name=='Instagram'?const LinearGradient(colors:[Color(0xff833ab4),Color(0xfffd1d1d),Color(0xfffcb045)],begin:Alignment.topLeft,end:Alignment.bottomRight):null),child:Icon(icon,color:Colors.white,size:18));
+ @override Widget build(BuildContext c)=>Container(width:27,height:27,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(7),gradient:name=='Instagram'?const LinearGradient(colors:[Color(0xff833ab4),Color(0xfffd1d1d),Color(0xfffcb045)],begin:Alignment.topLeft,end:Alignment.bottomRight):null),child:Center(child:FaIcon(switch(name){'Facebook'=>FontAwesomeIcons.facebookF,'Instagram'=>FontAwesomeIcons.instagram,'TikTok'=>FontAwesomeIcons.tiktok,'LinkedIn'=>FontAwesomeIcons.linkedinIn,'YouTube'=>FontAwesomeIcons.youtube,'X'=>FontAwesomeIcons.xTwitter,_=>FontAwesomeIcons.link},color:Colors.white,size:16)));
 }
 class ContactStrip157 extends StatelessWidget{
  const ContactStrip157({super.key});
@@ -265,7 +262,11 @@ class WhatsAppCard extends StatelessWidget{final UmaStore s;const WhatsAppCard({
  ]));
 }
 class CompactSocial extends StatelessWidget{final UmaStore s;const CompactSocial({super.key,required this.s});
- @override Widget build(BuildContext c)=>Card(margin:EdgeInsets.zero,elevation:0,child:Padding(padding:const EdgeInsets.symmetric(horizontal:10),child:Row(children:[const Flexible(flex:2,child:UmaLabel('Nuestras redes sociales',style:TextStyle(fontSize:12,fontWeight:FontWeight.w800))),const SizedBox(width:6),Expanded(flex:4,child:Align(alignment:AlignmentDirectional.centerEnd,child:socialBar157(c)))])));
+ @override Widget build(BuildContext c)=>Card(margin:EdgeInsets.zero,elevation:0,child:Padding(padding:const EdgeInsets.symmetric(horizontal:10,vertical:4),child:LayoutBuilder(builder:(c,b){
+   const label=UmaLabel('Nuestras redes sociales',style:TextStyle(fontSize:12,fontWeight:FontWeight.w800));
+   if(b.maxWidth<500)return Column(crossAxisAlignment:CrossAxisAlignment.center,children:[label,socialBar157(c)]);
+   return Row(children:[label,const SizedBox(width:12),Expanded(child:Align(alignment:AlignmentDirectional.centerEnd,child:socialBar157(c)))]);
+ })));
 }
 IconData catIcon(String id)=>switch(id){'2'=>Icons.directions_car,'12'=>Icons.home_work_outlined,'26'=>Icons.work_outline,'82'=>Icons.school_outlined,'406'=>Icons.local_taxi_outlined,'19'=>Icons.devices,'32'=>Icons.storefront,'70'=>Icons.health_and_safety_outlined,_=>Icons.category_outlined};
 class CategoryTiles extends StatelessWidget{

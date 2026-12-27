@@ -254,10 +254,9 @@ class UmaFooter extends StatelessWidget{
   })
  ));
 }
-Widget socialBar157(BuildContext c)=>SizedBox(height:42,child:ListView.separated(scrollDirection:Axis.horizontal,shrinkWrap:true,itemCount:socialLinks.length,separatorBuilder:(_,i)=>const SizedBox(width:2),itemBuilder:(_,i){
- final a=socialLinks[i];
- return Tooltip(message:a.$2,child:InkWell(onTap:()=>openLink(c,Uri.parse(a.$3)),child:SizedBox(width:40,child:Center(child:a.$2=='WhatsApp'?const WhatsAppMark():SocialMark(name:a.$2,icon:a.$1,color:a.$4)))));
-}));
+Widget socialBar157(BuildContext c)=>Wrap(alignment:WrapAlignment.center,spacing:2,runSpacing:2,children:[
+ for(final a in socialLinks)Tooltip(message:a.$2,child:InkWell(onTap:()=>openLink(c,Uri.parse(a.$3)),borderRadius:BorderRadius.circular(8),child:SizedBox(width:40,height:40,child:Center(child:a.$2=='WhatsApp'?const WhatsAppMark():SocialMark(name:a.$2,icon:a.$1,color:a.$4)))))
+]);
 // Photos are small local essentials; dynamic campaigns and listings remain on WordPress.
 const _promoCategories158=<String,String>{
  '48':'travel','427':'agriculture','437':'animals','724':'publish','37':'bank','92':'beauty','415':'construction','86':'sport','82':'education','19':'electronics','26':'jobs','32':'directories','78':'hotels','374':'electronics','12':'realestate','54':'home','100':'restaurants','59':'fashion','70':'health','42':'insurance','63':'services','294':'services','74':'supermarket','364':'phones','406':'fleet','2':'vehicles'
@@ -303,7 +302,7 @@ class PromoTile158 extends StatelessWidget{
    if(scene!=null)Image.asset('assets/promo158-$scene.webp',fit:BoxFit.cover,excludeFromSemantics:true,errorBuilder:(_,__,___)=>const ColoredBox(color:navy)),
    const DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(colors:[Color(0xee082746),Color(0xb0082746),Color(0x16082746)],stops:[0,.46,1],begin:Alignment.centerLeft,end:Alignment.centerRight))),
    Padding(padding:EdgeInsets.symmetric(horizontal:h>=130?22:12),child:Row(children:[
-    Icon(icon,color:Colors.white,size:h>=130?28:22),const SizedBox(width:10),Expanded(child:UmaLabel(label,style:TextStyle(color:Colors.white,fontSize:h>=130?24:15,fontWeight:FontWeight.w800)))
+    Icon(icon,color:Colors.white,size:h>=130?28:22),const SizedBox(width:10),Expanded(child:UmaLabel(label,maxLines:2,overflow:TextOverflow.ellipsis,style:TextStyle(color:Colors.white,fontSize:h>=130?24:15,fontWeight:FontWeight.w800)))
    ]))
   ]))));
  });

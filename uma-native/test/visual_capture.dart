@@ -39,7 +39,12 @@ void main(){
   tester.view.physicalSize=const Size(390,844);
   await tester.pumpWidget(MaterialApp(locale:const Locale('es'),supportedLocales:const [Locale('es')],localizationsDelegates:GlobalMaterialLocalizations.delegates,theme:ThemeData(fontFamily:'Roboto',scaffoldBackgroundColor:bg,colorScheme:ColorScheme.fromSeed(seedColor:green,primary:green,surface:Colors.white)),home:RepaintBoundary(key:boundary,child:Shell(store:store))));
   await tester.pumpAndSettle();
-  await tester.runAsync(()=>precacheImage(const AssetImage('assets/logo.webp'),boundary.currentContext!));
+  await tester.runAsync(()async{
+   await precacheImage(const AssetImage('assets/logo.webp'),boundary.currentContext!);
+   for(final f in Directory('assets').listSync().where((f)=>f.path.contains('promo158-')&&f.path.endsWith('.webp'))){
+    await precacheImage(AssetImage(f.path.replaceAll('\\','/')),boundary.currentContext!);
+   }
+  });
   await tester.pump();
   Future<void> capture(String name)async{
    await tester.pumpAndSettle();
@@ -52,7 +57,7 @@ void main(){
     final png=await image.toByteData(format:ui.ImageByteFormat.png);
     image.dispose();
     Directory('visual').createSync(recursive:true);
-    return File('visual/UMA-c157-$name.png').writeAsBytesSyncAndCount(png!);
+    return File('visual/UMA-c158-$name.png').writeAsBytesSyncAndCount(png!);
    });
    expect(result,greaterThan(3500));
   }

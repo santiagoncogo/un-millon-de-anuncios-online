@@ -9,6 +9,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   android:
     if: ${{ !startsWith(github.event.head_commit.message, 'web-only:') }}
@@ -132,6 +133,7 @@ jobs:
           retention-days: 7
   android_screens:
     needs: android
+    if: ${{ always() && (needs.android.result == 'success' || startsWith(github.event.head_commit.message, 'web-only: screenshots-157')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 14
     steps:
@@ -139,6 +141,8 @@ jobs:
         with:
           name: UMA-native-c157-LAB-APK-split
           path: lab
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.android.result == 'success' && github.run_id || '52159445476' }}
       - name: Start a clean API 35 emulator and exercise public navigation
         shell: bash
         run: |
@@ -147,7 +151,13 @@ jobs:
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
           SYS='system-images;android-35;google_apis;x86_64'
           sdkmanager "platform-tools" "emulator" "$SYS" >/dev/null
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          export ANDROID_USER_HOME="$HOME/.android"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd --name uma157 -k "$SYS" -d pixel_6 --force
+          INI=$(find "$HOME" -type f -name 'uma157.ini' -print -quit 2>/dev/null || true)
+          if test -n "$INI"; then export ANDROID_AVD_HOME="$(dirname "$INI")"; fi
+          emulator -list-avds | grep -F uma157
           if test -e /dev/kvm; then sudo setfacl -m u:$(id -u):rw /dev/kvm; fi
           emulator -avd uma157 -no-window -no-snapshot -no-boot-anim -no-audio -no-metrics -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/uma-avd.log 2>&1 &
           pid=$!

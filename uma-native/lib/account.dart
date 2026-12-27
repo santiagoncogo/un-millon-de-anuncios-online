@@ -102,8 +102,9 @@ class AccountSession extends ChangeNotifier{
  Future<void> noticeRead(String id)async{if(!RegExp(r'^\d+$').hasMatch(id))return;try{await call('POST','$win/notice-reads',body:{'ids':[id]});await refresh();}catch(_){status='No se pudo marcar el aviso';changed();}}
  Future<Json> submit(Json fields,Map<String,List<String>> files)async{
   if(!connected||profile['id']==null)throw const ApiFailure(401);
+  final owner=stringOf(profile['id']);final persisted=mapOf(jsonDecode(await storage.read(key:'uma.native.pending.v2.$owner')??'{}'));if(persisted.isNotEmpty)pending=persisted;
   if(pending.isNotEmpty&&!['received','rejected'].contains(stringOf(pending['state'])))throw StateError('Check existing submission first');
-  final id=uuid4();final owner=stringOf(profile['id']);pending={'uuid':id,'owner':owner,'state':'unknown'};await storage.write(key:'uma.native.pending.v2.$owner',value:jsonEncode(pending));changed();
+  final id=uuid4();pending={'uuid':id,'owner':owner,'state':'unknown'};await storage.write(key:'uma.native.pending.v2.$owner',value:jsonEncode(pending));changed();
   try{final r=await call('POST','$win/submissions/$id',body:fields,files:files);await _receipt(r,id,owner);return r;}catch(_){status='Envío sin confirmación. Consulta su estado antes de repetir.';changed();rethrow;}
  }
  Future<void> _receipt(Json r,String id,String owner)async{if(stringOf(profile['id'])!=owner)return;final state=stringOf(r['state']);if(!['received','rejected','processing','unseen','unknown','uncertain'].contains(state))throw const FormatException('Missing receipt');pending={'uuid':id,'owner':owner,'state':state,'post_id':r['post_id'],'message':r['message']};await storage.write(key:'uma.native.pending.v2.$owner',value:jsonEncode(pending));changed();}

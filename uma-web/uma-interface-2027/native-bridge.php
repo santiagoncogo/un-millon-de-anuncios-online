@@ -5,8 +5,8 @@
  */
 defined('ABSPATH') || exit;
 function uma146_native_dependencies() {
-    return function_exists('UMA\\NativeGoogle\\session')
-        && function_exists('UMA\\NativeGoogle\\claims_valid')
+    return function_exists('UMA\NativeGoogle\session')
+        && function_exists('UMA\NativeGoogle\claims_valid')
         && function_exists('uma_windows_authenticate')
         && function_exists('uma_windows_user_fingerprint')
         && function_exists('uma_windows_response');
@@ -18,19 +18,19 @@ function uma146_private_error($code, $status=503) {
 }
 function uma146_google_permission($request) {
     if (!uma146_native_dependencies()) return new WP_Error('bridge_unavailable','Conexión no disponible.',array('status'=>503));
-    return \\UMA\\NativeGoogle\\native_request($request);
+    return \UMA\NativeGoogle\native_request($request);
 }
 function uma146_google_session($request) {
     // The c139 validator checks Google signature, audience, presenter, nonce,
     // expiry, replay, and the existing account-linking restrictions.
     $params=$request->get_json_params();
     if (!is_array($params)) return uma146_private_error('invalid_request',400);
-    $response=\\UMA\\NativeGoogle\\session($request);
+    $response=\UMA\NativeGoogle\session($request);
     if (is_wp_error($response) || !($response instanceof WP_REST_Response)) return uma146_private_error('google_unavailable');
     if ($response->get_status() !== 200 || empty($response->get_data()['success'])) return $response;
     try {
-        $claims=\\UMA\\NativeGoogle\\Vendor\\JWT\\JWT::decode($params['id_token'], \\UMA\\NativeGoogle\\google_keys());
-        if (!\\UMA\\NativeGoogle\\claims_valid($claims,$params['nonce'])) return uma146_private_error('invalid_claims',401);
+        $claims=\UMA\NativeGoogle\Vendor\JWT\JWT::decode($params['id_token'], \UMA\NativeGoogle\google_keys());
+        if (!\UMA\NativeGoogle\claims_valid($claims,$params['nonce'])) return uma146_private_error('invalid_claims',401);
         // The social mapping is created/checked by the already installed validator.
         // Never link a new bearer session using only an email or arbitrary ID.
         $members=get_users(array('meta_key'=>'uma1500_social_google_sub','meta_value'=>$claims->sub,'number'=>2,'count_total'=>false));

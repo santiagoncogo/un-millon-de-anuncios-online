@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'account.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 
 const host = 'unmillondeanuncios.online';
 const root = 'https://$host';
@@ -77,44 +78,49 @@ class UmaStore extends ChangeNotifier {
  final PublicApi api;
  final AccountSession account;
  UmaStore({PublicApi? api,AccountSession? account}):api=api??PublicApi(),account=account??AccountSession(){this.account.addListener(_accountChanged);}
- void _accountChanged(){notifyListeners();}
+ String _draftScope='guest';
+ void _accountChanged(){final next=account.connected&&account.profile['id']!=null?'user.${account.profile['id']}':'guest';if(next!=_draftScope){_draftScope=next;draft={};unawaited(_loadDraft(next));}notifyListeners();}
+ Future<void> _loadDraft(String scope)async{try{String? stored=await secure.read(key:'uma.native.private.draft.$scope');if(stored==null&&scope=='guest'){stored=await secure.read(key:'uma.native.private.draft');if(stored!=null)await secure.write(key:'uma.native.private.draft.guest',value:stored);}final result=obj(jsonDecode(stored??'{}'));if(_draftScope==scope){draft=result;notifyListeners();}}catch(_){}}
  Obj catalog={};List<Listing> listings=[];Set<String> favorites={};
  String lang='es';bool dark=false,loading=false,ready=false,online=false;
  DateTime? lastSync;String message='Conectando al catálogo…';Obj draft={};
  late SharedPreferences prefs;
  final secure=const FlutterSecureStorage();
  Future<void>? _flight;
- Timer? retry;
+ Timer? retry;StreamSubscription<List<ConnectivityResult>>? network;String revision='';
  Future<void> init({bool synchronize=true}) async {
   catalog=obj(jsonDecode(await rootBundle.loadString('assets/catalog.json')));
   prefs=await SharedPreferences.getInstance();
   favorites=(prefs.getStringList('uma.native.favorites')??[]).toSet();lang=prefs.getString('uma.native.lang')??'es';dark=prefs.getBool('uma.native.dark')??false;
-  try{final c=obj(jsonDecode(prefs.getString('uma.native.public.v1')??'{}'));lastSync=DateTime.tryParse(txt(c['at']));if(lastSync!=null&&DateTime.now().difference(lastSync!)<const Duration(days:2)){listings=objs(c['items']).map(Listing.new).where((l)=>l.live).toList();}}catch(_){}
+  try{final c=obj(jsonDecode(prefs.getString('uma.native.public.v1')??'{}'));lastSync=DateTime.tryParse(txt(c['at']));revision=txt(c['revision']);if(lastSync!=null&&DateTime.now().difference(lastSync!)<const Duration(days:2)){listings=objs(c['items']).map(Listing.new).where((l)=>l.live).toList();}}catch(_){}
   // Private drafts are never saved in public cache or cleartext preferences.
-  try{draft=obj(jsonDecode(await secure.read(key:'uma.native.private.draft')??'{}'));}catch(_){}
+  await _loadDraft('guest');
   ready=true;message=listings.isEmpty?'Sin catálogo local. Conéctate para actualizar.':'Mostrando copia local';notifyListeners();
-  if(synchronize){unawaited(account.restore());unawaited(refresh());retry=Timer.periodic(const Duration(seconds:60),(_){unawaited(refresh());});}
+  if(synchronize){unawaited(account.restore());unawaited(refresh());retry=Timer.periodic(const Duration(seconds:60),(_){unawaited(refresh());});network=Connectivity().onConnectivityChanged.listen((results){if(results.any((r)=>r!=ConnectivityResult.none))unawaited(refresh());},onError:(_){ });}
  }
  Future<void> refresh() => _flight??=_refresh().whenComplete((){_flight=null;});
  Future<void> _refresh() async {
   if(account.connected)unawaited(account.refresh());
   loading=true;notifyListeners();
   try{
+   String serverRevision='';
+   try{final v=await api.get('/wp-json/uma-offline/v1/version');final candidate=txt(v['revision']);if(RegExp(r'^[0-9a-f]{64}$').hasMatch(candidate))serverRevision=candidate;}catch(_){}
+   if(serverRevision.isNotEmpty&&serverRevision==revision&&lastSync!=null&&DateTime.now().difference(lastSync!)<const Duration(minutes:10)){listings=listings.where((l)=>l.live).toList();online=true;message='Catálogo al día';return;}
    final next=await api.listings();final at=DateTime.now();
-   final encoded=jsonEncode({'at':at.toIso8601String(),'items':next.map((l)=>l.raw).toList()});
+   final encoded=jsonEncode({'at':at.toIso8601String(),'revision':serverRevision,'items':next.map((l)=>l.raw).toList()});
    if(utf8.encode(encoded).length<=1800000){final saved=await prefs.setString('uma.native.public.v1',encoded);if(!saved)throw StateError('Cache no disponible');}
    else {await prefs.remove('uma.native.public.v1');}
-   listings=next;lastSync=at;online=true;message='Catálogo actualizado';
+   listings=next;lastSync=at;revision=serverRevision;online=true;message='Catálogo actualizado';
   }catch(_){online=false;message=listings.isEmpty?'No se pudo conectar. Reintentar.':'Sin conexión al catálogo · datos guardados';}
   finally{loading=false;notifyListeners();}
  }
  Future<void> favorite(String id)async { if(favorites.contains(id)){favorites.remove(id);}else{favorites.add(id);}notifyListeners();await prefs.setStringList('uma.native.favorites',favorites.toList());}
  Future<void> language(String v)async{if(!['es','fr','en','pt','zh','ar'].contains(v))return;lang=v;notifyListeners();await prefs.setString('uma.native.lang',v);}
  Future<void> theme()async{dark=!dark;notifyListeners();await prefs.setBool('uma.native.dark',dark);}
- Future<void> saveDraft(Obj v)async{await secure.write(key:'uma.native.private.draft',value:jsonEncode(v));draft=Map.of(v);notifyListeners();}
+ Future<void> saveDraft(Obj v)async{await secure.write(key:'uma.native.private.draft.$_draftScope',value:jsonEncode(v));draft=Map.of(v);notifyListeners();}
  List<Obj> get routes=>objs(catalog['routes']).where((r)=>permittedRoute(txt(r['path']))).toList();
  List<Obj> get categories=>objs(catalog['categories']);
  List<Obj> get campaigns=>objs(catalog['campaigns']);
  String label(String key,String fallback){return txt(obj(obj(catalog['translations'])[lang])[key]).isEmpty?fallback:txt(obj(obj(catalog['translations'])[lang])[key]);}
- @override void dispose(){retry?.cancel();account.removeListener(_accountChanged);account.dispose();super.dispose();}
+ @override void dispose(){retry?.cancel();network?.cancel();account.removeListener(_accountChanged);account.dispose();super.dispose();}
 }

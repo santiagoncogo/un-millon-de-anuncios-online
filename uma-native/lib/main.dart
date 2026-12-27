@@ -57,7 +57,7 @@ class _ShellState extends State<Shell>{
  case 1:return page(Categories(s:s,filter:filter,search:search,onFilter:category,detail:detail,onClear:()=>query('')),'categories');
  case 2:return page(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[NativePublicModule(s:s,kind:'directories',route:route),gap(),Services(s:s,title:'Gestionar directorio',routes:const [('/crear-directorio/','Crear mi directorio')],route:route)]),'dirs');
  case 3:return page(Services(s:s,title:'Canales y grupos de WhatsApp',intro:'Explora la comunidad y accede a tus canales y grupos.',routes:const [('/comunidad-whatsapp/','Explorar comunidad'),('/perfil/','Mis canales y grupos')],route:(p){if(p=='/perfil/'){select(7);}else{openSite(context,p);}}),'community');
- case 4:return Publication(s:s);
+ case 4:return Publication(key:ValueKey('publication-${s.account.profile['id']??'guest'}'),s:s);
  case 5:return page(Transport(s:s,route:route,detail:detail),'transport');
  case 6:return page(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[heading('Empleos',subtitle:'Encuentra oportunidades y publica vacantes.'),gap(),Services(s:s,title:'Servicios de empleo',routes:const [('/buscar-talento/','Buscar talento'),('/publicar-empleo/','Publicar empleo')],route:route),gap(),ListingGrid(items:s.listings.where((l)=>l.matches('','26')).toList(),onTap:detail,s:s)]),'jobs');
  default:return page(Account(s:s,detail:detail,route:route),'account');}}

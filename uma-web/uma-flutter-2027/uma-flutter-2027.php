@@ -2,7 +2,7 @@
 /**
  * Plugin Name: UMA Flutter 2027 - Vista previa
  * Description: Interfaz unificada Flutter y borrado reversible de anuncios propios.
- * Version: 2.0.8.1
+ * Version: 2.0.8.2
  */
 defined('ABSPATH') || exit;
 add_action('template_redirect', function () {

@@ -9,7 +9,7 @@ function uma156_route() {
     foreach($_GET as $key=>$value){
         if(!is_string($value)||strlen($value)>400)return '';
         if(preg_match('/^(uma2027|utm_[a-z_]+|gclid|fbclid|vista)$/D',$key))continue;
-        if(!in_array($key,['categoria','tipo','sector','id','s','q','ciudad','pais','modalidad','fecha','lugar','provincia','ubicacion','palabra','origen','destino','pasajeros'],true))return '';
+        if(!in_array($key,['categoria','tipo','sector','id','s','q','ciudad','pais','modalidad','fecha','usuario','profesion','experiencia','salario','contrato','disponibilidad','lugar','provincia','ubicacion','palabra','origen','destino','pasajeros'],true))return '';
         $args[$key]=sanitize_text_field(wp_unslash($value));
     }
     if(is_singular()&&get_queried_object_id()&&get_post_field('post_password',get_queried_object_id())!=='')return '';
@@ -23,7 +23,7 @@ function uma156_route() {
         return '';
     }
     // Keep all administrative, payment, OAuth and unknown plugin endpoints outside the router.
-    $native=explode(' ','categorias directorios crear-directorio comunidad-whatsapp canales-de-whatsapp grupos-de-whatsapp vincular-canal-whatsapp vincular-grupo-whatsapp publicar publicar-anuncio transporte empleos buscar-empleo buscar-talento mi-perfil-talento publicar-empleo perfil mi-cuenta mis-anuncios acceder notificaciones anuncios planes planes-publicacion video-stock publicacion aplicacion publicar-transporte vincular-transporte registrar-conductor-transporte registrar-empresa-transporte solicitar-transporte buscar-taxi buscar-autobus buscar-mudanzas transporte-mercancias empresas-de-transporte buscar-transporte buscar-transporte-avanzado explorar-transportes transporte-cerca-de-mi comparar-transportes rutas-de-transporte transporte-para-eventos solicitar-publicidad editar-anuncio panel-admin-publicaciones app-recordatorios app-almacenamiento inmobiliarias educacion tiendas-productos');
+    $native=explode(' ','directorio-empresarial empresas catalogos clinicas directorios-clinicas farmacias directorios-farmacias canales-y-redes contactar-publicidad solicitud-publicidad planes-de-pago publicidad espacios-publicitarios tarifas-comerciales publica-tu-negocio categorias directorios crear-directorio comunidad-whatsapp canales-de-whatsapp grupos-de-whatsapp vincular-canal-whatsapp vincular-grupo-whatsapp publicar publicar-anuncio transporte empleos buscar-empleo buscar-talento mi-perfil-talento publicar-empleo perfil mi-cuenta mis-anuncios acceder notificaciones anuncios planes planes-publicacion video-stock publicacion aplicacion publicar-transporte vincular-transporte registrar-conductor-transporte registrar-empresa-transporte solicitar-transporte buscar-taxi buscar-autobus buscar-mudanzas transporte-mercancias empresas-de-transporte buscar-transporte buscar-transporte-avanzado explorar-transportes transporte-cerca-de-mi comparar-transportes rutas-de-transporte transporte-para-eventos solicitar-publicidad editar-anuncio panel-admin-publicaciones app-recordatorios app-almacenamiento inmobiliarias educacion tiendas-productos');
     if(!is_front_page() && (!is_page()||get_post_status(get_queried_object_id())!=='publish'||!in_array(trim($path,'/'),$native,true)))return '';
     return ($path==='/'?'/':$path).($args?'?'.http_build_query($args,'','&',PHP_QUERY_RFC3986):'');
 }
@@ -72,7 +72,7 @@ add_action('rest_api_init',function(){
     }]);
     register_rest_route('uma-flutter/v1','/page',['methods'=>'GET','permission_callback'=>'__return_true','callback'=>function($r){
         $path=$r->get_param('path');
-        if(!is_string($path)||!preg_match('#^/[a-z0-9_-]{1,90}/$#D',$path)||preg_match('/crm|gemini|canal-sol|asistente-local|panel-admin|perfil|sesion/',$path))return uma156_problem(404);
+        if(!is_string($path)||!in_array($path,['/contacto/','/privacidad/','/terminos/','/ayuda-transporte/','/transporte-legal/','/aviso-legal/','/cookies/','/seguridad/','/sobre-nosotros/','/centro-de-informacion/','/nuestros-servicios/','/contacto-legal/','/metodos-de-pago/','/roles-permisos/','/servicios-digitales/'],true))return uma156_problem(404);
         $p=get_page_by_path(trim($path,'/'),OBJECT,['page']);
         if(!$p||$p->post_status!=='publish'||$p->post_password!==''||!is_post_publicly_viewable($p))return uma156_problem(404);
         // Do not execute embedded forms, private shortcodes, block callbacks or scripts.
@@ -83,7 +83,7 @@ add_action('rest_api_init',function(){
     $guard=static function($r){return function_exists('uma_windows_bearer_permission')&&function_exists('uma_windows_as_user')?uma_windows_bearer_permission($r):uma156_problem(503);};
     register_rest_route('uma-flutter/v1','/listings/(?P<id>[1-9][0-9]{0,14})/edit',['methods'=>['GET','POST'],'permission_callback'=>$guard,'callback'=>function($r){return uma_windows_as_user($r,function()use($r){return uma156_edit($r);});}]);
     register_rest_route('uma-flutter/v1','/moderation',['methods'=>'GET','permission_callback'=>$guard,'callback'=>function($r){return uma_windows_as_user($r,function()use($r){
-        if(!current_user_can('edit_others_posts'))return uma156_problem(403);
+        if(!function_exists('mv_native_is_listing')||!current_user_can('edit_others_posts'))return uma156_problem(403);
         $page=max(1,min(1000,(int)$r['page']));
         $q=new WP_Query(['post_type'=>'mv_listing','post_status'=>'pending','has_password'=>false,'posts_per_page'=>20,'paged'=>$page,'orderby'=>'ID','order'=>'ASC']);
         $out=[];foreach($q->posts as $p)if(current_user_can('edit_post',$p->ID)&&mv_native_is_listing($p->ID))$out[]=['id'=>$p->ID,'title'=>$p->post_title,'author'=>get_the_author_meta('display_name',$p->post_author)];

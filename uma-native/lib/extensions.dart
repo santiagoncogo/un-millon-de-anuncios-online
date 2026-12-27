@@ -10,7 +10,7 @@ class StatusRibbon extends StatelessWidget{
   final count=txt(s.metrics['views-all']);
   return Material(key:const ValueKey('status-ribbon'),color:const Color(0xffb31536),child:SizedBox(height:32,child:Row(children:[
    Expanded(child:Center(child:FittedBox(fit:BoxFit.scaleDown,child:Padding(padding:const EdgeInsets.symmetric(horizontal:6),child:Row(mainAxisSize:MainAxisSize.min,children:[
-    Icon(s.online?Icons.wifi:Icons.wifi_off,size:15,color:Colors.white,semanticLabel:s.online?'Conectado':'Sin conexión'),
+    Icon(s.online?Icons.wifi:Icons.wifi_off,size:15,color:Colors.white,semanticLabel:umaLocalize(c,s.online?'Conectado':'Sin conexión')),
     const SizedBox(width:6),const Icon(Icons.visibility_outlined,color:Colors.white,size:14),const SizedBox(width:3),Text(count.isEmpty?'—':count,style:const TextStyle(fontSize:12,color:Colors.white,fontWeight:FontWeight.bold)),
    ]))))),
    const Expanded(flex:4,child:Center(child:FittedBox(fit:BoxFit.scaleDown,child:UmaClock()))),
@@ -111,7 +111,7 @@ class _ListingEditorState extends State<ListingEditor>{
  Future<void> save(String action)async{
   if(busy||entry==null)return;
   if(title.text.trim().isEmpty||body.text.trim().isEmpty){setState(()=>feedback='Completa el título y la descripción.');return;}
-  final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text(action=='approve'?'Aprobar y publicar':'Guardar los cambios'),content:UmaLabel(title.text),actions:[
+  final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:UmaLabel(action=='approve'?'Aprobar y publicar':'Guardar los cambios'),content:Text(title.text),actions:[
    TextButton(onPressed:()=>Navigator.pop(c,false),child:const UmaLabel('Cancelar')),
    FilledButton(onPressed:()=>Navigator.pop(c,true),child:const UmaLabel('Confirmar'))]));
   if(!mounted||ok!=true)return;
@@ -138,7 +138,7 @@ class _ListingEditorState extends State<ListingEditor>{
     gap(),FilledButton(onPressed:busy||!changed?null:()=>save('save'),child:const UmaLabel('Guardar los cambios')),
     if(entry!['can_publish']==true)OutlinedButton(onPressed:busy?null:()=>save('approve'),child:const UmaLabel('Aprobar y publicar')),
    ]else if(!busy)OutlinedButton(onPressed:load,child:const UmaLabel('Reintentar')),
-   if(feedback.isNotEmpty)Text(feedback),
+   if(feedback.isNotEmpty)UmaLabel(feedback),
   ]));
  });
 }

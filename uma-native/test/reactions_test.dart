@@ -8,6 +8,11 @@ import 'package:uma_native/main.dart';
 import 'package:uma_native/account.dart';
 import 'package:uma_native/model.dart';
 
+class InteractionApi extends AccountApi {
+  InteractionApi(this.reply);
+  final Obj Function(String method,String path,Obj body,String? token) reply;
+  @override Future<Json> send(String method,String path,{String? token,Json? body,Map<String,String>? query,Map<String,List<MediaAttachment>>? files,String? wpNonce})async=>reply(method,path,body!,token);
+}
 void main(){
   const path='/wp-json/uma-flutter/v1/listings/42/reactions';
   const counts={'love':3,'up':1,'like':0,'down':0,'dislike':0};
@@ -33,29 +38,36 @@ void main(){
     expect(()=>checkedListingInteraction(saved,'42',action:'react',selected:'up'),throwsFormatException);
     expect(()=>checkedListingInteraction(snapshot,'42',action:'review'),throwsFormatException);
   });
+  test('HTTP interaction sends a guest receipt without a bearer token',()async{
+   final client=MockClient((req)async{
+    expect(req.url.path,path);expect(req.method,'POST');expect(req.headers['authorization'],isNull);
+    expect(jsonDecode(req.body)['action'],'read');
+    return http.Response(jsonEncode(snapshot),200);
+   });
+   final actual=await AccountApi(client).send('POST',path,body:{'action':'read'});
+   expect(checkedListingInteraction(actual,'42'),snapshot);
+  });
   testWidgets('Guest reactions update on confirmed server totals and repeated taps do not add votes',(tester)async{
     SharedPreferences.setMockInitialValues({});
     String? guest;
     final calls=<String>[];
-    final client=MockClient((req)async{
-      expect(req.url.path,path);expect(req.method,'POST');
-      expect(req.headers['authorization'],isNull);
-      final body=jsonDecode(req.body) as Map;
+    final api=InteractionApi((method,endpoint,body,token){
+      expect(endpoint,path);expect(method,'POST');expect(token,isNull);
       calls.add(body['action'] as String);
-      if(body['action']=='read')return http.Response(jsonEncode(snapshot),200);
+      if(body['action']=='read')return snapshot;
       expect(body['reaction'],'love');expect(body['guest'],isA<String>());
       guest??=body['guest'] as String;
       expect(body['guest'],guest);
       final active=body['expected']=='love';
-      return http.Response(jsonEncode({...snapshot,'counts':{...counts,'love':4},'active':'love','status':active?'unchanged':'saved'}),200);
+      return {...snapshot,'counts':{...counts,'love':4},'active':'love','status':active?'unchanged':'saved'};
     });
-    final store=UmaStore(account:AccountSession(api:AccountApi(client)))..prefs=await SharedPreferences.getInstance();
+    final store=UmaStore(account:AccountSession(api:api))..prefs=await SharedPreferences.getInstance();
     await tester.pumpWidget(MaterialApp(home:Scaffold(body:SingleChildScrollView(child:ListingReactions(s:store,listingId:'42',refresh:1)))));
-    await tester.pumpAndSettle();
+    for(int frame=0;frame<6;frame++){await tester.pump(const Duration(milliseconds:100));}
     expect(find.text('❤️ Amor 3'),findsOneWidget);
     for(var i=0;i<2;i++){
       await tester.tap(find.byKey(const ValueKey('reaction-love')));
-      await tester.pumpAndSettle();
+      for(int frame=0;frame<6;frame++){await tester.pump(const Duration(milliseconds:100));}
       expect(find.text('❤️ Amor 4'),findsOneWidget);
     }
     expect(calls,['read','react','react']);

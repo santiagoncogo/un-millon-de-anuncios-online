@@ -246,7 +246,7 @@ class _JobsHubState extends State<JobsHub> {
     return panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       const CircleAvatar(backgroundColor:mint,child:Icon(Icons.person_outline,color:green)),gap(8),
       Text(clean(row['name']),style:const TextStyle(fontSize:19,fontWeight:FontWeight.bold)),
-      if(subtitle.isNotEmpty) UmaLabel(subtitle,style:const TextStyle(fontWeight:FontWeight.w600)),
+      if(subtitle.isNotEmpty) Text(subtitle,style:const TextStyle(fontWeight:FontWeight.w600)),
       for(final k in ['bio','experience']) if(clean(row[k]).isNotEmpty)...[
         gap(8),Text(clean(row[k]),maxLines:person?null:4,overflow:person?TextOverflow.visible:TextOverflow.ellipsis),
       ],

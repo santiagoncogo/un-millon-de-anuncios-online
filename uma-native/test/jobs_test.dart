@@ -7,7 +7,25 @@ import 'package:uma_native/account.dart';
 import 'package:uma_native/main.dart';
 import 'package:uma_native/model.dart';
 
+class TalentApi extends PublicApi {
+ final List<Uri> requests=[];
+ @override Future<Obj> get(String path,{Map<String,String>? query})async{
+  requests.add(Uri.https(host,path,query));
+  return {'page':1,'more':false,'items':[
+   {'id':17,'name':'Perfil de ensayo','profession':'Logística','city':'Bata','bio':'Perfil público','experience':'3 años',
+     'email':'private@example.invalid','phone':'000000000'},
+  ]};
+ }
+}
 void main() {
+  test('HTTP public talent results are decoded from UTF-8',()async{
+    final client=MockClient((req)async{
+      expect(req.url.path,'$jobsEndpoint/talent');expect(req.headers['authorization'],isNull);
+      return http.Response.bytes(utf8.encode(jsonEncode({'items':[{'id':17,'profession':'Logística'}]})),200);
+    });
+    final reply=await PublicApi(client).get('$jobsEndpoint/talent');
+    expect(objs(reply['items']).single['profession'],'Logística');
+  });
   test('Employment paths stay native with distinct root and subpages',() {
     expect(isJobRoute('/empleos/'),isFalse); // Main tab, handled by Shell.
     for (final path in ['/empleos/?tipo=oferta-empleos','/buscar-empleo/','/buscar-talento/',
@@ -97,20 +115,15 @@ void main() {
     tester.view.devicePixelRatio=1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final requests=<Uri>[];
-    final s=UmaStore(api:PublicApi(MockClient((req) async {
-      requests.add(req.url);
-      return http.Response.bytes(utf8.encode(jsonEncode({'page':1,'more':false,'items':[
-        {'id':17,'name':'Perfil de ensayo','profession':'Logística','city':'Bata','bio':'Perfil público','experience':'3 años',
-         'email':'private@example.invalid','phone':'000000000'},
-      ]})),200);
-    })));
+    final api=TalentApi();
+    final requests=api.requests;
+    final s=UmaStore(api:api);
     addTearDown(s.dispose);
     String destination='';
     await tester.pumpWidget(MaterialApp(home:Scaffold(body:ListView(children:[
       JobsHub(s:s,talent:true,initial:const {'ubicacion':'Bata'},route:(p)=>destination=p,detail:(_)=>fail('Unexpected ad')),
     ]))));
-    await tester.pumpAndSettle();
+    for(int frame=0;frame<6;frame++){await tester.pump(const Duration(milliseconds:100));}
     expect(requests.single.path,'$jobsEndpoint/talent');
     expect(requests.single.queryParameters,{'page':'1','ubicacion':'Bata'});
     expect(find.text('Perfil de ensayo'),findsOneWidget);
@@ -118,7 +131,7 @@ void main() {
     expect(find.textContaining('000000000'),findsNothing);
     final link=find.text('Ver perfil').last;
     await tester.ensureVisible(link);
-    await tester.pumpAndSettle();
+    for(int frame=0;frame<6;frame++){await tester.pump(const Duration(milliseconds:100));}
     await tester.tap(link);
     expect(destination,'/buscar-talento/?usuario=17');
     expect(tester.takeException(),isNull);

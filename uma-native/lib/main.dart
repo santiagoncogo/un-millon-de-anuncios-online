@@ -64,17 +64,22 @@ class _ShellState extends State<Shell>{
  void push(Widget w){contentNav.currentState?.push(MaterialPageRoute(builder:(_)=>w));}
  final params=u?.queryParameters??const <String,String>{};
  if(isJobRoute(p)){push(JobRoute(s:s,path:p,route:route,detail:detail));return;}
- if(path=='/crear-directorio/'){push(DirectoryFormPage(s:s,initialType:params['tipo']??'local'));return;}
+ if(path=='/crear-directorio/'||path=='/publica-tu-negocio/'){push(DirectoryFormPage(s:s,initialType:params['tipo']??'local'));return;}
  if(path=='/editar-anuncio/'&&validRecordId(params['id'])){push(ListingEditor(s:s,id:params['id']!));return;}
  if(path=='/panel-admin-publicaciones/'){push(ModerationQueue(s:s));return;}
  if(path=='/app-recordatorios/'){route('/notificaciones/');return;}
+ if(const {'/directorio-empresarial/','/empresas/','/catalogos/'}.contains(path)){select(2);return;}
+ if(const {'/clinicas/','/directorios-clinicas/','/farmacias/','/directorios-farmacias/'}.contains(path)){route('/directorios/?sector='+ (path.contains('clinicas')?'clínica':'farmacia'));return;}
+ if(path=='/canales-y-redes/'){select(3);return;}
+ if(const {'/contactar-publicidad/','/solicitud-publicidad/'}.contains(path)){unawaited(showWhatsApp(context));return;}
+ if(const {'/planes-de-pago/','/publicidad/','/espacios-publicitarios/','/tarifas-comerciales/'}.contains(path)){route('/planes/');return;}
  if(path=='/app-almacenamiento/'){push(StorageView(s:s));return;}
  if(path.startsWith('/vincular-')&&path.endsWith('-whatsapp/')){push(CommunityStart(s:s,group:path.contains('grupo')));return;}
  if(path=='/anuncios/'&&validRecordId(params['id'])){push(LiveListingPage(s:s,id:params['id']!,transport:params['type']=='transport'));return;}
  if(path=='/categorias/'&&validRecordId(params['id'])){category(params['id']!);return;}
  if(path=='/buscar/'||params['s']!=null){query(params['s']??params['q']??'');return;}
  if(path=='/mi-cuenta/'||path=='/mis-anuncios/'||path=='/acceder/'){select(7);return;}
- if(path=='/publicar-anuncio/'){select(4);return;}
+ if(path=='/publicar-anuncio/'||path=='/publicacion/'){select(4);return;}
  if(path=='/publicar/'&&validRecordId(params['categoria'])){publishCategory=params['categoria']!;select(4);return;}
  if(path=='/directorios/'&&params['sector']!=null){push(Scaffold(appBar:AppBar(title:const UmaLabel('Directorios')),body:ListView(padding:const EdgeInsets.all(16),children:[NativePublicModule(s:s,kind:'directories',route:route,initialFilter:params['sector']!)])));return;}
  
@@ -399,7 +404,12 @@ class _PublicationState extends State<Publication>{final form=GlobalKey<FormStat
   }catch(_){if(mounted)setState(()=>status='No se confirmó el envío. Consulta el recibo antes de repetir. Tu borrador permanece guardado.');}
   finally{if(mounted)setState(()=>saving=false);}
  }
- Widget field(Obj f){final n=txt(f['name']),label=txt(f['label']),type=txt(f['type']);if(type=='select'){final options=objs(f['options']);if(options.isEmpty)return TextFormField(initialValue:txt(values[n]),decoration:InputDecoration(label:UmaLabel(label)),onChanged:(v)=>values[n]=v);final opts=options.where((x)=>txt(x['value']).isNotEmpty).toList();final allowed=opts.any((x)=>txt(x['value'])==txt(values[n]));return DropdownButtonFormField<String>(isExpanded:true,initialValue:allowed?txt(values[n]):null,decoration:InputDecoration(label:UmaLabel(label)),items:opts.map((x)=>DropdownMenuItem(value:txt(x['value']),child:UmaLabel(txt(x['label']),overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setState(()=>values[n]=v??''));}
+ Widget field(Obj f){final n=txt(f['name']),label=txt(f['label']),type=txt(f['type']);if(type=='select'){final isChild=n=='subcategory_id',isParent=n=='category_id';
+ final current=maybeFirst(tree.where((t)=>txt(t['id'])==txt(values['category_id'])));
+ final rows=isChild?objs(current?['children']):tree;
+ final options=(isChild||isParent)&&tree.isNotEmpty?[for(final r in rows){'value':txt(r['id']),'label':clean(r['name'])}]:objs(f['options']);
+ if(isChild&&!options.any((o)=>txt(o['value']).isNotEmpty)){return ListTile(contentPadding:EdgeInsets.zero,title:UmaLabel(label),subtitle:Text(tree.isEmpty?'No se pudieron cargar las subcategorías.':current==null?'Selecciona primero una categoría':'Sin subcategorías'),trailing:tree.isEmpty?IconButton(onPressed:loadCategories,icon:const Icon(Icons.refresh)):null);}
+ if(options.isEmpty)return TextFormField(initialValue:txt(values[n]),decoration:InputDecoration(label:UmaLabel(label)),onChanged:(v)=>values[n]=v);final opts=options.where((x)=>txt(x['value']).isNotEmpty).toList();final allowed=opts.any((x)=>txt(x['value'])==txt(values[n]));return DropdownButtonFormField<String>(key:ValueKey([n,if(isChild)values['category_id'],options.length].join(':')),isExpanded:true,initialValue:allowed?txt(values[n]):null,decoration:InputDecoration(label:UmaLabel(label)),items:opts.map((x)=>DropdownMenuItem(value:txt(x['value']),child:UmaLabel(txt(x['label']),overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setState((){if(isParent&&values[n]!=v)values.remove('subcategory_id');values[n]=v??'';}));}
  if(type=='checkbox')return CheckboxListTile(value:values[n]==true,title:UmaLabel(label),onChanged:(v)=>setState(()=>values[n]=v??false),contentPadding:EdgeInsets.zero);
  if(type=='file')return OutlinedButton.icon(onPressed:()async{try{final r=await FilePicker.platform.pickFiles(allowMultiple:n.contains('[]'),type:n.contains('video')?FileType.video:FileType.image,withData:kIsWeb);if(r!=null&&mounted)setState((){attachments[n]=r.files.where((f)=>f.bytes!=null||(!kIsWeb&&f.path!=null)).map((f)=>MediaAttachment(name:f.name,size:f.size,path:kIsWeb?null:f.path,bytes:f.bytes)).toList();values[n]=r.files.map((f)=>f.name).toList();});}catch(_){if(mounted)setState(()=>status='No se pudo abrir el selector.');}},icon:const Icon(Icons.attach_file),label:Text('$label${values[n] is List?' · ${(values[n] as List).length} seleccionados':''}'));
  return TextFormField(initialValue:txt(values[n]),decoration:InputDecoration(label:UmaLabel(label)),maxLines:type=='textarea'?4:1,keyboardType:type=='tel'?TextInputType.phone:type=='email'?TextInputType.emailAddress:TextInputType.text,onChanged:(v)=>values[n]=v,onSaved:(v)=>values[n]=v??'');}

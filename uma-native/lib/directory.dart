@@ -129,7 +129,7 @@ class _DirectoryEditorState extends State<_DirectoryEditor>{
     return TextFormField(key:ValueKey('$name-${name.startsWith('specific_')?type:['city','region'].contains(name)?country:''}'),
       initialValue:values[name]??'',maxLength:limit,minLines:lines,maxLines:lines,
       keyboardType:switch(kind){'email'=>TextInputType.emailAddress,'tel'=>TextInputType.phone,'url'=>TextInputType.url,'number'=>TextInputType.number,_=>lines==1?TextInputType.text:TextInputType.multiline},
-      decoration:InputDecoration(labelText:mandatory?'$label *':label,counterText:''),
+      decoration:InputDecoration(label:UmaLabel(mandatory?'$label *':label),counterText:''),
       onChanged:(v)=>values[name]=v,validator:(raw){
         final v=raw?.trim()??'';
         if(v.isEmpty)return mandatory?'Completa este campo.':null;
@@ -221,10 +221,10 @@ class _DirectoryEditorState extends State<_DirectoryEditor>{
             const UmaLabel('Fotos JPG, PNG o WebP de hasta 8 MB. Galería de hasta 10 fotos. Vídeo MP4, MOV o WebM de hasta 24 MB. Máximo total de 32 MB.'),
             for(final entry in _directoryMedia.entries)...[
               OutlinedButton.icon(onPressed:()=>pick(entry.key),icon:Icon(entry.key=='videos[]'?Icons.videocam_outlined:Icons.photo_library_outlined),
-                label:Text(entry.value)),
+                label:UmaLabel(entry.value)),
               for(final file in media[entry.key]??const <MediaAttachment>[])ListTile(contentPadding:EdgeInsets.zero,
                 title:Text(file.name,maxLines:1,overflow:TextOverflow.ellipsis),
-                trailing:IconButton(icon:const Icon(Icons.close),tooltip:'Quitar archivo',
+                trailing:IconButton(icon:const Icon(Icons.close),tooltip:umaLocalize(c,'Quitar archivo'),
                   onPressed:()=>setState(()=>media[entry.key]?.remove(file)))),
             ]
           ]),

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: UMA 2027 · Nueva interfaz
  * Description: Vista previa reversible de la nueva portada UMA, con catálogo de anuncios real y servicios originales. No altera la portada pública.
- * Version: 0.1.1
+ * Version: 0.1.2
  * Author: Un Millón de Anuncios
  */
 defined('ABSPATH') || exit;
@@ -25,8 +25,8 @@ add_filter('body_class', static function($classes) {
 });
 add_action('wp_enqueue_scripts', static function() {
     if (uma144_preview_enabled() && !is_admin()) {
-        wp_enqueue_style('uma144-legacy-preview', plugins_url('legacy.css', __FILE__), array(), '0.1.1');
-        wp_enqueue_script('uma144-legacy-preview', plugins_url('legacy.js', __FILE__), array(), '0.1.1', true);
+        wp_enqueue_style('uma144-legacy-preview', plugins_url('legacy.css', __FILE__), array(), '0.1.2');
+        wp_enqueue_script('uma144-legacy-preview', plugins_url('legacy.js', __FILE__), array(), '0.1.2', true);
     }
 }, PHP_INT_MAX);
 add_action('wp_head', static function() {

@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -42,7 +42,8 @@ class Listing {
  Obj get author => obj(raw['author']);
  Obj get location => obj(raw['location']);
  List<Obj> get categories => objs(raw['categories']);
- List<Obj> get images => objs(raw['images']).where((i)=>validSite(txt(i['url']))).toList();
+ List<Obj> get images => objs(raw['images']).where((i)=>imageUrl(i).isNotEmpty).toList();
+ String imageUrl(Obj image){for(final candidate in [image['full_url'],image['original_url'],image['full'],obj(obj(image['sizes'])['full'])['url'],image['url']]){final u=txt(candidate);if(validSite(u))return u;}return '';}
  List<Obj> get videos => objs(raw['videos']);
  String get city => clean(location['city']);
  String get country => clean(location['country']);
@@ -62,13 +63,13 @@ bool transportMatches(Listing listing,String type,String origin,String destinati
 }
 
 class PublicApi {
- final HttpClient client;
- PublicApi([HttpClient? client]):client=client??HttpClient() {this.client.connectionTimeout=const Duration(seconds:10);}
+ final http.Client client;
+ PublicApi([http.Client? client]):client=client??http.Client();
  Future<Obj> get(String path,{Map<String,String>? query}) async {
   if(!RegExp(r'^/wp-json/uma/v1/(listings(?:/\d+)?|directories|categories|plans|featured|public-metrics|advertising|reviews|comments|reactions/\d+|app/config|transport/live|transport/gps/nearby)$|^/wp-json/uma-offline/v[12]/(catalog|version|capabilities)$').hasMatch(path))throw StateError('Recurso no permitido');
-  final uri=Uri.https(host,path,query);final request=await client.getUrl(uri).timeout(const Duration(seconds:12));request.followRedirects=false;request.headers.set(HttpHeaders.acceptHeader,'application/json');
-  final res=await request.close().timeout(const Duration(seconds:15));if(res.statusCode!=200){await res.drain<void>();throw HttpException('HTTP ${res.statusCode}');}
-  final chunks=<int>[];await for(final c in res.timeout(const Duration(seconds:15))){if(chunks.length+c.length>2500000)throw const FormatException('Respuesta demasiado grande');chunks.addAll(c);}
+  final uri=Uri.https(host,path,query);final request=http.Request('GET',uri)..followRedirects=false..headers['Accept']='application/json';
+  final res=await client.send(request).timeout(const Duration(seconds:15));if(res.statusCode!=200){await res.stream.drain<void>();throw StateError('HTTP ${res.statusCode}');}
+  final chunks=<int>[];await for(final c in res.stream.timeout(const Duration(seconds:15))){if(chunks.length+c.length>2500000)throw const FormatException('Respuesta demasiado grande');chunks.addAll(c);}
   final json=obj(jsonDecode(utf8.decode(chunks)));if(json['success']==false)throw const FormatException('Respuesta no válida');return json;
  }
  Future<List<Listing>> listings() async {

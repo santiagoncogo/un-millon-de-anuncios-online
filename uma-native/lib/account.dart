@@ -1,13 +1,17 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+import 'dart:typed_data';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'web_context.dart';
 
 typedef Json = Map<String,dynamic>;
+class MediaAttachment {final String name; final String? path; final Uint8List? bytes; final int size; const MediaAttachment({required this.name,required this.size,this.path,this.bytes});}
+bool get isAndroid => !kIsWeb&&defaultTargetPlatform==TargetPlatform.android;
+bool get isWindows => !kIsWeb&&defaultTargetPlatform==TargetPlatform.windows;
 Json mapOf(dynamic v)=>v is Map?Map<String,dynamic>.from(v):{};
 List<Json> mapList(dynamic v)=>v is List?v.whereType<Map>().map(mapOf).toList():[];
 String stringOf(dynamic v)=>v?.toString()??'';
@@ -17,6 +21,7 @@ const native='/wp-json/uma-native/v2';
 bool sessionToken(String v)=>RegExp(r'^uw1_[A-Za-z0-9_-]{43}$').hasMatch(v);
 bool allowedPrivate(String path,String method){
  if(method=='GET')return RegExp(r'^/wp-json/uma-windows/v1/(account|notices|account-revision|favorites|status|submissions/[a-f0-9-]{36})$|^/wp-json/uma-native/v1/google/challenge$|^/wp-json/uma-native/v2/transport/(fleet|proposals)$').hasMatch(path);
+ if(method=='POST'&&(path=='/wp-json/uma-flutter/v1/session'||RegExp(r'^/wp-json/uma-flutter/v1/listings/[1-9][0-9]*/trash$').hasMatch(path)))return true;
  if(method=='POST')return RegExp(r'^/wp-json/uma-windows/v1/(auth/(start|poll|revoke)|notice-reads|favorites|submissions/[a-f0-9-]{36})$|^/wp-json/uma-native/v2/(google/session|transport/gps)$').hasMatch(path);
  return false;
 }
@@ -26,7 +31,7 @@ class ApiFailure implements Exception{final int status;const ApiFailure(this.sta
 class AccountApi{
  final http.Client client;
  AccountApi([http.Client? client]):client=client??http.Client();
- Future<Json> send(String method,String path,{String? token,Json? body,Map<String,String>? query,Map<String,List<String>>? files}) async {
+ Future<Json> send(String method,String path,{String? token,Json? body,Map<String,String>? query,Map<String,List<MediaAttachment>>? files,String? wpNonce}) async {
   if(!allowedPrivate(path,method))throw StateError('Endpoint not allowed');
   if(token!=null&&!sessionToken(token))throw const ApiFailure(401);
   final uri=Uri.https(authority,path,query);
@@ -35,15 +40,16 @@ class AccountApi{
    final m=http.MultipartRequest(method,uri);
    for(final e in (body??{}).entries){m.fields[e.key]=stringOf(e.value);}
    var total=0;
-   for(final e in files.entries){if(!['featured_image','gallery[]','videos[]'].contains(e.key))throw const FormatException('Invalid attachment field');for(final path in e.value){final file=File(path);total+=await file.length();if(total>100*1024*1024)throw const FormatException('Attachment limit');m.files.add(await http.MultipartFile.fromPath(e.key,path));}}
+   for(final e in files.entries){if(!['featured_image','gallery[]','videos[]'].contains(e.key))throw const FormatException('Invalid attachment field');for(final file in e.value){total+=file.size;if(total>100*1024*1024||file.size<0)throw const FormatException('Attachment limit');if(file.bytes!=null){if(file.bytes!.length!=file.size)throw const FormatException('Invalid file size');m.files.add(http.MultipartFile.fromBytes(e.key,file.bytes!,filename:file.name));}else if(!kIsWeb&&file.path!=null){m.files.add(await http.MultipartFile.fromPath(e.key,file.path!,filename:file.name));}else{throw const FormatException('Missing attachment');}}}
    req=m;
   }else{
    final r=http.Request(method,uri);
    if(body!=null){r.headers['Content-Type']='application/json';r.body=jsonEncode(body);}
    req=r;
   }
-  req.followRedirects=false;req.headers['Accept']='application/json';req.headers['Cache-Control']='no-store';req.headers['X-UMA-Client']='android';
+  req.followRedirects=false;req.headers['Accept']='application/json';req.headers['Cache-Control']='no-store';req.headers['X-UMA-Client']=kIsWeb?'web':isWindows?'windows':'android';
   if(token!=null)req.headers['Authorization']='Bearer $token';
+  if(path=='/wp-json/uma-flutter/v1/session'&&kIsWeb&&wpNonce!=null)req.headers['X-WP-Nonce']=wpNonce;
   final response=await client.send(req).timeout(Duration(seconds:files==null?20:120));
   final bytes=<int>[];await for(final chunk in response.stream.timeout(const Duration(seconds:30))){if(bytes.length+chunk.length>2500000)throw const FormatException('Response too large');bytes.addAll(chunk);}
   if(response.statusCode<200||response.statusCode>=300)throw ApiFailure(response.statusCode);
@@ -171,6 +177,7 @@ class AccountSession extends ChangeNotifier{
  void changed(){if(!_disposed)notifyListeners();}
  void _reset(){_token=null;expires=0;profile={};notices=[];_favorites=FavoriteLedger();_favoriteOwner='';favoriteStatus='Sincronizando favoritos…';pending={};}
  Future<void> restore()async{
+  if(kIsWeb)return;
   final g=_generation;
   try{
    final v=mapOf(jsonDecode(await storage.read(key:'uma.native.session.v2')??'{}'));
@@ -184,28 +191,31 @@ class AccountSession extends ChangeNotifier{
   }catch(_){if(g==_generation)status='No se pudo recuperar la sesión';}
   changed();
  }
- Future<Json> call(String method,String path,{Json? body,Map<String,String>? query,Map<String,List<String>>? files})async{
+ Future<Json> call(String method,String path,{Json? body,Map<String,String>? query,Map<String,List<MediaAttachment>>? files})async{
   final t=_token;final g=_generation;if(!connected||t==null)throw const ApiFailure(401);try{final result=await api.send(method,path,token:t,body:body,query:query,files:files);if(g!=_generation||t!=_token)throw const ApiFailure(401);return result;}on ApiFailure catch(e){if(e.status==401&&g==_generation){_generation++;_reset();await storage.delete(key:'uma.native.session.v2');status='Sesión caducada o revocada';changed();}rethrow;}
  }
  Future<void> _accept(Json body,int g)async{
   if(g!=_generation||_disposed)return;
   final t=stringOf(body['token']);final exp=int.tryParse(stringOf(body['expires_at']))??0;
   if(!sessionToken(t)||exp<=DateTime.now().millisecondsSinceEpoch~/1000)throw const FormatException('Invalid session');
-  await storage.write(key:'uma.native.session.v2',value:jsonEncode({'token':t,'expires':exp}));
+  if(!kIsWeb)await storage.write(key:'uma.native.session.v2',value:jsonEncode({'token':t,'expires':exp}));
   if(g!=_generation||_disposed)return;
   _token=t;expires=exp;profile=mapOf(body['profile']);cancelPair();status='Cuenta conectada';changed();await refresh();
  }
  void cancelPair(){_poll?.cancel();_poll=null;_device=null;code='';verificationUri=null;_pairUntil=null;pairingMessage='';changed();}
+ bool get hasWebSession=>kIsWeb&&(wpRestNonce()??'').isNotEmpty;
+ Future<void> connectWeb()async{if(!hasWebSession||connected||busy)return;final g=++_generation;busy=true;changed();try{final r=await api.send('POST','/wp-json/uma-flutter/v1/session',wpNonce:wpRestNonce(),body:{});await _accept(r,g);}catch(_){status='No se pudo recuperar la sesión web.';}finally{busy=false;changed();}}
+ Future<void> trashListing(String id)async{if(!RegExp(r'^[1-9][0-9]*$').hasMatch(id))throw const FormatException('Identificador inválido');final r=await call('POST','/wp-json/uma-flutter/v1/listings/$id/trash',body:{});if(stringOf(r['id'])!=id||r['status']!='trash')throw const FormatException('Retirada no confirmada');await refresh();}
  Future<Uri?> startPair()async{
   if(busy||connected)return null;busy=true;final g=++_generation;cancelPair();changed();
-  try{final r=await api.send('POST','$win/auth/start',body:{'device_name':'UMA 2027 · ${Platform.isWindows?'Windows':'Android'}'});if(g!=_generation)return null;final c=stringOf(r['user_code']),d=stringOf(r['device_code']),uri=Uri.tryParse(stringOf(r['verification_uri']));
+  try{final r=await api.send('POST','$win/auth/start',body:{'device_name':'UMA 2027 · ${isWindows?'Windows':'Android'}'});if(g!=_generation)return null;final c=stringOf(r['user_code']),d=stringOf(r['device_code']),uri=Uri.tryParse(stringOf(r['verification_uri']));
    if(!RegExp(r'^[A-F0-9]{5}-[A-F0-9]{5}$').hasMatch(c)||!RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(d)||uri==null||!safePairing(uri,c))throw const FormatException('Invalid pairing');
    code=c;_device=d;verificationUri=uri;_pairUntil=DateTime.now().add(Duration(seconds:min(600,int.tryParse(stringOf(r['expires_in']))??600)));pairingMessage='Comprueba que coincide el código en el navegador, autoriza y vuelve a UMA.';_poll=Timer.periodic(const Duration(seconds:6),(_)=>unawaited(poll()));return uri;
   }catch(_){status='No se pudo iniciar la conexión segura';return null;}finally{busy=false;changed();}
  }
  Future<void> poll()async{final d=_device;final g=_generation;if(d==null||busy||_disposed)return;if(DateTime.now().isAfter(_pairUntil??DateTime.now())){cancelPair();status='La autorización expiró';changed();return;}busy=true;changed();try{final r=await api.send('POST','$win/auth/poll',body:{'device_code':d});if(g!=_generation)return;final state=stringOf(r['status']);if(state=='approved'){await _accept(r,g);}else if(state=='expired'){cancelPair();status='Autorización rechazada o caducada';}}on ApiFailure catch(e){if(e.status!=429)pairingMessage='Esperando conexión con el servidor.';}catch(_){pairingMessage='Esperando conexión con el servidor.';}finally{busy=false;changed();}}
  Future<void> google()async{
-  if((!Platform.isAndroid&&googleCredential==null)||busy||connected)return;final g=++_generation;cancelPair();busy=true;status='Conectando con Google';changed();
+  if((!isAndroid&&googleCredential==null)||busy||connected)return;final g=++_generation;cancelPair();busy=true;status='Conectando con Google';changed();
   try{final ch=await api.send('GET','/wp-json/uma-native/v1/google/challenge');final nonce=stringOf(ch['nonce']),audience=stringOf(ch['audience']);if(!RegExp(r'^[0-9a-f]{64}$').hasMatch(nonce)||!RegExp(r'^[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$').hasMatch(audience))throw const FormatException('Invalid Google challenge');
    if(g!=_generation||_disposed)return;final google=await (googleCredential??nativeGoogle)(nonce,audience);if(g!=_generation||_disposed)return;if(google==null||google.isEmpty||google.length>12000)throw const FormatException('Missing credential');
    final result=await api.send('POST','$native/google/session',body:{'nonce':nonce,'id_token':google});
@@ -214,7 +224,7 @@ class AccountSession extends ChangeNotifier{
  }
  Future<void> refresh()async{
   if(!connected||refreshing||_disposed)return;final g=_generation;refreshing=true;changed();
-  try{final data=await call('GET','$win/account');if(g!=_generation)return;if(!FavoriteLedger.validId(stringOf(data['id'])))throw const FormatException('Missing user');if(profile['id']!=null&&stringOf(profile['id'])!=stringOf(data['id']))throw const FormatException('Wrong account');profile=data;status='Cuenta sincronizada';final userId=stringOf(data['id']);if(!FavoriteLedger.validId(userId))throw const FormatException('Invalid user');await storage.write(key:'uma.native.session.v2',value:jsonEncode({'token':_token,'expires':expires,'owner':userId}));if(g!=_generation)return;
+  try{final data=await call('GET','$win/account');if(g!=_generation)return;if(!FavoriteLedger.validId(stringOf(data['id'])))throw const FormatException('Missing user');if(profile['id']!=null&&stringOf(profile['id'])!=stringOf(data['id']))throw const FormatException('Wrong account');profile=data;status='Cuenta sincronizada';final userId=stringOf(data['id']);if(!FavoriteLedger.validId(userId))throw const FormatException('Invalid user');if(!kIsWeb)await storage.write(key:'uma.native.session.v2',value:jsonEncode({'token':_token,'expires':expires,'owner':userId}));if(g!=_generation)return;
    try{final n=await call('GET','$win/notices',query:{'limit':'100','after':'0'});if(g==_generation&&stringOf(n['user_id'])==userId)notices=mapList(n['items']);}catch(_){}
    await syncFavorites();
    final p=mapOf(jsonDecode(await storage.read(key:'uma.native.pending.v2.$userId')??'{}'));if(g==_generation&&stringOf(p['owner'])==userId){pending=p;await checkReceipt();}
@@ -222,7 +232,7 @@ class AccountSession extends ChangeNotifier{
  }
  Future<void> signOut()async{if(!connected){cancelPair();return;}busy=true;changed();try{final r=await call('POST','$win/auth/revoke',body:{});if(r['revoked']!=true)throw const FormatException('Revocation not confirmed');_generation++;_reset();await storage.delete(key:'uma.native.session.v2');status='Sesión cerrada';}catch(_){status='No se confirmó el cierre remoto. Reintenta con Internet.';}finally{busy=false;changed();}}
  Future<void> noticeRead(String id)async{if(!RegExp(r'^\d+$').hasMatch(id))return;try{await call('POST','$win/notice-reads',body:{'ids':[id]});await refresh();}catch(_){status='No se pudo marcar el aviso';changed();}}
- Future<Json> submit(Json fields,Map<String,List<String>> files)async{
+ Future<Json> submit(Json fields,Map<String,List<MediaAttachment>> files)async{
   if(!connected||profile['id']==null)throw const ApiFailure(401);
   final owner=stringOf(profile['id']);final persisted=mapOf(jsonDecode(await storage.read(key:'uma.native.pending.v2.$owner')??'{}'));if(persisted.isNotEmpty)pending=persisted;
   if(pending.isNotEmpty&&!['received','rejected'].contains(stringOf(pending['state'])))throw StateError('Check existing submission first');

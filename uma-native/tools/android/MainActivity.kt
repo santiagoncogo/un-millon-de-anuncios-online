@@ -1,5 +1,8 @@
 package com.unmillondeanuncios.app
 
+import android.Manifest
+import android.os.Build
+import android.content.pm.PackageManager
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -16,6 +19,17 @@ class MainActivity : FlutterActivity() {
     private var inFlight = false
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "uma/permissions").setMethodCallHandler { call, result ->
+            val permission = when (call.method) {
+                "notifications" -> if (Build.VERSION.SDK_INT >= 33) Manifest.permission.POST_NOTIFICATIONS else null
+                "camera" -> Manifest.permission.CAMERA
+                else -> { result.notImplemented(); return@setMethodCallHandler }
+            }
+            if (permission != null && checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(permission), 149)
+            }
+            result.success(null)
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "uma/native_google").setMethodCallHandler { call, result ->
             if (call.method != "signIn") { result.notImplemented(); return@setMethodCallHandler }
             val nonce = call.argument<String>("nonce") ?: ""

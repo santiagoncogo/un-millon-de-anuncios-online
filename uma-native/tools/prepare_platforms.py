@@ -1,10 +1,10 @@
 """Generate stock Flutter native Android/Windows platform scaffolds. No WebView."""
 import argparse, pathlib, shutil, subprocess, tempfile, re, os, xml.etree.ElementTree as ET
-a=argparse.ArgumentParser();a.add_argument('--lab',action='store_true');a.add_argument('--android-only',action='store_true');a.add_argument('--windows-only',action='store_true');o=a.parse_args()
+a=argparse.ArgumentParser();a.add_argument('--lab',action='store_true');a.add_argument('--android-only',action='store_true');a.add_argument('--windows-only',action='store_true');a.add_argument('--web-only',action='store_true');o=a.parse_args()
 root=pathlib.Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory() as tmp:
  dest=pathlib.Path(tmp)/'app'
- names='android' if o.android_only else 'windows' if o.windows_only else 'android,windows'
+ names='web' if o.web_only else 'android' if o.android_only else 'windows' if o.windows_only else 'android,windows,web'
  flutter=shutil.which('flutter.bat' if os.name=='nt' else 'flutter')
  if not flutter and os.environ.get('FLUTTER_ROOT'):
   flutter=str(pathlib.Path(os.environ['FLUTTER_ROOT'])/'bin'/('flutter.bat' if os.name=='nt' else 'flutter'))
@@ -16,8 +16,9 @@ with tempfile.TemporaryDirectory() as tmp:
   shutil.copytree(dest/plat,root/plat)
 if (root/'android').exists() and not o.windows_only:
  ns='http://schemas.android.com/apk/res/android';ET.register_namespace('android',ns);p=root/'android/app/src/main/AndroidManifest.xml';doc=ET.parse(p);r=doc.getroot()
- for name in ['INTERNET','ACCESS_COARSE_LOCATION','ACCESS_FINE_LOCATION']:
+ for name in ['INTERNET','ACCESS_COARSE_LOCATION','ACCESS_FINE_LOCATION','POST_NOTIFICATIONS','CAMERA']:
   r.insert(0,ET.Element('uses-permission',{f'{{{ns}}}name':'android.permission.'+name}))
+ r.insert(0,ET.Element('uses-feature',{f'{{{ns}}}name':'android.hardware.camera',f'{{{ns}}}required':'false'}))
  app=r.find('application');app.set(f'{{{ns}}}label','UMA Laboratorio' if o.lab else 'Un Millón de Anuncios');app.set(f'{{{ns}}}usesCleartextTraffic','false')
  queries=r.find('queries')
  if queries is None:queries=ET.SubElement(r,'queries')

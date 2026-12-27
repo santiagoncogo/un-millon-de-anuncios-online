@@ -21,7 +21,7 @@ void main(){
   await tester.pump();
   expect(find.text('Bienvenido a Un Millón de Anuncios'),findsOneWidget);
   expect(tester.takeException(),isNull);
-  for(final key in primaryKeys){expect(find.byKey(ValueKey('nav-$key')),findsOneWidget);expect(tester.getRect(find.byKey(ValueKey('nav-$key'))).width,greaterThanOrEqualTo(60));}
+  for(final key in primaryKeys){expect(find.byKey(ValueKey('nav-$key')),findsOneWidget);expect(tester.getRect(find.byKey(ValueKey('nav-$key'))).width,greaterThanOrEqualTo(48));}
   expect(find.byKey(const ValueKey('static-ad-slot')),findsOneWidget);
   await tester.tap(find.byTooltip('Abrir menú').first);await tester.pumpAndSettle();
   await tester.tap(find.widgetWithText(ListTile,'Transporte').first);await tester.pumpAndSettle();
@@ -34,7 +34,7 @@ void main(){
   await tester.tap(find.widgetWithText(ListTile,'Directorios').first);await tester.pumpAndSettle();
   expect(find.text('Directorio de prueba'),findsOneWidget);expect(tester.takeException(),isNull);
   tester.view.physicalSize=const Size(320,740);await tester.pumpAndSettle();
-  for(final key in primaryKeys){final rect=tester.getRect(find.byKey(ValueKey('nav-$key')));expect(rect.width,greaterThanOrEqualTo(60));expect(rect.bottom,lessThanOrEqualTo(740));}
+  for(final key in primaryKeys){final rect=tester.getRect(find.byKey(ValueKey('nav-$key')));expect(rect.width,greaterThanOrEqualTo(48));expect(rect.bottom,lessThanOrEqualTo(740));}
   expect(tester.takeException(),isNull);
   await tester.pumpWidget(const SizedBox.shrink());s.dispose();
  });

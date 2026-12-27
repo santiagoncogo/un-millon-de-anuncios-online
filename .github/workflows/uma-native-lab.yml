@@ -1,8 +1,8 @@
-name: UMA Native c148 candidate
+name: UMA Native c149 candidate
 on:
   push:
     branches:
-      - 'uma2027/native-api-c148'
+      - 'uma2027/native-api-c149'
     paths:
       - 'uma-native/**'
       - '.github/workflows/uma-native-lab.yml'
@@ -30,23 +30,20 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: flutter test --timeout 45s
-      - run: flutter build appbundle --release
       - run: |
           cd android
           ./gradlew assembleRelease
       - run: |
           mkdir -p candidate
-          cp build/app/outputs/bundle/release/*.aab candidate/UMA-c148-PRODUCCION-SIN-FIRMA.aab
           find build -type f -name '*release*unsigned.apk' -print
           APK=$(find build -type f -name '*release*unsigned.apk' | head -1)
           test -n "$APK"
-          cp "$APK" candidate/UMA-c148-PRODUCCION-SIN-FIRMA.apk
+          cp "$APK" candidate/UMA-c149-PRODUCCION-SIN-FIRMA.apk
           # Fail closed if any signing block was accidentally added.
-          if jarsigner -verify candidate/*.aab | grep -q 'jar verified'; then exit 1; fi
           sha256sum candidate/* > candidate/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-native-c148-PRODUCCION-SIN-FIRMA
+          name: UMA-native-c149-PRODUCCION-SIN-FIRMA
           path: uma-native/candidate/
           retention-days: 7
       - run: |
@@ -55,7 +52,7 @@ jobs:
           flutter build apk --release --split-per-abi
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-native-c148-LAB-APK-split
+          name: UMA-native-c149-LAB-APK-split
           path: uma-native/build/app/outputs/flutter-apk/app-*-release.apk
           retention-days: 7
   windows:
@@ -75,13 +72,39 @@ jobs:
       - run: flutter build windows --release
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-native-c148-Windows-LAB
+          name: UMA-native-c149-Windows-LAB
           path: uma-native/build/windows/x64/runner/Release/
           retention-days: 7
   php:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: php -l uma-web/uma-flutter-2027/uma-flutter-2027.php
       - run: php -l uma-web/uma-interface-2027/uma-interface-2027.php
       - run: php -l uma-web/uma-interface-2027/native-bridge.php
       - run: node --check uma-web/uma-interface-2027/interface.js
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: uma-native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.35.7'
+          cache: true
+      - run: python3 tools/prepare_platforms.py --web-only
+      - run: flutter pub get
+      - run: flutter build web --release --base-href /wp-content/plugins/uma-flutter-2027/app/ --pwa-strategy=none --no-web-resources-cdn
+      - run: |
+          mkdir -p ../uma-web/uma-flutter-2027/app
+          cp -a build/web/. ../uma-web/uma-flutter-2027/app/
+          cd ../uma-web
+          zip -q -r UMA-Flutter-Web-c149.zip uma-flutter-2027
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UMA-Flutter-Web-c149
+          path: uma-web/UMA-Flutter-Web-c149.zip
+          retention-days: 7

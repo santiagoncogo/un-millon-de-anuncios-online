@@ -91,7 +91,11 @@ function uma156_jobs_result($request) {
     foreach ($query->posts as $p) {
         $id = (int)$p->ID;
         if (!uma156_listing($id) || 'publish' !== $p->post_status || '' !== $p->post_password || uma156_expired($id)) continue;
-        $cat = get_the_terms($id,$tax);
+        // WordPress rewrites marketplace queries to include migrated native posts.
+        // Resolve the taxonomy on the returned object, not the original query.
+        $itemTax = $p->post_type==='post' ? 'category' : $tax;
+        $cat = get_the_terms($id,$itemTax);
+        if((!$cat || is_wp_error($cat)) && $itemTax!=='category') $cat = get_the_terms($id,'category');
         if (!$cat || is_wp_error($cat)) continue;
         $terms = [];
         foreach ($cat as $term) $terms[] = ['id'=>(int)$term->term_id,'slug'=>$term->slug,'name'=>$term->name,'parent'=>(int)$term->parent];
@@ -119,7 +123,8 @@ function uma156_jobs_result($request) {
     $out = ['items'=>$items,'page'=>$page,'more'=>$page < (int)$query->max_num_pages];
     if (1 === $page) {
         $out['categories'] = [];
-        $terms = get_terms(['taxonomy'=>$tax,'parent'=>0,'hide_empty'=>true]);
+        $terms = get_terms(['taxonomy'=>'category','parent'=>0,'hide_empty'=>true]);
+        if((!$terms||is_wp_error($terms))&&$tax!=='category') $terms=get_terms(['taxonomy'=>$tax,'parent'=>0,'hide_empty'=>true]);
         if (!is_wp_error($terms)) foreach ($terms as $t) {
             if ('empleo' !== $t->slug) $out['categories'][] = ['slug'=>$t->slug,'name'=>$t->name];
         }

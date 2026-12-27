@@ -14,3 +14,6 @@ foreach([1=>true,2=>false,3=>false,4=>true,5=>true]as $k=>$expected){
 $q=uma156_job_fallback(12,'',['ubicacion'=>'Malabo','tipo'=>'oferta-empleos']);
 if($q['post_status']!=='publish'||count($q['tax_query'])!==3||$q['meta_query'][0][0]['value']!=='Malabo')throw new Exception('Filters mismatch');
 echo "UMA expiry fallback and job filters: OK\n";
+
+function get_post($id){return (object)['ID'=>$id,'post_type'=>$id===9?'mv_listing':'post'];}
+if(!uma156_listing(9)||uma156_listing(6))throw new Exception('Invalid access to ordinary posts');

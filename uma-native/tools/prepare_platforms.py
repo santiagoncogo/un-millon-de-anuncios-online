@@ -38,3 +38,9 @@ if (root/'android').exists() and not o.windows_only:
  s=s.replace('minSdk = flutter.minSdkVersion','minSdk = 24')
  gradle.write_text(s)
  # Keep native Flutter Activity, original future package identity and debug lab separate.
+ # Same Android Google Credential Manager versions as the working c139.
+ with gradle.open('a',encoding='utf-8') as f:
+  f.write('\n dependencies {\n implementation("androidx.credentials:credentials:1.5.0")\n implementation("androidx.credentials:credentials-play-services-auth:1.5.0")\n implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")\n implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")\n }\n')
+ sources=list((root/'android/app/src/main').rglob('MainActivity.kt'))
+ if len(sources)!=1:raise SystemExit('Expected one Flutter Activity')
+ shutil.copyfile(root/'tools/android/MainActivity.kt',sources[0])

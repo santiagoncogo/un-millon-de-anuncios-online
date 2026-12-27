@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'account.dart';
 
 const host = 'unmillondeanuncios.online';
 const root = 'https://$host';
@@ -74,7 +75,9 @@ class PublicApi {
 
 class UmaStore extends ChangeNotifier {
  final PublicApi api;
- UmaStore({PublicApi? api}):api=api??PublicApi();
+ final AccountSession account;
+ UmaStore({PublicApi? api,AccountSession? account}):api=api??PublicApi(),account=account??AccountSession(){this.account.addListener(_accountChanged);}
+ void _accountChanged(){notifyListeners();}
  Obj catalog={};List<Listing> listings=[];Set<String> favorites={};
  String lang='es';bool dark=false,loading=false,ready=false,online=false;
  DateTime? lastSync;String message='Conectando al catálogo…';Obj draft={};
@@ -90,10 +93,11 @@ class UmaStore extends ChangeNotifier {
   // Private drafts are never saved in public cache or cleartext preferences.
   try{draft=obj(jsonDecode(await secure.read(key:'uma.native.private.draft')??'{}'));}catch(_){}
   ready=true;message=listings.isEmpty?'Sin catálogo local. Conéctate para actualizar.':'Mostrando copia local';notifyListeners();
-  if(synchronize){unawaited(refresh());retry=Timer.periodic(const Duration(minutes:2),(_)=>unawaited(refresh()));}
+  if(synchronize){unawaited(account.restore());unawaited(refresh());retry=Timer.periodic(const Duration(seconds:60),(_){unawaited(refresh());});}
  }
  Future<void> refresh() => _flight??=_refresh().whenComplete((){_flight=null;});
  Future<void> _refresh() async {
+  if(account.connected)unawaited(account.refresh());
   loading=true;notifyListeners();
   try{
    final next=await api.listings();final at=DateTime.now();
@@ -112,5 +116,5 @@ class UmaStore extends ChangeNotifier {
  List<Obj> get categories=>objs(catalog['categories']);
  List<Obj> get campaigns=>objs(catalog['campaigns']);
  String label(String key,String fallback){return txt(obj(obj(catalog['translations'])[lang])[key]).isEmpty?fallback:txt(obj(obj(catalog['translations'])[lang])[key]);}
- @override void dispose(){retry?.cancel();super.dispose();}
+ @override void dispose(){retry?.cancel();account.removeListener(_accountChanged);account.dispose();super.dispose();}
 }

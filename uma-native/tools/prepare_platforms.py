@@ -1,11 +1,16 @@
 """Generate stock Flutter native Android/Windows platform scaffolds. No WebView."""
-import argparse, pathlib, shutil, subprocess, tempfile, re, xml.etree.ElementTree as ET
+import argparse, pathlib, shutil, subprocess, tempfile, re, os, xml.etree.ElementTree as ET
 a=argparse.ArgumentParser();a.add_argument('--lab',action='store_true');a.add_argument('--android-only',action='store_true');a.add_argument('--windows-only',action='store_true');o=a.parse_args()
 root=pathlib.Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory() as tmp:
  dest=pathlib.Path(tmp)/'app'
  names='android' if o.android_only else 'windows' if o.windows_only else 'android,windows'
- subprocess.run(['flutter','create','--no-pub','--platforms='+names,'--org','com.unmillondeanuncios','--project-name','app',str(dest)],check=True)
+ flutter=shutil.which('flutter.bat' if os.name=='nt' else 'flutter')
+ if not flutter and os.environ.get('FLUTTER_ROOT'):
+  flutter=str(pathlib.Path(os.environ['FLUTTER_ROOT'])/'bin'/('flutter.bat' if os.name=='nt' else 'flutter'))
+ if not flutter:raise SystemExit('Flutter SDK not found')
+ cmd=[flutter,'create','--no-pub','--platforms='+names,'--org','com.unmillondeanuncios','--project-name','app',str(dest)]
+ subprocess.run(cmd,check=True,shell=os.name=='nt')
  for plat in names.split(','):
   if (root/plat).exists(): raise SystemExit('Existing platform folder; do not overwrite: '+plat)
   shutil.copytree(dest/plat,root/plat)

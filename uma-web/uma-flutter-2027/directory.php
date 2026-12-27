@@ -150,7 +150,7 @@ function uma156_dir_create($r) {
         $v=in_array($k,['description','services'],true)?sanitize_textarea_field($v):sanitize_text_field($v);
         if ($v==='' && in_array($k,['title','description','region','city'],true)) return uma156_dir_error();
         if ($v!=='' && $k==='email' && !is_email($v)) return uma156_dir_error();
-        if ($v!=='' && in_array($k,['phone','whatsapp'],true) && !preg_match('/^[+0-9 ()-]{6,40}$/D',$v)) return uma156_dir_error();
+        if ($v!=='' && in_array($k,['phone','whatsapp'],true) && !uma157_valid_contact_number($v)) return uma156_dir_error();
         if ($v!=='' && in_array($k,['website','google_maps_url'],true)) {
             if (!wp_parse_url($v,PHP_URL_HOST) || !in_array(strtolower((string)wp_parse_url($v,PHP_URL_SCHEME)),['https','http'],true)
                 || wp_parse_url($v,PHP_URL_USER)!==null || wp_parse_url($v,PHP_URL_PASS)!==null) return uma156_dir_error();
@@ -164,6 +164,7 @@ function uma156_dir_create($r) {
         if (!is_string($v) || strlen($v)>2000) return uma156_dir_error();
         $v=sanitize_text_field($v);
         if ($v==='') continue;
+        if ($field['kind']==='tel' && !uma157_valid_contact_number($v)) return uma156_dir_error();
         if ($field['kind']==='number' && !preg_match('/^[0-9]{1,15}$/D',$v)) return uma156_dir_error();
         $options=(array)$field['options'];
         if ($options) {

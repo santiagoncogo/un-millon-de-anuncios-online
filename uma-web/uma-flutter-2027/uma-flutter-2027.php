@@ -2,7 +2,7 @@
 /**
  * Plugin Name: UMA Flutter 2027
  * Description: Interfaz unificada Flutter y borrado reversible de anuncios propios.
- * Version: 2.0.14
+ * Version: 2.0.14.1
  */
 defined('ABSPATH') || exit;
 require_once __DIR__.'/extensions.php';
@@ -286,6 +286,15 @@ function uma153_response($data) {
     $r=new WP_REST_Response($data);$r->header('Cache-Control','private, no-store');return $r;
 }
 function uma153_short($v,$max=200) {if(!is_scalar($v))return '';$clean=sanitize_text_field((string)$v);return function_exists('mb_substr')?mb_substr($clean,0,$max):wp_html_excerpt($clean,$max,'');}
+function uma157_valid_contact_number($value) {
+    return is_string($value) && preg_match('/^\+?[0-9 ()-]{6,40}$/D',$value)
+        && preg_match('/^[0-9]{6,15}$/D',preg_replace('/[^0-9]/','',$value));
+}
+function uma157_valid_service_date($value) {
+    if($value==='')return true;
+    return is_string($value) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D',$value,$parts)
+        && checkdate((int)$parts[2],(int)$parts[3],(int)$parts[1]);
+}
 function uma153_wa_url($raw,$type) {
     if(!function_exists('uma_v2082_validate_whatsapp_url')||!is_string($raw))return '';
     $url=uma_v2082_validate_whatsapp_url($raw,$type);if(!$url)return '';
@@ -341,8 +350,8 @@ add_action('rest_api_init',function(){
       'methods'=>'POST','permission_callback'=>function($r){return function_exists('uma_windows_bearer_permission')?uma_windows_bearer_permission($r):new WP_Error('uma_bridge','Servicio no disponible',['status'=>503]);},'callback'=>function($r){return uma_windows_as_user($r,function()use($r){
         if(!post_type_exists(uma156_transport_type('request'))||!function_exists('uma_transport_categories'))return new WP_Error('uma_unavailable','Transporte no disponible',['status'=>503]);
         $uid=get_current_user_id();$uuid=uma153_short($r['uuid'],36);
-        $name=uma153_short($r['name'],100);$phone=uma153_short($r['phone'],40);$desc=uma153_short($r['description'],2500);$cat=sanitize_key(uma153_short($r['category'],40));$date=uma153_short($r['date'],10);
-        if(!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',$uuid)||!$name||!$phone||!$desc||$r['consent']!==true||!isset(uma_transport_categories()[$cat])||!preg_match('/^[+0-9 ()-]{6,40}$/D',$phone)||($date!==''&&!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$date)))return new WP_Error('uma_invalid','Completa campos y consentimiento',['status'=>400]);
+        $name=uma153_short($r['name'],100);$phone=uma153_short($r['phone'],40);$desc=uma153_short($r['description'],2500);$cat=sanitize_key(uma153_short($r['category'],40));$date=$r['date']??'';
+        if(!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',$uuid)||!$name||!$phone||!$desc||$r['consent']!==true||!isset(uma_transport_categories()[$cat])||!uma157_valid_contact_number($phone)||!uma157_valid_service_date($date))return new WP_Error('uma_invalid','Completa campos y consentimiento',['status'=>400]);
         $existing=get_posts(['post_type'=>uma156_transport_type('request'),'post_status'=>'private','author'=>$uid,'meta_key'=>'_uma153_uuid','meta_value'=>$uuid,'numberposts'=>1,'fields'=>'ids']);
         if($existing)return uma153_response(['id'=>(int)$existing[0],'status'=>'new']);
         $lock='uma153_req_'.hash('sha256',$uid.'|'.$uuid);
@@ -393,7 +402,7 @@ add_action('rest_api_init',function(){
           $uid=get_current_user_id();$uuid=uma153_short($r['uuid'],36);$name=uma153_short($r['name'],140);$desc=uma153_short($r['description'],2500);
           $phone=uma153_short($r['phone'],40);$wa=uma153_short($r['whatsapp'],40);
           if(!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',$uuid)||!$name||(!$desc&&$kind!=='driver')||!in_array($r['consent'],[true,'true','1',1],true)||($kind==='company'&&!$wa)||($kind==='driver'&&!$phone))return new WP_Error('uma_invalid','Completa los campos obligatorios',['status'=>400]);
-          foreach([$phone,$wa] as $number)if($number!==''&&!preg_match('/^[+0-9 ()-]{6,40}$/D',$number))return new WP_Error('uma_invalid','Teléfono inválido',['status'=>400]);
+          foreach([$phone,$wa] as $number)if($number!==''&&!uma157_valid_contact_number($number))return new WP_Error('uma_invalid','Teléfono inválido',['status'=>400]);
           $existing=get_posts(['post_type'=>$types[$kind],'post_status'=>['pending','publish','draft','private'],'author'=>$uid,'meta_key'=>'_uma153_uuid','meta_value'=>$uuid,'numberposts'=>1,'fields'=>'ids']);
           if($existing)return uma153_response(['id'=>(int)$existing[0],'status'=>get_post_status($existing[0])]);
           $meta=['_uma153_uuid'=>$uuid];$geo=[];$cat='';

@@ -41,7 +41,7 @@ foreach(['added_post_meta','updated_post_meta','deleted_post_meta'] as $hook){
     add_action($hook,static function($mid,$id,$key){
         if($key==='uma_campaign_link'){uma157_changed('campaigns');return;}
         // Explicit allowlist excludes counters, session and live GPS writes.
-        if(!in_array($key,['_thumbnail_id','mv_price','mv_currency','mv_is_marketplace','mv_expires_at','uma_transport_available','uma_transport_service_kind','uma_transport_service_zone'],true))return;
+        if(!in_array($key,['_thumbnail_id','mv_price','mv_currency','mv_is_marketplace','mv_expires_at','uma_transport_available','uma_transport_availability','uma_transport_service_kind','uma_transport_service_zone'],true))return;
         if(get_post_status($id)==='publish')uma157_public_post_change(get_post($id));
     },10,3);
 }

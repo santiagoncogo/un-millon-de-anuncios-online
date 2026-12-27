@@ -15,3 +15,9 @@ style='''<style>body{margin:0;background:#fff}#uma-boot{height:3px;background:#b
 body='''<div id="uma-boot" role="progressbar" aria-label="Cargando"><button hidden id="uma-retry" onclick="location.reload()">Reintentar</button></div><script>const bootTimer=setTimeout(()=>{const el=document.getElementById('uma-retry');if(el)el.hidden=false},15000);window.addEventListener('flutter-first-frame',()=>{clearTimeout(bootTimer);document.getElementById('uma-boot')?.remove()},{once:true});</script>'''
 s=s.replace('</head>',style+'</head>').replace('<body>','<body>'+body)
 p.write_text(s)
+# Keep the installed PWA description consistent with the public web page.
+import json
+manifest_path = app / 'manifest.json'
+manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+manifest['description'] = 'Publica lo que vendes y encuentra lo que buscas.'
+manifest_path.write_text(json.dumps(manifest,ensure_ascii=False),encoding='utf-8')

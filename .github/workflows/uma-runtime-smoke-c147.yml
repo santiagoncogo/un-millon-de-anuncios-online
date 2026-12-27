@@ -1,0 +1,96 @@
+name: UMA c147 Android runtime smoke (lab only)
+on:
+  push:
+    branches: ['uma2027/native-api-c147']
+    paths: ['.github/workflows/uma-runtime-smoke-c147.yml']
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: UMA-native-c147-LAB-APK-split
+          run-id: 52088266932
+          github-token: ${{ github.token }}
+          path: apk
+      - name: Verify immutable lab APK
+        run: |
+          echo 'cd23d392dd4bf23e32cc64f40e6ae7b4d95c77c78e10b162c2993fb884ddb42f  apk/app-x86_64-release.apk' | sha256sum -c
+      - name: Prepare Android emulator
+        run: |
+          mkdir -p evidence
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          sdkmanager 'system-images;android-35;google_apis;x86_64'
+          echo no | avdmanager create avd --force -n uma147 -k 'system-images;android-35;google_apis;x86_64'
+          nohup emulator -avd uma147 -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim > evidence/emulator.log 2>&1 &
+          timeout 180 adb wait-for-device
+          timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = "1" ]; do sleep 3; done'
+          adb shell wm size 1080x2400
+          adb shell wm density 440
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb shell input keyevent 82
+      - name: Install verified lab APK and observe offline and reconnection
+        run: |
+          adb install apk/app-x86_64-release.apk
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb shell am start -W -n com.unmillondeanuncios.app.lab/com.unmillondeanuncios.app.MainActivity | tee evidence/start.txt
+          sleep 8
+          adb exec-out screencap -p > evidence/01-offline.png
+          adb shell uiautomator dump /sdcard/uma.xml
+          adb pull /sdcard/uma.xml evidence/01-offline.xml
+          adb shell pidof com.unmillondeanuncios.app.lab
+          adb shell svc wifi enable
+          adb shell svc data enable
+          sleep 40
+          adb exec-out screencap -p > evidence/02-reconnected.png
+          adb shell uiautomator dump /sdcard/uma.xml
+          adb pull /sdcard/uma.xml evidence/02-reconnected.xml
+      - name: Inspect navigation, account entry and transport without private writes
+        run: |
+          python3 - <<'PY'
+          import subprocess as s, time, re, xml.etree.ElementTree as E
+          from pathlib import Path
+          def capture(label):
+              time.sleep(2)
+              s.run(['adb','exec-out','screencap','-p'],check=True,stdout=open('evidence/'+label+'.png','wb'))
+              s.run(['adb','shell','uiautomator','dump','/sdcard/uma.xml'],check=True,stdout=s.DEVNULL)
+              s.run(['adb','pull','/sdcard/uma.xml','evidence/'+label+'.xml'],check=True,stdout=s.DEVNULL)
+              return list(E.parse('evidence/'+label+'.xml').iter('node'))
+          def texts(nodes): return [n.get('text','')+' '+n.get('content-desc','') for n in nodes]
+          def tap(label):
+              n=capture('navigation-'+label)
+              matches=[x for x in n if any(label.casefold()==t.strip().casefold() for t in [x.get('text',''),x.get('content-desc','')])]
+              assert matches, 'Navigation element not found: '+label
+              bounds=sorted([list(map(int,re.findall(r'\d+',x.get('bounds','')))) for x in matches],key=lambda x:x[1])[-1]
+              s.run(['adb','shell','input','tap',str((bounds[0]+bounds[2])//2),str((bounds[1]+bounds[3])//2)],check=True)
+          offline=list(E.parse('evidence/01-offline.xml').iter('node'))
+          assert any('Inicio' in t for t in texts(offline)), 'Offline app navigation not visible'
+          online=list(E.parse('evidence/02-reconnected.xml').iter('node'))
+          print('Online status:',[t for t in texts(online) if 'Conectado' in t or 'Catálogo' in t or 'Sin conexión' in t])
+          tap('Transporte')
+          a=capture('03-transport')
+          assert any('Transporte y movilidad' in t for t in texts(a)), 'Transport page not visible'
+          tap('Mi cuenta' if any('Mi cuenta'==t.strip() for t in texts(a)) else 'Cuenta')
+          b=capture('04-account')
+          assert any('Continuar con Google' in t or 'Conecta tu cuenta' in t for t in texts(b)), 'Google/account entry not visible'
+          print('Offline launch, transport and account visible. No OAuth sign-in performed.')
+          PY
+      - name: Capture crash diagnostics
+        if: always()
+        run: |
+          adb logcat -d -s AndroidRuntime:E > evidence/android-runtime.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: UMA-c147-runtime-smoke-evidence
+          path: evidence
+          retention-days: 7

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: UMA Flutter 2027
  * Description: Interfaz unificada Flutter y borrado reversible de anuncios propios.
- * Version: 2.0.14.1
+ * Version: 2.0.14.2
  */
 defined('ABSPATH') || exit;
 require_once __DIR__.'/extensions.php';
@@ -27,6 +27,7 @@ add_action('template_redirect', function () {
     $index = __DIR__ . '/app/index.html';
     if (!is_readable($index)) return;
     nocache_headers();
+    header('Cache-Control: private, no-cache, no-store, must-revalidate');
     if ($preview) header('X-Robots-Tag: noindex, nofollow');
     header('Content-Type: text/html; charset=UTF-8');
     if (($_GET['vista'] ?? '') === 'movil') {

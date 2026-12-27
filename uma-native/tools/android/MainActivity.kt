@@ -22,6 +22,14 @@ import kotlinx.coroutines.launch
 
 class MainActivity : FlutterActivity() {
     private var inFlight = false
+    private var permissionResult: MethodChannel.Result? = null
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 149) {
+            permissionResult?.success(grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED)
+            permissionResult = null
+        }
+    }
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "uma/permissions").setMethodCallHandler { call, result ->
@@ -31,9 +39,10 @@ class MainActivity : FlutterActivity() {
                 else -> { result.notImplemented(); return@setMethodCallHandler }
             }
             if (permission != null && checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
-                requestPermissions(arrayOf(permission), 149)
-            }
-            result.success(null)
+                if (permissionResult != null) { result.error("BUSY","Otra solicitud de permiso está activa",null); return@setMethodCallHandler }
+                permissionResult = result
+                try { requestPermissions(arrayOf(permission), 149) } catch (_: Exception) { permissionResult = null; result.success(false) }
+            } else { result.success(true) }
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "uma/native_google").setMethodCallHandler { call, result ->
             if (call.method == "signOut") {

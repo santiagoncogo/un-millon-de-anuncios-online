@@ -34,6 +34,7 @@ class Listing {
  final Obj raw;
  Listing(this.raw);
  String get id => txt(raw['id']);
+ bool get transportService => raw['transport_service']==true;
  String get title => clean(raw['title']);
  String get description => clean(raw['description']);
  String get excerpt => clean(raw['excerpt']);
@@ -53,7 +54,7 @@ class Listing {
  bool matches(String q,String cat){final words=fold(q).split(RegExp(r'\s+')).where((x)=>x.isNotEmpty);final text=fold('$title $description $category $city $country');return (cat.isEmpty||categories.any((c)=>txt(c['id'])==cat||txt(c['slug'])==cat))&&words.every(text.contains);}
 }
 bool transportMatches(Listing listing,String type,String origin,String destination){
- if(!listing.categories.any((c)=>['406','2'].contains(txt(c['id']))||RegExp(r'transport|taxi|autobus|mudanza|camioneta|logistica|mercancia').hasMatch(fold('${txt(c['name'])} ${txt(c['slug'])}'))))return false;
+ if(!listing.transportService&&!listing.categories.any((c)=>['406','2'].contains(txt(c['id']))||RegExp(r'transport|taxi|autobus|mudanza|camioneta|logistica|mercancia').hasMatch(fold('${txt(c['name'])} ${txt(c['slug'])}'))))return false;
  if(type.isNotEmpty&&!listing.matches(type,''))return false;
  final route=obj(listing.raw['route']);
  final originText=clean(route['origin']??listing.raw['origin']??listing.city);
@@ -66,16 +67,16 @@ class PublicApi {
  final http.Client client;
  PublicApi([http.Client? client]):client=client??http.Client();
  Future<Obj> get(String path,{Map<String,String>? query}) async {
-  if(!RegExp(r'^/wp-json/uma/v1/(listings(?:/\d+)?|directories|categories|plans|featured|public-metrics|advertising|reviews|comments|reactions/\d+|app/config|transport/live|transport/gps/nearby)$|^/wp-json/uma/v2/transport/routes$|^/wp-json/uma-offline/v[12]/(catalog|version|capabilities)$').hasMatch(path))throw StateError('Recurso no permitido');
+  if(!RegExp(r'^/wp-json/uma/v1/(listings(?:/\d+)?|directories|categories|plans|featured|public-metrics|advertising|reviews|comments|reactions/\d+|app/config|transport/live|transport/gps/nearby)$|^/wp-json/uma-flutter/v1/transport/services(?:/\d+)?$|^/wp-json/uma/v2/transport/routes$|^/wp-json/uma-offline/v[12]/(catalog|version|capabilities)$').hasMatch(path))throw StateError('Recurso no permitido');
   final uri=Uri.https(host,path,query);final request=http.Request('GET',uri)..followRedirects=false..headers['Accept']='application/json';
   final res=await client.send(request).timeout(const Duration(seconds:15));if(res.statusCode!=200){await res.stream.drain<void>();throw StateError('HTTP ${res.statusCode}');}
   final chunks=<int>[];await for(final c in res.stream.timeout(const Duration(seconds:15))){if(chunks.length+c.length>2500000)throw const FormatException('Respuesta demasiado grande');chunks.addAll(c);}
   final decoded=jsonDecode(utf8.decode(chunks));if(path=='/wp-json/uma/v2/transport/routes'&&decoded is List){if(decoded.any((x)=>x is! Map))throw const FormatException('Rutas no válidas');return {'items':objs(decoded)};}final json=obj(decoded);if(json.isEmpty||json['success']==false)throw const FormatException('Respuesta no válida');return json;
  }
- Future<List<Listing>> listings() async {
+ Future<List<Listing>> listings({bool transport=false}) async {
   var all=<String,Listing>{};int? total;
   for(int page=1;page<=20;page++){
-   final envelope=await get('/wp-json/uma/v1/listings',query:{'per_page':'24','page':'$page'}); final body=obj(envelope['data']);if(body['items'] is! List)throw const FormatException('Catálogo incompleto');
+   final envelope=await get(transport?'/wp-json/uma-flutter/v1/transport/services':'/wp-json/uma/v1/listings',query:{'per_page':'24','page':'$page'}); final body=obj(envelope['data']);if(body['items'] is! List)throw const FormatException('Catálogo incompleto');
    final pg=obj(body['pagination']);if(pg['page']!=page||pg['has_next'] is! bool)throw const FormatException('Paginación no válida');
    final t=pg['total'];if(t is! int || t<0 || (total!=null&&total!=t))throw const FormatException('Catálogo cambió durante la consulta');total=t;
    for(final i in objs(body['items'])){final l=Listing(i);if(l.id.isEmpty)throw const FormatException('Sin identificador');if(all.containsKey(l.id))throw const FormatException('Duplicado durante la consulta');all[l.id]=l;}
@@ -92,7 +93,9 @@ class UmaStore extends ChangeNotifier {
  String _draftScope='guest';
  void _accountChanged(){final next=account.connected&&account.profile['id']!=null?'user.${account.profile['id']}':'guest';if(next!=_draftScope){_draftScope=next;draft={};unawaited(_loadDraft(next));}notifyListeners();}
  Future<void> _loadDraft(String scope)async{try{String? stored=await secure.read(key:'uma.native.private.draft.$scope');if(stored==null&&scope=='guest'){stored=await secure.read(key:'uma.native.private.draft');if(stored!=null)await secure.write(key:'uma.native.private.draft.guest',value:stored);}final result=obj(jsonDecode(stored??'{}'));if(_draftScope==scope){draft=result;notifyListeners();}}catch(_){}}
- Obj catalog={},metrics={};List<Obj> advertising=[];List<Listing> listings=[];Set<String> _guestFavorites={};
+ Obj catalog={},metrics={};List<Obj> advertising=[];List<Listing> listings=[],transportListings=[];bool transportAvailable=false;
+ List<Listing> get allListings=>{for(final l in [...listings,...transportListings])l.id:l}.values.toList();
+ Set<String> _guestFavorites={};
  Set<String> get favorites=>account.connected?account.remoteFavorites:_guestFavorites;
  String lang='es';bool dark=false,loading=false,ready=false,online=false;
  DateTime? lastSync;String message='Conectando al catálogo…';Obj draft={};
@@ -105,6 +108,7 @@ class UmaStore extends ChangeNotifier {
   prefs=await SharedPreferences.getInstance();
   _guestFavorites=(prefs.getStringList('uma.native.favorites.guest')??[]).where(FavoriteLedger.validId).toSet();lang=prefs.getString('uma.native.lang')??'es';dark=prefs.getBool('uma.native.dark')??false;
   try{final c=obj(jsonDecode(prefs.getString('uma.native.public.v1')??'{}'));lastSync=DateTime.tryParse(txt(c['at']));revision=txt(c['revision']);if(lastSync!=null&&DateTime.now().difference(lastSync!)<const Duration(days:2)){listings=objs(c['items']).map(Listing.new).where((l)=>l.live).toList();}}catch(_){}
+  try{final c=obj(jsonDecode(prefs.getString('uma.native.transport.v1')??'{}'));final at=DateTime.tryParse(txt(c['at']));if(at!=null&&DateTime.now().difference(at)<const Duration(days:2))transportListings=objs(c['items']).map(Listing.new).where((x)=>x.live&&x.transportService).toList();}catch(_){}
   // Private drafts are never saved in public cache or cleartext preferences.
   await _loadDraft('guest');
   try{final old=obj(jsonDecode(prefs.getString('uma.native.presentation.v1')??'{}'));final at=DateTime.tryParse(txt(old['at']));if(at!=null&&DateTime.now().difference(at)<const Duration(hours:12)){advertising=publicAds(old['ads']);metrics=obj(old['metrics']);}}catch(_){}
@@ -115,6 +119,7 @@ class UmaStore extends ChangeNotifier {
  Future<void> _refresh({required bool force}) async {
   if(account.connected||account.webRenewalPending)unawaited(account.refresh());
   unawaited(refreshPresentation());
+  unawaited(refreshTransport());
   loading=true;notifyListeners();
   try{
    String serverRevision='';
@@ -127,6 +132,15 @@ class UmaStore extends ChangeNotifier {
    listings=next;lastSync=at;revision=serverRevision;online=true;message='Catálogo actualizado';
   }catch(_){online=false;message=listings.isEmpty?'No se pudo conectar. Reintentar.':'Sin conexión al catálogo · datos guardados';}
   finally{loading=false;if(!_disposed)notifyListeners();}
+ }
+ Future<void>? _transportFlight;
+ Future<void> refreshTransport()=>_transportFlight??=_loadTransport().whenComplete(()=>_transportFlight=null);
+ Future<void> _loadTransport()async{
+  try{final rows=await api.listings(transport:true);if(rows.any((x)=>!x.transportService))throw const FormatException('Catálogo de movilidad inválido');
+   transportListings=rows;transportAvailable=true;
+   final raw=jsonEncode({'at':DateTime.now().toIso8601String(),'items':rows.map((x)=>x.raw).toList()});
+   if(utf8.encode(raw).length<=1000000)await prefs.setString('uma.native.transport.v1',raw);else await prefs.remove('uma.native.transport.v1');
+  }catch(_){transportAvailable=false;}finally{if(!_disposed)notifyListeners();}
  }
  Future<void>? _presentation;bool _disposed=false;
  Future<void> refreshPresentation()=>_presentation??=_loadPresentation().whenComplete(()=>_presentation=null);
@@ -146,7 +160,7 @@ class UmaStore extends ChangeNotifier {
  List<Obj> get categories=>objs(catalog['categories']);
  List<Obj> get campaigns=>objs(catalog['campaigns']);
  List<Obj> get activeAds=>publicAds(advertising);
- List<Listing> related(Listing l){final ids=l.categories.map((a)=>txt(a['id'])).toSet();return listings.where((a)=>a.id!=l.id&&a.live&&a.categories.any((c)=>ids.contains(txt(c['id'])))).take(8).toList();}
+ List<Listing> related(Listing l){final ids=l.categories.map((a)=>txt(a['id'])).toSet();return (l.transportService?transportListings:listings).where((a)=>a.id!=l.id&&a.live&&a.categories.any((c)=>ids.contains(txt(c['id'])))).take(8).toList();}
  String label(String key,String fallback){return txt(obj(obj(catalog['translations'])[lang])[key]).isEmpty?fallback:txt(obj(obj(catalog['translations'])[lang])[key]);}
  @override void dispose(){_disposed=true;retry?.cancel();network?.cancel();account.removeListener(_accountChanged);account.dispose();api.client.close();super.dispose();}
 }

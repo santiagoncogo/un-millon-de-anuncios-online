@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:uma_native/model.dart';
 import 'package:http/http.dart' as http;
@@ -26,6 +27,12 @@ void main(){
   final l=Listing({...row(7),'categories':[{'id':999,'name':'Transporte de pasajeros','slug':'transporte-pasajeros'}]});
   expect(transportMatches(l,'Taxi','Malabo',''),true);
   expect(transportMatches(l,'Taxi','Bata',''),false);
+ });
+ test('transport-specific catalogue remains distinct from marketplace',()async{
+ final raw={...row(4744),'title':'Toyota','transport_service':true,'categories':[{'id':912,'name':'Taxis'}],'route':{'origin':'Malabo Centro','destination':'Bata'}};
+ final a=PublicApi(MockClient((r)async{expect(r.url.path,'/wp-json/uma-flutter/v1/transport/services');return http.Response(jsonEncode(page(1,1,false,[raw])),200);}));
+ final l=(await a.listings(transport:true)).single;
+ expect(l.transportService,true);expect(transportMatches(l,'Taxi','Malabo','Bata'),true);expect(transportMatches(l,'Taxi','Bata','Malabo'),false);
  });
  test('complete listing schema and public contacts only',(){final l=Listing(row(1));expect(l.live,true);expect(l.matches('alquiler malabo','406'),true);expect(l.price,'2.800.000 XAF');expect(l.images.length,1);expect(l.contact['phone'],'+240222000000');});
  test('expired or unpublished never displayed',(){expect(Listing(row(2,status:'draft')).live,false);expect(Listing(row(3,expiry:'2020-01-01T00:00:00Z')).live,false);});

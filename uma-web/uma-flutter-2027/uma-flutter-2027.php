@@ -2,7 +2,7 @@
 /**
  * Plugin Name: UMA Flutter 2027 - Vista previa
  * Description: Interfaz unificada Flutter y borrado reversible de anuncios propios.
- * Version: 2.0.7.1
+ * Version: 2.0.7.2
  */
 defined('ABSPATH') || exit;
 add_action('template_redirect', function () {
@@ -12,6 +12,10 @@ add_action('template_redirect', function () {
     $preview = $mode === 'flutter';
     $active = get_option('uma_flutter_home_enabled', '0') === '1';
     if (!$preview && !$active) return;
+    // Do not intercept WordPress action, search or registration query routes.
+    if (!$preview) foreach (array_keys($_GET) as $key) {
+        if (!preg_match('/^(utm_[a-z_]+|gclid|fbclid|vista)$/D', $key)) return;
+    }
     if (!$preview && wp_parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) !== wp_parse_url(home_url('/'), PHP_URL_PATH)) return;
     if (!defined('DONOTCACHEPAGE')) define('DONOTCACHEPAGE', true);
     do_action('litespeed_control_set_nocache','UMA Flutter bootstrap');
@@ -73,6 +77,58 @@ add_action('rest_api_init', function () {
                 if($post->post_status!=='trash'&&!wp_trash_post($id))return new WP_Error('uma_trash_failed','No se confirmó la retirada.',['status'=>503]);
                 $out=new WP_REST_Response(['id'=>$id,'status'=>'trash']);$out->header('Cache-Control','private, no-store');return $out;
             });
+        }
+    ]);
+});
+
+// Only published public transport fields, matching the existing public service page.
+function uma_flutter_public_transport($post) {
+    $id = (int)$post->ID;
+    $meta = static function($key) use ($id) { return get_post_meta($id, 'uma_transport_'.$key, true); };
+    $str = static function($val) { return is_scalar($val) ? wp_strip_all_tags((string)$val) : ''; };
+    $cats = wp_get_post_terms($id,'uma_transport_category');
+    $categories = [];
+    if (!is_wp_error($cats)) foreach ($cats as $cat) $categories[]=['id'=>(int)$cat->term_id,'name'=>$cat->name,'slug'=>$cat->slug];
+    $image_ids = [(int)get_post_thumbnail_id($id)];
+    $gallery = $meta('gallery');
+    if (is_array($gallery)) foreach ($gallery as $item) {
+        if (is_numeric($item)) $image_ids[]=(int)$item;
+        elseif (is_array($item) && isset($item['id'])) $image_ids[]=(int)$item['id'];
+    }
+    $images=[];
+    foreach(array_slice(array_unique(array_filter($image_ids)),0,12) as $img){
+        $url=wp_get_attachment_image_url($img,'full');
+        if($url && strpos($url,home_url('/'))===0) $images[]=['url'=>$url,'full_url'=>$url];
+    }
+    $wa=$str($meta('whatsapp'));
+    if(function_exists('uma_transport_normalize_phone')) $wa=uma_transport_normalize_phone($wa);
+    $wa=preg_replace('/[^0-9]/','',$wa);
+    $author=get_user_by('id',$post->post_author);
+    return ['id'=>$id,'transport_service'=>true,'status'=>'publish','url'=>get_permalink($id),
+        'title'=>$str(get_the_title($id)),'description'=>$str($post->post_content),'excerpt'=>$str($post->post_excerpt),
+        'price'=>is_numeric($meta('price_value'))?(float)$meta('price_value'):null,'currency'=>'XAF',
+        'price_label'=>$str($meta('price_label')),'availability'=>$str($meta('availability')),
+        'vehicle'=>trim($str($meta('brand')).' '.$str($meta('model'))),
+        'location'=>['city'=>$str($meta('city_label')),'country'=>'Guinea Ecuatorial'],
+        'route'=>['origin'=>$str($meta('route_origin')),'destination'=>$str($meta('route_destination'))],
+        'categories'=>$categories,'images'=>$images,'public_contact'=>['whatsapp'=>$wa],
+        'author'=>['name'=>$author?$author->display_name:''],'published_at'=>get_post_time('c',true,$post),
+        'updated_at'=>get_post_modified_time('c',true,$post)];
+}
+add_action('rest_api_init',function(){
+    $reply=static function($data){$r=new WP_REST_Response(['success'=>true,'data'=>$data]);$r->header('Cache-Control','no-store');return $r;};
+    register_rest_route('uma-flutter/v1','/transport/services',[
+        'methods'=>'GET','permission_callback'=>'__return_true','callback'=>static function($r)use($reply){
+            $page=max(1,min(20,(int)($r['page']??1)));
+            $q=new WP_Query(['post_type'=>'uma_transport','post_status'=>'publish','has_password'=>false,'posts_per_page'=>24,'paged'=>$page,'orderby'=>'ID','order'=>'ASC','ignore_sticky_posts'=>true]);
+            return $reply(['items'=>array_map('uma_flutter_public_transport',$q->posts),'pagination'=>['page'=>$page,'total'=>(int)$q->found_posts,'has_next'=>$page<(int)$q->max_num_pages]]);
+        }
+    ]);
+    register_rest_route('uma-flutter/v1','/transport/services/(?P<id>[1-9][0-9]*)',[
+        'methods'=>'GET','permission_callback'=>'__return_true','callback'=>static function($r)use($reply){
+            $p=get_post((int)$r['id']);
+            if(!$p||$p->post_type!=='uma_transport'||$p->post_status!=='publish'||$p->post_password!=='')return new WP_Error('uma_not_found','Servicio no disponible',['status'=>404]);
+            return $reply(uma_flutter_public_transport($p));
         }
     ]);
 });

@@ -8,15 +8,76 @@ function uma156_jobs_error($status = 400) {
 function uma156_job_fields() {
     return ['company','requirements','experience','education','location','salary','currency','contract_type','mode','schedule','deadline','extra'];
 }
+function uma156_job_fallback( $limit = 12, $window = '', $filters = array() ) {
+    $args = array(
+        'post_type'      => 'mv_listing',
+        'post_status'    => 'publish',
+        'posts_per_page' => absint( $limit ),
+        'orderby'        => 'date',
+        'order'          => 'DESC',
+        'tax_query'      => array( array( 'taxonomy' => 'mv_category', 'field' => 'slug', 'terms' => 'empleo' ) ),
+    );
+    $meta = array();
+    $q = isset( $filters['q'] ) ? sanitize_text_field( $filters['q'] ) : '';
+    if ( $q !== '' ) { $args['s'] = $q; }
+    $loc = isset( $filters['ubicacion'] ) ? sanitize_text_field( $filters['ubicacion'] ) : '';
+    if ( $loc !== '' ) {
+        $meta[] = array( 'relation' => 'OR',
+            array( 'key' => 'mv_city', 'value' => $loc, 'compare' => 'LIKE' ),
+            array( 'key' => 'mv_region', 'value' => $loc, 'compare' => 'LIKE' ),
+            array( 'key' => 'mv_province', 'value' => $loc, 'compare' => 'LIKE' ),
+            array( 'key' => 'mv_neighborhood', 'value' => $loc, 'compare' => 'LIKE' ),
+        );
+    }
+    $salary = isset( $filters['salario'] ) ? sanitize_text_field( $filters['salario'] ) : '';
+    if ( $salary !== '' ) { $meta[] = array( 'key' => 'mv_price', 'value' => $salary, 'compare' => 'LIKE' ); }
+    foreach ( array(
+        'experiencia' => '_uma1860_job_experience',
+        'contrato' => '_uma1860_job_contract_type',
+        'modalidad' => '_uma1860_job_mode',
+    ) as $filter_key => $meta_key ) {
+        $value = isset( $filters[ $filter_key ] ) ? sanitize_text_field( $filters[ $filter_key ] ) : '';
+        if ( $value !== '' ) $meta[] = array( 'key' => $meta_key, 'value' => $value, 'compare' => 'LIKE' );
+    }
+    $type = isset( $filters['tipo'] ) ? sanitize_key( $filters['tipo'] ) : '';
+    if ( in_array( $type, ['oferta-empleos','demandas-empleo'], true ) ) {
+        $args['tax_query'][] = array( 'taxonomy' => 'mv_category', 'field' => 'slug', 'terms' => $type );
+    }
+    $cat = isset( $filters['categoria'] ) ? sanitize_key( $filters['categoria'] ) : '';
+    if ( $cat !== '' && $cat !== 'empleo' ) {
+        $args['tax_query'][] = array( 'taxonomy' => 'mv_category', 'field' => 'slug', 'terms' => $cat );
+    }
+    if ( count( $args['tax_query'] ) > 1 ) { $args['tax_query']['relation'] = 'AND'; }
+    if ( $meta ) { $args['meta_query'] = array_merge( array( 'relation' => 'AND' ), $meta ); }
+    $date_filter = isset( $filters['fecha'] ) ? sanitize_key( $filters['fecha'] ) : '';
+    if ( $date_filter === '7d' ) {
+        $args['date_query'] = array( array( 'after' => wp_date( 'Y-m-d H:i:s', current_time( 'timestamp' ) - 7 * DAY_IN_SECONDS ), 'inclusive' => true ) );
+    } elseif ( $date_filter === '30d' ) {
+        $args['date_query'] = array( array( 'after' => wp_date( 'Y-m-d H:i:s', current_time( 'timestamp' ) - 30 * DAY_IN_SECONDS ), 'inclusive' => true ) );
+    }
+    if ( '24h' === $window ) {
+        $args['date_query'] = array( array( 'after' => wp_date( 'Y-m-d H:i:s', current_time( 'timestamp' ) - DAY_IN_SECONDS ), 'inclusive' => true ) );
+    } elseif ( 'today' === $window ) {
+        $args['date_query'] = array( array( 'after' => wp_date( 'Y-m-d 00:00:00' ), 'inclusive' => true ) );
+    }
+    return $args;
+}
+
 function uma156_jobs_result($request) {
-    if (!function_exists('uma1830_job_base_args') || !function_exists('mv_listing_is_expired')) return uma156_jobs_error(503);
+    if (!taxonomy_exists('mv_category') && !taxonomy_exists('category')) return uma156_jobs_error(503);
     $filter = [];
     foreach (['q','ubicacion','salario','experiencia','contrato','modalidad','fecha','tipo','categoria'] as $key) {
         $filter[$key] = uma153_short($request[$key] ?? '', 100);
     }
     $window = in_array($filter['fecha'], ['24h','today'], true) ? $filter['fecha'] : '';
     $page = min(500, max(1, (int)uma153_short($request['page'] ?? 1, 4)));
-    $args = uma1830_job_base_args(12, $window, $filter);
+    $args = function_exists('uma1830_job_base_args')?uma1830_job_base_args(12,$window,$filter):uma156_job_fallback(12,$window,$filter);
+    $tax=taxonomy_exists('mv_category')&&get_term_by('slug','empleo','mv_category')?'mv_category':'category';
+    if($tax==='category'||!post_type_exists('mv_listing')){
+        $args['post_type']='post';
+        $args['meta_query'][]=['key'=>'mv_is_marketplace','value'=>'1'];
+        foreach($args['tax_query'] as $k=>$clause)if(is_array($clause))$args['tax_query'][$k]['taxonomy']=$tax;
+    }
     $args['paged'] = $page;
     $args['has_password'] = false;
     $args['orderby'] = ['date'=>'DESC', 'ID'=>'DESC'];
@@ -29,8 +90,8 @@ function uma156_jobs_result($request) {
     $items = [];
     foreach ($query->posts as $p) {
         $id = (int)$p->ID;
-        if ('mv_listing' !== $p->post_type || 'publish' !== $p->post_status || '' !== $p->post_password || mv_listing_is_expired($id)) continue;
-        $cat = get_the_terms($id,'mv_category');
+        if (!uma156_listing($id) || 'publish' !== $p->post_status || '' !== $p->post_password || uma156_expired($id)) continue;
+        $cat = get_the_terms($id,$tax);
         if (!$cat || is_wp_error($cat)) continue;
         $terms = [];
         foreach ($cat as $term) $terms[] = ['id'=>(int)$term->term_id,'slug'=>$term->slug,'name'=>$term->name,'parent'=>(int)$term->parent];
@@ -58,11 +119,11 @@ function uma156_jobs_result($request) {
     $out = ['items'=>$items,'page'=>$page,'more'=>$page < (int)$query->max_num_pages];
     if (1 === $page) {
         $out['categories'] = [];
-        $terms = get_terms(['taxonomy'=>'mv_category','parent'=>0,'hide_empty'=>true]);
+        $terms = get_terms(['taxonomy'=>$tax,'parent'=>0,'hide_empty'=>true]);
         if (!is_wp_error($terms)) foreach ($terms as $t) {
             if ('empleo' !== $t->slug) $out['categories'][] = ['slug'=>$t->slug,'name'=>$t->name];
         }
-        if (function_exists('uma1830_job_count')) {
+        if ($tax==='mv_category' && function_exists('uma1830_job_count') && function_exists('uma1830_job_base_args')) {
             $out['metrics'] = [
                 'today'=>(int)uma1830_job_count('today'),'24h'=>(int)uma1830_job_count('24h'),
                 'oferta-empleos'=>(int)uma1830_job_count('',['tipo'=>'oferta-empleos']),

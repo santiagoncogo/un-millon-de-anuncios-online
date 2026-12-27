@@ -16,9 +16,9 @@ function uma156_rx_permission($r){
 function uma156_rx_public($id){
     $p=get_post($id);
     if(!$p||$p->post_status!=='publish'||$p->post_password!==''||!is_post_publicly_viewable($p))return false;
-    if($p->post_type==='mv_listing')return function_exists('mv_listing_is_expired')&&mv_listing_is_expired($id)?false:$p;
+    if($p->post_type==='mv_listing')return uma156_expired($id)?false:$p;
     if($p->post_type!=='post'||(get_post_meta($id,'mv_is_marketplace',true)!=='1'&&!(function_exists('mv_native_is_marketplace_post')&&mv_native_is_marketplace_post($id))))return false;
-    return function_exists('mv_native_is_expired')&&mv_native_is_expired($id)?false:$p;
+    return uma156_expired($id)?false:$p;
 }
 function uma156_rx_actor($id,$uid,$guest){
     if($uid)return 'u:'.$uid;

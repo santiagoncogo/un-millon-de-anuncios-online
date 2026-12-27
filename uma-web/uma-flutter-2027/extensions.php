@@ -1,5 +1,22 @@
 <?php
 defined('ABSPATH') || exit;
+function uma156_listing($id) {
+    $p=get_post($id);
+    if(!$p)return false;
+    if(function_exists('mv_native_is_listing'))return mv_native_is_listing($id);
+    if(function_exists('uma_marketplace_lifecycle_is_listing'))return uma_marketplace_lifecycle_is_listing($p);
+    return $p->post_type==='mv_listing'||($p->post_type==='post'&&get_post_meta($id,'mv_is_marketplace',true)==='1');
+}
+function uma156_expired($id){
+    if(function_exists('mv_listing_is_expired'))return mv_listing_is_expired($id);
+    if(function_exists('mv_native_is_expired'))return mv_native_is_expired($id);
+    $raw=get_post_meta($id,'mv_expires_at',true);
+    if(is_numeric($raw))$ts=(int)$raw;
+    elseif(is_string($raw)&&trim($raw)!==''){$ts=strtotime(trim($raw).' UTC');if(!$ts)return true;}
+    elseif(function_exists('uma_marketplace_lifecycle_expiration'))$ts=uma_marketplace_lifecycle_expiration($id);
+    else $ts=0;
+    return $ts>0 && $ts<=time();
+}
 function uma156_route() {
     if (is_admin() || is_feed() || is_preview() || is_customize_preview() || is_embed() || is_404() || ($_SERVER['REQUEST_METHOD']??'')!=='GET') return '';
     $path=wp_parse_url($_SERVER['REQUEST_URI']??'/',PHP_URL_PATH);
@@ -19,7 +36,7 @@ function uma156_route() {
         $id=get_queried_object_id();
         if(get_post_status($id)!=='publish')return '';
         if(get_post_type($id)==='uma_transport')return '/anuncios/?type=transport&id='.(int)$id;
-        if(function_exists('mv_native_is_listing')&&mv_native_is_listing($id))return '/anuncios/?id='.(int)$id;
+        if(uma156_listing($id))return '/anuncios/?id='.(int)$id;
         return '';
     }
     // Keep all administrative, payment, OAuth and unknown plugin endpoints outside the router.
@@ -42,7 +59,7 @@ function uma156_edit($r){
     try{
         if($write)clean_post_cache($id);
         $p=get_post($id);$uid=get_current_user_id();
-        if(!$uid||!$p||!function_exists('mv_native_is_listing')||!mv_native_is_listing($id)||$p->post_password!==''||!in_array($p->post_status,['pending','publish','draft'],true)||!current_user_can('edit_post',$id)||((int)$p->post_author!==$uid&&!current_user_can('edit_others_posts')))return uma156_problem(403);
+        if(!$uid||!$p||!uma156_listing($id)||$p->post_password!==''||!in_array($p->post_status,['pending','publish','draft'],true)||!current_user_can('edit_post',$id)||((int)$p->post_author!==$uid&&!current_user_can('edit_others_posts')))return uma156_problem(403);
         $data=uma156_edit_data($p);
         if(!$write)return uma153_response($data);
         if(!is_string($r['revision'])||!hash_equals($data['revision'],$r['revision']))return uma156_problem(409);
@@ -83,10 +100,10 @@ add_action('rest_api_init',function(){
     $guard=static function($r){return function_exists('uma_windows_bearer_permission')&&function_exists('uma_windows_as_user')?uma_windows_bearer_permission($r):uma156_problem(503);};
     register_rest_route('uma-flutter/v1','/listings/(?P<id>[1-9][0-9]{0,14})/edit',['methods'=>['GET','POST'],'permission_callback'=>$guard,'callback'=>function($r){return uma_windows_as_user($r,function()use($r){return uma156_edit($r);});}]);
     register_rest_route('uma-flutter/v1','/moderation',['methods'=>'GET','permission_callback'=>$guard,'callback'=>function($r){return uma_windows_as_user($r,function()use($r){
-        if(!function_exists('mv_native_is_listing')||!current_user_can('edit_others_posts'))return uma156_problem(403);
+        if(!current_user_can('edit_others_posts'))return uma156_problem(403);
         $page=max(1,min(1000,(int)$r['page']));
         $q=new WP_Query(['post_type'=>'mv_listing','post_status'=>'pending','has_password'=>false,'posts_per_page'=>20,'paged'=>$page,'orderby'=>'ID','order'=>'ASC']);
-        $out=[];foreach($q->posts as $p)if(current_user_can('edit_post',$p->ID)&&mv_native_is_listing($p->ID))$out[]=['id'=>$p->ID,'title'=>$p->post_title,'author'=>get_the_author_meta('display_name',$p->post_author)];
+        $out=[];foreach($q->posts as $p)if(current_user_can('edit_post',$p->ID)&&uma156_listing($p->ID))$out[]=['id'=>$p->ID,'title'=>$p->post_title,'author'=>get_the_author_meta('display_name',$p->post_author)];
         return uma153_response(['items'=>$out,'actor'=>get_current_user_id(),'more'=>$page<$q->max_num_pages]);
     });}]);
 });

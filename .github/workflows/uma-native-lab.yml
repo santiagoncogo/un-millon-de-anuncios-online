@@ -92,6 +92,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: for f in uma-web/uma-flutter-2027/*.php; do php -l "$f" || exit 1; done
+      - run: php uma-native/test/bridge_smoke.php
       - run: php -l uma-web/uma-push-diagnostics/uma-push-diagnostics.php
       - run: php -l uma-web/uma-interface-2027/uma-interface-2027.php
       - run: php -l uma-web/uma-interface-2027/native-bridge.php

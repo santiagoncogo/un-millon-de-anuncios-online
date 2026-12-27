@@ -1,7 +1,7 @@
 name: uma_native
 description: Nueva interfaz propia para Un Millón de Anuncios
 publish_to: none
-version: 2.0.10+153
+version: 2.0.11+154
 environment:
   sdk: '>=3.5.0 <4.0.0'
 dependencies:

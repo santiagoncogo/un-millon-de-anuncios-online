@@ -30,6 +30,22 @@ bool permittedRoute(String value) {
 }
 Uri? siteUri(String path) => permittedRoute(path)?Uri.parse('$root$path'):null;
 
+/// Public category paths recovered from the classic UMA catalog. Never open an
+/// external page merely to apply a local category filter.
+List<Obj> classicCategoryTerms(Obj catalog){
+ final terms=<String,Obj>{};
+ for(final e in obj(catalog['subcategories']).entries){
+  if(!permittedRoute(e.key))continue;
+  final path=Uri.tryParse(e.key)?.pathSegments.where((p)=>p.isNotEmpty).toList()??[];
+  if(path.length<2||path.first!='category')continue;
+  final slug=path.last;
+  if(!RegExp(r'^[a-z0-9-]+$').hasMatch(slug))continue;
+  final label=clean(e.value).replaceFirst('Ver anuncios: ','').trim();
+  if(label.isEmpty)continue;
+  terms[slug]={'value':slug,'label':label,'parent':path.length>2?path[path.length-2]:''};
+ }
+ return terms.values.toList();
+}
 class Listing {
  final Obj raw;
  Listing(this.raw);
@@ -51,7 +67,7 @@ class Listing {
  String get category => categories.map((c)=>clean(c['name'])).where((s)=>s.isNotEmpty).join(' · ');
  String get price {final n=double.tryParse(txt(raw['price']));return n==null||n<=0?'Consultar precio':'${n.toStringAsFixed(n%1==0?0:2).replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'),(_)=>'.')} ${txt(raw['currency']).isEmpty?'XAF':txt(raw['currency'])}';}
  bool get live {final end=DateTime.tryParse(txt(raw['expires_at']));return id.isNotEmpty&&title.isNotEmpty&&txt(raw['status'])=='publish'&&validSite(url)&&(end==null||end.isAfter(DateTime.now().toUtc()));}
- bool matches(String q,String cat){final words=fold(q).split(RegExp(r'\s+')).where((x)=>x.isNotEmpty);final text=fold('$title $description $category $city $country');return (cat.isEmpty||categories.any((c)=>txt(c['id'])==cat||txt(c['slug'])==cat))&&words.every(text.contains);}
+ bool matches(String q,String cat){final words=fold(q).split(RegExp(r'\s+')).where((x)=>x.isNotEmpty);final text=fold('$title $description $category $city $country');return (cat.isEmpty||categories.any((c)=>txt(c['id'])==cat||txt(c['slug'])==cat||txt(c['parent'])==cat))&&words.every(text.contains);}
 }
 bool transportMatches(Listing listing,String type,String origin,String destination){
  if(!listing.transportService&&!listing.categories.any((c)=>['406','2'].contains(txt(c['id']))||RegExp(r'transport|taxi|autobus|mudanza|camioneta|logistica|mercancia').hasMatch(fold('${txt(c['name'])} ${txt(c['slug'])}'))))return false;

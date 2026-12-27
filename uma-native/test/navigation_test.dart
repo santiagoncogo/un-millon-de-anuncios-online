@@ -22,6 +22,7 @@ void main(){
   expect(find.text('Bienvenido a Un Millón de Anuncios'),findsOneWidget);
   expect(tester.takeException(),isNull);
   for(final key in primaryKeys){expect(find.byKey(ValueKey('nav-$key')),findsOneWidget);expect(tester.getRect(find.byKey(ValueKey('nav-$key'))).width,greaterThanOrEqualTo(48));}
+  expect(find.byKey(const ValueKey('single-blue-track')),findsOneWidget);
   expect(find.byKey(const ValueKey('static-ad-slot')),findsOneWidget);
   await tester.tap(find.byTooltip('Notificaciones').first);await tester.pumpAndSettle();
   expect(find.text('Tus notificaciones'),findsOneWidget);
@@ -41,6 +42,8 @@ void main(){
   tester.view.physicalSize=const Size(320,740);await tester.pumpAndSettle();
   for(final key in primaryKeys){final rect=tester.getRect(find.byKey(ValueKey('nav-$key')));expect(rect.width,greaterThanOrEqualTo(40));expect(rect.left,greaterThanOrEqualTo(0));expect(rect.right,lessThanOrEqualTo(320));expect(rect.bottom,lessThanOrEqualTo(740));}
   expect(tester.takeException(),isNull);
+  tester.view.physicalSize=const Size(1366,900);await tester.pumpAndSettle();
+  expect(find.byType(DesktopNav),findsOneWidget);expect(find.byType(MobileBar),findsNothing);expect(find.byType(CampaignRail),findsNothing);expect(tester.takeException(),isNull);
   await tester.pumpWidget(const SizedBox.shrink());s.dispose();
  });
 }

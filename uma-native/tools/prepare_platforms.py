@@ -58,3 +58,17 @@ if (root/'android').exists() and not o.windows_only:
  if len(sources)!=1:raise SystemExit('Expected one Flutter Activity')
  shutil.copyfile(root/'tools/android/MainActivity.kt',sources[0])
  shutil.copyfile(root/'tools/android/UmaPush.kt',sources[0].parent/'UmaPush.kt')
+
+# Use the current verified WordPress identity on every generated platform.
+brand=root/'tools/brand'
+if (root/'android').exists() and not o.windows_only:
+ for density,size in [('mdpi',48),('hdpi',72),('xhdpi',96),('xxhdpi',144),('xxxhdpi',192)]:
+  dst=root/'android/app/src/main/res'/('mipmap-'+density)/'ic_launcher.png'
+  dst.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(brand/f'icon-{size}.png',dst)
+if (root/'windows').exists() and not o.android_only:
+ shutil.copyfile(brand/'app_icon.ico',root/'windows/runner/resources/app_icon.ico')
+if (root/'web').exists() and not o.android_only and not o.windows_only:
+ shutil.copyfile(brand/'icon-48.png',root/'web/favicon.png')
+ for name,size in [('Icon-192.png',192),('Icon-512.png',512),('Icon-maskable-192.png',192),('Icon-maskable-512.png',512)]:
+  shutil.copyfile(brand/f'icon-{size}.png',root/'web/icons'/name)
+ p=root/'web/manifest.json';m=json.loads(p.read_text());m.update({'name':'Un Millón de Anuncios','short_name':'UMA','theme_color':'#102e4c','background_color':'#ffffff'});p.write_text(json.dumps(m))

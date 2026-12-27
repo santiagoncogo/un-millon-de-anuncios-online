@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   emulator:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/download-artifact@v4
@@ -21,12 +21,17 @@ jobs:
       - name: Verify immutable lab APK
         run: |
           echo 'cd23d392dd4bf23e32cc64f40e6ae7b4d95c77c78e10b162c2993fb884ddb42f  apk/app-x86_64-release.apk' | sha256sum -c
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
       - name: Prepare Android emulator
         run: |
           mkdir -p evidence
           test -e /dev/kvm
           sudo chmod a+rw /dev/kvm
-          sdkmanager 'system-images;android-35;google_apis;x86_64'
+          sdkmanager 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
           echo no | avdmanager create avd --force -n uma147 -k 'system-images;android-35;google_apis;x86_64'
           nohup emulator -avd uma147 -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim > evidence/emulator.log 2>&1 &
           timeout 180 adb wait-for-device

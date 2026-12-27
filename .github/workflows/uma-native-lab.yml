@@ -1,0 +1,58 @@
+name: UMA Native experimental builds
+on:
+  push:
+    branches:
+      - 'uma2027/native-rebuild-c143'
+    paths:
+      - 'uma-native/**'
+      - '.github/workflows/uma-native-lab.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: uma-native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.35.7'
+          cache: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: python3 tools/prepare_platforms.py --android-only --lab
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - run: flutter test
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UMA-native-c143-LAB-APK
+          path: uma-native/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 7
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: uma-native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.35.7'
+          cache: true
+      - run: python tools/prepare_platforms.py --windows-only
+      - run: flutter pub get
+      - run: flutter build windows --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UMA-native-c143-Windows-LAB
+          path: uma-native/build/windows/x64/runner/Release/
+          retention-days: 7

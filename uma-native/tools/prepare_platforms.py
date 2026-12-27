@@ -1,0 +1,35 @@
+"""Generate stock Flutter native Android/Windows platform scaffolds. No WebView."""
+import argparse, pathlib, shutil, subprocess, tempfile, re, xml.etree.ElementTree as ET
+a=argparse.ArgumentParser();a.add_argument('--lab',action='store_true');a.add_argument('--android-only',action='store_true');a.add_argument('--windows-only',action='store_true');o=a.parse_args()
+root=pathlib.Path(__file__).resolve().parents[1]
+with tempfile.TemporaryDirectory() as tmp:
+ dest=pathlib.Path(tmp)/'app'
+ names='android' if o.android_only else 'windows' if o.windows_only else 'android,windows'
+ subprocess.run(['flutter','create','--no-pub','--platforms='+names,'--org','com.unmillondeanuncios','--project-name','app',str(dest)],check=True)
+ for plat in names.split(','):
+  if (root/plat).exists(): raise SystemExit('Existing platform folder; do not overwrite: '+plat)
+  shutil.copytree(dest/plat,root/plat)
+if (root/'android').exists() and not o.windows_only:
+ ns='http://schemas.android.com/apk/res/android';ET.register_namespace('android',ns);p=root/'android/app/src/main/AndroidManifest.xml';doc=ET.parse(p);r=doc.getroot()
+ for name in ['INTERNET','ACCESS_COARSE_LOCATION','ACCESS_FINE_LOCATION']:
+  r.insert(0,ET.Element('uses-permission',{f'{{{ns}}}name':'android.permission.'+name}))
+ app=r.find('application');app.set(f'{{{ns}}}label','UMA Laboratorio' if o.lab else 'Un Millón de Anuncios');app.set(f'{{{ns}}}usesCleartextTraffic','false')
+ queries=r.find('queries')
+ if queries is None:queries=ET.SubElement(r,'queries')
+ for scheme in ['https','tel','mailto']:
+  i=ET.SubElement(queries,'intent');ET.SubElement(i,'action',{f'{{{ns}}}name':'android.intent.action.VIEW'});ET.SubElement(i,'data',{f'{{{ns}}}scheme':scheme})
+ doc.write(p,encoding='utf-8',xml_declaration=True)
+ gradle=root/'android/app/build.gradle.kts'
+ if not gradle.is_file(): raise SystemExit('Expected Kotlin Gradle scaffold; verify Flutter template.')
+ s=gradle.read_text()
+ if o.lab:
+  s=s.replace('applicationId = "com.unmillondeanuncios.app"','applicationId = "com.unmillondeanuncios.app.lab"')
+  if 'applicationId = "com.unmillondeanuncios.app.lab"' not in s:raise SystemExit('Lab package ID not established; refuse build')
+ else:
+  # Production never uses debug certificate. Generate unsigned AAB unless secure release signing is configured explicitly.
+  s=s.replace('signingConfig = signingConfigs.getByName("debug")','signingConfig = null')
+  if 'signingConfig = null' not in s:raise SystemExit('Unable to disable debug release signing')
+ s=s.replace('targetSdk = flutter.targetSdkVersion','targetSdk = 36')
+ s=s.replace('minSdk = flutter.minSdkVersion','minSdk = 24')
+ gradle.write_text(s)
+ # Keep native Flutter Activity, original future package identity and debug lab separate.

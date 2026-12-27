@@ -1,0 +1,107 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+const host = 'unmillondeanuncios.online';
+const root = 'https://$host';
+typedef Obj = Map<String, dynamic>;
+T? maybeFirst<T>(Iterable<T> xs)=>xs.isEmpty?null:xs.first;
+Obj obj(dynamic v) => v is Map ? Map<String,dynamic>.from(v) : <String,dynamic>{};
+List<Obj> objs(dynamic v) => v is List ? v.whereType<Map>().map(obj).toList() : [];
+String txt(dynamic v) => v == null ? '' : v.toString().trim();
+String clean(dynamic v) => txt(v).replaceAll(RegExp(r'<[^>]*>'), ' ').replaceAll('&amp;', '&').replaceAll('&nbsp;', ' ').trim();
+String fold(String v) {var s=v.toLowerCase();const a='áéíóúüñàèìòùâêîôûäëïöç'; const b='aeiouunaeiouaeiouaeioc';for(var i=0;i<a.length;i++){s=s.replaceAll(a[i],b[i]);}return s;}
+bool validSite(String value) { final u=Uri.tryParse(value); return u!=null && u.scheme=='https' && u.host==host && u.userInfo.isEmpty && (!u.hasPort || u.port==443); }
+bool permittedRoute(String value) { final u=Uri.tryParse(value); if(u==null || !value.startsWith('/') || value.startsWith('//') || u.hasAuthority || u.hasScheme || u.pathSegments.any((p)=>p=='..'))return false;return !RegExp(r'crm|canal[-_ ]?sol|gemini|wp-admin|logout|cerrar-sesion',caseSensitive:false).hasMatch(value);}
+Uri? siteUri(String path) => permittedRoute(path)?Uri.parse('$root$path'):null;
+
+class Listing {
+ final Obj raw;
+ Listing(this.raw);
+ String get id => txt(raw['id']);
+ String get title => clean(raw['title']);
+ String get description => clean(raw['description']);
+ String get excerpt => clean(raw['excerpt']);
+ String get url => txt(raw['url']);
+ Obj get contact => obj(raw['public_contact']);
+ Obj get author => obj(raw['author']);
+ Obj get location => obj(raw['location']);
+ List<Obj> get categories => objs(raw['categories']);
+ List<Obj> get images => objs(raw['images']).where((i)=>validSite(txt(i['url']))).toList();
+ List<Obj> get videos => objs(raw['videos']);
+ String get city => clean(location['city']);
+ String get country => clean(location['country']);
+ String get category => categories.map((c)=>clean(c['name'])).where((s)=>s.isNotEmpty).join(' · ');
+ String get price {final n=double.tryParse(txt(raw['price']));return n==null||n<=0?'Consultar precio':'${n.toStringAsFixed(n%1==0?0:2).replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'),(_)=>'.')} ${txt(raw['currency']).isEmpty?'XAF':txt(raw['currency'])}';}
+ bool get live {final end=DateTime.tryParse(txt(raw['expires_at']));return id.isNotEmpty&&title.isNotEmpty&&txt(raw['status'])=='publish'&&validSite(url)&&(end==null||end.isAfter(DateTime.now().toUtc()));}
+ bool matches(String q,String cat){final words=fold(q).split(RegExp(r'\s+')).where((x)=>x.isNotEmpty);final text=fold('$title $description $category $city $country');return (cat.isEmpty||categories.any((c)=>txt(c['id'])==cat||txt(c['slug'])==cat))&&words.every(text.contains);}
+}
+class PublicApi {
+ final HttpClient client;
+ PublicApi([HttpClient? client]):client=client??HttpClient() {this.client.connectionTimeout=const Duration(seconds:10);}
+ Future<Obj> get(String path,{Map<String,String>? query}) async {
+  if(!RegExp(r'^/wp-json/uma/v1/(listings|app/config|transport/live|transport/gps/nearby)$|^/wp-json/uma-offline/v[12]/(catalog|version|capabilities)$').hasMatch(path))throw StateError('Recurso no permitido');
+  final uri=Uri.https(host,path,query);final request=await client.getUrl(uri).timeout(const Duration(seconds:12));request.followRedirects=false;request.headers.set(HttpHeaders.acceptHeader,'application/json');
+  final res=await request.close().timeout(const Duration(seconds:15));if(res.statusCode!=200){await res.drain<void>();throw HttpException('HTTP ${res.statusCode}');}
+  final chunks=<int>[];await for(final c in res.timeout(const Duration(seconds:15))){if(chunks.length+c.length>2500000)throw const FormatException('Respuesta demasiado grande');chunks.addAll(c);}
+  final json=obj(jsonDecode(utf8.decode(chunks)));if(json['success']==false)throw const FormatException('Respuesta no válida');return json;
+ }
+ Future<List<Listing>> listings() async {
+  var all=<String,Listing>{};int? total;
+  for(int page=1;page<=20;page++){
+   final envelope=await get('/wp-json/uma/v1/listings',query:{'per_page':'24','page':'$page'}); final body=obj(envelope['data']);if(body['items'] is! List)throw const FormatException('Catálogo incompleto');
+   final pg=obj(body['pagination']);if(pg['page']!=page||pg['has_next'] is! bool)throw const FormatException('Paginación no válida');
+   final t=pg['total'];if(t is! int || t<0 || (total!=null&&total!=t))throw const FormatException('Catálogo cambió durante la consulta');total=t;
+   for(final i in objs(body['items'])){final l=Listing(i);if(l.id.isEmpty)throw const FormatException('Sin identificador');if(all.containsKey(l.id))throw const FormatException('Duplicado durante la consulta');all[l.id]=l;}
+   if(pg['has_next']==false){if(all.length!=total)throw const FormatException('Catálogo parcial');return all.values.where((l)=>l.live).toList();}
+  }
+  throw const FormatException('Paginación excedida');
+ }
+}
+
+class UmaStore extends ChangeNotifier {
+ final PublicApi api;
+ UmaStore({PublicApi? api}):api=api??PublicApi();
+ Obj catalog={};List<Listing> listings=[];Set<String> favorites={};
+ String lang='es';bool dark=false,loading=false,ready=false,online=false;
+ DateTime? lastSync;String message='Conectando al catálogo…';Obj draft={};
+ late SharedPreferences prefs;
+ final secure=const FlutterSecureStorage();
+ Future<void>? _flight;
+ Timer? retry;
+ Future<void> init({bool synchronize=true}) async {
+  catalog=obj(jsonDecode(await rootBundle.loadString('assets/catalog.json')));
+  prefs=await SharedPreferences.getInstance();
+  favorites=(prefs.getStringList('uma.native.favorites')??[]).toSet();lang=prefs.getString('uma.native.lang')??'es';dark=prefs.getBool('uma.native.dark')??false;
+  try{final c=obj(jsonDecode(prefs.getString('uma.native.public.v1')??'{}'));lastSync=DateTime.tryParse(txt(c['at']));if(lastSync!=null&&DateTime.now().difference(lastSync!)<const Duration(days:2)){listings=objs(c['items']).map(Listing.new).where((l)=>l.live).toList();}}catch(_){}
+  // Private drafts are never saved in public cache or cleartext preferences.
+  try{draft=obj(jsonDecode(await secure.read(key:'uma.native.private.draft')??'{}'));}catch(_){}
+  ready=true;message=listings.isEmpty?'Sin catálogo local. Conéctate para actualizar.':'Mostrando copia local';notifyListeners();
+  if(synchronize){unawaited(refresh());retry=Timer.periodic(const Duration(minutes:2),(_)=>unawaited(refresh()));}
+ }
+ Future<void> refresh() => _flight??=_refresh().whenComplete((){_flight=null;});
+ Future<void> _refresh() async {
+  loading=true;notifyListeners();
+  try{
+   final next=await api.listings();final at=DateTime.now();
+   final encoded=jsonEncode({'at':at.toIso8601String(),'items':next.map((l)=>l.raw).toList()});
+   if(utf8.encode(encoded).length<=1800000){final saved=await prefs.setString('uma.native.public.v1',encoded);if(!saved)throw StateError('Cache no disponible');}
+   else {await prefs.remove('uma.native.public.v1');}
+   listings=next;lastSync=at;online=true;message='Catálogo actualizado';
+  }catch(_){online=false;message=listings.isEmpty?'No se pudo conectar. Reintentar.':'Sin conexión al catálogo · datos guardados';}
+  finally{loading=false;notifyListeners();}
+ }
+ Future<void> favorite(String id)async { if(favorites.contains(id)){favorites.remove(id);}else{favorites.add(id);}notifyListeners();await prefs.setStringList('uma.native.favorites',favorites.toList());}
+ Future<void> language(String v)async{if(!['es','fr','en','pt','zh','ar'].contains(v))return;lang=v;notifyListeners();await prefs.setString('uma.native.lang',v);}
+ Future<void> theme()async{dark=!dark;notifyListeners();await prefs.setBool('uma.native.dark',dark);}
+ Future<void> saveDraft(Obj v)async{await secure.write(key:'uma.native.private.draft',value:jsonEncode(v));draft=Map.of(v);notifyListeners();}
+ List<Obj> get routes=>objs(catalog['routes']).where((r)=>permittedRoute(txt(r['path']))).toList();
+ List<Obj> get categories=>objs(catalog['categories']);
+ List<Obj> get campaigns=>objs(catalog['campaigns']);
+ String label(String key,String fallback){return txt(obj(obj(catalog['translations'])[lang])[key]).isEmpty?fallback:txt(obj(obj(catalog['translations'])[lang])[key]);}
+ @override void dispose(){retry?.cancel();super.dispose();}
+}

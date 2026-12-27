@@ -1,0 +1,8 @@
+.dart_tool/
+build/
+android/
+windows/
+*.jks
+*.keystore
+*.p12
+key.properties

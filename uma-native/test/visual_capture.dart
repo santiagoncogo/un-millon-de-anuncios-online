@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -18,6 +19,8 @@ class _Offline extends PublicApi{
 }
 void main(){
  testWidgets('Visual navigation without network or a browser',(tester)async{
+  debugDefaultTargetPlatformOverride=TargetPlatform.linux;
+  addTearDown((){debugDefaultTargetPlatformOverride=null;});
   tester.view.devicePixelRatio=1;
   addTearDown(tester.view.resetDevicePixelRatio);
   addTearDown(tester.view.resetPhysicalSize);
@@ -35,6 +38,9 @@ void main(){
   final boundary=GlobalKey();
   tester.view.physicalSize=const Size(390,844);
   await tester.pumpWidget(MaterialApp(locale:const Locale('es'),supportedLocales:const [Locale('es')],localizationsDelegates:GlobalMaterialLocalizations.delegates,theme:ThemeData(fontFamily:'Roboto',scaffoldBackgroundColor:bg,colorScheme:ColorScheme.fromSeed(seedColor:green,primary:green,surface:Colors.white)),home:RepaintBoundary(key:boundary,child:Shell(store:store))));
+  await tester.pumpAndSettle();
+  await tester.runAsync(()=>precacheImage(const AssetImage('assets/logo.webp'),boundary.currentContext!));
+  await tester.pump();
   Future<void> capture(String name)async{
    await tester.pumpAndSettle();
    expect(find.byKey(const ValueKey('status-ribbon')),findsOneWidget);
@@ -59,7 +65,7 @@ void main(){
   await capture('empleos-ensayo');
   await tester.tap(find.byKey(const ValueKey('nav-publish')));
   await capture('publicar-ensayo');
-  await tester.pumpWidget(const SizedBox.shrink());store.dispose();
+  await tester.pumpWidget(const SizedBox.shrink());store.dispose();debugDefaultTargetPlatformOverride=null;
  });
 }
 extension on File{

@@ -177,7 +177,18 @@ class LanguageBadge extends StatelessWidget{
  final String code;const LanguageBadge(this.code,{super.key});
  @override Widget build(BuildContext c){
   // CanvasKit and Windows may replace regional indicator pairs with boxes.
-  if(!kIsWeb&&defaultTargetPlatform!=TargetPlatform.windows)return Text(languageFlag(code),style:const TextStyle(fontSize:22));
+  if(isAndroid||(!kIsWeb&&defaultTargetPlatform==TargetPlatform.iOS))return Text(languageFlag(code),style:const TextStyle(fontSize:22));
   return Semantics(label:code.toUpperCase(),child:Container(width:26,height:22,alignment:Alignment.center,decoration:BoxDecoration(color:mint,borderRadius:BorderRadius.circular(6),border:Border.all(color:green.withAlpha(120))),child:Text(code.toUpperCase(),textDirection:TextDirection.ltr,style:const TextStyle(color:green,fontWeight:FontWeight.w800,fontSize:12))));
  }
+}
+
+class LocalPromotion extends StatelessWidget{
+ final String title;final IconData icon;final double? height;
+ const LocalPromotion(this.title,this.icon,{super.key,this.height});
+ @override Widget build(BuildContext c)=>Container(height:height,width:double.infinity,
+  padding:const EdgeInsets.all(8),decoration:const BoxDecoration(gradient:LinearGradient(colors:[navy,green],begin:Alignment.topLeft,end:Alignment.bottomRight)),
+  child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
+    Flexible(flex:2,child:FittedBox(fit:BoxFit.scaleDown,child:Icon(icon,color:Colors.white,size:height==null?26:36))),
+    gap(5),Flexible(flex:3,child:Center(heightFactor:1,child:UmaLabel(title,textAlign:TextAlign.center,maxLines:3,overflow:TextOverflow.ellipsis,style:TextStyle(color:Colors.white,fontSize:height==null?12:18,height:1.1,fontWeight:FontWeight.w700))))
+  ]));
 }

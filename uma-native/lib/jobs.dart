@@ -276,7 +276,7 @@ class _JobsHubState extends State<JobsHub> {
         ? catalog.values.where((v)=>matchesCachedJob(v,applied)).toList()
         : talent ? <Listing>[] : items.map((r)=>Listing({...r,...?catalog[txt(r['id'])]?.raw,'job':obj(r['job'])})).where((v)=>v.live).toList();
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      if(!talent)...[SectionPromo(kind:'jobs',route:widget.route),gap(10)],
+      if(!talent)...[SectionPromo(online:widget.s.online,kind:'jobs',route:widget.route),gap(10)],
       heading(person?'Perfil profesional':talent?'Buscar talento':'Empleos',
         subtitle:talent ? null : 'Encuentra tu próxima oportunidad.',
         trailing:IconButton(tooltip:umaLocalize(c,'Actualizar'),onPressed:loading?null:()=>load(),icon:const Icon(Icons.refresh))),

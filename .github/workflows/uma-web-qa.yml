@@ -1,0 +1,15 @@
+name: UMA web QA
+on:
+  push:
+    branches: ['uma2027/native-api-c146']
+    paths: ['uma-web/**', '.github/workflows/uma-web-qa.yml']
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: php -l uma-web/uma-interface-2027/uma-interface-2027.php
+      - run: php -l uma-web/uma-interface-2027/native-bridge.php
+      - run: node --check uma-web/uma-interface-2027/interface.js

@@ -13,14 +13,16 @@ function uma144_preview_enabled() {
 }
 add_action('template_redirect', static function () {
     $preview=uma144_preview_enabled();
-    $public=uma146_public_enabled() && empty($_GET) && !is_user_logged_in();
+    $lang=isset($_COOKIE['mv_lang'])&&is_string($_COOKIE['mv_lang'])?sanitize_key(wp_unslash($_COOKIE['mv_lang'])):'es';
+    $public=uma146_public_enabled() && empty($_GET) && !is_user_logged_in() && in_array($lang,array('','es'),true);
     if ((!$preview && !$public) || !is_front_page() || is_admin() || is_feed() || is_preview() || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') return;
     nocache_headers();
     if ($preview) header('X-Robots-Tag: noindex, nofollow');
     header('Content-Type: text/html; charset=UTF-8');
     $asset = trailingslashit(plugins_url('', __FILE__));
     $markup = file_get_contents(__DIR__ . '/index.html');
-    echo strtr($markup, array('{{MODE}}' => $preview ? 'preview' : 'public', '{{ASSET}}' => esc_url($asset), '{{BASE}}' => esc_url(home_url('/')), '{{API}}' => esc_url(rest_url('uma/v1/listings'))));
+    $meta=$preview?'<meta name="robots" content="noindex,nofollow">':'<link rel="canonical" href="'.esc_url(home_url('/')).'">';
+    echo strtr($markup, array('{{HEADMETA}}'=>$meta,'{{Q}}'=>$preview?'?uma2027=preview':'','{{MODE}}' => $preview ? 'preview' : 'public', '{{ASSET}}' => esc_url($asset), '{{BASE}}' => esc_url(home_url('/')), '{{API}}' => esc_url(rest_url('uma/v1/listings'))));
     exit;
 }, 0);
 add_filter('body_class', static function($classes) {

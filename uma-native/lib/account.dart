@@ -322,16 +322,55 @@ class AccountSession extends ChangeNotifier{
    final p=mapOf(jsonDecode(await storage.read(key:'uma.native.pending.v2.$userId')??'{}'));if(g==_generation&&stringOf(p['owner'])==userId){pending=p;await checkReceipt();}
   }catch(_){if(connected)status='Cuenta temporalmente sin sincronizar';}finally{refreshing=false;changed();}
  }
- Future<void> signOut()async{_webConnected=false;if(!connected){_generation++;_reset();cancelPair();try{await storage.delete(key:'uma.native.session.v2');}catch(_){}status='Sesión cerrada';changed();return;}busy=true;changed();try{final r=await call('POST','$win/auth/revoke',body:{});if(r['revoked']!=true)throw const FormatException('Revocation not confirmed');if(kIsWeb){final n=await api.browserNonce();if(n!=null){await api.send('POST','/wp-json/uma-flutter/v1/account/logout',wpNonce:n,body:{});}_webNonce=null;}_generation++;_reset();await storage.delete(key:'uma.native.session.v2');status='Sesión cerrada';if(isAndroid){try{await const MethodChannel('uma/native_google').invokeMethod<void>('signOut');}catch(_){}}}catch(_){status='No se confirmó el cierre remoto. Reintenta con Internet.';}finally{busy=false;changed();}}
+
+ Future<void> signOut()async{
+  if(busy)return;
+  busy=true;_webConnected=false;changed();
+  const pendingClose='No se confirmó el cierre remoto. Reintenta con Internet.';
+  try{
+   if(connected){
+    final r=await call('POST','$win/auth/revoke',body:{});
+    if(r['revoked']!=true)throw const FormatException('Revocation not confirmed');
+   }
+   // Remove the revoked bearer even if the independent WordPress session cannot be closed.
+   _generation++;_reset();cancelPair();_webNonce=null;
+   if(kIsWeb){
+    final n=await api.browserNonce();
+    if(n==null)throw const FormatException('Missing WordPress sign-out confirmation');
+    final result=await api.send('POST','/wp-json/uma-flutter/v1/account/logout',wpNonce:n,body:{});
+    if(result['success']!=true)throw const FormatException('WordPress sign-out not confirmed');
+   }else{
+    await storage.delete(key:'uma.native.session.v2');
+   }
+   status='Sesión cerrada';
+   if(isAndroid){try{await const MethodChannel('uma/native_google').invokeMethod<void>('signOut');}catch(_){}}
+  }catch(_){status=pendingClose;}finally{busy=false;changed();}
+ }
+ int get sessionRevision=>_generation;
+ bool sameSession(int g,String owner)=>!_disposed&&connected&&g==_generation&&FavoriteLedger.validId(owner)&&stringOf(profile['id'])==owner;
  Future<void> noticeRead(String id)async{if(!RegExp(r'^\d+$').hasMatch(id))return;try{await call('POST','$win/notice-reads',body:{'ids':[id]});await refreshNotices(afterCurrent:true);}catch(_){status='No se pudo marcar el aviso';changed();}}
  Future<Json> submit(Json fields,Map<String,List<MediaAttachment>> files)async{
   if(!connected||profile['id']==null)throw const ApiFailure(401);
-  final owner=stringOf(profile['id']);final persisted=mapOf(jsonDecode(await storage.read(key:'uma.native.pending.v2.$owner')??'{}'));if(persisted.isNotEmpty)pending=persisted;
+  final owner=stringOf(profile['id']),g=_generation;
+  if(!sameSession(g,owner))throw const ApiFailure(401);
+  final persisted=mapOf(jsonDecode(await storage.read(key:'uma.native.pending.v2.$owner')??'{}'));
+  if(!sameSession(g,owner))throw const ApiFailure(401);
+  if(persisted.isNotEmpty){
+   if(stringOf(persisted['owner'])!=owner)throw const FormatException('Wrong pending account');
+   pending=persisted;
+  }
   if(pending.isNotEmpty&&!['received','rejected'].contains(stringOf(pending['state'])))throw StateError('Check existing submission first');
   final id=uuid4();pending={'uuid':id,'owner':owner,'state':'unknown'};await storage.write(key:'uma.native.pending.v2.$owner',value:jsonEncode(pending));changed();
-  try{final r=await call('POST','$win/submissions/$id',body:fields,files:files);await _receipt(r,id,owner);return r;}catch(_){status='Envío sin confirmación. Consulta su estado antes de repetir.';changed();rethrow;}
+  if(!sameSession(g,owner)||pending['uuid']!=id)throw const ApiFailure(401);
+  try{
+   final r=await call('POST','$win/submissions/$id',body:fields,files:files);
+   if(!sameSession(g,owner))throw const ApiFailure(401);
+   await _receipt(r,id,owner);
+   if(!sameSession(g,owner))throw const ApiFailure(401);
+   return r;
+  }catch(_){if(sameSession(g,owner)){status='Envío sin confirmación. Consulta su estado antes de repetir.';changed();}rethrow;}
  }
- Future<void> _receipt(Json r,String id,String owner)async{if(stringOf(profile['id'])!=owner)return;final state=stringOf(r['state']);if(!['received','rejected','processing','unseen','unknown','uncertain'].contains(state))throw const FormatException('Missing receipt');pending={'uuid':id,'owner':owner,'state':state,'post_id':r['post_id'],'message':r['message']};await storage.write(key:'uma.native.pending.v2.$owner',value:jsonEncode(pending));changed();}
+ Future<void> _receipt(Json r,String id,String owner)async{if(!sameSession(_generation,owner)||pending['uuid']!=id||stringOf(pending['owner'])!=owner)return;final state=stringOf(r['state']);if(!['received','rejected','processing','unseen','unknown','uncertain'].contains(state))throw const FormatException('Missing receipt');pending={'uuid':id,'owner':owner,'state':state,'post_id':r['post_id'],'message':r['message']};await storage.write(key:'uma.native.pending.v2.$owner',value:jsonEncode(pending));changed();}
  Future<void> checkReceipt()async{final id=stringOf(pending['uuid']),owner=stringOf(pending['owner']);if(!connected||!RegExp(r'^[a-f0-9-]{36}$').hasMatch(id)||owner!=stringOf(profile['id']))return;try{final r=await call('GET','$win/submissions/$id');await _receipt(r,id,owner);}catch(_){}}
  // An unseen result can be abandoned explicitly, but never silently replayed with a new id.
  Future<void> discardUnseen()async{if(pending['state']!='unseen')return;final owner=stringOf(pending['owner']);pending={};await storage.delete(key:'uma.native.pending.v2.$owner');changed();}

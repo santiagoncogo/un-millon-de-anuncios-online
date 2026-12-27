@@ -22,7 +22,7 @@ class _StatusRibbonState extends State<StatusRibbon>{
  'pt':['segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado','domingo'],
  'zh':['星期一','星期二','星期三','星期四','星期五','星期六','星期日'],
  'ar':['الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت','الأحد']};
- return Material(key:const ValueKey('status-ribbon'),color:const Color(0xffb31536),child:SizedBox(height:22,child:Center(child:DefaultTextStyle(style:const TextStyle(color:Colors.white,fontSize:11,fontWeight:FontWeight.w600),child:Row(mainAxisSize:MainAxisSize.min,children:[
+ return Material(key:const ValueKey('status-ribbon'),color:const Color(0xffb31536),child:SizedBox(height:22,child:Center(child:DefaultTextStyle.merge(style:const TextStyle(color:Colors.white,fontSize:11,fontWeight:FontWeight.w600),child:Row(mainAxisSize:MainAxisSize.min,children:[
  Icon(s.online?Icons.wifi:Icons.wifi_off,color:Colors.white,size:14),const SizedBox(width:5),UmaLabel(s.online?'Conectado':'Sin conexión'),const Text('   ·   '),Text((days[s.lang]??days['es']!)[DateTime.now().weekday-1])])))));
  }
 }
@@ -72,7 +72,7 @@ class AdaptiveHeader extends StatelessWidget{
  IconButton(tooltip:umaLocalize(c,'Abrir menú'),icon:const Icon(Icons.menu,color:green),onPressed:()=>shell.key.currentState?.openDrawer()),
  Flexible(fit:FlexFit.tight,flex:wide?2:4,child:InkWell(onTap:()=>shell.select(0),child:Align(alignment:Alignment.centerLeft,child:assetPicture('assets/logo.webp',fit:BoxFit.contain,height:wide?43:34,semanticLabel:'Un Millón de Anuncios')))),
  if(wide)Expanded(flex:10,child:DesktopNav(active:shell.active,select:shell.select,s:s))else ...[
- Flexible(flex:3,child:TextButton(onPressed:()=>shell.query(''),child:const FittedBox(fit:BoxFit.scaleDown,child:UmaLabel('Anuncios',style:TextStyle(color:green,fontWeight:FontWeight.bold))))),more]
+ Expanded(flex:3,child:Align(alignment:Alignment.centerRight,child:TextButton(onPressed:()=>shell.query(''),child:const FittedBox(fit:BoxFit.scaleDown,child:UmaLabel('Anuncios',style:TextStyle(color:green,fontWeight:FontWeight.bold)))))),more]
  ])),
  ColoredBox(color:_blue,child:Padding(padding:EdgeInsets.fromLTRB(wide?13:10,3,4,3),child:Row(children:[
  if(wide)...[IconButton(tooltip:umaLocalize(c,'Volver atrás'),color:Colors.white,icon:const Icon(Icons.arrow_back),onPressed:shell.goBack),

@@ -294,28 +294,28 @@ add_action('rest_api_init',function(){
       });}]);
     register_rest_route('uma-flutter/v1','/transport/request',[
       'methods'=>'POST','permission_callback'=>function($r){return function_exists('uma_windows_bearer_permission')?uma_windows_bearer_permission($r):new WP_Error('uma_bridge','Servicio no disponible',['status'=>503]);},'callback'=>function($r){return uma_windows_as_user($r,function()use($r){
-        if(!post_type_exists('uma_transport_request')||!function_exists('uma_transport_categories'))return new WP_Error('uma_unavailable','Transporte no disponible',['status'=>503]);
+        if(!post_type_exists(uma156_transport_type('request'))||!function_exists('uma_transport_categories'))return new WP_Error('uma_unavailable','Transporte no disponible',['status'=>503]);
         $uid=get_current_user_id();$uuid=uma153_short($r['uuid'],36);
         $name=uma153_short($r['name'],100);$phone=uma153_short($r['phone'],40);$desc=uma153_short($r['description'],2500);$cat=sanitize_key(uma153_short($r['category'],40));$date=uma153_short($r['date'],10);
         if(!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',$uuid)||!$name||!$phone||!$desc||$r['consent']!==true||!isset(uma_transport_categories()[$cat])||!preg_match('/^[+0-9 ()-]{6,40}$/D',$phone)||($date!==''&&!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$date)))return new WP_Error('uma_invalid','Completa campos y consentimiento',['status'=>400]);
-        $existing=get_posts(['post_type'=>'uma_transport_request','post_status'=>'private','author'=>$uid,'meta_key'=>'_uma153_uuid','meta_value'=>$uuid,'numberposts'=>1,'fields'=>'ids']);
+        $existing=get_posts(['post_type'=>uma156_transport_type('request'),'post_status'=>'private','author'=>$uid,'meta_key'=>'_uma153_uuid','meta_value'=>$uuid,'numberposts'=>1,'fields'=>'ids']);
         if($existing)return uma153_response(['id'=>(int)$existing[0],'status'=>'new']);
         $lock='uma153_req_'.hash('sha256',$uid.'|'.$uuid);
         if(!add_option($lock,'processing','','no'))return new WP_Error('uma_pending','Solicitud en curso, consulta Mi cuenta',['status'=>409]);
-        $recent=get_posts(['post_type'=>'uma_transport_request','post_status'=>'private','author'=>$uid,'date_query'=>[['after'=>'1 hour ago']],'numberposts'=>8,'fields'=>'ids']);
+        $recent=get_posts(['post_type'=>uma156_transport_type('request'),'post_status'=>'private','author'=>$uid,'date_query'=>[['after'=>'1 hour ago']],'numberposts'=>8,'fields'=>'ids']);
         if(count($recent)>=8){delete_option($lock);return new WP_Error('uma_rate','Demasiadas solicitudes',['status'=>429]);}
-        $id=wp_insert_post(['post_type'=>'uma_transport_request','post_status'=>'private','post_title'=>'Solicitud: '.$name.' · '.current_time('d/m/Y'),'post_content'=>wp_slash($desc),'post_author'=>$uid,'meta_input'=>['_uma153_uuid'=>$uuid,'uma_transport_request_status'=>'new','uma_transport_request_category'=>$cat,'uma_transport_request_phone'=>$phone,'uma_transport_request_date'=>$date,'uma_transport_request_capacity'=>uma153_short($r['capacity'],80),'uma_transport_request_budget'=>uma153_short($r['budget'],80),'uma_transport_request_origin'=>uma153_short($r['origin'],200),'uma_transport_request_destination'=>uma153_short($r['destination'],200)]],true);
+        $id=wp_insert_post(['post_type'=>uma156_transport_type('request'),'post_status'=>'private','post_title'=>'Solicitud: '.$name.' · '.current_time('d/m/Y'),'post_content'=>wp_slash($desc),'post_author'=>$uid,'meta_input'=>['_uma153_uuid'=>$uuid,'uma_transport_request_status'=>'new','uma_transport_request_category'=>$cat,'uma_transport_request_phone'=>$phone,'uma_transport_request_date'=>$date,'uma_transport_request_capacity'=>uma153_short($r['capacity'],80),'uma_transport_request_budget'=>uma153_short($r['budget'],80),'uma_transport_request_origin'=>uma153_short($r['origin'],200),'uma_transport_request_destination'=>uma153_short($r['destination'],200)]],true);
         if(is_wp_error($id)||!$id){delete_option($lock);return new WP_Error('uma_failed','No se confirmó el registro',['status'=>503]);}
         $related=absint($r['transport_id']??0);if($related&&get_post_type($related)==='uma_transport'&&get_post_status($related)==='publish'){update_post_meta($id,'uma_transport_request_transport_id',$related);update_post_meta($id,'uma_transport_request_transport_title',get_the_title($related));}
         // The persisted UUID is now the idempotency record; delete the temporary lock.
         delete_option($lock);
-        if(function_exists('mv_uman_notify_staff'))mv_uman_notify_staff('transport_request_created',['title'=>'Nueva solicitud de transporte','intro'=>'Se ha recibido una solicitud de transporte pendiente de revisión.','cta_label'=>'Revisar solicitudes','cta_url'=>admin_url('edit.php?post_type=uma_transport_request'),'post_id'=>(int)$id,'context'=>'transporte']);
+        if(function_exists('mv_uman_notify_staff'))mv_uman_notify_staff('transport_request_created',['title'=>'Nueva solicitud de transporte','intro'=>'Se ha recibido una solicitud de transporte pendiente de revisión.','cta_label'=>'Revisar solicitudes','cta_url'=>admin_url('edit.php?post_type='.uma156_transport_type('request')),'post_id'=>(int)$id,'context'=>'transporte']);
         else wp_mail(get_option('admin_email'),'Nueva solicitud de transporte en Un Millón de Anuncios','Consulta el panel de transporte para gestionar la nueva solicitud.');
         return uma153_response(['id'=>(int)$id,'status'=>'new']);
       });}]);
     register_rest_route('uma-flutter/v1','/transport/requests/mine',[
       'methods'=>'GET','permission_callback'=>function($r){return function_exists('uma_windows_bearer_permission')?uma_windows_bearer_permission($r):new WP_Error('uma_bridge','Servicio no disponible',['status'=>503]);},'callback'=>function($r){return uma_windows_as_user($r,function(){
-        $items=[];$q=get_posts(['post_type'=>'uma_transport_request','post_status'=>'private','author'=>get_current_user_id(),'numberposts'=>50]);
+        $items=[];$q=get_posts(['post_type'=>uma156_transport_type('request'),'post_status'=>'private','author'=>get_current_user_id(),'numberposts'=>50]);
         foreach($q as $p)$items[]=['id'=>(int)$p->ID,'title'=>uma153_short($p->post_title),'description'=>uma153_short($p->post_content,2500),'status'=>uma153_short(get_post_meta($p->ID,'uma_transport_request_status',true)),'origin'=>uma153_short(get_post_meta($p->ID,'uma_transport_request_origin',true)),'destination'=>uma153_short(get_post_meta($p->ID,'uma_transport_request_destination',true)),'capacity'=>uma153_short(get_post_meta($p->ID,'uma_transport_request_capacity',true)),'date'=>uma153_short(get_post_meta($p->ID,'uma_transport_request_date',true))];
         return uma153_response(['items'=>$items]);
       });}]);
@@ -338,13 +338,13 @@ add_action('rest_api_init',function(){
        }]);
     register_rest_route('uma-flutter/v1','/transport/registrations',[
        'methods'=>'GET','permission_callback'=>$guard,'callback'=>function($r){return uma_windows_as_user($r,function(){
-          $items=[];foreach(['uma_transport'=>'vehicle','uma_transport_driver'=>'driver','uma_transport_company'=>'company'] as $post_type=>$kind){
+          $items=[];foreach(['uma_transport'=>'vehicle','uma_transport_driver'=>'driver',uma156_transport_type('company')=>'company'] as $post_type=>$kind){
             $q=get_posts(['post_type'=>$post_type,'post_status'=>['publish','pending','draft','private'],'author'=>get_current_user_id(),'numberposts'=>50]);foreach($q as $p)$items[]=['id'=>(int)$p->ID,'kind'=>$kind,'title'=>uma153_short($p->post_title,140),'status'=>$p->post_status];
           }return uma153_response(['items'=>$items]);
        });}]);
     register_rest_route('uma-flutter/v1','/transport/register',[
        'methods'=>'POST','permission_callback'=>$guard,'callback'=>function($r){return uma_windows_as_user($r,function()use($r){
-          $kind=uma153_short($r['kind'],12);$types=['vehicle'=>'uma_transport','company'=>'uma_transport_company','driver'=>'uma_transport_driver'];if(!isset($types[$kind])||!post_type_exists($types[$kind]))return new WP_Error('uma_invalid','Registro no disponible',['status'=>400]);
+          $kind=uma153_short($r['kind'],12);$types=['vehicle'=>'uma_transport','company'=>uma156_transport_type('company'),'driver'=>'uma_transport_driver'];if(!isset($types[$kind])||!post_type_exists($types[$kind]))return new WP_Error('uma_invalid','Registro no disponible',['status'=>400]);
           $uid=get_current_user_id();$uuid=uma153_short($r['uuid'],36);$name=uma153_short($r['name'],140);$desc=uma153_short($r['description'],2500);
           $phone=uma153_short($r['phone'],40);$wa=uma153_short($r['whatsapp'],40);
           if(!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',$uuid)||!$name||(!$desc&&$kind!=='driver')||!in_array($r['consent'],[true,'true','1',1],true)||($kind==='company'&&!$wa)||($kind==='driver'&&!$phone))return new WP_Error('uma_invalid','Completa los campos obligatorios',['status'=>400]);
@@ -366,7 +366,7 @@ add_action('rest_api_init',function(){
           }else{
             foreach(['phone','whatsapp','email','license','id_number','license_expiry'] as $k)$meta['uma_transport_driver_'.$k]=uma153_short($r[$k]??'',150);
           }
-          foreach(['company_id'=>'uma_transport_company','driver_id'=>'uma_transport_driver','transport_id'=>'uma_transport'] as $key=>$post_type){$id=absint($r[$key]??0);if(!$id)continue;if(!uma153_transport_owner($id,$post_type,$uid))return new WP_Error('uma_owner','Registro no autorizado',['status'=>403]);
+          foreach(['company_id'=>uma156_transport_type('company'),'driver_id'=>'uma_transport_driver','transport_id'=>'uma_transport'] as $key=>$post_type){$id=absint($r[$key]??0);if(!$id)continue;if(!uma153_transport_owner($id,$post_type,$uid))return new WP_Error('uma_owner','Registro no autorizado',['status'=>403]);
              if($kind==='vehicle'&&in_array($key,['company_id','driver_id'],true))$meta['uma_transport_'.$key]=$id;
              if($kind==='driver'&&in_array($key,['company_id','transport_id'],true))$meta['uma_transport_driver_'.$key]=$id;
           }

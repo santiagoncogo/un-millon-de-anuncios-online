@@ -223,34 +223,43 @@ class _OwnedRecords extends StatefulWidget{
 }
 class _OwnedRecordsState extends State<_OwnedRecords>{
  String filter='';
- int page=1;
+ int page=1,request=0;
+ final history=<int>[];
  late Future<Obj> data=read();
  Future<Obj> read()async{
-  final r=await widget.a.call('GET','$_selfApi/dashboard',query:{'kind':widget.kind,'page':'$page'});
-  if(!accountReceiptFor(r,widget.owner)||r['page']!=page||r['kind']!=widget.kind||r['items'] is! List)throw const FormatException('Cuenta no válida');
-  return r;
+  final generation=++request,start=page,kind=widget.kind,owner=widget.owner,target=filter;
+  // Scan bounded batches only when a sparse filter would otherwise return a false empty page.
+  for(int p=start;p<start+4;p++){
+   final r=await widget.a.call('GET','$_selfApi/dashboard',query:{'kind':kind,'page':'$p'});
+   if(!mounted||generation!=request||!accountReceiptFor(r,owner)||r['page']!=p||r['kind']!=kind||r['items'] is! List)throw const FormatException('Cuenta no válida');
+   final matches=objs(r['items']).where((row)=>target.isEmpty||target==accountListingState(row['state'])).toList();
+   if(matches.isNotEmpty||r['more']!=true||p==start+3||p>=1000)return {...r,'items':matches,'start':start,'filter':target,'more':p<1000&&r['more']==true};
+  }
+  throw const FormatException('Cuenta no válida');
  }
- void reload([int by=0])=>setState((){page+=by;data=read();});
+ void reload()=>setState((){data=read();});
+ void select(String next)=>setState((){filter=next;page=1;history.clear();data=read();});
  @override Widget build(BuildContext c)=>FutureBuilder<Obj>(future:data,builder:(c,snap){
   if(!widget.a.connected||txt(widget.a.profile['id'])!=widget.owner)return const SizedBox.shrink();
   final ads=widget.kind=='ads',jobs=widget.kind=='jobs';
-  final rows=snap.hasData?objs(snap.data?['items']):ads&&page==1?objs(widget.a.profile['listings']):<Obj>[];
-  final visible=rows.where((row)=>filter.isEmpty||filter==accountListingState(row['state'])).toList();
+  final loaded=snap.connectionState==ConnectionState.done&&snap.hasData&&snap.data?['start']==page&&snap.data?['filter']==filter;
+  final visible=loaded?objs(snap.data?['items']):ads&&page==1&&snap.hasError?objs(widget.a.profile['listings']).where((row)=>filter.isEmpty||filter==accountListingState(row['state'])).toList():<Obj>[];
   return panel(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
    heading(ads?'Mis anuncios':jobs?'Mis publicaciones de empleo':'Mis directorios',trailing:IconButton(onPressed:()=>reload(),icon:const Icon(Icons.refresh),tooltip:umaLocalize(c,'Actualizar'))),
    if(!ads)Wrap(spacing:8,children:[
     FilledButton(onPressed:()=>widget.route(jobs?'/publicar-empleo/':'/crear-directorio/'),child:UmaLabel(jobs?'Publicar empleo':'Crear mi directorio')),
     if(jobs)TextButton(onPressed:()=>widget.route('/mi-perfil-talento/'),child:const UmaLabel('Mi perfil profesional')),
    ]),
-   if(ads)Wrap(spacing:6,runSpacing:4,children:[for(final e in _statusFilters.entries)ChoiceChip(label:UmaLabel(e.value),selected:filter==e.key,onSelected:(_)=>setState(()=>filter=e.key))]),
+   if(ads)Wrap(spacing:6,runSpacing:4,children:[for(final e in _statusFilters.entries)ChoiceChip(label:UmaLabel(e.value),selected:filter==e.key,onSelected:(_)=>select(e.key))]),
    gap(12),
    if(snap.connectionState!=ConnectionState.done)const LinearProgressIndicator(),
    if(snap.hasError)const UmaLabel('No se pudieron cargar todos los datos.'),
-   if(visible.isEmpty&&snap.hasData)const UmaLabel('Sin registros'),
+   if(visible.isEmpty&&loaded&&snap.data?['more']!=true&&history.isEmpty)const UmaLabel('Sin registros'),
+   if(visible.isEmpty&&loaded&&(snap.data?['more']==true||history.isNotEmpty))Text('${umaLocalize(c,_statusFilters[filter]??"Mis anuncios")} · $page–${snap.data?["page"]} · 0'),
    for(final row in visible)record(c,row),
    Wrap(spacing:12,children:[
-    if(page>1)OutlinedButton(onPressed:()=>reload(-1),child:const UmaLabel('Anterior')),
-    if(snap.data?['more']==true)OutlinedButton(onPressed:()=>reload(1),child:const UmaLabel('Siguiente')),
+    if(history.isNotEmpty)OutlinedButton(onPressed:(){page=history.removeLast();reload();},child:const UmaLabel('Anterior')),
+    if(loaded&&snap.data?['more']==true)OutlinedButton(onPressed:(){history.add(page);page=(snap.data!['page'] as int)+1;reload();},child:const UmaLabel('Siguiente')),
    ]),
   ]));
  });

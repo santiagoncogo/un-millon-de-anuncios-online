@@ -13,6 +13,23 @@ class _Member extends AccountSession{
  }
 }
 void main(){
+ test('Publication consent is bound to a user and session, including after sign-out',(){
+  final member=_Member()..profile={'id':13};final rev=member.sessionRevision;
+  expect(member.sameSession(rev,'13'),isTrue);
+  expect(member.sameSession(rev+1,'13'),isFalse);
+  member.profile={'id':14};
+  expect(member.sameSession(rev,'13'),isFalse);
+  member.dispose();
+  expect(member.sameSession(rev,'14'),isFalse);
+ });
+ test('Restored drafts reject categories and parent-child pairs absent from the authoritative tree',(){
+  final tree=<Obj>[{'id':10,'children':[{'id':22}]}];
+  expect(validDraftCategory(tree,{'category_id':10}),isTrue);
+  expect(validDraftCategory(tree,{'category_id':10,'subcategory_id':'22'}),isTrue);
+  expect(validDraftCategory(tree,{'category_id':10,'subcategory_id':'25'}),isFalse);
+  expect(validDraftCategory(tree,{'category_id':11}),isFalse);
+  expect(validDraftCategory([],{'category_id':10}),isFalse);
+ });
  test('Only exact account endpoints are allowed and ownership is required',(){
   const base='/wp-json/uma-flutter/v1/account';
   expect(allowedPrivate('$base/dashboard','GET'),isTrue);

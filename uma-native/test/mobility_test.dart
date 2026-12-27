@@ -10,6 +10,17 @@ Listing service(int id,{bool authorized=true,String state='Disponible',String pu
  'availability':state,'seats':4,
 });
 void main(){
+ test('Un único GPS por vehículo publicado y categoría propia de la ficha',(){
+  final result=uniqueFleet([{'id':9,'status':'publish'},{'id':11,'status':'publish'},{'id':17,'status':'pending'}],[{'id':33,'transport_id':9}]);
+  expect(result,hasLength(2));
+  expect(result.first['id'],'9');
+  expect(result.first['from_registration'],isFalse);
+  expect(result.last['from_registration'],isTrue);
+  expect(serviceRequestCategory(Listing({'categories':[{'slug':'cargo'}]})),'cargo');
+  expect(serviceRequestCategory(Listing({'service_kind':'Minibús'})),'bus');
+  expect(serviceRequestCategory(Listing({})),'other');
+ });
+
  test('Un coche en venta no es un servicio aunque coincidan título, ruta y categoría',(){
   expect(mobilityRequestCategory('Minibús'),'bus');
   expect(mobilityRequestCategory('Camión'),'cargo');

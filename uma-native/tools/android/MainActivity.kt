@@ -60,12 +60,12 @@ class MainActivity : FlutterActivity() {
                 val manager = getSystemService(NotificationManager::class.java)
                 if (manager.areNotificationsEnabled() && (Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)) {
                     val channel = "uma_account_updates"
-                    if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(channel,"Avisos de UMA",NotificationManager.IMPORTANCE_DEFAULT))
+                    if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(channel,UmaPush.copyFor(this,3),NotificationManager.IMPORTANCE_DEFAULT))
                     val intent = packageManager.getLaunchIntentForPackage(packageName) ?: Intent(this, MainActivity::class.java)
                     intent.putExtra("uma_notice_path","/notificaciones/")
                     val pending = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
                     val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this,channel) else Notification.Builder(this)
-                    manager.notify(152,builder.setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("Un Millón de Anuncios").setContentText("Tienes nuevos avisos. Abre UMA para consultarlos.").setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true).setContentIntent(pending).build())
+                    manager.notify(152,builder.setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("Un Millón de Anuncios").setContentText(UmaPush.copyFor(this,4)).setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true).setContentIntent(pending).build())
                 }
                 result.success(null)
                 return@setMethodCallHandler

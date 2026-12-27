@@ -298,7 +298,7 @@ class _DetailState extends State<Detail>{
      gap(10),Wrap(spacing:8,runSpacing:8,children:[if(phone.length>=6)FilledButton.icon(onPressed:()=>openLink(c,Uri(scheme:'tel',path:phone)),icon:const Icon(Icons.call),label:const UmaLabel('Llamar')),if(wa.length>=6)FilledButton.icon(onPressed:()=>openLink(c,Uri.https('wa.me','/$wa',{'text':'Hola. Me interesa tu anuncio: ${x.title}\n${x.url}'})),icon:const Icon(Icons.chat),label:const UmaLabel('Enviar mensaje por WhatsApp')),if(RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email))FilledButton.icon(onPressed:()=>openLink(c,Uri(scheme:'mailto',path:email,queryParameters:{'subject':x.title})),icon:const Icon(Icons.email_outlined),label:const UmaLabel('Enviar correo'))]) ])),
     gap(),Wrap(spacing:8,runSpacing:8,children:[if(!x.transportService)FilledButton.icon(onPressed:()=>s.favorite(x.id),icon:Icon(s.favorites.contains(x.id)?Icons.favorite:Icons.favorite_border),label:UmaLabel(s.favorites.contains(x.id)?'Guardado':'Guardar favorito')),OutlinedButton.icon(onPressed:()=>share(c,x.url),icon:const Icon(Icons.share),label:const UmaLabel('Compartir')),OutlinedButton.icon(onPressed:()async{await Clipboard.setData(ClipboardData(text:x.url));if(c.mounted)ScaffoldMessenger.of(c).showSnackBar(const SnackBar(content:UmaLabel('Enlace copiado')));},icon:const Icon(Icons.copy),label:const UmaLabel('Copiar enlace'))]),
     gap(),if(!x.transportService)ListingReactions(s:s,listingId:x.id,refresh:serial),
-    gap(),if(x.transportService)FilledButton.icon(onPressed:()=>Navigator.of(c).push(MaterialPageRoute(builder:(_)=>TransportRequestPage(s:widget.s,transportId:int.tryParse(x.id)??0,origin:clean(obj(x.raw['route'])['origin']),destination:clean(obj(x.raw['route'])['destination'])))),icon:const Icon(Icons.assignment_outlined),label:const UmaLabel('Solicitar este transporte')),
+    gap(),if(x.transportService)FilledButton.icon(onPressed:()=>Navigator.of(c).push(MaterialPageRoute(builder:(_)=>TransportRequestPage(s:widget.s,category:serviceRequestCategory(x),transportId:int.tryParse(x.id)??0,origin:clean(obj(x.raw['route'])['origin']),destination:clean(obj(x.raw['route'])['destination'])))),icon:const Icon(Icons.assignment_outlined),label:const UmaLabel('Solicitar este transporte')),
 
     if(x.videos.isNotEmpty)...[gap(),heading('Vídeos del anuncio'),for(final v in x.videos)if(validSite(txt(v['url'])))OutlinedButton.icon(onPressed:()=>openLink(c,Uri.parse(txt(v['url']))),icon:const Icon(Icons.play_circle_outline),label:const UmaLabel('Reproducir vídeo'))],
     gap(),heading('Anuncios relacionados'),gap(8),ListingGrid(items:s.related(x),onTap:(l)=>Navigator.of(c).push(MaterialPageRoute(builder:(_)=>Detail(s:s,item:l))),s:s),
@@ -340,6 +340,10 @@ class _TransportRoutesState extends State<TransportRoutes> {
  ]));
 }
 
+bool validDraftCategory(List<Obj> tree,Obj values){
+ final parent=txt(values['category_id']),child=txt(values['subcategory_id']);
+ return validRecordId(parent)&&tree.any((item)=>txt(item['id'])==parent)&&(child.isEmpty||validCategoryPair(tree,parent,child));
+}
 class Publication extends StatefulWidget{final UmaStore s;final String initialCategory;const Publication({super.key,required this.s,this.initialCategory=''});@override State<Publication> createState()=>_PublicationState();}
 class _PublicationState extends State<Publication>{final form=GlobalKey<FormState>();late Obj values;final Map<String,List<MediaAttachment>> attachments={};bool saving=false;String status='';@override void initState(){super.initState();values=Map.of(widget.s.draft);if(widget.initialCategory.isNotEmpty&&values.isEmpty){values['category_id']=widget.initialCategory;}unawaited(loadCategories());}
  List<Obj> tree=[];
@@ -353,7 +357,7 @@ class _PublicationState extends State<Publication>{final form=GlobalKey<FormStat
  Future<void> send() async {
   if(saving||form.currentState?.validate()!=true)return;
   if(!widget.s.account.connected){setState(()=>status='Conecta tu cuenta desde Mi cuenta.');return;}
-  if(txt(values['subcategory_id']).isNotEmpty&&!validCategoryPair(tree,txt(values['category_id']),txt(values['subcategory_id']))){setState(()=>status='Comprueba la categoría y la subcategoría antes de enviar.');return;}
+  if(!validDraftCategory(tree,values)){setState(()=>status='Comprueba la categoría y la subcategoría antes de enviar.');return;}
    form.currentState?.save();
   for(final f in objs(widget.s.catalog['publicationForm'])){
    if(f['required']!=true)continue;
@@ -361,14 +365,18 @@ class _PublicationState extends State<Publication>{final form=GlobalKey<FormStat
    final ok=type=='file'?(attachments[n]?.isNotEmpty??false):type=='checkbox'?values[n]==true:txt(values[n]).isNotEmpty;
    if(!ok){setState(()=>status='Completa: ${txt(f['label'])}');return;}
   }
-  final submittingOwner=widget.s.account.profile['id'];final confirmed=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const UmaLabel('Enviar anuncio a UMA'),content:const UmaLabel('Se enviará al servidor con tu cuenta y se aplicará la moderación y las condiciones vigentes.'),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const UmaLabel('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const UmaLabel('Enviar'))]));
-  if(confirmed!=true||!mounted||!widget.s.account.connected||submittingOwner!=widget.s.account.profile['id'])return;
+  final submittingOwner=txt(widget.s.account.profile['id']),signIn=widget.s.account.sessionRevision;final confirmed=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const UmaLabel('Enviar anuncio a UMA'),content:const UmaLabel('Se enviará al servidor con tu cuenta y se aplicará la moderación y las condiciones vigentes.'),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const UmaLabel('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const UmaLabel('Enviar'))]));
+  if(confirmed!=true||!mounted||!widget.s.account.sameSession(signIn,submittingOwner))return;
+  if(!validDraftCategory(tree,values)){setState(()=>status='Comprueba la categoría y la subcategoría antes de enviar.');return;}
   setState(()=>saving=true);
   try{
    final fields=<String,dynamic>{};
    for(final f in objs(widget.s.catalog['publicationForm'])){final n=txt(f['name']);if(txt(f['type'])=='file'||!values.containsKey(n))continue;final v=values[n];if(v is bool){if(v)fields[n]='1';}else if(v is String||v is num){fields[n]=v;}}
    await widget.s.saveDraft(values);
+   if(!mounted||!widget.s.account.sameSession(signIn,submittingOwner))return;
+   if(!validDraftCategory(tree,fields)){setState(()=>status='Comprueba la categoría y la subcategoría antes de enviar.');return;}
    final r=await widget.s.account.submit(fields,attachments);
+   if(!mounted||!widget.s.account.sameSession(signIn,submittingOwner))return;
    if(mounted)setState(()=>status='Estado del servidor: ${txt(r['state'])}. ${clean(r['message'])}');
    await widget.s.account.refresh();
   }catch(_){if(mounted)setState(()=>status='No se confirmó el envío. Consulta el recibo antes de repetir. Tu borrador permanece guardado.');}
@@ -381,7 +389,7 @@ class _PublicationState extends State<Publication>{final form=GlobalKey<FormStat
  if(isChild&&!options.any((o)=>txt(o['value']).isNotEmpty)){return ListTile(contentPadding:EdgeInsets.zero,title:UmaLabel(label),subtitle:UmaLabel(tree.isEmpty?'No se pudieron cargar las subcategorías.':current==null?'Selecciona primero una categoría':'Sin subcategorías'),trailing:tree.isEmpty?IconButton(onPressed:loadCategories,icon:const Icon(Icons.refresh)):null);}
  if(options.isEmpty)return TextFormField(initialValue:txt(values[n]),decoration:InputDecoration(label:UmaLabel(label)),onChanged:(v)=>values[n]=v);final opts={for(final x in options)if(txt(x['value']).isNotEmpty)txt(x['value']):x}.values.toList();final allowed=opts.any((x)=>txt(x['value'])==txt(values[n]));return DropdownButtonFormField<String>(key:ValueKey([n,if(isChild)values['category_id'],options.length].join(':')),isExpanded:true,initialValue:allowed?txt(values[n]):null,decoration:InputDecoration(label:UmaLabel(label)),items:opts.map((x)=>DropdownMenuItem(value:txt(x['value']),child:UmaLabel(txt(x['label']),overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setState((){if(isParent&&values[n]!=v)values.remove('subcategory_id');values[n]=v??'';}));}
  if(type=='checkbox')return CheckboxListTile(value:values[n]==true,title:UmaLabel(label),onChanged:(v)=>setState(()=>values[n]=v??false),contentPadding:EdgeInsets.zero);
- if(type=='file')return OutlinedButton.icon(onPressed:()async{try{final r=await FilePicker.platform.pickFiles(allowMultiple:n.contains('[]'),type:n.contains('video')?FileType.video:FileType.image,withData:kIsWeb);if(r!=null&&mounted)setState((){attachments[n]=r.files.where((f)=>f.bytes!=null||(!kIsWeb&&f.path!=null)).map((f)=>MediaAttachment(name:f.name,size:f.size,path:kIsWeb?null:f.path,bytes:f.bytes)).toList();values[n]=r.files.map((f)=>f.name).toList();});}catch(_){if(mounted)setState(()=>status='No se pudo abrir el selector.');}},icon:const Icon(Icons.attach_file),label:Text(umaLocalize(context,label)+(values[n] is List?' · ${(values[n] as List).length} '+umaLocalize(context,'seleccionados'):'' )));
+ if(type=='file')return OutlinedButton.icon(onPressed:saving?null:()async{try{final r=await FilePicker.platform.pickFiles(allowMultiple:n.contains('[]'),type:n.contains('video')?FileType.video:FileType.image,withData:kIsWeb);if(r!=null&&mounted)setState((){attachments[n]=r.files.where((f)=>f.bytes!=null||(!kIsWeb&&f.path!=null)).map((f)=>MediaAttachment(name:f.name,size:f.size,path:kIsWeb?null:f.path,bytes:f.bytes)).toList();values.remove(n);});}catch(_){if(mounted)setState(()=>status='No se pudo abrir el selector.');}},icon:const Icon(Icons.attach_file),label:Text(umaLocalize(context,label)+(attachments[n]?.isNotEmpty==true?' · ${attachments[n]!.length} '+umaLocalize(context,'seleccionados'):'' )));
  return TextFormField(key:ValueKey('publish-'+n),initialValue:txt(values[n]),validator:(input){
  final error=umaFieldError(f,input??'');
  return error==null?null:umaLocalize(context,error);

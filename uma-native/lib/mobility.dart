@@ -26,6 +26,28 @@ String _mobilityKey(String input){
  if(x.contains('evento'))return 'event';
  return 'other';
 }
+String serviceRequestCategory(Listing l){
+ for(final term in l.categories){
+  final slug=txt(term['slug']);
+  if(_TransportRequestPageState.types.containsKey(slug))return slug;
+ }
+ final label=clean(l.raw['service_kind']);
+ final kind=label.isEmpty?l.category:label;
+ return kind.isEmpty?'other':mobilityRequestCategory(kind);
+}
+String _fleetId(Obj row)=>txt(row['transport_id']??row['id']);
+List<Obj> uniqueFleet(Iterable<Obj> registered,Iterable<Obj> remote){
+ final rows=<String,Obj>{};
+ for(final r in remote){
+  final id=_fleetId(r);
+  if(validRecordId(id))rows[id]={...r,'id':id,'from_registration':false};
+ }
+ for(final r in registered){
+  final id=txt(r['id']);
+  if(validRecordId(id)&&r['status']=='publish')rows.putIfAbsent(id,()=>{...r,'id':id,'from_registration':true});
+ }
+ return rows.values.toList();
+}
 String mobilityRequestCategory(String kind){
  final key=_mobilityKey(kind);
  return switch(key){'minibus'=>'bus','truck'=>'cargo','company'=>'other',''=>'taxi',_=>key};
@@ -214,10 +236,10 @@ class _FleetPanelState extends State<FleetPanel>{
    await Future.wait([()async{
     try{
      final a=await widget.s.account.call('GET','/wp-json/uma-flutter/v1/transport/registrations');
-     if(mounted)setState(()=>own=objs(a['items']).where((x)=>x['kind']=='vehicle'&&validRecordId(txt(x['id']))).toList());
+     if(mounted){setState(()=>own=objs(a['items']).where((x)=>x['kind']=='vehicle'&&validRecordId(txt(x['id']))).toList());successes++;}
     }catch(_){if(mounted)setState(()=>own=[]);}
    }(),()async{try{final a=await widget.s.account.call('GET','$native/transport/fleet');if(mounted){setState(()=>fleet=mapList(a['items']??a['fleet']??mapOf(a['data'])['items']));successes++;}}catch(_){} }(),()async{try{final b=await widget.s.account.call('GET','$native/transport/proposals');if(mounted){setState(()=>proposals=mapList(b['items']??b['proposals']??mapOf(b['data'])['items']));successes++;}}catch(_){} }()]);
-   if(mounted)setState(()=>message=successes==2?'Datos de transporte sincronizados · ${fleet.length} vehículos · ${proposals.length} propuestas':successes==1?'Actualización parcial. Reintenta para completar la consulta.':'No se pudo conectar al transporte. Reintenta.');
+   if(mounted)setState(()=>message=successes==3?'Datos de transporte sincronizados · ${fleet.length} vehículos · ${proposals.length} propuestas':successes>0?'Actualización parcial. Reintenta para completar la consulta.':'No se pudo conectar al transporte. Reintenta.');
   }catch(_){if(mounted)setState(()=>message='No se pudieron cargar tus vehículos. Comprueba tu sesión y vuelve a intentarlo.');}finally{if(mounted)setState(()=>busy=false);}
  }
  Future<void> location(Json row,bool active)async{
@@ -227,7 +249,9 @@ class _FleetPanelState extends State<FleetPanel>{
   try{
    Json body={'transport_id':id,'active':active,'consent':active};
    if(active){final pos=await _readMobilityPosition();if(!mounted)return;body.addAll({'latitude':pos.latitude,'longitude':pos.longitude,'accuracy':pos.accuracy});}
-   final r=await widget.s.account.call('POST','$native/transport/gps',body:body);
+   final registered=row['from_registration']==true;
+   if(registered)body['operation']='position';
+   final r=await widget.s.account.call('POST',registered?'/wp-json/uma-flutter/v1/transport/availability':'$native/transport/gps',body:body);
    if(r['success']!=true&&r['active']!=active&&obj(r['data'])['active']!=active)throw StateError('GPS');if(mounted)setState(()=>message=active?'Posición enviada al servidor':'Ubicación detenida según respuesta del servidor');unawaited(widget.s.refreshTransport());
   }catch(_){if(mounted)setState(()=>message='No se confirmó la operación GPS. Comprueba los permisos de ubicación e inténtalo de nuevo.');}finally{if(mounted)setState(()=>busy=false);}
  }
@@ -259,7 +283,8 @@ class _FleetPanelState extends State<FleetPanel>{
  @override Widget build(BuildContext c)=>panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
   heading('Mi transporte',subtitle:message,trailing:IconButton(tooltip:umaLocalize(c,'Actualizar mi transporte'),onPressed:busy?null:load,icon:const Icon(Icons.refresh))),if(busy)const LinearProgressIndicator(),
   for(final x in own)_availability(x),
-  for(final x in fleet)...[gap(8),Text(clean(x['title']??x['name']??x['vehicle']),style:const TextStyle(fontWeight:FontWeight.bold)),Text(clean(x['status']??x['state'])),Wrap(spacing:8,runSpacing:8,children:[OutlinedButton(onPressed:busy?null:()=>location(x,true),child:const UmaLabel('Compartir ubicación')),TextButton(onPressed:busy?null:()=>location(x,false),child:const UmaLabel('Detener'))])],
+  for(final x in uniqueFleet(own,fleet))...[
+    gap(8),if(x['from_registration']!=true)...[Text(clean(x['title']??x['name']??x['vehicle']),style:const TextStyle(fontWeight:FontWeight.bold)),Text(clean(x['status']??x['state']))]else Text(clean(x['title']),style:Theme.of(c).textTheme.labelMedium),Wrap(spacing:8,runSpacing:8,children:[OutlinedButton(onPressed:busy?null:()=>location(x,true),child:const UmaLabel('Compartir ubicación')),TextButton(onPressed:busy?null:()=>location(x,false),child:const UmaLabel('Detener'))])],
   if(!busy&&fleet.isEmpty&&own.isEmpty&&message.startsWith('Datos de transporte sincronizados'))const Padding(padding:EdgeInsets.all(8),child:UmaLabel('No hay vehículos registrados en esta cuenta.')),
   if(!busy&&proposals.isEmpty&&message.startsWith('Datos de transporte sincronizados'))const Padding(padding:EdgeInsets.all(8),child:UmaLabel('No hay propuestas disponibles.')),
   for(final x in proposals)Padding(padding:const EdgeInsets.only(bottom:8),child:panel(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text(clean(x['title']??x['name']??'Propuesta'),style:const TextStyle(fontWeight:FontWeight.bold)),gap(5),Text(clean(x['description']??x['message']??'')),if(txt(x['status']).isNotEmpty)UmaLabel('Estado: ${clean(x['status'])}')]))),

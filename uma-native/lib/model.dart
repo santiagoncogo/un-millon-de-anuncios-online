@@ -179,7 +179,16 @@ class UmaStore extends ChangeNotifier {
  Future<void> favorite(String id)async {if(!FavoriteLedger.validId(id))return;if(account.connected){await account.changeFavorite(id);return;}if(_guestFavorites.contains(id)){_guestFavorites.remove(id);}else{_guestFavorites.add(id);}notifyListeners();await prefs.setStringList('uma.native.favorites.guest',_guestFavorites.toList());}
  Future<void> language(String v)async{if(!['es','fr','en','pt','zh','ar'].contains(v))return;lang=v;notifyListeners();await prefs.setString('uma.native.lang',v);unawaited(refreshPresentation());}
  Future<void> theme()async{dark=!dark;notifyListeners();await prefs.setBool('uma.native.dark',dark);}
- Future<void> saveDraft(Obj v)async{await secure.write(key:'uma.native.private.draft.$_draftScope',value:jsonEncode(v));draft=Map.of(v);notifyListeners();}
+ Future<void> saveDraft(Obj v)async{
+  final scope=_draftScope,g=account.sessionRevision;
+  final snapshot=Map<String,dynamic>.of(v);
+  for(final field in objs(catalog['publicationForm'])){
+   if(field['type']=='file')snapshot.remove(txt(field['name']));
+  }
+  await secure.write(key:'uma.native.private.draft.$scope',value:jsonEncode(snapshot));
+  if(_disposed||_draftScope!=scope||g!=account.sessionRevision)throw const ApiFailure(401);
+  draft=snapshot;notifyListeners();
+ }
  List<Obj> get routes=>objs(catalog['routes']).where((r)=>permittedRoute(txt(r['path']))).toList();
  List<Obj> get categories=>objs(catalog['categories']);
  List<Obj> get campaigns=>objs(catalog['campaigns']);

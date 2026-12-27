@@ -24,6 +24,20 @@ object UmaPush {
     private const val original = "com.unmillondeanuncios.app"
     private const val api = "https://unmillondeanuncios.online/wp-json/"
     private val executor = Executors.newSingleThreadExecutor()
+    // SharedPreferences.getInstance() uses the legacy Flutter store, including the language selected before the update.
+    fun copyFor(c: Context, slot: Int): String {
+        val locale = runCatching { c.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+            .getString("flutter.uma.native.lang","es") }.getOrDefault("es")
+        val labels = when (locale) {
+            "fr" -> listOf("Nouvelles annonces UMA","Test de notification UMA.","Du nouveau sur UMA. Ouvrez l’application pour en savoir plus.","Notifications UMA","Vous avez de nouvelles notifications. Ouvrez UMA pour les consulter.")
+            "en" -> listOf("New UMA listings","UMA test notification.","There are updates on UMA. Open the app to view them.","UMA alerts","You have new alerts. Open UMA to view them.")
+            "pt" -> listOf("Novos anúncios da UMA","Notificação de teste da UMA.","Há novidades na UMA. Abra a aplicação para ver.","Avisos da UMA","Tem novos avisos. Abra a UMA para os consultar.")
+            "zh" -> listOf("UMA 新发布信息","UMA 测试通知。","UMA 有新动态，打开应用即可查看。","UMA 通知","您有新通知，请打开 UMA 查看。")
+            "ar" -> listOf("إعلانات UMA الجديدة","إشعار تجريبي من UMA.","هناك مستجدات في UMA. افتح التطبيق للاطلاع عليها.","إشعارات UMA","لديك إشعارات جديدة. افتح UMA للاطلاع عليها.")
+            else -> listOf("Nuevas publicaciones UMA","Prueba de notificación UMA.","Hay novedades en UMA. Abre la aplicación para verlas.","Avisos de UMA","Tienes nuevos avisos. Abre UMA para consultarlos.")
+        }
+        return labels[slot]
+    }
     private fun prefs(c: Context) = c.getSharedPreferences("uma_push_preferences", Context.MODE_PRIVATE)
     private fun manager(c: Context) = c.getSystemService(NotificationManager::class.java)
     fun enabled(c: Context) = c.packageName == original && prefs(c).getBoolean("public_opt_in", false)
@@ -31,7 +45,7 @@ object UmaPush {
         (Build.VERSION.SDK_INT < 33 || c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
     fun createChannel(c: Context) {
         if (Build.VERSION.SDK_INT >= 26) manager(c)
-            .createNotificationChannel(NotificationChannel(channel,"Nuevas publicaciones UMA",NotificationManager.IMPORTANCE_DEFAULT))
+            .createNotificationChannel(NotificationChannel(channel,copyFor(c,0),NotificationManager.IMPORTANCE_DEFAULT))
     }
     private fun channelAllowed(c: Context): Boolean {
         createChannel(c)
@@ -121,7 +135,7 @@ object UmaPush {
             val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(c,channel) else Notification.Builder(c)
             manager(c).notify(if(test) 155 else 153,builder.setSmallIcon(R.drawable.uma_notification)
                 .setContentTitle("Un Millón de Anuncios")
-                .setContentText(if(test) "Prueba de notificación UMA." else "Hay novedades en UMA. Abre la aplicación para verlas.")
+                .setContentText(copyFor(c,if(test) 1 else 2))
                 .setAutoCancel(true).setContentIntent(pending).build())
             "posted"
         } catch (_: Exception) { "failed" }

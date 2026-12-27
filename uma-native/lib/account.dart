@@ -47,7 +47,14 @@ class AccountApi{
   final response=await client.send(req).timeout(Duration(seconds:files==null?20:120));
   final bytes=<int>[];await for(final chunk in response.stream.timeout(const Duration(seconds:30))){if(bytes.length+chunk.length>2500000)throw const FormatException('Response too large');bytes.addAll(chunk);}
   if(response.statusCode<200||response.statusCode>=300)throw ApiFailure(response.statusCode);
-  final result=mapOf(jsonDecode(utf8.decode(bytes)));
+  final decoded=jsonDecode(utf8.decode(bytes));
+  // The transport service returns a bare array for an empty or populated
+  // fleet/proposal list. Normalize only these authenticated GET resources.
+  if(method=='GET'&&['$native/transport/fleet','$native/transport/proposals'].contains(path)&&decoded is List){
+   if(decoded.any((entry)=>entry is! Map))throw const FormatException('Invalid transport records');
+   return {'items':mapList(decoded)};
+  }
+  final result=mapOf(decoded);
   if(result.isEmpty||result['success']==false)throw const FormatException('Invalid response');
   return result;
  }

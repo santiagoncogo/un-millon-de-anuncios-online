@@ -17,5 +17,11 @@ void main(){
   expect((await a.send('GET','$win/account',token:token))['id'],1);
   await expectLater(a.send('GET','$win/account',token:'bad'),throwsA(isA<ApiFailure>()));
  });
+ test('transport accepts the real bare array shape, including empty records',()async{
+  final a=AccountApi(MockClient((r)async=>http.Response(r.url.path.endsWith('/fleet')?'[]':'[{"id":4,"title":"Propuesta"}]',200)));
+  expect((await a.send('GET','$native/transport/fleet'))['items'],isEmpty);
+  expect(mapList((await a.send('GET','$native/transport/proposals'))['items']).single['id'],4);
+  await expectLater(a.send('GET','$win/account'),throwsFormatException);
+ });
  test('HTTP failure is not accepted as a session',()async{final a=AccountApi(MockClient((r)async=>http.Response('{"status":"approved","token":"bad"}',401)));await expectLater(a.send('POST','$win/auth/poll',body:{'device_code':'x'}),throwsA(isA<ApiFailure>()));});
 }

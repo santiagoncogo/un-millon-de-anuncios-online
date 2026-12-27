@@ -1,5 +1,5 @@
 """Generate stock Flutter native Android/Windows platform scaffolds. No WebView."""
-import argparse, pathlib, shutil, subprocess, tempfile, re, os, xml.etree.ElementTree as ET
+import argparse, pathlib, shutil, subprocess, tempfile, re, os, json, xml.etree.ElementTree as ET
 a=argparse.ArgumentParser();a.add_argument('--lab',action='store_true');a.add_argument('--android-only',action='store_true');a.add_argument('--windows-only',action='store_true');a.add_argument('--web-only',action='store_true');o=a.parse_args()
 root=pathlib.Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory() as tmp:
@@ -20,6 +20,18 @@ if (root/'android').exists() and not o.windows_only:
   r.insert(0,ET.Element('uses-permission',{f'{{{ns}}}name':'android.permission.'+name}))
  r.insert(0,ET.Element('uses-feature',{f'{{{ns}}}name':'android.hardware.camera',f'{{{ns}}}required':'false'}))
  app=r.find('application');app.set(f'{{{ns}}}label','UMA Laboratorio' if o.lab else 'Un Millón de Anuncios');app.set(f'{{{ns}}}usesCleartextTraffic','false')
+ for name,value in [('firebase_messaging_auto_init_enabled','false'),('firebase_analytics_collection_enabled','false'),('com.google.firebase.messaging.default_notification_channel_id','uma_public_updates')]:
+  ET.SubElement(app,'meta-data',{f'{{{ns}}}name':name,f'{{{ns}}}value':value})
+ service=ET.SubElement(app,'service',{f'{{{ns}}}name':'com.unmillondeanuncios.app.UmaMessagingService',f'{{{ns}}}exported':'false'})
+ event=ET.SubElement(service,'intent-filter')
+ ET.SubElement(event,'action',{f'{{{ns}}}name':'com.google.firebase.MESSAGING_EVENT'})
+ if not o.lab:
+  values=root/'android/app/src/main/res/values/uma_firebase.xml'
+  cfg=json.loads((root/'tools/android/firebase-client.json').read_text())
+  resources=ET.Element('resources')
+  for key,value in cfg.items():ET.SubElement(resources,'string',{'name':key,'translatable':'false'}).text=str(value)
+  ET.ElementTree(resources).write(values,encoding='utf-8',xml_declaration=True)
+
  queries=r.find('queries')
  if queries is None:queries=ET.SubElement(r,'queries')
  for scheme in ['https','tel','mailto']:
@@ -41,7 +53,8 @@ if (root/'android').exists() and not o.windows_only:
  # Keep native Flutter Activity, original future package identity and debug lab separate.
  # Same Android Google Credential Manager versions as the working c139.
  with gradle.open('a',encoding='utf-8') as f:
-  f.write('\n dependencies {\n implementation("androidx.credentials:credentials:1.5.0")\n implementation("androidx.credentials:credentials-play-services-auth:1.5.0")\n implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")\n implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")\n }\n')
+  f.write('\n dependencies {\n implementation("androidx.credentials:credentials:1.5.0")\n implementation("androidx.credentials:credentials-play-services-auth:1.5.0")\n implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")\n implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")\n implementation("com.google.firebase:firebase-messaging:24.1.2")\n }\n')
  sources=list((root/'android/app/src/main').rglob('MainActivity.kt'))
  if len(sources)!=1:raise SystemExit('Expected one Flutter Activity')
  shutil.copyfile(root/'tools/android/MainActivity.kt',sources[0])
+ shutil.copyfile(root/'tools/android/UmaPush.kt',sources[0].parent/'UmaPush.kt')

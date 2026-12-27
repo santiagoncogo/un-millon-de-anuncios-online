@@ -583,6 +583,29 @@ class CampaignRail extends StatelessWidget{
  final UmaStore s;final void Function(String) route;const CampaignRail({super.key,required this.s,required this.route});
  @override Widget build(BuildContext c)=>Material(color:Theme.of(c).colorScheme.surface,child:ListView(padding:const EdgeInsets.all(10),children:[const Text('Publicidad',style:TextStyle(fontWeight:FontWeight.w800,color:green)),gap(7),for(final a in s.campaigns.where((x)=>x['kind']=='campaigns').take(4))Padding(padding:const EdgeInsets.only(bottom:10),child:InkWell(onTap:()=>route(txt(a['path'])),child:ClipRRect(borderRadius:BorderRadius.circular(9),child:assetPicture(txt(a['image']),fit:BoxFit.contain)))),FilledButton(onPressed:()=>route('/planes/'),child:const Text('Promociona tu negocio'))]));
 }
+class PublicPushSettings extends StatefulWidget{
+ const PublicPushSettings({super.key});
+ @override State<PublicPushSettings> createState()=>_PublicPushSettingsState();
+}
+class _PublicPushSettingsState extends State<PublicPushSettings>{
+ static const channel=MethodChannel('uma/push');
+ bool enabled=false,busy=false;String message='';
+ @override void initState(){super.initState();unawaited(load());}
+ Future<void> load()async{try{final state=await channel.invokeMethod<bool>('status')??false;if(mounted)setState(()=>enabled=state);}catch(_){}}
+ Future<void> toggle()async{if(busy)return;setState(()=>busy=true);
+  try{
+   if(!enabled){final granted=await const MethodChannel('uma/permissions').invokeMethod<bool>('notifications')??false;if(!granted){if(mounted)setState(()=>message='Permiso de notificaciones no concedido.');return;}}
+   final wasEnabled=enabled;
+   final ok=await channel.invokeMethod<bool>(wasEnabled?'disable':'enable')??false;
+   await load();
+   if(mounted)setState(()=>message=ok?(wasEnabled?'Avisos públicos desactivados.':'Dispositivo registrado para avisos públicos de UMA.'):'No se confirmó el cambio. Comprueba conexión y versión de la aplicación.');
+  }catch(_){if(mounted)setState(()=>message='No se pudo configurar Firebase en esta instalación.');}finally{if(mounted)setState(()=>busy=false);}
+ }
+ @override Widget build(BuildContext c)=>panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+  heading('Avisos en el teléfono',subtitle:'Nuevas publicaciones públicas mediante Firebase. Se activa únicamente si lo eliges.'),
+  gap(8),FilledButton.icon(onPressed:busy?null:toggle,icon:Icon(enabled?Icons.notifications_off_outlined:Icons.notifications_active_outlined),label:Text(busy?'Configurando…':enabled?'Desactivar avisos públicos':'Activar avisos públicos')),if(message.isNotEmpty)Text(message),
+ ]));
+}
 class Notices extends StatefulWidget{
  final UmaStore s;const Notices({super.key,required this.s});
  @override State<Notices> createState()=>_NoticesState();
@@ -595,6 +618,7 @@ class _NoticesState extends State<Notices>{
    if(loading)const LinearProgressIndicator(),
    if(!a.connected)panel(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[heading('Tus notificaciones'),gap(8),const Text('Conecta tu cuenta para consultar los avisos reales de tus anuncios, solicitudes y servicios.'),gap(10),FilledButton.icon(onPressed:()=>openSite(c,'/perfil/'),icon:const Icon(Icons.person_outline),label:const Text('Ir a Mi cuenta'))])),
    if(a.connected)...[Text('${a.notices.where((n)=>n['read']!=true).length} sin leer',style:const TextStyle(fontWeight:FontWeight.bold,color:green)),gap(8),if(!loading&&a.notices.isEmpty)empty('No hay avisos disponibles.',icon:Icons.notifications_none),if(a.noticeStatus.isNotEmpty)Text(a.noticeStatus)],
+   if(isAndroid)...[const PublicPushSettings(),gap(12)],
    for(final n in a.notices.reversed)Padding(padding:const EdgeInsets.only(bottom:8),child:panel(ListTile(contentPadding:EdgeInsets.zero,leading:Icon(n['read']==true?Icons.notifications_none:Icons.notifications_active_outlined,color:green),title:Text(clean(n['title'])),subtitle:Text(clean(n['body'])),onTap:n['read']==true?null:()=>a.noticeRead(txt(n['id'])),trailing:n['read']==true?const Icon(Icons.done):IconButton(tooltip:'Marcar leído',onPressed:()=>a.noticeRead(txt(n['id'])),icon:const Icon(Icons.mark_email_read_outlined))))),
  ]))));}
 }

@@ -62,6 +62,15 @@ class MainActivity : FlutterActivity() {
                 try { requestPermissions(arrayOf(permission), 149) } catch (_: Exception) { permissionResult = null; result.success(false) }
             } else { result.success(true) }
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "uma/push").setMethodCallHandler { call,result ->
+            when(call.method) {
+                "status" -> result.success(UmaPush.enabled(applicationContext))
+                "enable" -> UmaPush.optIn(applicationContext) { runOnUiThread { result.success(it) } }
+                "disable" -> UmaPush.disable(applicationContext) { runOnUiThread { result.success(it) } }
+                else -> result.notImplemented()
+            }
+        }
+        if (UmaPush.enabled(applicationContext)) UmaPush.optIn(applicationContext) {}
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "uma/native_google").setMethodCallHandler { call, result ->
             if (call.method == "signOut") {
                 CoroutineScope(Dispatchers.Main).launch {

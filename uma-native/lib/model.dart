@@ -25,7 +25,7 @@ bool permittedRoute(String value) {
   if(path.startsWith('//') || path.contains('\\') || path.split('/').any((p)=>p=='.'||p=='..') || path.contains('%')) return false;
   final u=Uri.tryParse(value);
   if(u==null || u.hasAuthority || u.hasScheme || u.fragment.isNotEmpty) return false;
-  return !RegExp(r'crm|canal[-_ ]?sol|gemini|wp-admin|logout|cerrar-sesion',caseSensitive:false).hasMatch(Uri.decodeComponent(value));
+  return !RegExp(r'crm|canal[-_ ]?sol|gemini|asistente[-_ ]?local|wp-admin|logout|cerrar-sesion',caseSensitive:false).hasMatch(Uri.decodeComponent(value));
  } catch(_){return false;}
 }
 Uri? siteUri(String path) => permittedRoute(path)?Uri.parse('$root$path'):null;
@@ -67,7 +67,7 @@ class PublicApi {
  final http.Client client;
  PublicApi([http.Client? client]):client=client??http.Client();
  Future<Obj> get(String path,{Map<String,String>? query}) async {
-  if(!RegExp(r'^/wp-json/uma/v1/(listings(?:/\d+)?|directories|categories|plans|featured|public-metrics|advertising|reviews|comments|reactions/\d+|app/config|transport/live|transport/gps/nearby)$|^/wp-json/uma-flutter/v1/transport/services(?:/\d+)?$|^/wp-json/uma/v2/transport/routes$|^/wp-json/uma-offline/v[12]/(catalog|version|capabilities)$').hasMatch(path))throw StateError('Recurso no permitido');
+  if(!RegExp(r'^/wp-json/uma/v1/(listings(?:/\d+)?|directories|categories|plans|featured|public-metrics|advertising|reviews|comments|reactions/\d+|app/config|transport/live|transport/gps/nearby)$|^/wp-json/uma-flutter/v1/(?:transport/services(?:/\d+)?|transport/options|community)$|^/wp-json/uma/v2/transport/routes$|^/wp-json/uma-offline/v[12]/(catalog|version|capabilities)$').hasMatch(path))throw StateError('Recurso no permitido');
   final uri=Uri.https(host,path,query);final request=http.Request('GET',uri)..followRedirects=false..headers['Accept']='application/json'..headers['Cache-Control']='no-cache';
   final res=await client.send(request).timeout(const Duration(seconds:15));if(res.statusCode!=200){await res.stream.drain<void>();throw StateError('HTTP ${res.statusCode}');}
   final chunks=<int>[];await for(final c in res.stream.timeout(const Duration(seconds:15))){if(chunks.length+c.length>2500000)throw const FormatException('Respuesta demasiado grande');chunks.addAll(c);}

@@ -29,10 +29,13 @@ void main(){
   expect(tester.takeException(),isNull);
   await tester.tap(find.byTooltip('Abrir menú').first);await tester.pumpAndSettle();
   await tester.tap(find.widgetWithText(ListTile,'Mi cuenta').first);await tester.pumpAndSettle();
-  expect(find.text('Mi cuenta'),findsOneWidget);expect(tester.takeException(),isNull);
+  expect(find.descendant(of:find.byType(Account),matching:find.text('Mi cuenta')),findsOneWidget);expect(tester.takeException(),isNull);
   await tester.tap(find.byTooltip('Abrir menú').first);await tester.pumpAndSettle();
   await tester.tap(find.widgetWithText(ListTile,'Directorios').first);await tester.pumpAndSettle();
   expect(find.text('Directorio de prueba'),findsOneWidget);expect(tester.takeException(),isNull);
+  tester.view.physicalSize=const Size(320,740);await tester.pumpAndSettle();
+  for(final key in primaryKeys){final rect=tester.getRect(find.byKey(ValueKey('nav-$key')));expect(rect.width,greaterThanOrEqualTo(60));expect(rect.bottom,lessThanOrEqualTo(740));}
+  expect(tester.takeException(),isNull);
   await tester.pumpWidget(const SizedBox.shrink());s.dispose();
  });
 }

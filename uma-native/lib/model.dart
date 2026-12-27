@@ -51,6 +51,16 @@ class Listing {
  bool get live {final end=DateTime.tryParse(txt(raw['expires_at']));return id.isNotEmpty&&title.isNotEmpty&&txt(raw['status'])=='publish'&&validSite(url)&&(end==null||end.isAfter(DateTime.now().toUtc()));}
  bool matches(String q,String cat){final words=fold(q).split(RegExp(r'\s+')).where((x)=>x.isNotEmpty);final text=fold('$title $description $category $city $country');return (cat.isEmpty||categories.any((c)=>txt(c['id'])==cat||txt(c['slug'])==cat))&&words.every(text.contains);}
 }
+bool transportMatches(Listing listing,String type,String origin,String destination){
+ if(!listing.categories.any((c)=>['406','2'].contains(txt(c['id']))))return false;
+ if(type.isNotEmpty&&!listing.matches(type,''))return false;
+ final route=obj(listing.raw['route']);
+ final originText=clean(route['origin']??listing.raw['origin']??listing.city);
+ final destinationText=clean(route['destination']??listing.raw['destination']??'');
+ bool hasWords(String text,String value)=>fold(value).split(RegExp(r'\s+')).where((w)=>w.isNotEmpty).every(fold(text).contains);
+ return hasWords(originText,origin)&&hasWords(destinationText.isEmpty?'${listing.title} ${listing.description}':destinationText,destination);
+}
+
 class PublicApi {
  final HttpClient client;
  PublicApi([HttpClient? client]):client=client??HttpClient() {this.client.connectionTimeout=const Duration(seconds:10);}
@@ -81,7 +91,8 @@ class UmaStore extends ChangeNotifier {
  String _draftScope='guest';
  void _accountChanged(){final next=account.connected&&account.profile['id']!=null?'user.${account.profile['id']}':'guest';if(next!=_draftScope){_draftScope=next;draft={};unawaited(_loadDraft(next));}notifyListeners();}
  Future<void> _loadDraft(String scope)async{try{String? stored=await secure.read(key:'uma.native.private.draft.$scope');if(stored==null&&scope=='guest'){stored=await secure.read(key:'uma.native.private.draft');if(stored!=null)await secure.write(key:'uma.native.private.draft.guest',value:stored);}final result=obj(jsonDecode(stored??'{}'));if(_draftScope==scope){draft=result;notifyListeners();}}catch(_){}}
- Obj catalog={},metrics={};List<Obj> advertising=[];List<Listing> listings=[];Set<String> favorites={};
+ Obj catalog={},metrics={};List<Obj> advertising=[];List<Listing> listings=[];Set<String> _guestFavorites={};
+ Set<String> get favorites=>account.connected?account.remoteFavorites:_guestFavorites;
  String lang='es';bool dark=false,loading=false,ready=false,online=false;
  DateTime? lastSync;String message='Conectando al catálogo…';Obj draft={};
  late SharedPreferences prefs;
@@ -91,7 +102,7 @@ class UmaStore extends ChangeNotifier {
  Future<void> init({bool synchronize=true}) async {
   catalog=obj(jsonDecode(await rootBundle.loadString('assets/catalog.json')));
   prefs=await SharedPreferences.getInstance();
-  favorites=(prefs.getStringList('uma.native.favorites')??[]).toSet();lang=prefs.getString('uma.native.lang')??'es';dark=prefs.getBool('uma.native.dark')??false;
+  _guestFavorites=(prefs.getStringList('uma.native.favorites.guest')??[]).where(FavoriteLedger.validId).toSet();lang=prefs.getString('uma.native.lang')??'es';dark=prefs.getBool('uma.native.dark')??false;
   try{final c=obj(jsonDecode(prefs.getString('uma.native.public.v1')??'{}'));lastSync=DateTime.tryParse(txt(c['at']));revision=txt(c['revision']);if(lastSync!=null&&DateTime.now().difference(lastSync!)<const Duration(days:2)){listings=objs(c['items']).map(Listing.new).where((l)=>l.live).toList();}}catch(_){}
   // Private drafts are never saved in public cache or cleartext preferences.
   await _loadDraft('guest');
@@ -126,7 +137,7 @@ class UmaStore extends ChangeNotifier {
    if(!_disposed)notifyListeners();
   }catch(_){}
  }
- Future<void> favorite(String id)async { if(favorites.contains(id)){favorites.remove(id);}else{favorites.add(id);}notifyListeners();await prefs.setStringList('uma.native.favorites',favorites.toList());}
+ Future<void> favorite(String id)async {if(!FavoriteLedger.validId(id))return;if(account.connected){await account.changeFavorite(id);return;}if(_guestFavorites.contains(id)){_guestFavorites.remove(id);}else{_guestFavorites.add(id);}notifyListeners();await prefs.setStringList('uma.native.favorites.guest',_guestFavorites.toList());}
  Future<void> language(String v)async{if(!['es','fr','en','pt','zh','ar'].contains(v))return;lang=v;notifyListeners();await prefs.setString('uma.native.lang',v);unawaited(refreshPresentation());}
  Future<void> theme()async{dark=!dark;notifyListeners();await prefs.setBool('uma.native.dark',dark);}
  Future<void> saveDraft(Obj v)async{await secure.write(key:'uma.native.private.draft.$_draftScope',value:jsonEncode(v));draft=Map.of(v);notifyListeners();}

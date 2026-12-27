@@ -1,8 +1,8 @@
-name: UMA Native c147 candidate
+name: UMA Native c148 candidate
 on:
   push:
     branches:
-      - 'uma2027/native-api-c147'
+      - 'uma2027/native-api-c148'
     paths:
       - 'uma-native/**'
       - '.github/workflows/uma-native-lab.yml'
@@ -36,17 +36,17 @@ jobs:
           ./gradlew assembleRelease
       - run: |
           mkdir -p candidate
-          cp build/app/outputs/bundle/release/*.aab candidate/UMA-c147-PRODUCCION-SIN-FIRMA.aab
+          cp build/app/outputs/bundle/release/*.aab candidate/UMA-c148-PRODUCCION-SIN-FIRMA.aab
           find build -type f -name '*release*unsigned.apk' -print
           APK=$(find build -type f -name '*release*unsigned.apk' | head -1)
           test -n "$APK"
-          cp "$APK" candidate/UMA-c147-PRODUCCION-SIN-FIRMA.apk
+          cp "$APK" candidate/UMA-c148-PRODUCCION-SIN-FIRMA.apk
           # Fail closed if any signing block was accidentally added.
           if jarsigner -verify candidate/*.aab | grep -q 'jar verified'; then exit 1; fi
           sha256sum candidate/* > candidate/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-native-c147-PRODUCCION-SIN-FIRMA
+          name: UMA-native-c148-PRODUCCION-SIN-FIRMA
           path: uma-native/candidate/
           retention-days: 7
       - run: |
@@ -55,7 +55,7 @@ jobs:
           flutter build apk --release --split-per-abi
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-native-c147-LAB-APK-split
+          name: UMA-native-c148-LAB-APK-split
           path: uma-native/build/app/outputs/flutter-apk/app-*-release.apk
           retention-days: 7
   windows:
@@ -75,7 +75,7 @@ jobs:
       - run: flutter build windows --release
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-native-c147-Windows-LAB
+          name: UMA-native-c148-Windows-LAB
           path: uma-native/build/windows/x64/runner/Release/
           retention-days: 7
   php:

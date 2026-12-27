@@ -9,6 +9,13 @@ class FakeApi extends PublicApi {
 }
 Obj page(int n,int total,bool next,List<Obj> items)=>{'success':true,'data':{'items':items,'pagination':{'page':n,'total':total,'has_next':next}}};
 void main(){
+ test('transport search uses origin and destination independently',(){
+ final l=Listing({...row(1),'route':{'origin':'Malabo','destination':'Bata'}});
+ expect(transportMatches(l,'Taxi','Malabo','Bata'),true);
+ expect(transportMatches(l,'Taxi','Bata','Malabo'),false);
+ expect(transportMatches(l,'Taxi','Malabo','Luba'),false);
+ expect(transportMatches(Listing(row(1)),'Taxi','Malabo','Bata'),false);
+ });
  test('complete listing schema and public contacts only',(){final l=Listing(row(1));expect(l.live,true);expect(l.matches('alquiler malabo','406'),true);expect(l.price,'2.800.000 XAF');expect(l.images.length,1);expect(l.contact['phone'],'+240222000000');});
  test('expired or unpublished never displayed',(){expect(Listing(row(2,status:'draft')).live,false);expect(Listing(row(3,expiry:'2020-01-01T00:00:00Z')).live,false);});
  test('route safety and no retired modules',(){for(final p in ['//other.test','/crm-msv/','/canal-sol/','/wp-admin/','/transporte/gemini/','https://example.com','/a/../b']){expect(permittedRoute(p),false);}expect(permittedRoute('/directorios/?sector=salud'),true);expect(validSite('https://unmillondeanuncios.online.evil.test'),false);});

@@ -17,7 +17,7 @@ const native='/wp-json/uma-native/v2';
 bool sessionToken(String v)=>RegExp(r'^uw1_[A-Za-z0-9_-]{43}$').hasMatch(v);
 bool allowedPrivate(String path,String method){
  if(method=='GET')return RegExp(r'^/wp-json/uma-windows/v1/(account|notices|account-revision|favorites|status|submissions/[a-f0-9-]{36})$|^/wp-json/uma-native/v1/google/challenge$|^/wp-json/uma-native/v2/transport/(fleet|proposals)$').hasMatch(path);
- if(method=='POST')return RegExp(r'^/wp-json/uma-windows/v1/(auth/(start|poll|revoke)|notice-reads|submissions/[a-f0-9-]{36})$|^/wp-json/uma-native/v2/(google/session|transport/gps)$').hasMatch(path);
+ if(method=='POST')return RegExp(r'^/wp-json/uma-windows/v1/(auth/(start|poll|revoke)|notice-reads|favorites|submissions/[a-f0-9-]{36})$|^/wp-json/uma-native/v2/(google/session|transport/gps)$').hasMatch(path);
  return false;
 }
 String uuid4(){final r=Random.secure();final b=List<int>.generate(16,(_)=>r.nextInt(256));b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128;final h=b.map((v)=>v.toRadixString(16).padLeft(2,'0')).join();return '${h.substring(0,8)}-${h.substring(8,12)}-${h.substring(12,16)}-${h.substring(16,20)}-${h.substring(20)}';}
@@ -52,16 +52,131 @@ class AccountApi{
   return result;
  }
 }
+// Account-scoped offline journal. The WordPress v2 protocol confirms each UUID
+// and rejects revisions that would overwrite changes from another device.
+class FavoriteLedger {
+ int? revision;
+ Set<String> ids={};
+ List<Json> operations=[];
+ Set<String> get visible {
+  final result=Set<String>.of(ids);
+  for(final op in operations){final id=stringOf(op['listing_id']);if(op['active']==true){result.add(id);}else{result.remove(id);}}
+  return result;
+ }
+ static bool validId(String id)=>RegExp(r'^[1-9]\d{0,14}$').hasMatch(id);
+ void restore(Json data){
+  revision=data['revision'] is int && data['revision']>=0?data['revision'] as int:null;
+  ids=(data['ids'] is List?(data['ids'] as List).map(stringOf):<String>[]).where(validId).toSet();
+  operations=mapList(data['operations']).where((op)=>RegExp(r'^[a-f0-9-]{36}$').hasMatch(stringOf(op['operation_id']))&&validId(stringOf(op['listing_id']))&&op['active'] is bool&&op['base_revision'] is int&&op['base_revision']>=0).take(200).toList();
+ }
+ Json toJson()=>{'revision':revision,'ids':ids.toList(),'operations':operations};
+ void toggle(String id){
+  if(revision==null||!validId(id)||operations.length>=200)throw StateError('Favorites not ready');
+  operations.add({'operation_id':uuid4(),'listing_id':int.parse(id),'active':!visible.contains(id),'base_revision':revision});
+ }
+ void accept(Json data,String user){
+  if(data['protocol_version']!=2||stringOf(data['user_id'])!=user||data['revision'] is! int||data['revision']<0||data['ids'] is! List)throw const FormatException('Invalid favorites response');
+  final next=(data['ids'] as List).map(stringOf).toList();
+  if(next.any((id)=>!validId(id)))throw const FormatException('Invalid listing id');
+  ids=next.toSet();revision=data['revision'] as int;
+ }
+ // A conflict explicitly leaves the server state authoritative. A subsequent
+ // deliberate tap can create a new operation against that revision.
+ bool receipt(Json data,String user,Json op){
+  final uuid=op['operation_id'];
+  final ack=data['acked'] is List&&(data['acked'] as List).contains(uuid);
+  final conflict=mapList(data['conflicts']).any((c)=>c['operation_id']==uuid&&c['code']=='revision_conflict');
+  if(ack==conflict)throw const FormatException('Missing or ambiguous receipt');
+  final old=revision;
+  accept(data,user);
+  if(operations.isEmpty||operations.first['operation_id']!=uuid)throw const FormatException('Unexpected operation');
+  operations.removeAt(0);
+  // Advance only dependent operations if the acknowledged operation's
+  // revision was current before it was sent (no external change bypass).
+  if(ack&&op['base_revision']==old&&revision!=null&&old!=null&&revision!<=old+1){
+   for(final queued in operations){if(queued['base_revision']==old)queued['base_revision']=revision;}
+  }
+  return conflict;
+ }
+}
+typedef GoogleCredential = Future<String?> Function(String nonce,String audience);
+Future<String?> nativeGoogle(String nonce,String audience)=>const MethodChannel('uma/native_google').invokeMethod<String>('signIn',{'nonce':nonce,'audience':audience});
 class AccountSession extends ChangeNotifier{
- final AccountApi api;final FlutterSecureStorage storage;
- AccountSession({AccountApi? api,FlutterSecureStorage? storage}):api=api??AccountApi(),storage=storage??const FlutterSecureStorage();
+ final AccountApi api;final FlutterSecureStorage storage;final GoogleCredential? googleCredential;
+ AccountSession({AccountApi? api,FlutterSecureStorage? storage,this.googleCredential}):api=api??AccountApi(),storage=storage??const FlutterSecureStorage();
  String? _token;int expires=0;Json profile={};Json pending={};
- List<Json> notices=[];Set<String> remoteFavorites={};bool favoritesKnown=false;
+ List<Json> notices=[];
+ FavoriteLedger _favorites=FavoriteLedger();String _favoriteOwner='';String favoriteStatus='Sincronizando favoritos…';
+ Future<void> _favSerial=Future<void>.value();
+ bool get favoritesKnown=>connected&&_favoriteOwner==stringOf(profile['id'])&&_favorites.revision!=null;
+ Set<String> get remoteFavorites=>favoritesKnown?_favorites.visible:<String>{};
+ int get favoritePending=>favoritesKnown?_favorites.operations.length:0;
+ Future<void> _serialFavorite(Future<void> Function() work){
+  final next=_favSerial.then((_)=>work());_favSerial=next.catchError((Object _){});return next;
+ }
+ Future<void> _loadFavorites(String user,int g)async{
+  if(_favoriteOwner==user)return;
+  final data=mapOf(jsonDecode(await storage.read(key:'uma.native.favorites.v2.$user')??'{}'));
+  if(g!=_generation||!connected||stringOf(profile['id'])!=user)throw const ApiFailure(401);
+  _favorites=FavoriteLedger()..restore(data);_favoriteOwner=user;changed();
+ }
+ Future<void> _saveFavorites(String user,FavoriteLedger ledger)=>storage.write(key:'uma.native.favorites.v2.$user',value:jsonEncode(ledger.toJson()));
+ Future<void> changeFavorite(String id)async{
+  final g=_generation,user=stringOf(profile['id']);
+  if(!connected||!FavoriteLedger.validId(user)||!FavoriteLedger.validId(id))return;
+  try{
+   await _serialFavorite(()async{
+    await _loadFavorites(user,g);
+    if(g!=_generation||user!=_favoriteOwner)throw const ApiFailure(401);
+    if(!favoritesKnown){favoriteStatus='Sincroniza la cuenta primero para guardar favoritos.';changed();return;}
+    final ledger=_favorites;ledger.toggle(id);
+    try{await _saveFavorites(user,ledger);}catch(_){ledger.operations.removeLast();rethrow;}
+    if(g==_generation){favoriteStatus='Cambio pendiente de sincronizar';changed();}
+   });
+   unawaited(syncFavorites());
+  }catch(_){if(g==_generation){favoriteStatus='No se pudo guardar el cambio';changed();}}
+ }
+ Future<void> syncFavorites(){
+  final g=_generation,user=stringOf(profile['id']);
+  if(!connected||!FavoriteLedger.validId(user))return Future<void>.value();
+  return _serialFavorite(()async{
+   if(g!=_generation)return;
+   try{
+    await _loadFavorites(user,g);final ledger=_favorites;
+    final initial=await call('GET','$win/favorites');if(g!=_generation)return;
+    ledger.accept(initial,user);await _saveFavorites(user,ledger);
+    var conflict=false;
+    for(var i=0;i<30&&ledger.operations.isNotEmpty;i++){
+     if(g!=_generation)return;
+     final operation=Map<String,dynamic>.of(ledger.operations.first);
+     final reply=await call('POST','$win/favorites',body:{'operations':[operation]});
+     if(g!=_generation)return;
+     conflict=ledger.receipt(reply,user,operation)||conflict;
+     await _saveFavorites(user,ledger);
+    }
+    if(g==_generation)favoriteStatus=conflict?'Otro dispositivo cambió un favorito. Se conserva el estado del servidor; puedes cambiarlo otra vez.':ledger.operations.isNotEmpty?'Cambios pendientes de sincronizar':'Favoritos sincronizados con UMA';
+   }catch(_){if(g==_generation)favoriteStatus='Favoritos sin conexión · cambios conservados localmente';}
+   if(g==_generation)changed();
+  });
+ }
  String code='',pairingMessage='';Uri? verificationUri;String? _device;DateTime? _pairUntil;Timer? _poll;bool busy=false,refreshing=false;String status='Sin cuenta conectada';int _generation=0;bool _disposed=false;
  bool get connected=>_token!=null&&expires>DateTime.now().millisecondsSinceEpoch~/1000;
  void changed(){if(!_disposed)notifyListeners();}
- void _reset(){_token=null;expires=0;profile={};notices=[];remoteFavorites={};favoritesKnown=false;pending={};}
- Future<void> restore()async{try{final v=mapOf(jsonDecode(await storage.read(key:'uma.native.session.v2')??'{}'));final t=stringOf(v['token']);final e=int.tryParse(stringOf(v['expires']))??0;if(sessionToken(t)&&e>DateTime.now().millisecondsSinceEpoch~/1000){_token=t;expires=e;status='Verificando cuenta';unawaited(refresh());}else{await storage.delete(key:'uma.native.session.v2');}}catch(_){status='No se pudo recuperar la sesión';}changed();}
+ void _reset(){_token=null;expires=0;profile={};notices=[];_favorites=FavoriteLedger();_favoriteOwner='';favoriteStatus='Sincronizando favoritos…';pending={};}
+ Future<void> restore()async{
+  final g=_generation;
+  try{
+   final v=mapOf(jsonDecode(await storage.read(key:'uma.native.session.v2')??'{}'));
+   if(g!=_generation||_disposed)return;
+   final t=stringOf(v['token']),owner=stringOf(v['owner']);final e=int.tryParse(stringOf(v['expires']))??0;
+   if(sessionToken(t)&&e>DateTime.now().millisecondsSinceEpoch~/1000){
+    _token=t;expires=e;status='Verificando cuenta';
+    if(FavoriteLedger.validId(owner)){profile={'id':owner};await _loadFavorites(owner,g);favoriteStatus='Copia local de favoritos';}
+    if(g==_generation)unawaited(refresh());
+   }else{await storage.delete(key:'uma.native.session.v2');}
+  }catch(_){if(g==_generation)status='No se pudo recuperar la sesión';}
+  changed();
+ }
  Future<Json> call(String method,String path,{Json? body,Map<String,String>? query,Map<String,List<String>>? files})async{
   final t=_token;final g=_generation;if(!connected||t==null)throw const ApiFailure(401);try{final result=await api.send(method,path,token:t,body:body,query:query,files:files);if(g!=_generation||t!=_token)throw const ApiFailure(401);return result;}on ApiFailure catch(e){if(e.status==401&&g==_generation){_generation++;_reset();await storage.delete(key:'uma.native.session.v2');status='Sesión caducada o revocada';changed();}rethrow;}
  }
@@ -70,7 +185,7 @@ class AccountSession extends ChangeNotifier{
   final t=stringOf(body['token']);final exp=int.tryParse(stringOf(body['expires_at']))??0;
   if(!sessionToken(t)||exp<=DateTime.now().millisecondsSinceEpoch~/1000)throw const FormatException('Invalid session');
   await storage.write(key:'uma.native.session.v2',value:jsonEncode({'token':t,'expires':exp}));
-  if(g!=_generation||_disposed){await storage.delete(key:'uma.native.session.v2');return;}
+  if(g!=_generation||_disposed)return;
   _token=t;expires=exp;profile=mapOf(body['profile']);cancelPair();status='Cuenta conectada';changed();await refresh();
  }
  void cancelPair(){_poll?.cancel();_poll=null;_device=null;code='';verificationUri=null;_pairUntil=null;pairingMessage='';changed();}
@@ -83,18 +198,18 @@ class AccountSession extends ChangeNotifier{
  }
  Future<void> poll()async{final d=_device;final g=_generation;if(d==null||busy||_disposed)return;if(DateTime.now().isAfter(_pairUntil??DateTime.now())){cancelPair();status='La autorización expiró';changed();return;}busy=true;changed();try{final r=await api.send('POST','$win/auth/poll',body:{'device_code':d});if(g!=_generation)return;final state=stringOf(r['status']);if(state=='approved'){await _accept(r,g);}else if(state=='expired'){cancelPair();status='Autorización rechazada o caducada';}}on ApiFailure catch(e){if(e.status!=429)pairingMessage='Esperando conexión con el servidor.';}catch(_){pairingMessage='Esperando conexión con el servidor.';}finally{busy=false;changed();}}
  Future<void> google()async{
-  if(!Platform.isAndroid||busy||connected)return;final g=++_generation;cancelPair();busy=true;status='Conectando con Google';changed();
+  if((!Platform.isAndroid&&googleCredential==null)||busy||connected)return;final g=++_generation;cancelPair();busy=true;status='Conectando con Google';changed();
   try{final ch=await api.send('GET','/wp-json/uma-native/v1/google/challenge');final nonce=stringOf(ch['nonce']),audience=stringOf(ch['audience']);if(!RegExp(r'^[0-9a-f]{64}$').hasMatch(nonce)||!RegExp(r'^[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$').hasMatch(audience))throw const FormatException('Invalid Google challenge');
-   final google=await const MethodChannel('uma/native_google').invokeMethod<String>('signIn',{'nonce':nonce,'audience':audience});if(google==null||google.isEmpty||google.length>12000)throw const FormatException('Missing credential');
+   if(g!=_generation||_disposed)return;final google=await (googleCredential??nativeGoogle)(nonce,audience);if(g!=_generation||_disposed)return;if(google==null||google.isEmpty||google.length>12000)throw const FormatException('Missing credential');
    final result=await api.send('POST','$native/google/session',body:{'nonce':nonce,'id_token':google});
    await _accept(result,g);
-  }on ApiFailure catch(e){status=e.status==409?'La cuenta debe vincularse primero desde el sitio existente.':'Google no pudo completar la sesión. Usa Conectar con el sitio.';}catch(_){status='Acceso Google cancelado o no disponible. Puedes conectar con el sitio.';}finally{busy=false;changed();}
+  }on ApiFailure catch(e){if(g!=_generation)return;status=e.status==409?'La cuenta debe vincularse primero desde el sitio existente.':'Google no pudo completar la sesión. Usa Conectar con el sitio.';}catch(_){status='Acceso Google cancelado o no disponible. Puedes conectar con el sitio.';}finally{busy=false;changed();}
  }
  Future<void> refresh()async{
   if(!connected||refreshing||_disposed)return;final g=_generation;refreshing=true;changed();
-  try{final data=await call('GET','$win/account');if(g!=_generation)return;if(stringOf(data['id']).isEmpty)throw const FormatException('Missing user');if(profile['id']!=null&&stringOf(profile['id'])!=stringOf(data['id']))throw const FormatException('Wrong account');profile=data;status='Cuenta sincronizada';final userId=stringOf(data['id']);
+  try{final data=await call('GET','$win/account');if(g!=_generation)return;if(!FavoriteLedger.validId(stringOf(data['id'])))throw const FormatException('Missing user');if(profile['id']!=null&&stringOf(profile['id'])!=stringOf(data['id']))throw const FormatException('Wrong account');profile=data;status='Cuenta sincronizada';final userId=stringOf(data['id']);if(!FavoriteLedger.validId(userId))throw const FormatException('Invalid user');await storage.write(key:'uma.native.session.v2',value:jsonEncode({'token':_token,'expires':expires,'owner':userId}));if(g!=_generation)return;
    try{final n=await call('GET','$win/notices',query:{'limit':'100','after':'0'});if(g==_generation&&stringOf(n['user_id'])==userId)notices=mapList(n['items']);}catch(_){}
-   try{final f=await call('GET','$win/favorites');if(g==_generation&&(f['user_id']==null||stringOf(f['user_id'])==userId)){final raw=f['favorites']??f['ids']??f['items'];if(raw is List){remoteFavorites=raw.map((x)=>x is Map?stringOf(x['id']):stringOf(x)).where((x)=>RegExp(r'^\d+$').hasMatch(x)).toSet();favoritesKnown=true;}}}catch(_){}
+   await syncFavorites();
    final p=mapOf(jsonDecode(await storage.read(key:'uma.native.pending.v2.$userId')??'{}'));if(g==_generation&&stringOf(p['owner'])==userId){pending=p;await checkReceipt();}
   }catch(_){if(connected)status='Cuenta temporalmente sin sincronizar';}finally{refreshing=false;changed();}
  }

@@ -16,7 +16,16 @@ String txt(dynamic v) => v == null ? '' : v.toString().trim();
 String clean(dynamic v) => txt(v).replaceAll(RegExp(r'<[^>]*>'), ' ').replaceAll('&amp;', '&').replaceAll('&nbsp;', ' ').trim();
 String fold(String v) {var s=v.toLowerCase();const a='áéíóúüñàèìòùâêîôûäëïöç'; const b='aeiouunaeiouaeiouaeioc';for(var i=0;i<a.length;i++){s=s.replaceAll(a[i],b[i]);}return s;}
 bool validSite(String value) { final u=Uri.tryParse(value); return u!=null && u.scheme=='https' && u.host==host && u.userInfo.isEmpty && (!u.hasPort || u.port==443); }
-bool permittedRoute(String value) { final u=Uri.tryParse(value); if(u==null || !value.startsWith('/') || value.startsWith('//') || u.hasAuthority || u.hasScheme || u.pathSegments.any((p)=>p=='..'))return false;return !RegExp(r'crm|canal[-_ ]?sol|gemini|wp-admin|logout|cerrar-sesion',caseSensitive:false).hasMatch(value);}
+bool permittedRoute(String value) {
+ if(!value.startsWith('/') || value.startsWith('//') || value.contains('\\') || RegExp(r'[\x00-\x1f\x7f]').hasMatch(value)) return false;
+ try {
+  final path=Uri.decodeComponent(value.split('?').first.split('#').first);
+  if(path.startsWith('//') || path.contains('\\') || path.split('/').any((p)=>p=='.'||p=='..') || path.contains('%')) return false;
+  final u=Uri.tryParse(value);
+  if(u==null || u.hasAuthority || u.hasScheme || u.fragment.isNotEmpty) return false;
+  return !RegExp(r'crm|canal[-_ ]?sol|gemini|wp-admin|logout|cerrar-sesion',caseSensitive:false).hasMatch(Uri.decodeComponent(value));
+ } catch(_){return false;}
+}
 Uri? siteUri(String path) => permittedRoute(path)?Uri.parse('$root$path'):null;
 
 class Listing {

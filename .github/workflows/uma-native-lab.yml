@@ -37,7 +37,7 @@ jobs:
           path: uma-native/build/app/outputs/flutter-apk/app-release.apk
           retention-days: 7
   windows:
-    runs-on: windows-latest
+    runs-on: windows-2022
     defaults:
       run:
         working-directory: uma-native
@@ -48,6 +48,7 @@ jobs:
           channel: stable
           flutter-version: '3.35.7'
           cache: true
+      - run: flutter doctor -v
       - run: python tools/prepare_platforms.py --windows-only
       - run: flutter pub get
       - run: flutter build windows --release

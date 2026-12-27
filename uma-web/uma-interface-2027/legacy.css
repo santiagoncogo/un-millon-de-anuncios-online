@@ -1,0 +1,10 @@
+/* Opt-in ONLY; the existing theme keeps all forms, handlers and data. */
+body.uma144-preview{--uma2027-green:#08703e;--uma2027-mint:#e4f3e8;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f1f6f2}
+body.uma144-preview .mv-desktop-master-header,body.uma144-preview .mv-app-bottombar{background:#08703e!important}
+body.uma144-preview .mv-container,body.uma144-preview .uma-t-wrap{max-width:1320px}
+body.uma144-preview .uma-t-card,body.uma144-preview .uma-ac-panel,body.uma144-preview .uma-ac-profile-card,body.uma144-preview .uma-ac-tile{border-radius:16px!important;border:1px solid #d8e7dd!important;box-shadow:none!important}
+body.uma144-preview .uma-t-card-body,body.uma144-preview .uma-ac-content{min-width:0;overflow-wrap:anywhere}
+body.uma144-preview .uma-t-form input,body.uma144-preview .uma-t-form select,body.uma144-preview .uma-t-form textarea{min-width:0;max-width:100%;border-radius:11px!important}
+body.uma144-preview .uma-t-card-actions{flex-wrap:wrap}
+body.uma144-preview .uma-assist-launch,body.uma144-preview .uma-app-mini,body.uma144-preview .uma-transport-ai,body.uma144-preview .uma-gemini{display:none!important}
+@media(max-width:740px){body.uma144-preview .uma-t-form-grid,body.uma144-preview .uma-ac-layout{grid-template-columns:minmax(0,1fr)!important}body.uma144-preview .uma-t-grid,body.uma144-preview .uma-ac-tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}body.uma144-preview .uma-t-card,body.uma144-preview .uma-ac-tile{min-width:0}body.uma144-preview .uma-transport-table{display:block;max-width:100%;overflow-x:auto}body.uma144-preview .uma-transport-table td{white-space:normal;min-width:110px}}

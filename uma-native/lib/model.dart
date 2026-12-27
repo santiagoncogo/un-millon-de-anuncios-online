@@ -68,7 +68,7 @@ class PublicApi {
  PublicApi([http.Client? client]):client=client??http.Client();
  Future<Obj> get(String path,{Map<String,String>? query}) async {
   if(!RegExp(r'^/wp-json/uma/v1/(listings(?:/\d+)?|directories|categories|plans|featured|public-metrics|advertising|reviews|comments|reactions/\d+|app/config|transport/live|transport/gps/nearby)$|^/wp-json/uma-flutter/v1/transport/services(?:/\d+)?$|^/wp-json/uma/v2/transport/routes$|^/wp-json/uma-offline/v[12]/(catalog|version|capabilities)$').hasMatch(path))throw StateError('Recurso no permitido');
-  final uri=Uri.https(host,path,query);final request=http.Request('GET',uri)..followRedirects=false..headers['Accept']='application/json';
+  final uri=Uri.https(host,path,query);final request=http.Request('GET',uri)..followRedirects=false..headers['Accept']='application/json'..headers['Cache-Control']='no-cache';
   final res=await client.send(request).timeout(const Duration(seconds:15));if(res.statusCode!=200){await res.stream.drain<void>();throw StateError('HTTP ${res.statusCode}');}
   final chunks=<int>[];await for(final c in res.stream.timeout(const Duration(seconds:15))){if(chunks.length+c.length>2500000)throw const FormatException('Respuesta demasiado grande');chunks.addAll(c);}
   final decoded=jsonDecode(utf8.decode(chunks));if(path=='/wp-json/uma/v2/transport/routes'&&decoded is List){if(decoded.any((x)=>x is! Map))throw const FormatException('Rutas no válidas');return {'items':objs(decoded)};}final json=obj(decoded);if(json.isEmpty||json['success']==false)throw const FormatException('Respuesta no válida');return json;
@@ -102,7 +102,7 @@ class UmaStore extends ChangeNotifier {
  late SharedPreferences prefs;
  final secure=const FlutterSecureStorage();
  Future<void>? _flight;
- Timer? retry;StreamSubscription<List<ConnectivityResult>>? network;String revision='';
+ Timer? retry,noticeRetry;StreamSubscription<List<ConnectivityResult>>? network;String revision='';
  Future<void> init({bool synchronize=true}) async {
   catalog=obj(jsonDecode(await rootBundle.loadString('assets/catalog.json')));
   prefs=await SharedPreferences.getInstance();
@@ -113,13 +113,13 @@ class UmaStore extends ChangeNotifier {
   await _loadDraft('guest');
   try{final old=obj(jsonDecode(prefs.getString('uma.native.presentation.v1')??'{}'));final at=DateTime.tryParse(txt(old['at']));if(at!=null&&DateTime.now().difference(at)<const Duration(hours:12)){advertising=publicAds(old['ads']);metrics=obj(old['metrics']);}}catch(_){}
   ready=true;message=listings.isEmpty?'Sin catálogo local. Conéctate para actualizar.':'Mostrando copia local';notifyListeners();
-  if(synchronize){unawaited(account.restore());unawaited(refresh());retry=Timer.periodic(const Duration(seconds:60),(_){unawaited(refresh());});network=Connectivity().onConnectivityChanged.listen((results){if(results.any((r)=>r!=ConnectivityResult.none)){unawaited(refresh(force:true));}else if(!_disposed){online=false;message='Sin conexión · copia local';notifyListeners();}},onError:(_){ });}
+  if(synchronize){unawaited(account.restore());unawaited(refresh());retry=Timer.periodic(const Duration(seconds:45),(_){unawaited(refresh());});noticeRetry=Timer.periodic(const Duration(seconds:20),(_){if(account.connected)unawaited(account.refreshNotices());});network=Connectivity().onConnectivityChanged.listen((results){if(results.any((r)=>r!=ConnectivityResult.none)){unawaited(refresh(force:true));if(account.connected){unawaited(account.refreshNotices(afterCurrent:true));unawaited(account.refresh());}}else if(!_disposed){online=false;message='Sin conexión · copia local';notifyListeners();}},onError:(_){ });}
  }
  Future<void> refresh({bool force=false}) {if(_disposed)return Future.value();if(_flight!=null){if(!force)return _flight!;return _flight!.then((_)=>refresh(force:true));}return _flight=_refresh(force:force).whenComplete((){_flight=null;});}
  Future<void> _refresh({required bool force}) async {
   if(account.connected||account.webRenewalPending)unawaited(account.refresh());
-  unawaited(refreshPresentation());
-  unawaited(refreshTransport());
+  final presentation=refreshPresentation();
+  final transport=refreshTransport();
   loading=true;notifyListeners();
   try{
    String serverRevision='';
@@ -131,7 +131,7 @@ class UmaStore extends ChangeNotifier {
    else {await prefs.remove('uma.native.public.v1');}
    listings=next;lastSync=at;revision=serverRevision;online=true;message='Catálogo actualizado';
   }catch(_){online=false;message=listings.isEmpty?'No se pudo conectar. Reintentar.':'Sin conexión al catálogo · datos guardados';}
-  finally{loading=false;if(!_disposed)notifyListeners();}
+  finally{await Future.wait([presentation,transport]);loading=false;if(!_disposed)notifyListeners();}
  }
  Future<void>? _transportFlight;
  Future<void> refreshTransport()=>_transportFlight??=_loadTransport().whenComplete(()=>_transportFlight=null);
@@ -162,7 +162,7 @@ class UmaStore extends ChangeNotifier {
  List<Obj> get activeAds=>publicAds(advertising);
  List<Listing> related(Listing l){final ids=l.categories.map((a)=>txt(a['id'])).toSet();return (l.transportService?transportListings:listings).where((a)=>a.id!=l.id&&a.live&&a.categories.any((c)=>ids.contains(txt(c['id'])))).take(8).toList();}
  String label(String key,String fallback){return txt(obj(obj(catalog['translations'])[lang])[key]).isEmpty?fallback:txt(obj(obj(catalog['translations'])[lang])[key]);}
- @override void dispose(){_disposed=true;retry?.cancel();network?.cancel();account.removeListener(_accountChanged);account.dispose();api.client.close();super.dispose();}
+ @override void dispose(){_disposed=true;retry?.cancel();noticeRetry?.cancel();network?.cancel();account.removeListener(_accountChanged);account.dispose();api.client.close();super.dispose();}
 }
 
 // The API is authoritative; reject expired, non-HTTPS and non-home-top entries.

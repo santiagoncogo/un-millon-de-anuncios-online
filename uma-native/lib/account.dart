@@ -132,6 +132,8 @@ class AccountSession extends ChangeNotifier{
  AccountSession({AccountApi? api,FlutterSecureStorage? storage,this.googleCredential}):api=api??AccountApi(),storage=storage??const FlutterSecureStorage();
  String? _token;int expires=0;Json profile={};Json pending={};
  List<Json> notices=[];
+ String noticeStatus=''; Future<void>? _noticeFlight; String _noticeOwner=''; Set<String> _knownNotices={}; bool _noticeBaseline=false;
+ Future<void> _localNotice()async{if(!isAndroid)return;try{await const MethodChannel('uma/permissions').invokeMethod<void>('newNotice');}catch(_){}}
  FavoriteLedger _favorites=FavoriteLedger();String _favoriteOwner='';String favoriteStatus='Sincronizando favoritos…';
  Future<void> _favSerial=Future<void>.value();
  bool get favoritesKnown=>connected&&_favoriteOwner==stringOf(profile['id'])&&_favorites.revision!=null;
@@ -188,7 +190,7 @@ class AccountSession extends ChangeNotifier{
  String code='',pairingMessage='';Uri? verificationUri;String? _device;DateTime? _pairUntil;Timer? _poll;bool busy=false,refreshing=false;String status='Sin cuenta conectada';int _generation=0;bool _disposed=false;
  bool get connected=>_token!=null&&expires>DateTime.now().millisecondsSinceEpoch~/1000;
  void changed(){if(!_disposed)notifyListeners();}
- void _reset(){_token=null;expires=0;profile={};notices=[];_favorites=FavoriteLedger();_favoriteOwner='';favoriteStatus='Sincronizando favoritos…';pending={};}
+ void _reset(){_token=null;expires=0;profile={};notices=[];noticeStatus='';_noticeOwner='';_knownNotices={};_noticeBaseline=false;_favorites=FavoriteLedger();_favoriteOwner='';favoriteStatus='Sincronizando favoritos…';pending={};}
  Future<void> restore()async{
   if(kIsWeb){if(hasWebSession)unawaited(connectWeb());return;}
   final g=_generation;
@@ -275,13 +277,26 @@ class AccountSession extends ChangeNotifier{
     if(g!=_generation||_disposed)return;
     _webConnected=true;await _accept(result,g);return;
    }if(g==_generation)status='El acceso de Google no se confirmó. Puedes intentarlo otra vez.';
-  }catch(_){if(g==_generation)status='No se confirmó el acceso con Google.';}finally{if(g==_generation){busy=false;changed();}}
+  }catch(_){if(g==_generation)status='No se confirmó el acceso con Google. Si ya autorizaste la ventana, reintenta conectar la sesión.';}finally{if(g==_generation){busy=false;changed();}}
  }
  void cancelGoogleWeb(){if(kIsWeb&&busy&&!connected){_generation++;busy=false;status='Acceso cancelado.';changed();}}
- Future<void> refreshNotices()async{
-  if(!connected)return;final g=_generation,user=stringOf(profile['id']);
-  try{final n=await call('GET','$win/notices',query:{'limit':'100','after':'0'});if(g==_generation&&stringOf(n['user_id'])==user){notices=mapList(n['items']);changed();}}
-  catch(_){if(g==_generation){status='No se pudieron actualizar los avisos. Comprueba la conexión.';changed();}}
+ Future<void> refreshNotices({bool afterCurrent=false}){
+  if(_noticeFlight!=null){return afterCurrent?_noticeFlight!.then((_)=>refreshNotices()):_noticeFlight!;}
+  return _noticeFlight=_refreshNotices().whenComplete(()=>_noticeFlight=null);
+ }
+ Future<void> _refreshNotices()async{
+  if(!connected||!FavoriteLedger.validId(stringOf(profile['id'])))return;
+  final g=_generation,user=stringOf(profile['id']);
+  try{final n=await call('GET','$win/notices',query:{'limit':'100','after':'0'});
+   if(g!=_generation||_disposed)return;
+   if(stringOf(n['user_id'])!=user||n['items'] is! List)throw const FormatException('Invalid notices');
+   final rows=mapList(n['items']);
+   final ids=rows.map((x)=>stringOf(x['id'])).where((id)=>id.isNotEmpty).toSet();
+   if(_noticeOwner!=user){_noticeOwner=user;_noticeBaseline=false;_knownNotices={};}
+   final added=_noticeBaseline&&rows.any((x)=>x['read']!=true&&stringOf(x['id']).isNotEmpty&&!_knownNotices.contains(stringOf(x['id'])));
+   _knownNotices=ids;_noticeBaseline=true;notices=rows;noticeStatus='Avisos actualizados';changed();
+   if(added)unawaited(_localNotice());
+  }catch(_){if(g==_generation){noticeStatus='No se pudieron actualizar los avisos. Se conserva la última consulta.';changed();}}
  }
  Future<void> google()async{
   if((!isAndroid&&googleCredential==null)||busy||connected)return;final g=++_generation;cancelPair();busy=true;status='Conectando con Google';changed();
@@ -289,18 +304,17 @@ class AccountSession extends ChangeNotifier{
    if(g!=_generation||_disposed)return;final google=await (googleCredential??nativeGoogle)(nonce,audience);if(g!=_generation||_disposed)return;if(google==null||google.isEmpty||google.length>12000)throw const FormatException('Missing credential');
    final result=await api.send('POST','$native/google/session',body:{'nonce':nonce,'id_token':google});
    await _accept(result,g);
-  }on ApiFailure catch(e){if(g!=_generation)return;status=e.status==409?'La cuenta ya existe. Vincula Google desde tu cuenta existente primero.':e.status==401?'No se pudo verificar la credencial con el servidor UMA.':'El servicio Google de UMA no respondió. Reintenta o usa otro método.';}on PlatformException catch(e){if(g!=_generation)return;status=e.code=='GOOGLE_CANCELLED'?'Acceso cancelado. Puedes intentarlo de nuevo.':e.code=='GOOGLE_NO_CREDENTIAL'?'No se encontró una cuenta Google disponible. Añade una cuenta o usa otro método.':e.code=='GOOGLE_CONFIGURATION'?'Google no reconoce esta instalación. Usa la versión de Google Play o el acceso alternativo.':'Google no está disponible temporalmente. Reintenta o usa otro método.';}catch(_){if(g==_generation)status='No se pudo completar el acceso. Comprueba la conexión y vuelve a intentarlo.';}finally{busy=false;changed();}
+  }on ApiFailure catch(e){if(g!=_generation)return;status=e.status==409?'La cuenta ya existe. Vincula Google desde tu cuenta existente primero.':e.status==401?'No se pudo verificar la credencial con el servidor UMA.':'El servicio Google de UMA no respondió. Reintenta o usa otro método.';}on PlatformException catch(e){if(g!=_generation)return;status=e.code=='GOOGLE_CANCELLED'?'Acceso cancelado. Puedes intentarlo de nuevo.':e.code=='GOOGLE_NO_CREDENTIAL'?'No se encontró una cuenta Google disponible. Añade una cuenta o usa otro método.':e.code=='GOOGLE_CONFIGURATION'?'Google no reconoce la firma de esta instalación. Puedes usar el acceso seguro alternativo sin perder tu cuenta.':'Google no está disponible temporalmente. Reintenta o usa otro método.';}catch(_){if(g==_generation)status='No se pudo completar el acceso. Comprueba la conexión y vuelve a intentarlo.';}finally{busy=false;changed();}
  }
  Future<void> refresh()async{
   if(_disposed||refreshing)return;if(webRenewalPending&&!busy){await connectWeb(renew:true);return;}if(!connected)return;final g=_generation;refreshing=true;changed();
   try{final data=await call('GET','$win/account');if(g!=_generation)return;if(!FavoriteLedger.validId(stringOf(data['id'])))throw const FormatException('Missing user');if(profile['id']!=null&&stringOf(profile['id'])!=stringOf(data['id']))throw const FormatException('Wrong account');profile=data;status='Cuenta sincronizada';final userId=stringOf(data['id']);if(!FavoriteLedger.validId(userId))throw const FormatException('Invalid user');if(!kIsWeb)await storage.write(key:'uma.native.session.v2',value:jsonEncode({'token':_token,'expires':expires,'owner':userId}));if(g!=_generation)return;
-   await refreshNotices();
-   await syncFavorites();
+   await Future.wait([refreshNotices(),syncFavorites()]);
    final p=mapOf(jsonDecode(await storage.read(key:'uma.native.pending.v2.$userId')??'{}'));if(g==_generation&&stringOf(p['owner'])==userId){pending=p;await checkReceipt();}
   }catch(_){if(connected)status='Cuenta temporalmente sin sincronizar';}finally{refreshing=false;changed();}
  }
  Future<void> signOut()async{_webConnected=false;if(!connected){_generation++;_reset();cancelPair();try{await storage.delete(key:'uma.native.session.v2');}catch(_){}status='Sesión cerrada';changed();return;}busy=true;changed();try{final r=await call('POST','$win/auth/revoke',body:{});if(r['revoked']!=true)throw const FormatException('Revocation not confirmed');if(kIsWeb){final n=await api.browserNonce();if(n!=null){await api.send('POST','/wp-json/uma-flutter/v1/account/logout',wpNonce:n,body:{});}_webNonce=null;}_generation++;_reset();await storage.delete(key:'uma.native.session.v2');status='Sesión cerrada';if(isAndroid){try{await const MethodChannel('uma/native_google').invokeMethod<void>('signOut');}catch(_){}}}catch(_){status='No se confirmó el cierre remoto. Reintenta con Internet.';}finally{busy=false;changed();}}
- Future<void> noticeRead(String id)async{if(!RegExp(r'^\d+$').hasMatch(id))return;try{await call('POST','$win/notice-reads',body:{'ids':[id]});await refreshNotices();}catch(_){status='No se pudo marcar el aviso';changed();}}
+ Future<void> noticeRead(String id)async{if(!RegExp(r'^\d+$').hasMatch(id))return;try{await call('POST','$win/notice-reads',body:{'ids':[id]});await refreshNotices(afterCurrent:true);}catch(_){status='No se pudo marcar el aviso';changed();}}
  Future<Json> submit(Json fields,Map<String,List<MediaAttachment>> files)async{
   if(!connected||profile['id']==null)throw const ApiFailure(401);
   final owner=stringOf(profile['id']);final persisted=mapOf(jsonDecode(await storage.read(key:'uma.native.pending.v2.$owner')??'{}'));if(persisted.isNotEmpty)pending=persisted;

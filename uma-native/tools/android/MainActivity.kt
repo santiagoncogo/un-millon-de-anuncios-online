@@ -1,6 +1,11 @@
 package com.unmillondeanuncios.app
 
 import android.Manifest
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Intent
 import android.os.Build
 import android.content.pm.PackageManager
 import androidx.credentials.CredentialManager
@@ -33,6 +38,19 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "uma/permissions").setMethodCallHandler { call, result ->
+            if (call.method == "newNotice") {
+                val manager = getSystemService(NotificationManager::class.java)
+                if (manager.areNotificationsEnabled() && (Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)) {
+                    val channel = "uma_account_updates"
+                    if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(channel,"Avisos de UMA",NotificationManager.IMPORTANCE_DEFAULT))
+                    val intent = packageManager.getLaunchIntentForPackage(packageName) ?: Intent(this, MainActivity::class.java)
+                    val pending = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                    val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this,channel) else Notification.Builder(this)
+                    manager.notify(152,builder.setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("Un Millón de Anuncios").setContentText("Tienes nuevos avisos. Abre UMA para consultarlos.").setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true).setContentIntent(pending).build())
+                }
+                result.success(null)
+                return@setMethodCallHandler
+            }
             val permission = when (call.method) {
                 "notifications" -> if (Build.VERSION.SDK_INT >= 33) Manifest.permission.POST_NOTIFICATIONS else null
                 "camera" -> Manifest.permission.CAMERA

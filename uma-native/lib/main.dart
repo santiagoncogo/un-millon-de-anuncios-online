@@ -19,7 +19,7 @@ void main()=>runApp(UmaApp(store:UmaStore()));
 class UmaApp extends StatefulWidget{final UmaStore store;const UmaApp({super.key,required this.store});@override State<UmaApp> createState()=>_UmaAppState();}
 class _UmaAppState extends State<UmaApp> with WidgetsBindingObserver{
  @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);unawaited(widget.store.init());}
- @override void didChangeAppLifecycleState(AppLifecycleState s){if(s==AppLifecycleState.resumed&&widget.store.ready)unawaited(widget.store.refresh());}
+ @override void didChangeAppLifecycleState(AppLifecycleState s){if(s==AppLifecycleState.resumed&&widget.store.ready)unawaited(widget.store.refresh(force:true));}
  @override void dispose(){WidgetsBinding.instance.removeObserver(this);widget.store.dispose();super.dispose();}
  @override Widget build(BuildContext c)=>ListenableBuilder(listenable:widget.store,builder:(c,_)=>MaterialApp(debugShowCheckedModeBanner:false,title:'Un Millón de Anuncios',locale:Locale(widget.store.lang),supportedLocales:const [Locale('es'),Locale('fr'),Locale('en'),Locale('pt'),Locale('zh'),Locale('ar')],localizationsDelegates:GlobalMaterialLocalizations.delegates,theme:ThemeData(colorScheme:ColorScheme.fromSeed(seedColor:green,primary:green,surface:Colors.white),scaffoldBackgroundColor:bg,useMaterial3:true,filledButtonTheme:FilledButtonThemeData(style:FilledButton.styleFrom(minimumSize:const Size(48,48),backgroundColor:green,foregroundColor:Colors.white,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14)))),inputDecorationTheme:const InputDecorationTheme(border:OutlineInputBorder(),filled:true)),darkTheme:ThemeData(colorScheme:ColorScheme.fromSeed(seedColor:green,brightness:Brightness.dark),useMaterial3:true),themeMode:widget.store.dark?ThemeMode.dark:ThemeMode.light,home:Shell(store:widget.store)));
 }
@@ -380,7 +380,7 @@ class SessionPanel extends StatelessWidget{
     if(a.hasWebSession)OutlinedButton.icon(onPressed:a.busy?null:()=>a.connectWeb(),icon:const Icon(Icons.person_outline),label:const Text('Conectar mi sesión web')),
     if(kIsWeb&&a.busy)TextButton(onPressed:a.cancelGoogleWeb,child:const Text('Cancelar acceso')),
     gap(10),AccountAccessForm(s:s),
-    if(!kIsWeb)TextButton(onPressed:a.busy?null:()async{final u=await a.startPair();if(u!=null&&c.mounted)await openLink(c,u);},child:const Text('Más métodos de acceso seguro')),
+    if(!kIsWeb)TextButton(onPressed:a.busy?null:()async{final u=await a.startPair();if(u!=null&&c.mounted)await openLink(c,u);},child:const Text('Acceso seguro alternativo (también Google)')),
     if(a.verificationUri!=null)...[gap(8),SelectableText(a.code,style:const TextStyle(fontSize:27,fontWeight:FontWeight.bold,letterSpacing:2)),Text(a.pairingMessage),Wrap(spacing:8,children:[TextButton(onPressed:()=>openLink(c,a.verificationUri!),child:const Text('Abrir autorización')),TextButton(onPressed:a.cancelPair,child:const Text('Cancelar'))])],
    ]else...[
     Text(clean(a.profile['name']),style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
@@ -448,9 +448,9 @@ class _FleetPanelState extends State<FleetPanel>{
  @override void initState(){super.initState();unawaited(load());}
  Future<void> load()async{
   if(busy)return;setState(()=>busy=true);try{
-   final a=await widget.s.account.call('GET','$native/transport/fleet');
-   final b=await widget.s.account.call('GET','$native/transport/proposals');
-   if(mounted)setState((){fleet=mapList(a['items']??a['fleet']??mapOf(a['data'])['items']);proposals=mapList(b['items']??b['proposals']??mapOf(b['data'])['items']);message='Datos de transporte sincronizados · ${fleet.length} vehículos · ${proposals.length} propuestas';});
+   var successes=0;
+   await Future.wait([()async{try{final a=await widget.s.account.call('GET','$native/transport/fleet');if(mounted){setState(()=>fleet=mapList(a['items']??a['fleet']??mapOf(a['data'])['items']));successes++;}}catch(_){} }(),()async{try{final b=await widget.s.account.call('GET','$native/transport/proposals');if(mounted){setState(()=>proposals=mapList(b['items']??b['proposals']??mapOf(b['data'])['items']));successes++;}}catch(_){} }()]);
+   if(mounted)setState(()=>message=successes==2?'Datos de transporte sincronizados · ${fleet.length} vehículos · ${proposals.length} propuestas':successes==1?'Actualización parcial. Reintenta para completar la consulta.':'No se pudo conectar al transporte. Reintenta.');
   }catch(_){if(mounted)setState(()=>message='La gestión nativa de transporte no está disponible. Usa el acceso oficial.');}finally{if(mounted)setState(()=>busy=false);}
  }
  Future<void> location(Json row,bool active)async{
@@ -461,7 +461,7 @@ class _FleetPanelState extends State<FleetPanel>{
    Json body={'transport_id':id,'active':active,'consent':active};
    if(active){if(!await Geolocator.isLocationServiceEnabled())throw StateError('GPS');var permission=await Geolocator.checkPermission();if(permission==LocationPermission.denied)permission=await Geolocator.requestPermission();if(permission!=LocationPermission.always&&permission!=LocationPermission.whileInUse)throw StateError('Permission');final pos=await Geolocator.getCurrentPosition(locationSettings:const LocationSettings(accuracy:LocationAccuracy.high,timeLimit:Duration(seconds:15)));body.addAll({'latitude':pos.latitude,'longitude':pos.longitude,'accuracy':pos.accuracy});}
    final r=await widget.s.account.call('POST','$native/transport/gps',body:body);
-   if(r['success']==false)throw StateError('GPS');if(mounted)setState(()=>message=active?'Posición enviada al servidor':'Ubicación detenida según respuesta del servidor');
+   if(r['success']==false)throw StateError('GPS');if(mounted)setState(()=>message=active?'Posición enviada al servidor':'Ubicación detenida según respuesta del servidor');unawaited(widget.s.refreshTransport());
   }catch(_){if(mounted)setState(()=>message='No se confirmó la operación GPS. Comprueba permisos o usa la gestión oficial.');}finally{if(mounted)setState(()=>busy=false);}
  }
  @override Widget build(BuildContext c)=>panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -594,7 +594,7 @@ class _NoticesState extends State<Notices>{
  @override Widget build(BuildContext c){final a=widget.s.account;return Scaffold(appBar:AppBar(title:const Text('Notificaciones'),actions:[IconButton(tooltip:'Actualizar avisos',onPressed:loading?null:reload,icon:const Icon(Icons.refresh))]),body:ListenableBuilder(listenable:a,builder:(c,_)=>RefreshIndicator(onRefresh:reload,child:ListView(padding:const EdgeInsets.fromLTRB(16,16,16,24),physics:const AlwaysScrollableScrollPhysics(),children:[
    if(loading)const LinearProgressIndicator(),
    if(!a.connected)panel(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[heading('Tus notificaciones'),gap(8),const Text('Conecta tu cuenta para consultar los avisos reales de tus anuncios, solicitudes y servicios.'),gap(10),FilledButton.icon(onPressed:()=>openSite(c,'/perfil/'),icon:const Icon(Icons.person_outline),label:const Text('Ir a Mi cuenta'))])),
-   if(a.connected)...[Text('${a.notices.where((n)=>n['read']!=true).length} sin leer',style:const TextStyle(fontWeight:FontWeight.bold,color:green)),gap(8),if(!loading&&a.notices.isEmpty)empty('No hay avisos disponibles.',icon:Icons.notifications_none),if(a.status.startsWith('No se pudieron'))Text(a.status)],
+   if(a.connected)...[Text('${a.notices.where((n)=>n['read']!=true).length} sin leer',style:const TextStyle(fontWeight:FontWeight.bold,color:green)),gap(8),if(!loading&&a.notices.isEmpty)empty('No hay avisos disponibles.',icon:Icons.notifications_none),if(a.noticeStatus.isNotEmpty)Text(a.noticeStatus)],
    for(final n in a.notices.reversed)Padding(padding:const EdgeInsets.only(bottom:8),child:panel(ListTile(contentPadding:EdgeInsets.zero,leading:Icon(n['read']==true?Icons.notifications_none:Icons.notifications_active_outlined,color:green),title:Text(clean(n['title'])),subtitle:Text(clean(n['body'])),onTap:n['read']==true?null:()=>a.noticeRead(txt(n['id'])),trailing:n['read']==true?const Icon(Icons.done):IconButton(tooltip:'Marcar leído',onPressed:()=>a.noticeRead(txt(n['id'])),icon:const Icon(Icons.mark_email_read_outlined))))),
  ]))));}
 }
@@ -604,7 +604,7 @@ class DirectoryDetail extends StatelessWidget{
 }
 Future<void> permissions(BuildContext context)async{
  final steps=<({String title,String explanation,IconData icon,Future<bool> Function() request})>[
-  if(isAndroid)(title:'Notificaciones',explanation:'Recibe avisos de UMA cuando haya información nueva de tu cuenta. Puedes consultar la campana también sin este permiso.',icon:Icons.notifications_active_outlined,request:()async=>await const MethodChannel('uma/permissions').invokeMethod<bool>('notifications')??false),
+  if(isAndroid)(title:'Notificaciones',explanation:'Recibe alertas durante el uso de UMA cuando haya avisos nuevos. Puedes consultar la campana también sin este permiso.',icon:Icons.notifications_active_outlined,request:()async=>await const MethodChannel('uma/permissions').invokeMethod<bool>('notifications')??false),
   (title:'Ubicación',explanation:'Encuentra transporte y anuncios cerca de ti. Comparte tu ubicación solo cuando utilices esta función.',icon:Icons.location_on_outlined,request:()async{final p=await Geolocator.requestPermission();return p==LocationPermission.always||p==LocationPermission.whileInUse;}),
   if(isAndroid)(title:'Cámara',explanation:'Toma fotos de los productos o servicios que quieras publicar. Puedes elegir imágenes existentes sin conceder acceso a la cámara.',icon:Icons.camera_alt_outlined,request:()async=>await const MethodChannel('uma/permissions').invokeMethod<bool>('camera')??false),
  ];

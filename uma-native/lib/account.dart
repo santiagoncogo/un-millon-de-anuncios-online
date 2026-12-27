@@ -19,7 +19,14 @@ const authority='unmillondeanuncios.online';
 const win='/wp-json/uma-windows/v1';
 const native='/wp-json/uma-native/v2';
 bool sessionToken(String v)=>RegExp(r'^uw1_[A-Za-z0-9_-]{43}$').hasMatch(v);
+bool validAccountPhone(String value){
+ final phone=value.trim();
+ if(!RegExp(r'^\+?[0-9 ()-]{6,24}$').hasMatch(phone))return false;
+ final digits=phone.replaceAll(RegExp('[^0-9]'),'');
+ return digits.length>=6&&digits.length<=15;
+}
 bool allowedPrivate(String path,String method){
+ if((method=='GET'||method=='POST')&&path=='/wp-json/uma-flutter/v1/inbox')return true;
  if(method=='POST'&&path=='/wp-json/uma-flutter/v1/transport/availability')return true;
  if((method=='GET'||method=='POST')&&path=='/wp-json/uma-flutter/v1/account/profile')return true;
  if(method=='GET'&&path=='/wp-json/uma-flutter/v1/account/dashboard')return true;
@@ -140,7 +147,7 @@ class AccountSession extends ChangeNotifier{
  final AccountApi api;final FlutterSecureStorage storage;final GoogleCredential? googleCredential;
  AccountSession({AccountApi? api,FlutterSecureStorage? storage,this.googleCredential}):api=api??AccountApi(),storage=storage??const FlutterSecureStorage();
  String? _token;int expires=0;Json profile={};Json pending={};
- List<Json> notices=[];
+ List<Json> notices=[]; Set<String> seenListingIds={};
  String noticeStatus=''; Future<void>? _noticeFlight; String _noticeOwner=''; Set<String> _knownNotices={}; bool _noticeBaseline=false;
  Future<void> _localNotice()async{if(!isAndroid)return;try{await const MethodChannel('uma/permissions').invokeMethod<void>('newNotice');}catch(_){}}
  FavoriteLedger _favorites=FavoriteLedger();String _favoriteOwner='';String favoriteStatus='Sincronizando favoritos…';
@@ -199,9 +206,9 @@ class AccountSession extends ChangeNotifier{
  String code='',pairingMessage='';Uri? verificationUri;String? _device;DateTime? _pairUntil;Timer? _poll;bool busy=false,refreshing=false;String status='Sin cuenta conectada';int _generation=0;bool _disposed=false;
  bool get connected=>_token!=null&&expires>DateTime.now().millisecondsSinceEpoch~/1000;
  void changed(){if(!_disposed)notifyListeners();}
- void _reset(){_token=null;expires=0;profile={};notices=[];noticeStatus='';_noticeOwner='';_knownNotices={};_noticeBaseline=false;_favorites=FavoriteLedger();_favoriteOwner='';favoriteStatus='Sincronizando favoritos…';pending={};}
+ void _reset(){_ignoreInitialNonce=true;_webNonce=null;_webConnected=false;_waitingForGoogle=false;seenListingIds={};_token=null;expires=0;profile={};notices=[];noticeStatus='';_noticeOwner='';_knownNotices={};_noticeBaseline=false;_favorites=FavoriteLedger();_favoriteOwner='';favoriteStatus='Sincronizando favoritos…';pending={};}
  Future<void> restore()async{
-  if(kIsWeb){if(hasWebSession)unawaited(connectWeb());return;}
+  if(kIsWeb){if(hasWebSession)await connectWeb();return;}
   final g=_generation;
   try{
    final v=mapOf(jsonDecode(await storage.read(key:'uma.native.session.v2')??'{}'));
@@ -216,7 +223,7 @@ class AccountSession extends ChangeNotifier{
   changed();
  }
  Future<Json> call(String method,String path,{Json? body,Map<String,String>? query,Map<String,List<MediaAttachment>>? files})async{
-  final t=_token;final g=_generation;if(!connected||t==null)throw const ApiFailure(401);try{final result=await api.send(method,path,token:t,body:body,query:query,files:files);if(g!=_generation||t!=_token)throw const ApiFailure(401);return result;}on ApiFailure catch(e){if(e.status==401&&g==_generation){_generation++;_reset();await storage.delete(key:'uma.native.session.v2');status='Sesión caducada o revocada';changed();}rethrow;}
+  final t=_token;final g=_generation;if(!connected||t==null)throw const ApiFailure(401);try{final result=await api.send(method,path,token:t,body:body,query:query,files:files);if(g!=_generation||t!=_token)throw const ApiFailure(401);return result;}on ApiFailure catch(e){if(e.status==401&&g==_generation){_generation++;_reset();busy=false;status='Sesión caducada o revocada';changed();if(!kIsWeb){try{await storage.delete(key:'uma.native.session.v2');}catch(_){}}}rethrow;}
  }
  Future<void> _accept(Json body,int g)async{
   if(g!=_generation||_disposed)return;
@@ -227,21 +234,36 @@ class AccountSession extends ChangeNotifier{
   _token=t;expires=exp;profile=nextProfile;cancelPair();status='Cuenta conectada';changed();await refresh();
  }
  void cancelPair(){_poll?.cancel();_poll=null;_device=null;code='';verificationUri=null;_pairUntil=null;pairingMessage='';changed();}
- bool _webConnected=false;String? _webNonce;
- bool get hasWebSession=>kIsWeb&&((_webNonce??wpRestNonce())??'').isNotEmpty;
+ bool _webConnected=false,_ignoreInitialNonce=false,_waitingForGoogle=false;String? _webNonce;
+ bool get waitingForGoogle=>kIsWeb&&_waitingForGoogle;
+ String? get _currentNonce=>_webNonce??(_ignoreInitialNonce?null:wpRestNonce());
+ bool get hasWebSession=>kIsWeb&&(_currentNonce??'').isNotEmpty;
  bool get webRenewalPending=>_webConnected&&hasWebSession&&expires-DateTime.now().millisecondsSinceEpoch~/1000<120;
  Future<void> connectWeb({bool renew=false})async{
   if(!kIsWeb||(!renew&&connected)||busy)return;
   final g=++_generation,oldToken=_token,oldOwner=stringOf(profile['id']);busy=true;changed();
   try{
-   _webNonce=await api.browserNonce()??_webNonce;
-   final r=await api.send('POST','/wp-json/uma-flutter/v1/session',wpNonce:_webNonce??wpRestNonce(),body:{});
+   final nonce=await api.browserNonce()??_currentNonce;
    if(g!=_generation||_disposed)return;
-   if(renew&&oldOwner.isNotEmpty&&stringOf(mapOf(r['profile'])['id'])!=oldOwner)throw const FormatException('Cuenta web distinta');
+   if(nonce==null||nonce.isEmpty)throw const ApiFailure(401);
+   _webNonce=nonce;
+   final r=await api.send('POST','/wp-json/uma-flutter/v1/session',wpNonce:nonce,body:{});
+   if(g!=_generation||_disposed)return;
+   if(renew&&oldOwner.isNotEmpty&&stringOf(mapOf(r['profile'])['id'])!=oldOwner){
+    final unexpected=stringOf(r['token']);
+    _reset();
+    if(sessionToken(unexpected)){try{await api.send('POST','$win/auth/revoke',token:unexpected,body:{});}catch(_){}}
+    throw const ApiFailure(401);
+   }
    _webConnected=true;
    await _accept(r,g);
    if(oldToken!=null&&oldToken!=_token){try{await api.send('POST','$win/auth/revoke',token:oldToken,body:{});}catch(_){}}
-  }catch(_){status='No se pudo recuperar la sesión web. Abre Mi cuenta de nuevo después de iniciar sesión.';}
+  }catch(e){
+   if(g==_generation&&!_disposed){
+    if(e is ApiFailure&&(e.status==401||e.status==403))_reset();
+    status='No se pudo recuperar la sesión web. Abre Mi cuenta de nuevo después de iniciar sesión.';
+   }
+  }
   finally{busy=false;changed();}
  }
  Future<void> trashListing(String id)async{if(!RegExp(r'^[1-9][0-9]*$').hasMatch(id))throw const FormatException('Identificador inválido');final r=await call('POST','/wp-json/uma-flutter/v1/listings/$id/trash',body:{});if(stringOf(r['id'])!=id||r['status']!='trash')throw const FormatException('Retirada no confirmada');await refresh();}
@@ -254,28 +276,37 @@ class AccountSession extends ChangeNotifier{
  }
  Future<void> poll()async{final d=_device;final g=_generation;if(d==null||busy||_disposed)return;if(DateTime.now().isAfter(_pairUntil??DateTime.now())){cancelPair();status='La autorización expiró';changed();return;}busy=true;changed();try{final r=await api.send('POST','$win/auth/poll',body:{'device_code':d});if(g!=_generation)return;final state=stringOf(r['status']);if(state=='approved'){await _accept(r,g);}else if(state=='expired'){cancelPair();status='Autorización rechazada o caducada';}}on ApiFailure catch(e){if(e.status!=429)pairingMessage='Esperando conexión con el servidor.';}catch(_){pairingMessage='Esperando conexión con el servidor.';}finally{busy=false;changed();}}
  Future<bool> passwordAccess(String user,String password,{String? name,String? phone,String? email,bool consent=false})async{
-  if(busy||connected)return false;final registration=name!=null;final g=++_generation;cancelPair();busy=true;status=registration?'Creando cuenta…':'Conectando con UMA…';changed();
+  if(busy||connected)return false;final registration=name!=null;
+  if(name!=null&&(!consent||!validAccountPhone(phone??'')||name.trim().length<2||password.length<8)){
+   status='Revisa los campos y la aceptación de las condiciones.';changed();return false;
+  }
+  final g=++_generation;cancelPair();busy=true;status=registration?'Creando cuenta…':'Conectando con UMA…';changed();
   try{final path='/wp-json/uma-flutter/v1/account/${registration?'register':'login'}';
    final fields=registration?{'nombre':name,'telefono':phone??'','email':email??'','password':password,'consent':consent}:{'usuario':user,'password':password};
    final data=await api.send('POST',path,body:fields);
    if(g!=_generation||_disposed)return false;
    await _accept(data,g);
-   if(kIsWeb){_webNonce=await api.browserNonce();_webConnected=_webNonce!=null;}
+   if(kIsWeb&&g==_generation&&connected){_ignoreInitialNonce=true;_webNonce=await api.browserNonce();_webConnected=_webNonce!=null;}
    return connected;
   }on ApiFailure catch(e){if(g==_generation)status=e.status==429?'Demasiados intentos. Espera unos minutos.':e.status==409?'No se pudo crear la cuenta. Comprueba tu teléfono o correo, o intenta iniciar sesión.':e.status==401?'Usuario o contraseña incorrectos.':e.status==400?'Revisa los campos y la aceptación de las condiciones.':'No se pudo completar el acceso. Reintenta con conexión.';return false;}
   catch(_){if(g==_generation)status='No se pudo completar el acceso. Comprueba la conexión.';return false;}finally{busy=false;changed();}
  }
  Future<void> recover(String user)async{
-  if(busy||user.trim().isEmpty)return;busy=true;changed();
-  try{await api.send('POST','/wp-json/uma-flutter/v1/account/recover',body:{'usuario':user.trim()});status='Si la cuenta tiene un correo válido, recibirás instrucciones para recuperar el acceso.';}
+  if(busy||connected||user.trim().isEmpty)return;
+  busy=true;cancelPair();status='Un momento…';changed();
+  try{
+   final data=await api.send('POST','/wp-json/uma-flutter/v1/account/recover',body:{'usuario':user.trim()});
+   if(data['success']!=true)throw const FormatException('Recovery not confirmed');
+   status='Solicitud recibida. Si tienes un correo asociado, revisa la bandeja de entrada y el correo no deseado.';
+  }
   on ApiFailure catch(e){status=e.status==429?'Demasiados intentos. Espera unos minutos.':'No se pudo solicitar la recuperación. Inténtalo más tarde.';}catch(_){status='No se pudo solicitar la recuperación.';}finally{busy=false;changed();}
  }
  Future<void> googleWeb(String lang)async{
   if(!kIsWeb||busy||connected)return;
-  if(hasWebSession){await connectWeb();return;}
+  cancelPair();
   final id=uuid4().replaceAll('-','');final g=++_generation;
   if(!startWebGoogle(lang,id)){status='Google no está disponible en esta página. Usa tu teléfono o correo.';changed();return;}
-  busy=true;status='Completa el acceso en la ventana oficial de Google. UMA permanece abierta.';changed();
+  _waitingForGoogle=true;busy=true;status='Completa el acceso en la ventana oficial de Google. UMA permanece abierta.';changed();
   try{for(int i=0;i<90&&g==_generation&&!_disposed;i++){
     await Future<void>.delayed(const Duration(seconds:3));
     final n=await api.browserNonce();
@@ -286,9 +317,9 @@ class AccountSession extends ChangeNotifier{
     if(g!=_generation||_disposed)return;
     _webConnected=true;await _accept(result,g);return;
    }if(g==_generation)status='El acceso de Google no se confirmó. Puedes intentarlo otra vez.';
-  }catch(_){if(g==_generation)status='No se confirmó el acceso con Google. Si ya autorizaste la ventana, reintenta conectar la sesión.';}finally{if(g==_generation){busy=false;changed();}}
+  }catch(_){if(g==_generation)status='No se confirmó el acceso con Google. Si ya autorizaste la ventana, reintenta conectar la sesión.';}finally{if(g==_generation){_waitingForGoogle=false;busy=false;changed();}}
  }
- void cancelGoogleWeb(){if(kIsWeb&&busy&&!connected){_generation++;busy=false;status='Acceso cancelado.';changed();}}
+ void cancelGoogleWeb(){if(waitingForGoogle&&busy&&!connected){_generation++;_waitingForGoogle=false;busy=false;status='Acceso cancelado.';changed();}}
  Future<void> refreshNotices({bool afterCurrent=false}){
   if(_noticeFlight!=null){return afterCurrent?_noticeFlight!.then((_)=>refreshNotices()):_noticeFlight!;}
   return _noticeFlight=_refreshNotices().whenComplete(()=>_noticeFlight=null);
@@ -296,10 +327,17 @@ class AccountSession extends ChangeNotifier{
  Future<void> _refreshNotices()async{
   if(!connected||!FavoriteLedger.validId(stringOf(profile['id'])))return;
   final g=_generation,user=stringOf(profile['id']);
-  try{final n=await call('GET','$win/notices',query:{'limit':'100','after':'0'});
+  try{
+   Json n;
+   try{n=await call('GET','/wp-json/uma-flutter/v1/inbox');}
+   on ApiFailure catch(e){
+    if(e.status!=404)rethrow;
+    n=await call('GET','$win/notices',query:{'limit':'100','after':'0'});
+   }
    if(g!=_generation||_disposed)return;
    if(stringOf(n['user_id'])!=user||n['items'] is! List)throw const FormatException('Invalid notices');
    final rows=mapList(n['items']);
+   if(n['seen'] is List)seenListingIds=(n['seen'] as List).map(stringOf).toSet();
    final ids=rows.map((x)=>stringOf(x['id'])).where((id)=>id.isNotEmpty).toSet();
    if(_noticeOwner!=user){_noticeOwner=user;_noticeBaseline=false;_knownNotices={};}
    final added=_noticeBaseline&&rows.any((x)=>x['read']!=true&&stringOf(x['id']).isNotEmpty&&!_knownNotices.contains(stringOf(x['id'])));
@@ -309,18 +347,18 @@ class AccountSession extends ChangeNotifier{
  }
  Future<void> google()async{
   if((!isAndroid&&googleCredential==null)||busy||connected)return;final g=++_generation;cancelPair();busy=true;status='Conectando con Google';changed();
-  try{final ch=await api.send('GET','/wp-json/uma-native/v1/google/challenge');final nonce=stringOf(ch['nonce']),audience=stringOf(ch['audience']);if(!RegExp(r'^[0-9a-f]{64}$').hasMatch(nonce)||!RegExp(r'^[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$').hasMatch(audience))throw const FormatException('Invalid Google challenge');
+  try{final ch=await api.send('GET','/wp-json/uma-native/v1/google/challenge',query:{'_uma':uuid4()});final nonce=stringOf(ch['nonce']),audience=stringOf(ch['audience']);if(!RegExp(r'^[0-9a-f]{64}$').hasMatch(nonce)||!RegExp(r'^[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$').hasMatch(audience))throw const FormatException('Invalid Google challenge');
    if(g!=_generation||_disposed)return;final google=await (googleCredential??nativeGoogle)(nonce,audience);if(g!=_generation||_disposed)return;if(google==null||google.isEmpty||google.length>12000)throw const FormatException('Missing credential');
    final result=await api.send('POST','$native/google/session',body:{'nonce':nonce,'id_token':google});
    await _accept(result,g);
-  }on ApiFailure catch(e){if(g!=_generation)return;status=e.status==409?'La cuenta ya existe. Vincula Google desde tu cuenta existente primero.':e.status==401?'No se pudo verificar la credencial con el servidor UMA.':'El servicio Google de UMA no respondió. Reintenta o usa otro método.';}on PlatformException catch(e){if(g!=_generation)return;status=e.code=='GOOGLE_CANCELLED'?'Acceso cancelado. Puedes intentarlo de nuevo.':e.code=='GOOGLE_NO_CREDENTIAL'?'No se encontró una cuenta Google disponible. Añade una cuenta o usa otro método.':e.code=='GOOGLE_CONFIGURATION'?'Google no reconoce la firma de esta instalación. Puedes usar el acceso seguro alternativo sin perder tu cuenta.':'Google no está disponible temporalmente. Reintenta o usa otro método.';}catch(_){if(g==_generation)status='No se pudo completar el acceso. Comprueba la conexión y vuelve a intentarlo.';}finally{busy=false;changed();}
+  }on ApiFailure catch(e){if(g!=_generation)return;status=e.status==409?'La cuenta ya existe. Vincula Google desde tu cuenta existente primero.':e.status==401?'No se pudo verificar la credencial con el servidor UMA.':'El servicio Google de UMA no respondió. Reintenta o usa otro método.';}on PlatformException catch(e){if(g!=_generation)return;status=e.code=='GOOGLE_CANCELLED'?'Acceso cancelado. Puedes intentarlo de nuevo.':e.code=='GOOGLE_NO_CREDENTIAL'?'No se encontró una cuenta Google disponible. Añade una cuenta o usa otro método.':e.code=='GOOGLE_CONFIGURATION'?'Comprueba que los Servicios de Google Play estén disponibles y actualizados.':e.code=='GOOGLE_INTERRUPTED'?'Se interrumpió el acceso. Vuelve a elegir tu cuenta de Google.':'Google no está disponible temporalmente. Reintenta o usa otro método.';}catch(_){if(g==_generation)status='No se pudo completar el acceso. Comprueba la conexión y vuelve a intentarlo.';}finally{busy=false;changed();}
  }
  Future<void> refresh()async{
   if(_disposed||refreshing)return;if(webRenewalPending&&!busy){await connectWeb(renew:true);return;}if(!connected)return;final g=_generation;refreshing=true;changed();
   try{final data=await call('GET','$win/account');if(g!=_generation)return;if(!FavoriteLedger.validId(stringOf(data['id'])))throw const FormatException('Missing user');if(profile['id']!=null&&stringOf(profile['id'])!=stringOf(data['id']))throw const FormatException('Wrong account');profile=data;status='Cuenta sincronizada';final userId=stringOf(data['id']);if(!FavoriteLedger.validId(userId))throw const FormatException('Invalid user');if(!kIsWeb)await storage.write(key:'uma.native.session.v2',value:jsonEncode({'token':_token,'expires':expires,'owner':userId}));if(g!=_generation)return;
    await Future.wait([refreshNotices(),syncFavorites()]);
    final p=mapOf(jsonDecode(await storage.read(key:'uma.native.pending.v2.$userId')??'{}'));if(g==_generation&&stringOf(p['owner'])==userId){pending=p;await checkReceipt();}
-  }catch(_){if(connected)status='Cuenta temporalmente sin sincronizar';}finally{refreshing=false;changed();}
+  }catch(_){if(g==_generation&&connected)status='Cuenta temporalmente sin sincronizar';}finally{refreshing=false;changed();}
  }
 
  Future<void> signOut()async{
@@ -348,7 +386,7 @@ class AccountSession extends ChangeNotifier{
  }
  int get sessionRevision=>_generation;
  bool sameSession(int g,String owner)=>!_disposed&&connected&&g==_generation&&FavoriteLedger.validId(owner)&&stringOf(profile['id'])==owner;
- Future<void> noticeRead(String id)async{if(!RegExp(r'^\d+$').hasMatch(id))return;try{await call('POST','$win/notice-reads',body:{'ids':[id]});await refreshNotices(afterCurrent:true);}catch(_){status='No se pudo marcar el aviso';changed();}}
+ Future<void> noticeRead(String id)async{final inbox=RegExp(r'^[a-f0-9]{64}$').hasMatch(id);if(!inbox&&!RegExp(r'^\d+$').hasMatch(id))return;try{await call('POST',inbox?'/wp-json/uma-flutter/v1/inbox':'$win/notice-reads',body:{'ids':[id]});await refreshNotices(afterCurrent:true);}catch(_){status='No se pudo marcar el aviso';changed();}}
  Future<Json> submit(Json fields,Map<String,List<MediaAttachment>> files)async{
   if(!connected||profile['id']==null)throw const ApiFailure(401);
   final owner=stringOf(profile['id']),g=_generation;

@@ -5,28 +5,91 @@ class StatusRibbon extends StatefulWidget{
  final UmaStore s;const StatusRibbon({super.key,required this.s});
  @override State<StatusRibbon> createState()=>_StatusRibbonState();
 }
-class _StatusRibbonState extends State<StatusRibbon>{
- Timer? timer;
- void rollover(){
-  final n=DateTime.now();
-  timer=Timer(DateTime(n.year,n.month,n.day+1).difference(n)+const Duration(seconds:1),(){if(mounted){setState((){});rollover();}});
+class _StatusRibbonState extends State<StatusRibbon> with WidgetsBindingObserver{
+ final pager=PageController();
+ Timer? clock,rotate;
+ String city='';
+ bool busy=false,loaded=false;
+ int selected=0;
+ DateTime now=DateTime.now();
+ @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);start();}
+ @override void didUpdateWidget(StatusRibbon old){super.didUpdateWidget(old);restore();}
+ void restore(){
+  if(loaded||!widget.s.ready)return;
+  try{city=widget.s.prefs.getString('uma.city.manual')??'';loaded=true;
+    if(city.isEmpty)unawaited(locate(false));}catch(_){}
  }
- @override void initState(){super.initState();rollover();}
- @override void dispose(){timer?.cancel();super.dispose();}
+ void start(){
+  restore();clock?.cancel();rotate?.cancel();
+  clock=Timer.periodic(const Duration(seconds:1),(_){
+    final n=DateTime.now();if(!mounted)return;
+    if(!pager.hasClients||selected==2||n.day!=now.day){setState(()=>now=n);}
+  });
+  rotate=Timer.periodic(const Duration(seconds:5),(_){
+    if(!mounted||!pager.hasClients||pager.position.isScrollingNotifier.value||MediaQuery.disableAnimationsOf(context))return;
+    pager.animateToPage((selected+1)%4,duration:const Duration(milliseconds:360),curve:Curves.easeOutCubic);
+  });
+ }
+ @override void didChangeAppLifecycleState(AppLifecycleState state){
+  if(state==AppLifecycleState.resumed){setState(()=>now=DateTime.now());start();}
+  else{clock?.cancel();rotate?.cancel();}
+ }
+ @override void dispose(){WidgetsBinding.instance.removeObserver(this);clock?.cancel();rotate?.cancel();pager.dispose();super.dispose();}
+ Future<bool> locate(bool request)async{
+  if(busy)return false;
+  busy=true;
+  try{
+   var perm=await Geolocator.checkPermission();
+   if(request&&perm==LocationPermission.denied){perm=await Geolocator.requestPermission();}
+   if(perm!=LocationPermission.whileInUse&&perm!=LocationPermission.always)return false;
+   final p=await Geolocator.getCurrentPosition(locationSettings:const LocationSettings(accuracy:LocationAccuracy.low,timeLimit:Duration(seconds:9)));
+   if(!mounted||(!request&&city.isNotEmpty))return false;
+   final label=nearestTown157(p.latitude,p.longitude,p.accuracy);
+   if(label==null)return false;
+   setState(()=>city=label);
+   if(loaded)await widget.s.prefs.remove('uma.city.manual');
+   return true;
+  }catch(_){return false;}finally{busy=false;}
+ }
+ Future<void> choose()async{
+  var value='';
+  final result=await showDialog<String>(context:context,builder:(d)=>AlertDialog(title:const UmaLabel('Ciudad y país'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+   TextField(maxLength:80,decoration:InputDecoration(labelText:umaLocalize(d,'Ciudad y país')),onChanged:(v)=>value=v.trim()),
+   TextButton.icon(onPressed:()=>Navigator.pop(d,'#gps'),icon:const Icon(Icons.my_location),label:const UmaLabel('Actualizar mi ubicación'))
+  ])),actions:[TextButton(onPressed:()=>Navigator.pop(d),child:const UmaLabel('Cancelar')),FilledButton(onPressed:(){if(value.isNotEmpty)Navigator.pop(d,value);},child:const UmaLabel('Guardar'))]));
+  if(!mounted||result==null)return;
+  if(result=='#gps'){
+   final ok=await locate(true);
+   if(!ok&&mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:UmaLabel('No se pudo identificar tu ciudad. Escríbela manualmente.')));
+  }else{setState(()=>city=result);if(loaded)await widget.s.prefs.setString('uma.city.manual',result);}
+ }
  @override Widget build(BuildContext c){
- final s=widget.s;
- final days=const {
- 'es':['lunes','martes','miércoles','jueves','viernes','sábado','domingo'],
- 'fr':['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'],
- 'en':['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],
- 'pt':['segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado','domingo'],
- 'zh':['星期一','星期二','星期三','星期四','星期五','星期六','星期日'],
- 'ar':['الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت','الأحد']};
- return Material(key:const ValueKey('status-ribbon'),color:const Color(0xffb31536),child:SizedBox(height:22,child:Center(child:DefaultTextStyle.merge(style:const TextStyle(color:Colors.white,fontSize:11,fontWeight:FontWeight.w600),child:Row(mainAxisSize:MainAxisSize.min,children:[
- Icon(s.online?Icons.wifi:Icons.wifi_off,color:Colors.white,size:14),const SizedBox(width:5),UmaLabel(s.online?'Conectado':'Sin conexión'),const Text('   ·   '),Text((days[s.lang]??days['es']!)[DateTime.now().weekday-1])])))));
+  final s=widget.s;
+  final items=[
+   (s.online?Icons.wifi:Icons.wifi_off,umaLocalize(c,s.online?'Conectado':s.loading?'Actualizando':'Sin conexión')),
+   (Icons.calendar_today_outlined,MaterialLocalizations.of(c).formatFullDate(now)),
+   (Icons.schedule,[now.hour,now.minute,now.second].map((e)=>e.toString().padLeft(2,'0')).join(':')),
+   (Icons.place_outlined,city.isEmpty?umaLocalize(c,'Ciudad y país'):city)];
+  Widget item(int i)=>InkWell(onTap:i==3?choose:null,child:Padding(padding:const EdgeInsets.symmetric(horizontal:8),child:Center(child:FittedBox(fit:BoxFit.scaleDown,child:Row(mainAxisSize:MainAxisSize.min,children:[
+   Icon(items[i].$1,size:14,color:Colors.white),const SizedBox(width:6),Text(items[i].$2,maxLines:1,style:const TextStyle(color:Colors.white,fontSize:12,fontWeight:FontWeight.w600)),if(i==3)const Icon(Icons.expand_more,size:15,color:Colors.white)
+  ])))));
+  return Material(key:const ValueKey('status-ribbon'),color:const Color(0xffb31536),child:SizedBox(height:22,child:LayoutBuilder(builder:(c,b){
+   if(b.maxWidth>=800)return Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:1110),child:Row(children:[for(int i=0;i<4;i++)...[
+    if(i>0)const VerticalDivider(color:Colors.white38,indent:5,endIndent:5,width:1),Expanded(flex:[2,4,2,3][i],child:item(i))
+   ]])));
+   return PageView.builder(controller:pager,itemCount:4,onPageChanged:(i)=>setState((){selected=i;now=DateTime.now();}),itemBuilder:(_,i)=>item(i));
+  })));
  }
 }
-
+// Approximate offline lookup. No GPS coordinates leave this widget.
+String? nearestTown157(double lat,double lon,double accuracy){
+ if(!accuracy.isFinite||accuracy<0||accuracy>1500||!lat.isFinite||!lon.isFinite)return null;
+ const towns=[('Malabo',3.752,8.774,6500),('Bata',1.864,9.765,6800),('Luba',3.457,8.554,2300),('Mongomo',1.627,11.313,2000),('Ebebiyín',2.151,11.335,1800),('Evinayong',1.436,10.551,2500),('Añisok',1.865,10.768,2000),('Riaba',3.384,8.763,1400),('San Antonio de Palé',-1.402,5.632,1000),('Mbini',1.583,9.614,1600),('Acurenam',1.032,10.649,1500)];
+ for(final t in towns){
+   if(Geolocator.distanceBetween(lat,lon,t.$2,t.$3)+accuracy<=t.$4)return '≈ ${t.$1}, Guinea Ecuatorial';
+ }
+ return null;
+}
 class LanguageBadge extends StatelessWidget{
  final String code;const LanguageBadge(this.code,{super.key});
  @override Widget build(BuildContext c)=>Semantics(label:code.toUpperCase(),child:ClipRRect(borderRadius:BorderRadius.circular(3),child:CustomPaint(size:const Size(27,18),painter:_Flag(code))));
@@ -53,9 +116,9 @@ class _Flag extends CustomPainter{
 class DesktopNav extends StatelessWidget{
  final int active;final void Function(int) select;final UmaStore s;const DesktopNav({super.key,required this.active,required this.select,required this.s});
  @override Widget build(BuildContext c)=>Row(children:[
- for(final i in const [0,1,2,3,4,6,7])Expanded(flex:i==3?18:i==0?8:12,child:Semantics(selected:i==active,button:true,child:InkWell(key:ValueKey('desktop-nav-'+primaryKeys[i]),onTap:()=>select(i),child:Container(
- height:54,alignment:Alignment.center,padding:const EdgeInsets.symmetric(horizontal:4),decoration:BoxDecoration(color:i==active?mint:Colors.white,border:Border(bottom:BorderSide(color:i==active?green:Colors.transparent,width:3))),
- child:FittedBox(fit:BoxFit.scaleDown,child:Row(mainAxisSize:MainAxisSize.min,children:[if(i==3)const WhatsAppMark() else Icon(primary[i].icon,color:green,size:19),const SizedBox(width:5),UmaLabel(i==3?'Comunidad de WhatsApp':primary[i].label,style:const TextStyle(color:navy,fontSize:14,fontWeight:FontWeight.bold))]))))))
+ for(final i in const [0,1,2,5,3,6,4,7])Expanded(flex:i==3?22:i==0?9:12,child:Semantics(selected:i==active,button:true,child:InkWell(key:ValueKey('desktop-nav-'+primaryKeys[i]),onTap:()=>select(i),child:Container(
+ height:54,alignment:Alignment.center,padding:const EdgeInsets.symmetric(horizontal:4),decoration:BoxDecoration(color:i==0?_blue:i==4?const Color(0xffc21c40):i==7?mint:i==active?const Color(0xfff1f7fb):Colors.white,border:Border(bottom:BorderSide(color:i==active?green:Colors.transparent,width:3))),
+ child:FittedBox(fit:BoxFit.scaleDown,child:Row(mainAxisSize:MainAxisSize.min,children:[if(i==3)const WhatsAppMark() else Icon(primary[i].icon,color:i==0||i==4?Colors.white:green,size:19),const SizedBox(width:5),UmaLabel(i==3?'Comunidad de WhatsApp':primary[i].label,style:TextStyle(color:i==0||i==4?Colors.white:navy,fontSize:14,fontWeight:FontWeight.bold))]))))))
  ]);
 }
 
@@ -68,23 +131,26 @@ class AdaptiveHeader extends StatelessWidget{
  Widget action(String label,IconData icon,VoidCallback callback,{Widget? custom,bool count=false})=>TextButton.icon(style:TextButton.styleFrom(foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(horizontal:10),minimumSize:const Size(44,40)),onPressed:callback,
  icon:Badge(isLabelVisible:count&&s.account.notices.any((n)=>n['read']!=true),child:custom??Icon(icon,size:19)),label:UmaLabel(label,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w600)));
  return Material(color:Colors.white,child:Directionality(textDirection:TextDirection.ltr,child:Column(children:[
- SizedBox(height:wide?58:45,child:Row(children:[
+ SizedBox(height:wide?62:51,child:Row(children:[
  IconButton(tooltip:umaLocalize(c,'Abrir menú'),icon:const Icon(Icons.menu,color:green),onPressed:()=>shell.key.currentState?.openDrawer()),
- Flexible(fit:FlexFit.tight,flex:wide?2:4,child:InkWell(onTap:()=>shell.select(0),child:Align(alignment:Alignment.centerLeft,child:assetPicture('assets/logo.webp',fit:BoxFit.contain,height:wide?43:34,semanticLabel:'Un Millón de Anuncios')))),
+ Expanded(flex:2,child:InkWell(key:const Key('logo-home'),onTap:()=>shell.select(0),child:Padding(padding:const EdgeInsets.symmetric(horizontal:6,vertical:2),child:Column(children:[
+ Expanded(child:IgnorePointer(child:assetPicture('assets/logo.webp',fit:BoxFit.contain,height:wide?43:34,semanticLabel:'Un Millón de Anuncios'))),
+ const FittedBox(fit:BoxFit.scaleDown,child:UmaLabel('Publica lo que vendes y encuentra lo que buscas',style:TextStyle(color:navy,fontSize:10,fontWeight:FontWeight.w600)))
+ ])))),
  if(wide)Expanded(flex:10,child:DesktopNav(active:shell.active,select:shell.select,s:s))else ...[
- Expanded(flex:3,child:Align(alignment:Alignment.centerRight,child:TextButton(onPressed:()=>shell.query(''),child:const FittedBox(fit:BoxFit.scaleDown,child:UmaLabel('Anuncios',style:TextStyle(color:green,fontWeight:FontWeight.bold)))))),more]
+ Bell157(s:s,onTap:()=>shell.route('/notificaciones/'),dark:false),more]
  ])),
  ColoredBox(color:_blue,child:Padding(padding:EdgeInsets.fromLTRB(wide?13:10,3,4,3),child:Row(children:[
- if(wide)...[IconButton(tooltip:umaLocalize(c,'Volver atrás'),color:Colors.white,icon:const Icon(Icons.arrow_back),onPressed:shell.goBack),
- IconButton(tooltip:umaLocalize(c,'Actualizar'),color:Colors.white,icon:const Icon(Icons.refresh),onPressed:s.loading?null:()=>s.refresh(force:true)),
- action('Transporte',Icons.directions_car_outlined,()=>shell.select(5)),const SizedBox(width:6)],
+ ... [IconButton(padding:EdgeInsets.zero,constraints:const BoxConstraints.tightFor(width:36,height:38),tooltip:umaLocalize(c,'Volver atrás'),color:Colors.white,icon:const Icon(Icons.arrow_back),onPressed:shell.goBack),
+ IconButton(padding:EdgeInsets.zero,constraints:const BoxConstraints.tightFor(width:36,height:38),tooltip:umaLocalize(c,'Actualizar'),color:Colors.white,icon:const Icon(Icons.refresh),onPressed:s.loading?null:()=>s.refresh(force:true)),
+ const SizedBox(width:3)],
  Expanded(child:Directionality(textDirection:lang,child:SizedBox(height:36,child:TextField(
  key:const ValueKey('uma-search'),controller:shell.ctrl,textInputAction:TextInputAction.search,style:const TextStyle(fontSize:14,color:navy),
  onSubmitted:(v)=>shell.query(v.trim()),decoration:InputDecoration(isDense:true,fillColor:Colors.white,filled:true,
  contentPadding:const EdgeInsets.symmetric(vertical:8,horizontal:10),prefixIcon:IconButton(tooltip:umaLocalize(c,'Buscar anuncios'),icon:const Icon(Icons.search,color:green,size:20),onPressed:(){FocusScope.of(c).unfocus();shell.query(shell.ctrl.text.trim());}),
  hintText:umaLocalize(c,'Buscar'),hintStyle:const TextStyle(color:navy),border:OutlineInputBorder(borderSide:BorderSide.none,borderRadius:BorderRadius.circular(24))))))),
- if(wide)...[action('WhatsApp',Icons.chat,()=>showWhatsApp(c),custom:const WhatsAppMark()),action('Notificaciones',Icons.notifications_none,()=>shell.route('/notificaciones/'),count:true)],
- action('Idioma',Icons.language,shell.languages,custom:LanguageBadge(s.lang)),if(wide)more
+ if(wide)...[action('Contáctanos por WhatsApp',Icons.chat,()=>showWhatsApp(c),custom:const WhatsAppMark()),Bell157(s:s,onTap:()=>shell.route('/notificaciones/'),dark:true)],
+ if(wide)action('Idioma',Icons.language,shell.languages,custom:LanguageBadge(s.lang)) else IconButton(onPressed:shell.languages,tooltip:umaLocalize(c,'Idioma'),icon:LanguageBadge(s.lang)),if(wide)more
  ]))) ])));
  }
 }
@@ -103,28 +169,111 @@ class WelcomePanel extends StatelessWidget{
 }
 
 class UmaFooter extends StatelessWidget{
- final void Function(String) route;const UmaFooter({super.key,required this.route});
- @override Widget build(BuildContext c)=>ColoredBox(color:navy,child:DefaultTextStyle(style:const TextStyle(color:Colors.white,fontSize:13),textAlign:TextAlign.center,child:LayoutBuilder(builder:(c,co){
- final cols=co.maxWidth>=1140?4:co.maxWidth>=680?2:1;
- Widget block(String title,List<Widget> children)=>SizedBox(width:(co.maxWidth-34)/cols,child:Padding(padding:const EdgeInsets.symmetric(horizontal:9,vertical:6),child:Column(children:[if(title.isNotEmpty)...[UmaLabel(title,style:const TextStyle(fontWeight:FontWeight.w800,fontSize:16)),gap(8)],...children])));
- Widget links(List<(String,String)> rows)=>Wrap(alignment:WrapAlignment.center,spacing:5,children:[for(final a in rows)TextButton(style:TextButton.styleFrom(foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(horizontal:6,vertical:4),minimumSize:const Size(44,36)),onPressed:()=>route(a.$2),child:UmaLabel(a.$1,textAlign:TextAlign.center))]);
- return Padding(padding:const EdgeInsets.symmetric(horizontal:16,vertical:19),child:Column(children:[
- Wrap(alignment:WrapAlignment.center,runSpacing:14,children:[
- block('',[Container(constraints:const BoxConstraints(maxWidth:246),padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(12)),child:assetPicture('assets/logo.webp',height:51,fit:BoxFit.contain,semanticLabel:'Un Millón de Anuncios')),gap(10),
- const UmaLabel('Publica lo que vendes y encuentra lo que buscas',style:TextStyle(fontWeight:FontWeight.w700)),gap(6),const UmaLabel('MULTISERVICIOS VERO, S.L. · Malabo y Bata, Guinea Ecuatorial')]),
- block('Enlaces rápidos',[links([('Inicio','/'),('Todos los anuncios','/anuncios/'),('Categorías','/categorias/'),('Publicar','/publicar/'),('Mi cuenta','/perfil/')]),gap(8),const UmaLabel('Servicios',style:TextStyle(fontWeight:FontWeight.w800,fontSize:16)),links([('Empleos','/empleos/'),('Transporte','/transporte/'),('Directorios','/directorios/'),('Inmobiliarias','/inmobiliarias/'),('Publicidad y planes','/planes/')])]),
- block('Contactos y departamentos',[
- for(final a in [('Gerencia','msvgerencia@unmillondeanuncios.online','Dirección general y coordinación empresarial'),('Comercial','info@unmillondeanuncios.online','Publicidad, ventas, anuncios y promociones'),('Finanzas','msvfinanzas@unmillondeanuncios.online','Pagos, facturación y comprobantes')])
- Padding(padding:const EdgeInsets.only(bottom:10),child:InkWell(onTap:()=>openLink(c,Uri(scheme:'mailto',path:a.$2)),child:Column(children:[UmaLabel(a.$1,style:const TextStyle(fontWeight:FontWeight.bold)),FittedBox(fit:BoxFit.scaleDown,child:Text(a.$2,textDirection:TextDirection.ltr)),UmaLabel(a.$3,style:const TextStyle(fontSize:12,color:Colors.white70))]))) ]),
- block('Redes sociales',[Wrap(alignment:WrapAlignment.center,spacing:12,runSpacing:10,children:[for(final a in socialLinks)InkWell(onTap:()=>openLink(c,Uri.parse(a.$3)),child:Row(mainAxisSize:MainAxisSize.min,children:[SocialMark(name:a.$2,icon:a.$1,color:a.$4),const SizedBox(width:5),Text(a.$2)]))]),gap(12),
- for(final a in [('Malabo: 555 777 442','+240555777442'),('Bata: 222 554 541','+240222554541'),('España: +34 631 86 64 73','+34631866473')])InkWell(onTap:()=>openLink(c,Uri(scheme:'tel',path:a.$2)),child:Padding(padding:const EdgeInsets.all(6),child:Text(a.$1,textDirection:TextDirection.ltr))),
- FilledButton.icon(onPressed:()=>showWhatsApp(c),icon:const WhatsAppMark(),label:const UmaLabel('Contactar por WhatsApp'))])
- ]),const Divider(color:Colors.white24),
- links([('Contacto','/contacto/'),('Información legal y registro','/aviso-legal/'),('Términos','/terminos/'),('Privacidad','/privacidad/'),('Cookies','/cookies/')]),
- const UmaLabel('Empresa registrada en Guinea Ecuatorial · MULTISERVICIOS VERO, S.L. · R.I. 64093',style:TextStyle(fontSize:12,color:Colors.white70)),gap(6),
- Wrap(alignment:WrapAlignment.center,children:[const Icon(Icons.verified_user_outlined,size:16,color:Colors.white70),Text(' © Un Millón de Anuncios ${DateTime.now().year} · '),const UmaLabel('Todos los derechos reservados.')])
- ]));
- })));
+ final void Function(String) route;
+ const UmaFooter({super.key,required this.route});
+
+ void _contacts(BuildContext context){
+  showModalBottomSheet<void>(
+   context:context,showDragHandle:true,isScrollControlled:true,useSafeArea:true,
+   constraints:const BoxConstraints(maxWidth:620),
+   builder:(c)=>ConstrainedBox(
+    constraints:BoxConstraints(maxHeight:MediaQuery.sizeOf(c).height*.72),
+    child:ListView(shrinkWrap:true,padding:const EdgeInsets.fromLTRB(20,0,20,24),children:[
+     heading('Contactos y departamentos',trailing:IconButton(tooltip:MaterialLocalizations.of(c).closeButtonTooltip,onPressed:()=>Navigator.pop(c),icon:const Icon(Icons.close))),
+     const UmaLabel('MULTISERVICIOS VERO, S.L. · Malabo y Bata, Guinea Ecuatorial'),gap(8),
+     for(final a in const [
+      ('Gerencia','msvgerencia@unmillondeanuncios.online','Dirección general y coordinación empresarial'),
+      ('Comercial','info@unmillondeanuncios.online','Publicidad, ventas, anuncios y promociones'),
+      ('Finanzas','msvfinanzas@unmillondeanuncios.online','Pagos, facturación y comprobantes')
+     ])ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.mail_outline,color:green),
+      title:UmaLabel(a.$1,style:const TextStyle(fontWeight:FontWeight.w700)),
+      subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+       UmaLabel(a.$3),Text(a.$2,textDirection:TextDirection.ltr,style:const TextStyle(decoration:TextDecoration.underline))
+      ]),onTap:()=>openLink(c,Uri(scheme:'mailto',path:a.$2))),
+     const Divider(),
+     for(final a in const [
+      ('Malabo','+240 555 777 442'),('Bata','+240 222 554 541'),('España','+34 631 86 64 73')
+     ])ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.call_outlined,color:green),
+      title:UmaLabel(a.$1),subtitle:Text(a.$2,textDirection:TextDirection.ltr),
+      onTap:()=>openLink(c,Uri(scheme:'tel',path:a.$2.replaceAll(' ',''))))
+    ])
+   )
+  );
+ }
+
+ @override Widget build(BuildContext c)=>Material(color:navy,child:DefaultTextStyle(
+  style:const TextStyle(color:Colors.white,fontSize:13,height:1.34),
+  child:LayoutBuilder(builder:(c,co){
+   final wide=co.maxWidth>=940;
+   final small=co.maxWidth<520;
+   final pad=wide?32.0:16.0;
+   Widget link(String title,VoidCallback tap,{Widget? icon})=>TextButton(
+    style:TextButton.styleFrom(
+     minimumSize:Size(40,wide?32:40),padding:const EdgeInsets.symmetric(vertical:5),
+     alignment:AlignmentDirectional.centerStart,tapTargetSize:MaterialTapTargetSize.shrinkWrap,
+     foregroundColor:Colors.white,textStyle:const TextStyle(fontSize:13,fontWeight:FontWeight.w500,height:1.22)
+    ),onPressed:tap,child:Row(children:[
+     if(icon!=null)...[icon,const SizedBox(width:7)],Expanded(child:UmaLabel(title))
+    ]));
+   Widget list(String label,List<(String,String)> links,{List<Widget> first=const []}){
+    final rows=<Widget>[...first,for(final a in links)link(a.$1,()=>route(a.$2))];
+    final title=Semantics(header:true,child:UmaLabel(label,style:const TextStyle(fontSize:16,color:Color(0xff92e3b3),fontWeight:FontWeight.w800)));
+    if(small)return ExpansionTile(
+     tilePadding:EdgeInsets.zero,childrenPadding:const EdgeInsetsDirectional.only(start:8),iconColor:Colors.white,collapsedIconColor:Colors.white70,
+     visualDensity:VisualDensity.compact,title:title,children:rows
+    );
+    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[title,gap(6),...rows]);
+   }
+   final identity=Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Semantics(button:true,label:'Un Millón de Anuncios',child:Material(color:Colors.white,borderRadius:BorderRadius.circular(10),clipBehavior:Clip.antiAlias,child:InkWell(
+     onTap:()=>route('/'),child:Padding(padding:const EdgeInsets.all(7),child:IgnorePointer(child:assetPicture('assets/logo.webp',width:194,height:48,fit:BoxFit.contain)))))),
+    gap(10),const UmaLabel('Publica lo que vendes y encuentra lo que buscas',style:TextStyle(fontWeight:FontWeight.w700,fontSize:14)),
+    gap(6),const UmaLabel('Anuncios, negocios y oportunidades en Guinea Ecuatorial.',style:TextStyle(color:Colors.white70)),
+    gap(10),socialBar157(c)
+   ]);
+   final explore=list('Explorar',const [
+    ('Inicio','/'),('Categorías','/categorias/'),('Directorios','/directorios/'),('Transporte','/transporte/'),
+    ('Empleos','/empleos/'),('Comunidad de WhatsApp','/comunidad-whatsapp/'),('Todos los anuncios','/anuncios/'),('Inmobiliarias','/inmobiliarias/')
+   ]);
+   final services=list('Usuarios y servicios',const [
+    ('Publicar anuncio','/publicar/'),('Mi cuenta','/perfil/'),('Mis publicaciones','/mis-anuncios/'),
+    ('Planes y servicios','/planes/'),('Nuestras aplicaciones','/aplicacion/'),('Centro de ayuda','/centro-de-informacion/')
+   ]);
+   final legal=list('Contacto e información legal',const [
+    ('Contacto','/contacto/'),('Política de privacidad','/privacidad/'),('Términos y condiciones','/terminos/'),
+    ('Información legal y registro','/aviso-legal/'),('Cookies','/cookies/')
+   ],first:[
+    link('Contáctanos por WhatsApp',()=>showWhatsApp(c),icon:const WhatsAppMark()),
+    link('Contactos oficiales',()=>_contacts(c),icon:const Icon(Icons.contact_phone_outlined,size:20))
+   ]);
+   Widget pair(Widget a,Widget b)=>Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Expanded(child:a),const SizedBox(width:18),Expanded(child:b)]);
+   return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:1560),child:Padding(
+     padding:EdgeInsets.symmetric(horizontal:pad,vertical:wide?24:13),
+     child:wide?Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Expanded(flex:30,child:identity),const SizedBox(width:24),Expanded(flex:21,child:explore),
+      const SizedBox(width:18),Expanded(flex:22,child:services),const SizedBox(width:18),Expanded(flex:27,child:legal)
+     ]):small?Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[identity,gap(6),explore,services,legal]):
+      Column(children:[pair(identity,explore),gap(14),pair(services,legal)])
+    ))),
+    ColoredBox(color:const Color(0xff051e34),child:Padding(padding:EdgeInsets.symmetric(horizontal:pad,vertical:10),child:Wrap(
+     alignment:WrapAlignment.spaceBetween,crossAxisAlignment:WrapCrossAlignment.center,runSpacing:5,spacing:12,children:[
+      const UmaLabel('Empresa registrada en Guinea Ecuatorial · MULTISERVICIOS VERO, S.L. · R.I. 64093',style:TextStyle(fontSize:12,color:Colors.white70)),
+      Text('© ${DateTime.now().year} Un Millón de Anuncios · ${umaLocalize(c,'Todos los derechos reservados.')}',style:const TextStyle(fontSize:12))
+     ])))
+   ]);
+  })
+ ));
+}
+Widget socialBar157(BuildContext c)=>SizedBox(height:42,child:ListView.separated(scrollDirection:Axis.horizontal,shrinkWrap:true,itemCount:socialLinks.length,separatorBuilder:(_,i)=>const SizedBox(width:2),itemBuilder:(_,i){
+ final a=socialLinks[i];
+ return Tooltip(message:a.$2,child:InkWell(onTap:()=>openLink(c,Uri.parse(a.$3)),child:SizedBox(width:40,child:Center(child:a.$2=='WhatsApp'?const WhatsAppMark():SocialMark(name:a.$2,icon:a.$1,color:a.$4)))));
+}));
+const _pictures157='https://unmillondeanuncios.online/wp-content/plugins/uma-flutter-2027/pics/';
+Widget categoryPhoto(String id,{double? height,double? width}){
+ const photos={'48','427','437','724','37','92','415','86','82','19','26','32','78','374','12','54','100','59','70','42','63','74','364','406','2'};
+ final name=photos.contains(id)?'c$id':id=='294'?'services':'categories';
+ return assetPicture('$_pictures157$name.webp',width:width,height:height,fit:BoxFit.cover);
 }
 class SectionPromo extends StatelessWidget{
  final String kind;final void Function(String) route;final bool online;const SectionPromo({super.key,required this.kind,required this.route,required this.online});
@@ -134,12 +283,12 @@ class SectionPromo extends StatelessWidget{
  'jobs'=>('Empleos','images/visual-sections-v2026/uma-empleos-v2026-final.webp',Icons.work_outline),
  'directories'=>('Directorios','images/visual-sections-v2026/uma-directorios-v2026-final.webp',Icons.storefront_outlined),
  'community'=>('Comunidad de WhatsApp','uma-apps43/campanas/atencion-guinea-comunidad.webp',Icons.chat_outlined),
- _=>('Categorías','images/uma-hero-ofertas.jpg',Icons.grid_view_rounded)};
+ 'publish'=>('Publicar anuncio','',Icons.add_circle_outline),'marketing'=>('Publicidad y planes','',Icons.campaign_outlined),'services'=>('Servicios','',Icons.business_center_outlined),_=>('Categorías','images/uma-hero-ofertas.jpg',Icons.grid_view_rounded)};
  return LayoutBuilder(builder:(c,co){
  final h=(co.maxWidth*.322).clamp(106.0,286.0).toDouble();
  return ClipRRect(borderRadius:BorderRadius.circular(16),child:SizedBox(width:double.infinity,height:h,child:Stack(fit:StackFit.expand,children:[
  const ColoredBox(color:navy),
- if(online)assetPicture('https://unmillondeanuncios.online/wp-content/themes/uma2268/assets/'+a.$2,height:h,width:double.infinity,fit:BoxFit.cover,semanticLabel:a.$1),
+ if(online)Align(alignment:Alignment.centerRight,child:SizedBox(width:h*1.60,child:IgnorePointer(child:assetPicture('$_pictures157$kind.webp',height:h,width:double.infinity,fit:BoxFit.contain,semanticLabel:a.$1)))),
  const DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(colors:[Color(0xeb082746),Color(0x06082746)],begin:Alignment.centerLeft,end:Alignment.centerRight))),
  Align(alignment:Alignment.centerLeft,child:Padding(padding:const EdgeInsets.symmetric(horizontal:24),child:Row(mainAxisSize:MainAxisSize.min,children:[Icon(a.$3,color:Colors.white,size:28),const SizedBox(width:9),Flexible(child:UmaLabel(a.$1,style:TextStyle(color:Colors.white,fontSize:h>180?34:19,fontWeight:FontWeight.bold)))])))
  ])));});
@@ -150,11 +299,18 @@ class CampaignGroups extends StatelessWidget{
  const CampaignGroups({super.key,required this.s,required this.route});
  @override Widget build(BuildContext c){
  if(s.squareAds.isEmpty&&s.wideAds.isEmpty)return const SizedBox.shrink();
- return LayoutBuilder(builder:(c,co)=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
- heading('Campañas y oportunidades'),gap(7),
- if(s.squareAds.isNotEmpty)_Rotator(key:const ValueKey('squares'),s:s,items:s.squareAds,count:(co.maxWidth/180).floor().clamp(3,7).toInt(),square:true,route:route),
- if(s.wideAds.isNotEmpty)_Rotator(key:const ValueKey('panoramas'),s:s,items:s.wideAds,count:1,square:false,route:route)
- ]));
+
+ return LayoutBuilder(builder:(c,co){
+  final paired=co.maxWidth>=860&&s.wideAds.isNotEmpty&&s.squareAds.isNotEmpty;
+  final count=paired?s.squareAds.length.clamp(1,4).toInt():(co.maxWidth/180).floor().clamp(3,7).toInt();
+  final squares=_Rotator(key:const ValueKey('squares'),s:s,items:s.squareAds,count:count,square:true,route:route);
+  final wide=_Rotator(key:const ValueKey('panoramas'),s:s,items:s.wideAds,count:1,square:false,route:route);
+  return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+   heading('Campañas y oportunidades'),gap(7),
+   if(paired)Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Expanded(flex:3,child:wide),const SizedBox(width:10),Expanded(flex:count,child:squares)])
+   else ...[if(s.wideAds.isNotEmpty)wide,if(s.squareAds.isNotEmpty)squares]
+  ]);
+ });
  }
 }
 class _Rotator extends StatefulWidget{

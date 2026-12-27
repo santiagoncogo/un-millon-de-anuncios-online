@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import androidx.credentials.CredentialManager
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialInterruptedException
 import androidx.credentials.exceptions.NoCredentialException
 import androidx.credentials.exceptions.GetCredentialProviderConfigurationException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
@@ -140,6 +141,8 @@ class MainActivity : FlutterActivity() {
                     result.error("GOOGLE_CANCELLED", "Acceso cancelado", null)
                 } catch (_: NoCredentialException) {
                     result.error("GOOGLE_NO_CREDENTIAL", "Cuenta Google no disponible", null)
+                } catch (_: GetCredentialInterruptedException) {
+                    result.error("GOOGLE_INTERRUPTED", "Acceso interrumpido", null)
                 } catch (_: GetCredentialProviderConfigurationException) {
                     result.error("GOOGLE_CONFIGURATION", "Proveedor de credenciales no disponible", null)
                 } catch (_: Exception) {

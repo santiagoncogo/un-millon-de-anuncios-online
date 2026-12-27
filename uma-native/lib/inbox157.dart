@@ -1,0 +1,214 @@
+part of 'main.dart';
+
+const _inboxApi157='/wp-json/uma-flutter/v1/inbox';
+final _eventId157=RegExp(r'^[a-f0-9]{64}$');
+
+class _Views157 {
+ final guest=<String>{};
+ final pending=<String>{};
+ int generation=-1;
+ bool syncing=false;
+}
+final _storeViews157=Expando<_Views157>();
+_Views157 _views157(UmaStore store){
+ final v=_storeViews157[store]??_Views157();
+ _storeViews157[store]=v;
+ if(v.generation!=store.account.sessionRevision){
+   v.pending.clear();
+   v.generation=store.account.sessionRevision;
+ }
+ return v;
+}
+
+Future<void> seenListing157(UmaStore store,Listing listing) async {
+ if(!listing.live||listing.transportService||!validRecordId(listing.id))return;
+ final v=_views157(store);
+ if(!store.account.connected){
+   v.guest.add(listing.id);
+   if(v.guest.length>250)v.guest.remove(v.guest.first);
+   return;
+ }
+ if(store.account.seenListingIds.contains(listing.id))return;
+ v.pending.add(listing.id);
+ if(v.pending.length>250)v.pending.remove(v.pending.first);
+ await _syncViews157(store);
+}
+
+Future<void> _syncViews157(UmaStore store) async {
+ final a=store.account,v=_views157(store),g=a.sessionRevision,owner=txt(a.profile['id']);
+ if(v.syncing||!a.sameSession(g,owner))return;
+ v.syncing=true;
+ try{
+   while(v.pending.isNotEmpty&&a.sameSession(g,owner)){
+     final id=v.pending.first;
+     try{
+       final result=await a.call('POST',_inboxApi157,body:{'seen':id});
+       if(!a.sameSession(g,owner)||txt(result['user_id'])!=owner||txt(result['seen'])!=id)return;
+       v.pending.remove(id);
+       a.seenListingIds.add(id);
+       a.changed();
+     }on ApiFailure catch(e){
+       if(!a.sameSession(g,owner)||e.status!=404)return;
+       v.pending.remove(id);
+     }
+   }
+ }catch(_){/* Retry when opening the inbox or another listing. */}
+ finally{v.syncing=false;}
+}
+
+List<Listing> unseen157(UmaStore s){
+ final v=_views157(s);
+ final hidden=s.account.connected?{...s.account.seenListingIds,...v.pending}:v.guest.toSet();
+ return s.listings.where((l)=>l.live&&!l.transportService&&validRecordId(l.id)&&hidden.add(l.id)).take(8).toList();
+}
+
+String noticeTarget157(Obj n,List<Listing> items){
+ if(n['moderation']==true)return '/panel-admin-publicaciones/';
+ final id=txt(n['post_id']);
+ if(validRecordId(id)){
+   for(final l in items){
+     if(l.id==id&&l.live)return '/anuncios/?id=$id'+(l.transportService?'&type=transport':'');
+   }
+   if(n['listing']==true)return '/anuncios/?id=$id';
+ }
+ final route=umaNotificationPath(txt(n['href']),items);
+ if(route!='/notificaciones/')return route;
+ final kind=txt(n['context']).toLowerCase();
+ if(kind.contains('transport'))return '/transporte/';
+ if(kind.contains('job')||kind.contains('empleo'))return '/empleos/';
+ if(kind.contains('director'))return '/directorios/';
+ return '/mi-cuenta/';
+}
+
+int unread157(AccountSession a)=>a.connected?a.notices.where((n)=>n['read']!=true).length:0;
+
+class Bell157 extends StatelessWidget {
+ final UmaStore s;
+ final VoidCallback onTap;
+ final bool dark;
+ const Bell157({super.key,required this.s,required this.onTap,required this.dark});
+ @override Widget build(BuildContext context)=>ListenableBuilder(listenable:s.account,builder:(c,_){
+   final count=unread157(s.account);
+   return IconButton(tooltip:umaLocalize(c,'Notificaciones'),onPressed:onTap,icon:Badge.count(
+     count:count,isLabelVisible:count>0,child:Icon(Icons.notifications_none_rounded,color:dark?Colors.white:navy)));
+ });
+}
+
+Future<void> showInbox157(BuildContext context,UmaStore s,ValueChanged<String> route) async {
+ final result=await showGeneralDialog<String>(
+   context:context,barrierDismissible:true,
+   barrierLabel:MaterialLocalizations.of(context).modalBarrierDismissLabel,
+   transitionDuration:MediaQuery.disableAnimationsOf(context)?Duration.zero:const Duration(milliseconds:260),
+   transitionBuilder:(c,animation,_,child)=>SlideTransition(
+     position:Tween<Offset>(begin:const Offset(0,-1),end:Offset.zero)
+       .chain(CurveTween(curve:Curves.easeOutCubic)).animate(animation),child:child),
+   pageBuilder:(c,_,__)=>SafeArea(child:Align(alignment:Alignment.topCenter,
+     child:Padding(padding:const EdgeInsets.all(8),child:ConstrainedBox(
+       constraints:BoxConstraints(maxWidth:540,maxHeight:MediaQuery.sizeOf(c).height*.86),
+       child:Material(clipBehavior:Clip.antiAlias,borderRadius:BorderRadius.circular(22),child:Notices(s:s)))))));
+ if(context.mounted&&result!=null)route(result);
+}
+
+class Notices extends StatefulWidget {
+ final UmaStore s;
+ const Notices({super.key,required this.s});
+ @override State<Notices> createState()=>_NoticesState();
+}
+class _NoticesState extends State<Notices>{
+ bool loading=false,writing=false,failed=false;
+ @override void initState(){
+   super.initState();
+   if(widget.s.account.connected)unawaited(reload());
+ }
+ Future<void> reload()async{
+   if(loading||!widget.s.account.connected)return;
+   setState(()=>loading=true);
+   await _syncViews157(widget.s);
+   await widget.s.account.refreshNotices(afterCurrent:true);
+   if(mounted)setState(()=>loading=false);
+ }
+ Future<void> mark(Iterable<Obj> rows)async{
+   final a=widget.s.account,g=a.sessionRevision,owner=txt(a.profile['id']);
+   if(writing||!a.sameSession(g,owner))return;
+   final ids=rows.where((r)=>r['read']!=true).map((r)=>txt(r['id'])).toSet();
+   if(ids.isEmpty)return;
+   setState((){writing=true;failed=false;});
+   try{
+     if(ids.every(_eventId157.hasMatch)){
+       final receipt=await a.call('POST',_inboxApi157,body:{'ids':ids.toList()});
+       if(!a.sameSession(g,owner))return;
+       if(txt(receipt['user_id'])!=owner||receipt['read'] is! List||!(receipt['read'] as List).toSet().containsAll(ids)){
+         throw const FormatException('Invalid receipt');
+       }
+     }else if(ids.every((id)=>RegExp(r'^[0-9]+$').hasMatch(id))){
+       await a.call('POST','$win/notice-reads',body:{'ids':ids.toList()});
+     }else{throw const FormatException('Invalid event');}
+     await a.refreshNotices(afterCurrent:true);
+     if(a.sameSession(g,owner)&&a.notices.any((n)=>ids.contains(txt(n['id']))&&n['read']!=true))failed=true;
+   }catch(_){
+     if(a.sameSession(g,owner)){failed=true;await a.refreshNotices(afterCurrent:true);}
+   }finally{if(mounted)setState(()=>writing=false);}
+ }
+ String stamp(BuildContext c,Obj n){
+   final date=DateTime.tryParse(txt(n['date']??n['created_at']))?.toLocal();
+   if(date==null)return '';
+   final f=MaterialLocalizations.of(c);
+   return '${f.formatMediumDate(date)} · ${f.formatTimeOfDay(TimeOfDay.fromDateTime(date))}';
+ }
+ Widget thumb(String src,IconData fallback)=>SizedBox.square(dimension:44,
+   child:validSite(src)?ClipRRect(borderRadius:BorderRadius.circular(9),child:assetPicture(src,height:44,width:44,fit:BoxFit.cover)):
+     Icon(fallback,color:green));
+ Widget event(BuildContext c,Obj n,List<Listing> items){
+   final read=n['read']==true;
+   return ListTile(
+     tileColor:read?null:green.withAlpha(18),
+     contentPadding:const EdgeInsets.symmetric(horizontal:8,vertical:4),
+     leading:thumb(txt(n['thumb']),read?Icons.notifications_none:Icons.notifications_active_outlined),
+     title:Text(clean(n['title']),style:TextStyle(fontWeight:read?FontWeight.w500:FontWeight.bold)),
+     subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+       if(clean(n['body']).isNotEmpty)Text(clean(n['body'])),
+       Text(stamp(c,n),style:Theme.of(c).textTheme.labelSmall),
+     ]),
+     trailing:read?const Icon(Icons.done_all,color:green):IconButton(
+       tooltip:umaLocalize(c,'Marcar leído'),onPressed:writing?null:()=>mark([n]),icon:const Icon(Icons.mark_email_read_outlined)),
+     onTap:writing?null:(){
+       if(!read)unawaited(mark([n]));
+       Navigator.pop(c,noticeTarget157(n,items));
+     });
+ }
+ @override Widget build(BuildContext context)=>ListenableBuilder(listenable:widget.s,builder:(c,_){
+   final s=widget.s,a=s.account,unread=unread157(a),fresh=unseen157(s),items=s.allListings;
+   return Column(children:[
+     Padding(padding:const EdgeInsetsDirectional.only(start:16,top:6,end:4),child:Row(children:[
+       const Expanded(child:UmaLabel('Tus notificaciones',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold))),
+       if(a.connected)IconButton(tooltip:umaLocalize(c,'Actualizar avisos'),onPressed:loading||writing?null:reload,icon:const Icon(Icons.refresh)),
+       IconButton(key:const ValueKey('close-inbox'),tooltip:MaterialLocalizations.of(c).closeButtonTooltip,onPressed:()=>Navigator.pop(c),icon:const Icon(Icons.close))
+     ])),
+     if(loading||writing)const LinearProgressIndicator(minHeight:2),
+     Expanded(child:RefreshIndicator(onRefresh:reload,child:ListView(padding:const EdgeInsets.fromLTRB(10,8,10,24),physics:const AlwaysScrollableScrollPhysics(),children:[
+       if(!a.connected)panel(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+         const UmaLabel('Conecta tu cuenta para consultar los avisos reales de tus anuncios, solicitudes y servicios.'),gap(10),
+         FilledButton.icon(onPressed:()=>Navigator.pop(c,'/perfil/'),icon:const Icon(Icons.person_outline),label:const UmaLabel('Ir a Mi cuenta'))
+       ])),
+       if(a.connected)...[
+         Wrap(crossAxisAlignment:WrapCrossAlignment.center,children:[
+           const UmaLabel('Sin leer',style:TextStyle(fontWeight:FontWeight.bold)),Text(' · $unread  '),
+           if(unread>0)TextButton.icon(onPressed:writing?null:()=>mark(a.notices),icon:const Icon(Icons.done_all),label:const UmaLabel('Marcar todas como leídas'))
+         ]),
+         if(failed)const UmaLabel('No se pudo confirmar la lectura. Inténtalo de nuevo.'),
+         if(a.noticeStatus.isNotEmpty)UmaLabel(a.noticeStatus),
+         if(!loading&&a.notices.isEmpty)empty('No hay avisos disponibles.',icon:Icons.notifications_none),
+         for(final n in a.notices.reversed)event(c,n,items),
+       ],
+       if(isAndroid)...[gap(),const PublicPushSettings()],
+       if(fresh.isNotEmpty)...[
+         const Divider(height:24),
+         const UmaLabel('Anuncios recientes que aún no has visto',style:TextStyle(fontWeight:FontWeight.bold)),
+         for(final l in fresh)ListTile(contentPadding:EdgeInsets.zero,leading:thumb(l.images.isEmpty?'':l.imageUrl(l.images.first),Icons.image_outlined),
+           title:Text(l.title),subtitle:Text([l.city,l.price].where((x)=>x.isNotEmpty).join(' · ')),
+           onTap:()=>Navigator.pop(c,'/anuncios/?id=${l.id}')),
+       ]
+     ])))
+   ]);
+ });
+}

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: UMA Flutter 2027
  * Description: Interfaz unificada Flutter y borrado reversible de anuncios propios.
- * Version: 2.0.13.4
+ * Version: 2.0.14
  */
 defined('ABSPATH') || exit;
 require_once __DIR__.'/extensions.php';
@@ -10,8 +10,10 @@ require_once __DIR__.'/jobs.php';
 require_once __DIR__.'/campaigns.php';
 require_once __DIR__.'/profile.php';
 require_once __DIR__.'/mobility.php';
+require_once __DIR__.'/inbox157.php';
 require_once __DIR__.'/directory.php';
 require_once __DIR__.'/reactions.php';
+require_once __DIR__.'/updates157.php';
 add_action('template_redirect', function () {
     $route=uma156_route();
     if ($route==='')return;
@@ -170,6 +172,34 @@ function uma_flutter_account_token($user,$web) {
     $r=new WP_REST_Response(['token'=>$token,'expires_at'=>$rec['expires'],'profile'=>uma_windows_profile($user)]);
     $r->header('Cache-Control','private, no-store');return $r;
 }
+// Generate a fresh social nonce in the active browser session, including
+// after logout. The target is always the theme's own Google handler.
+function uma_flutter_google_start() {
+    nocache_headers();
+    if(!uma_flutter_origin_ok() || (($_SERVER['HTTP_SEC_FETCH_SITE']??'')!=='same-origin' && !wp_get_referer()) ||
+        !function_exists('uma1500_social_start_url') || !function_exists('uma1500_social_configured') || !uma1500_social_configured('google')){
+        wp_die('Google no disponible.', '', ['response'=>403]);
+    }
+    // Never turn an uncomplicated login into an account-link operation.
+    if(is_user_logged_in())wp_die('Ya tienes una sesión activa. Vuelve a UMA.', '', ['response'=>409]);
+    $window=$_GET['uma_window']??'';
+    if(!is_string($window)||!preg_match('/^[a-f0-9]{32}$/D',$window))wp_die('Solicitud no válida.', '', ['response'=>400]);
+    $url=html_entity_decode(uma1500_social_start_url('google'),ENT_QUOTES,'UTF-8');
+    wp_safe_redirect(add_query_arg('uma_window',$window,$url));
+    exit;
+}
+add_action('admin_post_nopriv_uma_flutter_google_start','uma_flutter_google_start');
+add_action('admin_post_uma_flutter_google_start','uma_flutter_google_start');
+// The theme uses wp_safe_redirect for PKCE. Permit only Google's exact host
+// for the verified anonymous Google start handler, never for other redirects.
+add_filter('allowed_redirect_hosts',static function($hosts,$host){
+    if($host==='accounts.google.com' && doing_action('admin_post_nopriv_uma1500_social_start') &&
+       ($_GET['provider']??'')==='google' && is_string($_GET['_wpnonce']??null) &&
+       wp_verify_nonce(wp_unslash($_GET['_wpnonce']),'uma1500_social_start_google')){
+        $hosts[]='accounts.google.com';
+    }
+    return $hosts;
+},10,2);
 add_action('wp_ajax_uma_flutter_session_nonce',function(){
     nocache_headers();header('Cache-Control: private, no-store');
     if (!uma_flutter_origin_ok() || !is_user_logged_in()) wp_send_json(['success'=>false],401);
@@ -192,18 +222,33 @@ add_action('rest_api_init',function(){
                 $user=$str('usuario');
                 if($action==='recover'){
                     if(!$user||strlen($user)>254)return new WP_Error('uma_fields','Revisa los campos.',['status'=>400]);
-                    if (function_exists('mv_find_user_by_identifier')) {
-                        $found=mv_find_user_by_identifier($user);
-                        if($found instanceof WP_User) $user=$found->user_login;
+                    // Keep the same response for unknown or mail-less accounts.
+                    // Never send a reset to a partial phone match or synthetic address.
+                    $found=get_user_by(is_email($user)?'email':'login',$user);
+                    if(!$found && function_exists('mv_find_user_by_identifier') && preg_match('/^\+?[0-9 ()-]{6,24}$/D',$user)){
+                        $candidate=mv_find_user_by_identifier($user);
+                        if($candidate instanceof WP_User){
+                            $digits=static function($v){
+                                $n=preg_replace('/[^0-9]/','',(string)$v);
+                                return preg_replace('/^(?:00)?240(?=[0-9]{9}$)/','',$n);
+                            };
+                            $wanted=$digits($user);
+                            foreach(['mv_phone','telefono','billing_phone','phone','mv_whatsapp','whatsapp','phone_number'] as $field){
+                                if(strlen($wanted)>=6 && $digits(get_user_meta($candidate->ID,$field,true))===$wanted){$found=$candidate;break;}
+                            }
+                        }
                     }
-                    retrieve_password($user);
+                    if($found instanceof WP_User && is_email($found->user_email) && !preg_match('/\.local$/i',$found->user_email)){
+                        $sent=retrieve_password($found->user_login);
+                        if(is_wp_error($sent))do_action('uma_flutter_recovery_error',$sent->get_error_code());
+                    }
                     $out=new WP_REST_Response(['success'=>true]);$out->header('Cache-Control','private, no-store');return $out;
                 }
                 $password=isset($data['password'])&&is_string($data['password'])?$data['password']:'';
                 if(!$password||strlen($password)>256)return new WP_Error('uma_fields','Revisa los campos.',['status'=>400]);
                 if($action==='register'){
                     $name=$str('nombre');$phone=$str('telefono');$email=$str('email');
-                    if(($data['consent']??false)!==true||strlen($password)<8||strlen($name)<2||strlen($name)>150||!preg_match('/^\+?[0-9 ()-]{6,24}$/D',$phone)||($email!==''&&(!is_email($email)||strlen($email)>254)))
+                    if(($data['consent']??false)!==true||strlen($password)<8||strlen($name)<2||strlen($name)>150||!preg_match('/^\+?[0-9 ()-]{6,24}$/D',$phone)||!preg_match('/^[0-9]{6,15}$/D',preg_replace('/[^0-9]/','',$phone))||($email!==''&&(!is_email($email)||strlen($email)>254)))
                         return new WP_Error('uma_fields','Revisa los campos.',['status'=>400]);
                     $route='/msv/v1/registro';$fields=['nombre'=>$name,'telefono'=>$phone,'email'=>$email,'password'=>$password];
                 }else{

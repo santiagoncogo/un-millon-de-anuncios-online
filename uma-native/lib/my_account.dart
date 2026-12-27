@@ -80,7 +80,7 @@ class _AccountBodyState extends State<_AccountBody>{
  Future<void> edit()async{
   if(!current||saving||self['edit']!=true)return;
   final saved=await showDialog<Obj>(context:context,useRootNavigator:false,builder:(d)=>_SelfEditor(a:a,owner:widget.owner,initial:self));
-  if(saved==null||!current||!accountReceiptFor(saved,widget.owner))return;
+  if(!mounted||saved==null||!current||!accountReceiptFor(saved,widget.owner))return;
   revision++;
   setState(()=>self=saved);
   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:UmaLabel('Perfil actualizado')));
@@ -96,10 +96,10 @@ class _AccountBodyState extends State<_AccountBody>{
   setState(()=>saving=true);
   try{
    await a.trashListing(id);
-   if(!current)return;
+   if(!mounted||!current)return;
    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:UmaLabel('Anuncio retirado')));
    await Future.wait([s.refresh(force:true),loadProfile()]);
-  }catch(_){if(current)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:UmaLabel('No se confirmó la retirada.')));}
+  }catch(_){if(mounted&&current)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:UmaLabel('No se confirmó la retirada.')));}
   finally{if(current)setState(()=>saving=false);}
  }
  Widget profile(BuildContext c){

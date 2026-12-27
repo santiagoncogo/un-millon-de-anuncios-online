@@ -24,8 +24,8 @@ void main(){
   for(final key in primaryKeys){expect(find.byKey(ValueKey('nav-$key')),findsOneWidget);expect(tester.getRect(find.byKey(ValueKey('nav-$key'))).width,greaterThanOrEqualTo(48));}
   expect(find.byKey(const ValueKey('status-ribbon')),findsOneWidget);
   expect(find.byKey(const ValueKey('static-ad-slot')),findsOneWidget);
-  expect(find.byTooltip('Notificaciones'),findsNothing);await tester.tap(find.byTooltip('Más opciones').first);await tester.pumpAndSettle();await tester.tap(find.byKey(const ValueKey('open-notices')));await tester.pumpAndSettle();
-  expect(find.text('Tus notificaciones'),findsOneWidget);
+  expect(find.byTooltip('Notificaciones'),findsOneWidget);await tester.tap(find.byTooltip('Notificaciones').first);await tester.pumpAndSettle();
+  expect(find.text('Tus notificaciones'),findsOneWidget);await tester.tap(find.byKey(const ValueKey('close-inbox')));await tester.pumpAndSettle();
   expect(find.byKey(const ValueKey('static-ad-slot')),findsOneWidget);
   expect(find.byKey(const ValueKey('nav-home')),findsOneWidget);
   await tester.tap(find.byKey(const ValueKey('nav-home')));await tester.pumpAndSettle();

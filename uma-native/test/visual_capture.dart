@@ -52,7 +52,7 @@ void main(){
     final png=await image.toByteData(format:ui.ImageByteFormat.png);
     image.dispose();
     Directory('visual').createSync(recursive:true);
-    return File('visual/UMA-c156-$name.png').writeAsBytesSyncAndCount(png!);
+    return File('visual/UMA-c157-$name.png').writeAsBytesSyncAndCount(png!);
    });
    expect(result,greaterThan(3500));
   }

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show WidgetsBinding, AppLifecycleState;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'account.dart';
@@ -79,19 +80,34 @@ bool transportMatches(Listing listing,String type,String origin,String destinati
  return hasWords(originText,origin)&&hasWords(destinationText.isEmpty?'${listing.title} ${listing.description}':destinationText,destination);
 }
 
+// Fast probes read four opaque public markers. Private account refreshes
+// and the campaign schedule run on their own, slower cadence.
+const publicRevisionPath='/wp-json/uma-flutter/v1/revisions';
+Map<String,String> publicRevisions(Obj envelope){
+ final data=obj(envelope['data']);
+ const groups=['listings','transport','campaigns','categories'];
+ if(envelope['success']!=true||groups.any((k)=>data[k] is! String||!RegExp(r'^[a-f0-9]{32}$').hasMatch(txt(data[k])))){
+  throw const FormatException('Invalid public revisions');
+ }
+ return {for(final k in groups)k:txt(data[k])};
+}
+Duration publicSyncInterval(int failures)=>Duration(seconds:const [4,8,16,32,60][failures.clamp(0,4).toInt()]);
+
 class PublicApi {
  final http.Client client;
  PublicApi([http.Client? client]):client=client??http.Client();
  Future<Obj> get(String path,{Map<String,String>? query}) async {
-  if(!RegExp(r'^/wp-json/uma/v1/(listings(?:/\d+)?|directories|categories|plans|featured|public-metrics|advertising|reviews|comments|reactions/\d+|app/config|transport/live|transport/gps/nearby)$|^/wp-json/uma-flutter/v1/(?:transport/services(?:/\d+)?|transport/options|community|campaigns|jobs(?:/talent)?|publication/categories|page)$|^/wp-json/uma/v2/transport/routes$|^/wp-json/uma-offline/v[12]/(catalog|version|capabilities)$').hasMatch(path))throw StateError('Recurso no permitido');
-  final uri=Uri.https(host,path,query);final request=http.Request('GET',uri)..followRedirects=false..headers['Accept']='application/json'..headers['Cache-Control']='no-cache';
-  final res=await client.send(request).timeout(const Duration(seconds:15));if(res.statusCode!=200){await res.stream.drain<void>();throw StateError('HTTP ${res.statusCode}');}
-  final chunks=<int>[];await for(final c in res.stream.timeout(const Duration(seconds:15))){if(chunks.length+c.length>2500000)throw const FormatException('Respuesta demasiado grande');chunks.addAll(c);}
+  if(!RegExp(r'^/wp-json/uma/v1/(listings(?:/\d+)?|directories|categories|plans|featured|public-metrics|advertising|reviews|comments|reactions/\d+|app/config|transport/live|transport/gps/nearby)$|^/wp-json/uma-flutter/v1/(?:transport/services(?:/\d+)?|transport/options|community|campaigns|revisions|jobs(?:/talent)?|publication/categories|page)$|^/wp-json/uma/v2/transport/routes$|^/wp-json/uma-offline/v[12]/(catalog|version|capabilities)$').hasMatch(path))throw StateError('Recurso no permitido');
+  final uri=Uri.https(host,path,query);final request=http.Request('GET',uri)..followRedirects=false..headers['Accept']='application/json';
+  if(path!=publicRevisionPath)request.headers['Cache-Control']='no-cache';
+  final res=await client.send(request).timeout(Duration(seconds:path==publicRevisionPath?5:15));if(res.statusCode!=200){await res.stream.drain<void>().timeout(const Duration(seconds:5));throw StateError('HTTP ${res.statusCode}');}
+  final chunks=<int>[];await for(final c in res.stream.timeout(Duration(seconds:path==publicRevisionPath?5:15))){if(chunks.length+c.length>(path==publicRevisionPath?1024:2500000))throw const FormatException('Respuesta demasiado grande');chunks.addAll(c);}
   final decoded=jsonDecode(utf8.decode(chunks));if(path=='/wp-json/uma/v2/transport/routes'&&decoded is List){if(decoded.any((x)=>x is! Map))throw const FormatException('Rutas no válidas');return {'items':objs(decoded)};}final json=obj(decoded);if(json.isEmpty||json['success']==false)throw const FormatException('Respuesta no válida');return json;
  }
- Future<List<Listing>> listings({bool transport=false}) async {
+ Future<List<Listing>> listings({bool transport=false,bool Function()? canContinue}) async {
   var all=<String,Listing>{};int? total;
   for(int page=1;page<=20;page++){
+   if(canContinue?.call()==false)throw StateError('Paused');
    final envelope=await get(transport?'/wp-json/uma-flutter/v1/transport/services':'/wp-json/uma/v1/listings',query:{'per_page':'24','page':'$page'}); final body=obj(envelope['data']);if(body['items'] is! List)throw const FormatException('Catálogo incompleto');
    final pg=obj(body['pagination']);if(pg['page']!=page||pg['has_next'] is! bool)throw const FormatException('Paginación no válida');
    final t=pg['total'];if(t is! int || t<0 || (total!=null&&total!=t))throw const FormatException('Catálogo cambió durante la consulta');total=t;
@@ -108,12 +124,44 @@ class UmaStore extends ChangeNotifier {
  UmaStore({PublicApi? api,AccountSession? account}):api=api??PublicApi(),account=account??AccountSession(){this.account.addListener(_accountChanged);}
  String _draftScope='guest';
  void _accountChanged(){final next=account.connected&&account.profile['id']!=null?'user.${account.profile['id']}':'guest';if(next!=_draftScope){_draftScope=next;draft={};unawaited(_loadDraft(next));}notifyListeners();}
- Future<void> _loadDraft(String scope)async{try{String? stored=await secure.read(key:'uma.native.private.draft.$scope');if(stored==null&&scope=='guest'){stored=await secure.read(key:'uma.native.private.draft');if(stored!=null)await secure.write(key:'uma.native.private.draft.guest',value:stored);}final result=obj(jsonDecode(stored??'{}'));if(_draftScope==scope){draft=result;notifyListeners();}}catch(_){}}
+ Future<void> _loadDraft(String scope)async{try{String? stored=await secure.read(key:'uma.native.private.draft.$scope');if(stored==null&&scope=='guest'){stored=await secure.read(key:'uma.native.private.draft');if(stored!=null)await secure.write(key:'uma.native.private.draft.guest',value:stored);}final result=obj(jsonDecode(stored??'{}'));if(!_disposed&&_draftScope==scope){draft=result;notifyListeners();}}catch(_){}}
  List<Obj> squareAds=[],wideAds=[];Obj catalog={},metrics={};List<Obj> advertising=[];List<Listing> listings=[],transportListings=[];bool transportAvailable=false;
  List<Listing> get allListings=>{for(final l in [...listings,...transportListings])l.id:l}.values.toList();
  Set<String> _guestFavorites={};
  Set<String> get favorites=>account.connected?account.remoteFavorites:_guestFavorites;
- bool background=false;String lang='es';bool dark=false,loading=false,ready=false,online=false;
+ bool _background=false,_networkLost=false,_autoSync=false;
+ bool get background=>_background;
+ bool get _foreground=>!_disposed&&!_background&&!_networkLost;
+ set background(bool value){
+  if(_background==value)return;
+  _background=value;
+  if(value){retry?.cancel();}else{_scheduleProbe();}
+ }
+ int _failures=0;
+ final Map<String,String> _seen={};
+ final Map<String,DateTime> _checked={},_retryAfter={};
+ bool _due(String group,String? marker,Duration lifetime,bool force){
+  if(force)return true;
+  final now=DateTime.now();
+  if(_retryAfter[group]?.isAfter(now)==true)return false;
+  final at=_checked[group];
+  return at==null||now.isBefore(at)||now.difference(at)>=lifetime||(marker!=null&&_seen[group]!=marker);
+ }
+ void _record(String group,String? marker,bool success){
+  if(!success){_retryAfter[group]=DateTime.now().add(const Duration(seconds:30));return;}
+  _retryAfter.remove(group);_checked[group]=DateTime.now();
+  if(marker!=null){_seen[group]=marker;}else{_seen.remove(group);}
+ }
+ void _scheduleProbe(){
+  retry?.cancel();
+  if(!_autoSync||!_foreground)return;
+  retry=Timer(publicSyncInterval(_failures),(){
+   if(!_foreground)return;
+   if(WidgetsBinding.instance.lifecycleState!=null&&WidgetsBinding.instance.lifecycleState!=AppLifecycleState.resumed){_scheduleProbe();return;}
+   unawaited(refresh(automatic:true));
+  });
+ }
+ String lang='es';bool dark=false,loading=false,ready=false,online=false;
  DateTime? lastSync;String message='Conectando al catálogo…';Obj draft={};
  late SharedPreferences prefs;
  final secure=const FlutterSecureStorage();
@@ -128,50 +176,148 @@ class UmaStore extends ChangeNotifier {
   // Private drafts are never saved in public cache or cleartext preferences.
   await _loadDraft('guest');
   try{final old=obj(jsonDecode(prefs.getString('uma.native.presentation.v1')??'{}'));final at=DateTime.tryParse(txt(old['at']));if(at!=null&&DateTime.now().difference(at)<const Duration(hours:12)){advertising=publicAds(old['ads']);metrics=obj(old['metrics']);}}catch(_){}
+  if(_disposed)return;
   ready=true;message=listings.isEmpty?'Sin catálogo local. Conéctate para actualizar.':'Mostrando copia local';notifyListeners();
-  if(synchronize){unawaited(account.restore());unawaited(refresh());retry=Timer.periodic(const Duration(seconds:45),(_){if(background)return;unawaited(refresh());});noticeRetry=Timer.periodic(const Duration(seconds:20),(_){if(background)return;if(account.connected)unawaited(account.refreshNotices());});network=Connectivity().onConnectivityChanged.listen((results){if(results.any((r)=>r!=ConnectivityResult.none)){unawaited(refresh(force:true));if(account.connected){unawaited(account.refreshNotices(afterCurrent:true));unawaited(account.refresh());}}else if(!_disposed){online=false;message='Sin conexión · copia local';notifyListeners();}},onError:(_){ });}
+  if(synchronize&&!_disposed){
+   _autoSync=true;unawaited(account.restore());
+   unawaited(refresh());
+   noticeRetry=Timer.periodic(const Duration(seconds:20),(_){
+    if(_foreground&&account.connected&&WidgetsBinding.instance.lifecycleState==AppLifecycleState.resumed)unawaited(account.refreshNotices());
+   });
+   network=Connectivity().onConnectivityChanged.listen((results){
+    if(_disposed)return;
+    final offline=!results.any((r)=>r!=ConnectivityResult.none);
+    if(_networkLost==offline)return; // ignore initial network and duplicate events
+    _networkLost=offline;
+    if(offline){retry?.cancel();online=false;message='Sin conexión · copia local';notifyListeners();}
+    else if(!background){_failures=0;_retryAfter.clear();unawaited(refresh(force:true));}
+   },onError:(_){});
+  }
  }
- Future<void> refresh({bool force=false}) {if(_disposed)return Future.value();if(_flight!=null){if(!force)return _flight!;return _queuedRefresh??=_flight!.then((_)=>refresh(force:true)).whenComplete(()=>_queuedRefresh=null);}return _flight=_refresh(force:force).whenComplete((){_flight=null;});}
- Future<void> _refresh({required bool force}) async {
-  if(account.connected||account.webRenewalPending)unawaited(account.refresh());
-  final presentation=refreshPresentation();final groups=refreshGroups();
-  final transport=refreshTransport();
-  loading=true;notifyListeners();
+ Future<void> refresh({bool force=false,bool automatic=false}){
+  if(!_foreground)return Future.value();
+  if(_flight!=null){
+   if(!force)return _flight!;
+   return _queuedRefresh??=_flight!.then((_)=>refresh(force:true)).whenComplete(()=>_queuedRefresh=null);
+  }
+  retry?.cancel();
+  return _flight=_refresh(force:force,automatic:automatic).whenComplete((){_flight=null;_scheduleProbe();});
+ }
+ Future<void> _refresh({required bool force,required bool automatic})async{
+  if(!automatic){loading=true;notifyListeners();}
+  final before=online,priorMessage=message;
+  final jobs=<Future<void>>[];
+  var changed=false;
   try{
-   String serverRevision='';
-   try{final v=await api.get('/wp-json/uma-offline/v1/version');final candidate=txt(v['revision']);if(RegExp(r'^[0-9a-f]{64}$').hasMatch(candidate))serverRevision=candidate;}catch(_){}
-   if(!force&&serverRevision.isNotEmpty&&serverRevision==revision&&lastSync!=null&&DateTime.now().difference(lastSync!)<const Duration(minutes:2)){listings=listings.where((l)=>l.live).toList();online=true;message='Catálogo al día';return;}
-   final next=await api.listings();final at=DateTime.now();
-   final encoded=jsonEncode({'at':at.toIso8601String(),'revision':serverRevision,'items':next.map((l)=>l.raw).toList()});
-   if(utf8.encode(encoded).length<=1800000){final saved=await prefs.setString('uma.native.public.v1',encoded);if(!saved)message='Catálogo actualizado · copia local no disponible';}
-   else {await prefs.remove('uma.native.public.v1');}
-   listings=next;lastSync=at;revision=serverRevision;online=true;message='Catálogo actualizado';
-  }catch(_){online=false;message=listings.isEmpty?'No se pudo conectar. Reintentar.':'Sin conexión al catálogo · datos guardados';}
-  finally{if(!_disposed)notifyListeners();await Future.wait([presentation,transport,groups]);loading=false;if(!_disposed)notifyListeners();}
+   Map<String,String>? marks;
+   try{marks=publicRevisions(await api.get(publicRevisionPath));}catch(_){}
+   if(!_foreground)return;
+   if(marks==null){if(_failures<4)_failures++;}else{_failures=0;}
+   if((account.connected||account.webRenewalPending)&&_due('account',null,const Duration(seconds:45),!automatic)){
+    _record('account',null,true);unawaited(account.refresh());
+   }
+   final promo=marks?['campaigns'];
+   if(_due('campaigns',promo,const Duration(minutes:1),force)){
+    jobs.add(refreshGroups().then((_)=>_record('campaigns',promo,_groupsOk)));
+   }
+   if(_due('presentation',promo,const Duration(minutes:1),force)){
+    jobs.add(refreshPresentation().then((_)=>_record('presentation',promo,_presentationOk)));
+   }
+   final mobility=marks?['transport'];
+   if(_due('transport',mobility,const Duration(minutes:2),force)){
+    jobs.add(refreshTransport().then((_)=>_record('transport',mobility,transportAvailable)));
+   }
+   final categoriesMarker=marks?['categories'];
+   if(_due('categories',categoriesMarker,const Duration(minutes:10),force)){
+    jobs.add(_updateCategories(categoriesMarker));
+   }
+   // A missed hook is reconciled periodically. The legacy endpoint is
+   // queried only on fallback, never alongside a successful fast probe.
+   var stamp=marks?['listings'];
+   if(stamp==null&&_due('legacy',null,const Duration(seconds:45),force)){
+    try{
+     final v=await api.get('/wp-json/uma-offline/v1/version');
+     final candidate=txt(v['revision']);
+     if(RegExp(r'^[a-f0-9]{64}$').hasMatch(candidate))stamp=candidate;
+    }catch(_){}
+    _record('legacy',null,true);
+   }
+   if(!_foreground)return;
+   final expired=listings.any((entry)=>!entry.live)||transportListings.any((entry)=>!entry.live);
+   if(expired){
+    listings=listings.where((l)=>l.live).toList();
+    transportListings=transportListings.where((l)=>l.live).toList();
+    changed=true;
+   }
+   if(!force&&stamp!=null&&stamp==revision&&lastSync!=null){
+    final age=DateTime.now().difference(lastSync!);
+    if(!age.isNegative&&age<(marks==null?const Duration(minutes:2):const Duration(minutes:10))){
+     online=true;if(!automatic||!before)message='Catálogo al día';return;
+    }
+   }
+   if(!_due('listings',stamp,marks==null?const Duration(minutes:2):const Duration(minutes:10),force))return;
+   final next=await api.listings(canContinue:()=>_foreground);final at=DateTime.now();
+   if(!_foreground)return;
+   listings=next;lastSync=at;revision=stamp??'';online=true;message='Catálogo actualizado';changed=true;
+   _record('listings',stamp,true);
+   try{
+    final encoded=jsonEncode({'at':at.toIso8601String(),'revision':revision,'items':next.map((l)=>l.raw).toList()});
+    if(utf8.encode(encoded).length<=1800000){
+     if(!await prefs.setString('uma.native.public.v1',encoded))message='Catálogo actualizado · copia local no disponible';
+    }else{await prefs.remove('uma.native.public.v1');}
+   }catch(_){message='Catálogo actualizado · copia local no disponible';}
+  }catch(_){
+   if(!_foreground)return;
+   _record('listings',null,false);
+   online=false;message=listings.isEmpty?'No se pudo conectar. Reintentar.':'Sin conexión al catálogo · datos guardados';
+  }finally{
+   if(!_disposed&&(changed||before!=online||priorMessage!=message))notifyListeners();
+   await Future.wait(jobs);
+   if(!automatic){loading=false;if(!_disposed)notifyListeners();}
+  }
+ }
+ Future<void> _updateCategories(String? stamp)async{
+  try{
+   final r=await api.get('/wp-json/uma-flutter/v1/publication/categories');
+   final items=objs(r['items']);
+   final ids=<String>{};
+   if(items.isEmpty||items.length>500||items.length!=(r['items'] as List).length||
+     items.any((x)=>!FavoriteLedger.validId(txt(x['id']))||!ids.add(txt(x['id']))||clean(x['name']).isEmpty)){
+    throw const FormatException('Invalid categories');
+   }
+   if(_disposed)return;
+   final rows=[for(final x in items){'value':txt(x['id']),'label':clean(x['name'])}];
+   catalog={...catalog,'categories':rows};
+   _record('categories',stamp,true);notifyListeners();
+  }catch(_){_record('categories',stamp,false);}
  }
  Future<void>? _transportFlight;
  Future<void> refreshTransport()=>_transportFlight??=_loadTransport().whenComplete(()=>_transportFlight=null);
  Future<void> _loadTransport()async{
-  try{final rows=await api.listings(transport:true);if(rows.any((x)=>!x.transportService))throw const FormatException('Catálogo de movilidad inválido');
+  try{final rows=await api.listings(transport:true,canContinue:()=>_foreground);if(rows.any((x)=>!x.transportService))throw const FormatException('Catálogo de movilidad inválido');
    transportListings=rows;transportAvailable=true;
    final raw=jsonEncode({'at':DateTime.now().toIso8601String(),'items':rows.map((x)=>x.raw).toList()});
    if(utf8.encode(raw).length<=1000000)await prefs.setString('uma.native.transport.v1',raw);else await prefs.remove('uma.native.transport.v1');
   }catch(_){transportAvailable=false;}finally{if(!_disposed)notifyListeners();}
  }
  DateTime? campaignsTime;
+ bool _groupsOk=false,_presentationOk=false;
  Future<void> refreshGroups()async{
+ _groupsOk=false;
  try{
  final r=await api.get('/wp-json/uma-flutter/v1/campaigns');
  if(_disposed||r['square'] is! List||r['wide'] is! List)return;
- squareAds=umaCampaigns(r['square']);wideAds=umaCampaigns(r['wide']);campaignsTime=DateTime.now();notifyListeners();
+ squareAds=umaCampaigns(r['square']);wideAds=umaCampaigns(r['wide']);campaignsTime=DateTime.now();_groupsOk=true;notifyListeners();
  }catch(_){if(!_disposed&&(campaignsTime==null||DateTime.now().difference(campaignsTime!)>const Duration(minutes:5))){squareAds=[];wideAds=[];}}
  }
  Future<void>? _presentation;bool _disposed=false;
  Future<void> refreshPresentation()=>_presentation??=_loadPresentation().whenComplete(()=>_presentation=null);
  Future<void> _loadPresentation()async{
+  _presentationOk=false;
   try{
    final data=await Future.wait([api.get('/wp-json/uma/v1/advertising',query:{'lang':lang}),api.get('/wp-json/uma/v1/public-metrics')]);
    advertising=publicAds(obj(data[0]['data'])['items']);metrics=obj(data[1]['values']??obj(data[1]['data'])['values']);
+   _presentationOk=true;
    if(ready){await prefs.setString('uma.native.presentation.v1',jsonEncode({'at':DateTime.now().toIso8601String(),'ads':advertising,'metrics':metrics}));}
    if(!_disposed)notifyListeners();
   }catch(_){}

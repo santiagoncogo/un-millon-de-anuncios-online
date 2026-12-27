@@ -543,9 +543,9 @@ class _PublicTickerState extends State<PublicTicker>{
  @override void initState(){super.initState();timer=Timer.periodic(const Duration(seconds:5),(_){if(mounted&&TickerMode.of(context)&&!MediaQuery.disableAnimationsOf(context))setState(()=>i++);});}
  @override void dispose(){timer?.cancel();super.dispose();}
  @override Widget build(BuildContext c){final items=widget.s.listings.take(12).toList(),item=items.isEmpty?null:items[i%items.length];final s=widget.s;return Material(key:const ValueKey('single-blue-track'),color:navy,child:SizedBox(height:28,child:Row(children:[
-  const SizedBox(width:6),Icon(s.online?Icons.wifi:Icons.wifi_off,color:Colors.white,size:13),const SizedBox(width:4),Text(s.loading?'Actualizando':s.online?'Conectado':'Sin conexión',style:const TextStyle(color:Colors.white,fontSize:9,fontWeight:FontWeight.w700)),const SizedBox(width:8),
-  Expanded(child:InkWell(onTap:item==null?null:()=>widget.onTap(item),child:AnimatedSwitcher(duration:MediaQuery.disableAnimationsOf(c)?Duration.zero:const Duration(milliseconds:280),child:Text(item?.title??'Un Millón de Anuncios',key:ValueKey(item?.id??'slogan'),textAlign:TextAlign.center,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontSize:10,fontWeight:FontWeight.w600))))),
-  const SizedBox(width:7),const UmaClock(),const SizedBox(width:6)
+  const SizedBox(width:6),Flexible(flex:3,fit:FlexFit.tight,child:Align(alignment:Alignment.centerLeft,child:FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,child:Row(mainAxisSize:MainAxisSize.min,children:[Icon(s.online?Icons.wifi:Icons.wifi_off,color:Colors.white,size:13),const SizedBox(width:4),Text(s.loading?'Actualizando':s.online?'Conectado':'Sin conexión',style:const TextStyle(color:Colors.white,fontSize:9,fontWeight:FontWeight.w700))])))),const SizedBox(width:5),
+  Expanded(flex:5,child:InkWell(onTap:item==null?null:()=>widget.onTap(item),child:AnimatedSwitcher(duration:MediaQuery.disableAnimationsOf(c)?Duration.zero:const Duration(milliseconds:280),child:Text(item?.title??'Un Millón de Anuncios',key:ValueKey(item?.id??'slogan'),textAlign:TextAlign.center,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontSize:10,fontWeight:FontWeight.w600))))),
+  const SizedBox(width:5),const Flexible(flex:4,fit:FlexFit.tight,child:Align(alignment:Alignment.centerRight,child:FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerRight,child:UmaClock()))),const SizedBox(width:6)
  ])));}
 
 }
@@ -575,7 +575,7 @@ class ClassicCampaignGrid extends StatelessWidget{
  final void Function(String) route;const ClassicCampaignGrid({super.key,required this.route});
  @override Widget build(BuildContext c)=>LayoutBuilder(builder:(c,co){
   const entries=[('Publica tu servicio','servicios'),('Muebles y electrodomésticos','hogar'),('Impulsa tu negocio','profesional')];
-  final wide=co.maxWidth>=680;
+  final wide=MediaQuery.sizeOf(c).width>=950;
   return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[heading('Campañas y oportunidades'),gap(7),GridView.count(crossAxisCount:3,childAspectRatio:wide?3:1,crossAxisSpacing:7,mainAxisSpacing:7,shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),children:[
    for(final a in entries)ClipRRect(borderRadius:BorderRadius.circular(10),child:InkWell(onTap:()=>route('/planes-publicacion/'),child:Semantics(button:true,label:a.$1,child:assetPicture('https://unmillondeanuncios.online/wp-content/themes/uma2268/assets/uma-apps43/diciembre/dic-'+a.$2+'-'+(wide?'desk':'mov')+'.webp',fit:BoxFit.contain,semanticLabel:a.$1))))
   ])]);

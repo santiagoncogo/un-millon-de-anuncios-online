@@ -87,7 +87,7 @@ Widget _jobColumns(List<Widget> children,{double minWidth=270,int maxColumns=3})
   });
 
 Widget _jobField(Map<String,String> values,String name,String label,{int rows=1,int max=350,bool mandatory=false,VoidCallback? submit}) =>
-  TextFormField(
+  Builder(builder:(jobContext)=>TextFormField(
     key:ValueKey('jobs.$name'),initialValue:values[name] ?? '',
     minLines:rows,maxLines:rows==1 ? 1 : rows+4,maxLength:max,
     textInputAction:submit!=null ? TextInputAction.search : rows>1 ? TextInputAction.newline : TextInputAction.next,
@@ -97,12 +97,12 @@ Widget _jobField(Map<String,String> values,String name,String label,{int rows=1,
     onFieldSubmitted:submit==null ? null : (_)=>submit(),
     validator:(raw) {
       final value = txt(raw);
-      if (mandatory && value.isEmpty) return 'Completa este campo.';
-      if (name=='email' && value.isNotEmpty && !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value)) return 'Revisa el correo.';
-      if (name=='phone' && value.isNotEmpty && (!RegExp(r'^[+0-9 ()-]{6,40}$').hasMatch(value) || value.replaceAll(RegExp(r'\D'),'').length<6)) return 'Revisa el teléfono.';
+      if (mandatory && value.isEmpty) return umaValidation(jobContext,'Completa este campo.');
+      if (name=='email' && value.isNotEmpty && !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value)) return umaValidation(jobContext,'Revisa el correo.');
+      if (name=='phone' && value.isNotEmpty && (!RegExp(r'^[+0-9 ()-]{6,40}$').hasMatch(value) || value.replaceAll(RegExp(r'\D'),'').length<6)) return umaValidation(jobContext,'Revisa el teléfono.');
       return null;
     },
-  );
+  ));
 
 Widget _jobChoice(Map<String,String> values,String name,String label,Map<String,String> choices) =>
   DropdownButtonFormField<String>(

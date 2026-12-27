@@ -20,6 +20,9 @@ const win='/wp-json/uma-windows/v1';
 const native='/wp-json/uma-native/v2';
 bool sessionToken(String v)=>RegExp(r'^uw1_[A-Za-z0-9_-]{43}$').hasMatch(v);
 bool allowedPrivate(String path,String method){
+ if(method=='POST'&&path=='/wp-json/uma-flutter/v1/transport/availability')return true;
+ if((method=='GET'||method=='POST')&&path=='/wp-json/uma-flutter/v1/account/profile')return true;
+ if(method=='GET'&&path=='/wp-json/uma-flutter/v1/account/dashboard')return true;
  if(method=='POST'&&RegExp(r'^/wp-json/uma-flutter/v1/listings/[1-9][0-9]{0,14}/reactions$').hasMatch(path))return true;
  if((method=='POST'||method=='GET')&&RegExp(r'^/wp-json/uma-flutter/v1/(?:listings/[1-9][0-9]{0,14}/edit|jobs/profile)$').hasMatch(path))return true;
  if(method=='GET'&&['/wp-json/uma-flutter/v1/moderation','/wp-json/uma-flutter/v1/directories/options'].contains(path))return true;

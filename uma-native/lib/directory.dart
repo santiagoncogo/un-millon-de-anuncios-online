@@ -132,13 +132,13 @@ class _DirectoryEditorState extends State<_DirectoryEditor>{
       decoration:InputDecoration(label:UmaLabel(mandatory?'$label *':label),counterText:''),
       onChanged:(v)=>values[name]=v,validator:(raw){
         final v=raw?.trim()??'';
-        if(v.isEmpty)return mandatory?'Completa este campo.':null;
-        if(kind=='number'&&!RegExp(r'^[0-9]{1,15}$').hasMatch(v))return 'Indica un número entero positivo.';
-        if(kind=='email'&&!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v))return 'Revisa la dirección de correo.';
-        if(kind=='tel'&&!RegExp(r'^[+0-9 ()-]{6,40}$').hasMatch(v))return 'Revisa el número de teléfono.';
+        if(v.isEmpty)return mandatory?umaValidation(context,'Completa este campo.'):null;
+        if(kind=='number'&&!RegExp(r'^[0-9]{1,15}$').hasMatch(v))return umaValidation(context,'Indica un número entero positivo.');
+        if(kind=='email'&&!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v))return umaValidation(context,'Revisa la dirección de correo.');
+        if(kind=='tel'&&!RegExp(r'^[+0-9 ()-]{6,40}$').hasMatch(v))return umaValidation(context,'Revisa el número de teléfono.');
         if(kind=='url'){
           final u=Uri.tryParse(v);
-          if(u==null||!['https','http'].contains(u.scheme)||u.host.isEmpty||u.userInfo.isNotEmpty)return 'Introduce un enlace completo.';
+          if(u==null||!['https','http'].contains(u.scheme)||u.host.isEmpty||u.userInfo.isNotEmpty)return umaValidation(context,'Introduce un enlace completo.');
         }
         return null;
       });

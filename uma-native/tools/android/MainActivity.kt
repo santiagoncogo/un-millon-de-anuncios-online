@@ -27,6 +27,23 @@ import kotlinx.coroutines.launch
 
 class MainActivity : FlutterActivity() {
     private var inFlight = false
+    private var openedNotice: String? = null
+    private fun rememberNotice(source: Intent?) {
+        if (source == null) return
+        val incoming = source.getStringExtra("uma_notice_path")
+            ?: (if (source.hasExtra("google.message_id")) source.getStringExtra("url") ?: "/notificaciones/" else null)
+            ?: return
+        openedNotice = incoming.take(512)
+        source.removeExtra("uma_notice_path")
+        source.removeExtra("google.message_id")
+    }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        rememberNotice(intent)
+        if (openedNotice != null) flutterEngine?.let {
+            MethodChannel(it.dartExecutor.binaryMessenger, "uma/push").invokeMethod("noticeOpened", null)
+        }
+    }
     private var permissionResult: MethodChannel.Result? = null
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
@@ -37,6 +54,7 @@ class MainActivity : FlutterActivity() {
     }
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        rememberNotice(intent)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "uma/permissions").setMethodCallHandler { call, result ->
             if (call.method == "newNotice") {
                 val manager = getSystemService(NotificationManager::class.java)
@@ -44,6 +62,7 @@ class MainActivity : FlutterActivity() {
                     val channel = "uma_account_updates"
                     if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(channel,"Avisos de UMA",NotificationManager.IMPORTANCE_DEFAULT))
                     val intent = packageManager.getLaunchIntentForPackage(packageName) ?: Intent(this, MainActivity::class.java)
+                    intent.putExtra("uma_notice_path","/notificaciones/")
                     val pending = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
                     val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this,channel) else Notification.Builder(this)
                     manager.notify(152,builder.setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("Un Millón de Anuncios").setContentText("Tienes nuevos avisos. Abre UMA para consultarlos.").setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true).setContentIntent(pending).build())
@@ -64,6 +83,7 @@ class MainActivity : FlutterActivity() {
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "uma/push").setMethodCallHandler { call,result ->
             when(call.method) {
+                "takeOpened" -> { val next = openedNotice; openedNotice = null; result.success(next) }
                 "status" -> result.success(UmaPush.enabled(applicationContext))
                 "diagnostics" -> result.success(UmaPush.diagnostics(applicationContext))
                 "testLocal" -> result.success(UmaPush.localTest(applicationContext))

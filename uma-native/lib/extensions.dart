@@ -3,21 +3,6 @@ part of 'main.dart';
 bool validRecordId(String? id)=>RegExp(r'^[1-9][0-9]{0,14}$').hasMatch(id??'');
 bool validCategoryPair(List<Obj> rows,String parent,String child)=>validRecordId(parent)&&validRecordId(child)&&rows.any((p)=>txt(p['id'])==parent&&objs(p['children']).any((a)=>txt(a['id'])==child));
 const _bridge='/wp-json/uma-flutter/v1';
-class StatusRibbon extends StatelessWidget{
- final UmaStore s;
- const StatusRibbon({super.key,required this.s});
- @override Widget build(BuildContext c){
-  final count=txt(s.metrics['views-all']);
-  return Material(key:const ValueKey('status-ribbon'),color:const Color(0xffb31536),child:SizedBox(height:32,child:Row(children:[
-   Expanded(child:Center(child:FittedBox(fit:BoxFit.scaleDown,child:Padding(padding:const EdgeInsets.symmetric(horizontal:6),child:Row(mainAxisSize:MainAxisSize.min,children:[
-    Icon(s.online?Icons.wifi:Icons.wifi_off,size:15,color:Colors.white,semanticLabel:umaLocalize(c,s.online?'Conectado':'Sin conexión')),
-    const SizedBox(width:6),const Icon(Icons.visibility_outlined,color:Colors.white,size:14),const SizedBox(width:3),Text(count.isEmpty?'—':count,style:const TextStyle(fontSize:12,color:Colors.white,fontWeight:FontWeight.bold)),
-   ]))))),
-   const Expanded(flex:4,child:Center(child:FittedBox(fit:BoxFit.scaleDown,child:UmaClock()))),
-   Expanded(child:Center(child:FittedBox(fit:BoxFit.scaleDown,child:Padding(padding:const EdgeInsets.symmetric(horizontal:6),child:Text('24 h · ${txt(s.metrics['views-24h']).isEmpty?'—':txt(s.metrics['views-24h'])}',style:const TextStyle(fontSize:12,color:Colors.white,fontWeight:FontWeight.bold)))))),
-  ])));
- }
-}
 class LiveListingPage extends StatefulWidget{
  final UmaStore s;final String id;final bool transport;
  const LiveListingPage({super.key,required this.s,required this.id,required this.transport});
@@ -59,7 +44,7 @@ class _CommunityStartState extends State<CommunityStart>{
 class StorageView extends StatelessWidget{
  final UmaStore s;const StorageView({super.key,required this.s});
  @override Widget build(BuildContext c)=>Scaffold(appBar:AppBar(title:const UmaLabel('Almacenamiento')),body:ListenableBuilder(listenable:s,builder:(c,_)=>ListView(padding:const EdgeInsets.all(18),children:[
-  panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[heading('Contenido disponible'),gap(),Text('Anuncios: ${s.listings.length}'),Text('Transportes: ${s.transportListings.length}'),if(s.lastSync!=null)Text('Última actualización: ${s.lastSync!.toLocal().toString().split(".").first}'),gap(),FilledButton.icon(onPressed:s.loading?null:()=>s.refresh(force:true),icon:const Icon(Icons.refresh),label:const UmaLabel('Actualizar contenidos'))]))
+  panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[heading('Contenido disponible'),gap(),UmaLabel('Anuncios: ${s.listings.length}'),UmaLabel('Transportes: ${s.transportListings.length}'),if(s.lastSync!=null)UmaLabel('Última actualización: ${s.lastSync!.toLocal().toString().split(".").first}'),gap(),FilledButton.icon(onPressed:s.loading?null:()=>s.refresh(force:true),icon:const Icon(Icons.refresh),label:const UmaLabel('Actualizar contenidos'))]))
  ])));
 }
 class RouteScreen extends StatefulWidget{
@@ -131,7 +116,7 @@ class _ListingEditorState extends State<ListingEditor>{
   return Scaffold(appBar:AppBar(title:const UmaLabel('Editar anuncio')),body:ListView(padding:const EdgeInsets.all(18),children:[
    if(busy)const LinearProgressIndicator(),
    if(entry!=null)...[
-    if(txt(entry!['last_editor']).isNotEmpty)Text('Última edición: ${txt(entry!['last_editor'])}'),
+    if(txt(entry!['last_editor']).isNotEmpty)UmaLabel('Última edición: ${txt(entry!['last_editor'])}'),
     gap(),TextField(controller:title,enabled:!busy,onChanged:(_)=>setState(()=>changed=true),decoration:const InputDecoration(label:UmaLabel('Título'))),
     gap(),TextField(controller:body,readOnly:entry!['rich']==true,enabled:!busy,onChanged:(_)=>setState(()=>changed=true),minLines:5,maxLines:16,decoration:const InputDecoration(label:UmaLabel('Descripción'))),
     if(entry!['rich']==true)const UmaLabel('El formato enriquecido se conserva. Aquí solo puedes editar el título.'),
@@ -173,15 +158,6 @@ List<Obj> publicationTree(Obj catalog){
    for(final child in objs(childMap[txt(row['value'])]))if(validRecordId(txt(child['value']))) {'id':child['value'],'name':child['label']}
   ]}];
 }
-class LanguageBadge extends StatelessWidget{
- final String code;const LanguageBadge(this.code,{super.key});
- @override Widget build(BuildContext c){
-  // CanvasKit and Windows may replace regional indicator pairs with boxes.
-  if(isAndroid||(!kIsWeb&&defaultTargetPlatform==TargetPlatform.iOS))return Text(languageFlag(code),style:const TextStyle(fontSize:22));
-  return Semantics(label:code.toUpperCase(),child:Container(width:26,height:22,alignment:Alignment.center,decoration:BoxDecoration(color:mint,borderRadius:BorderRadius.circular(6),border:Border.all(color:green.withAlpha(120))),child:Text(code.toUpperCase(),textDirection:TextDirection.ltr,style:const TextStyle(color:green,fontWeight:FontWeight.w800,fontSize:12))));
- }
-}
-
 class LocalPromotion extends StatelessWidget{
  final String title;final IconData icon;final double? height;
  const LocalPromotion(this.title,this.icon,{super.key,this.height});

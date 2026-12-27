@@ -2,11 +2,14 @@
 /**
  * Plugin Name: UMA Flutter 2027
  * Description: Interfaz unificada Flutter y borrado reversible de anuncios propios.
- * Version: 2.0.13
+ * Version: 2.0.13.4
  */
 defined('ABSPATH') || exit;
 require_once __DIR__.'/extensions.php';
 require_once __DIR__.'/jobs.php';
+require_once __DIR__.'/campaigns.php';
+require_once __DIR__.'/profile.php';
+require_once __DIR__.'/mobility.php';
 require_once __DIR__.'/directory.php';
 require_once __DIR__.'/reactions.php';
 add_action('template_redirect', function () {
@@ -112,7 +115,7 @@ function uma_flutter_public_transport($post) {
         'seats'=>(int)$meta('seats'),'vehicle'=>trim($str($meta('brand')).' '.$str($meta('model'))),
         'location'=>['city'=>$str($meta('city_label')),'country'=>'Guinea Ecuatorial'],
         'route'=>['origin'=>$str($meta('route_origin')),'destination'=>$str($meta('route_destination'))],
-        'categories'=>$categories,'images'=>$images,'public_contact'=>['whatsapp'=>$wa],
+        'service_kind'=>$str($meta('service_kind')), 'service_zone'=>$str($meta('service_zone')), 'schedule'=>$str($meta('schedule')), 'company_linked'=>(int)$meta('company_id')>0&&get_post_status((int)$meta('company_id'))==='publish', 'categories'=>$categories,'images'=>$images,'public_contact'=>['whatsapp'=>$wa],
         'author'=>['name'=>$author?$author->display_name:''],'published_at'=>get_post_time('c',true,$post),
         'updated_at'=>get_post_modified_time('c',true,$post)];
 }
@@ -354,7 +357,7 @@ add_action('rest_api_init',function(){
             $cat=sanitize_key(uma153_short($r['category'],40));if(!isset(uma_transport_categories()[$cat]))return new WP_Error('uma_invalid','Categoría inválida',['status'=>400]);
             $parent=0;foreach(['region','province','district','municipality'] as $type){$id=absint($r[$type.'_id']??0);$row=uma_transport_geo_get($id);if(!$row||$row['type']!==$type||($parent&&(int)$row['parent_id']!==$parent))return new WP_Error('uma_location','Selecciona la ubicación completa',['status'=>400]);$parent=$id;$geo[]=$row['name'];$meta['uma_transport_'.$type.'_id']=$id;}
             $meta['uma_transport_city_label']=implode(', ',$geo);$meta['uma_transport_gps_optin']='0';$meta['uma_transport_featured']='0';
-            foreach(['brand','model','year','color','seats','load_capacity','plate','registration_number','vehicle_identification_number','availability','price_type','whatsapp','phone','route_origin','route_destination','event_type','load_dimensions','moving_helpers'] as $k){$v=uma153_short($r[$k]??'',150);if($v!=='')$meta['uma_transport_'.$k]=$v;}
+            foreach(['brand','model','year','color','seats','load_capacity','plate','registration_number','vehicle_identification_number','availability','price_type','whatsapp','phone','route_origin','route_destination','event_type','load_dimensions','moving_helpers','service_kind','service_zone','schedule'] as $k){$v=uma153_short($r[$k]??'',150);if($v!=='')$meta['uma_transport_'.$k]=$v;}
             $price=uma153_short($r['price'],32);if($price!==''){if(!is_numeric($price)||(float)$price<0)return new WP_Error('uma_invalid','Precio inválido',['status'=>400]);$meta['uma_transport_price_value']=(float)$price;$meta['uma_transport_price_label']=number_format_i18n((float)$price,0).' XAF';}
           }elseif($kind==='company'){
             $type=uma153_short($r['company_type'],100);if(!$type)return new WP_Error('uma_invalid','Indica el tipo de empresa',['status'=>400]);

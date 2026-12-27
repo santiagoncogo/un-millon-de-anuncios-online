@@ -110,13 +110,14 @@ object UmaPush {
             c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));true
         } catch (_: Exception) { false }
     }
-    private fun show(c: Context, test:Boolean=false): String {
+    private fun show(c: Context, test:Boolean=false, target:String="/notificaciones/"): String {
         if(!enabled(c)) return "disabled"
         if(!permission(c)) return "permission"
         if(!channelAllowed(c)) return "channel"
         return try {
             val intent = c.packageManager.getLaunchIntentForPackage(c.packageName) ?: Intent(c,MainActivity::class.java)
-            val pending = PendingIntent.getActivity(c,152,intent,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            intent.putExtra("uma_notice_path", target)
+            val pending = PendingIntent.getActivity(c,if(test) 155 else 153,intent,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(c,channel) else Notification.Builder(c)
             manager(c).notify(if(test) 155 else 153,builder.setSmallIcon(R.drawable.uma_notification)
                 .setContentTitle("Un Millón de Anuncios")
@@ -141,11 +142,15 @@ object UmaPush {
             }.addOnFailureListener { done(null) }
         } catch (_:Exception) {done(null)}
     }
-    fun receive(c:Context,message:RemoteMessage) {
+    @Synchronized fun receive(c:Context,message:RemoteMessage) {
         val directed=message.data["uma_kind"]=="device_test"
         val receipt=message.data["receipt"] ?: ""
         if(directed && !receipt.matches(Regex("[a-f0-9]{32}"))) return
-        val status=show(c,directed)
+        val id = message.messageId
+        val previous = prefs(c).getStringSet("received_ids",emptySet()).orEmpty()
+        if(id != null && previous.contains(id))return
+        val status=show(c,directed,if(directed) "/notificaciones/" else message.data["url"] ?: "/notificaciones/")
+        if(id != null && status=="posted") prefs(c).edit().putStringSet("received_ids",(previous.take(31)+id).toSet()).apply()
         prefs(c).edit().putLong("last_received",System.currentTimeMillis()).putString("last_result",status).apply()
         if(directed) executor.execute {
             post("uma-push-diag/v1/receipt",JSONObject().put("receipt",receipt).put("status",status))

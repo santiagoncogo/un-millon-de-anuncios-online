@@ -32,6 +32,7 @@ jobs:
       - run: flutter test --timeout 45s
       - run: |
           cd android
+          printf '\nflutter.versionCode=149\nflutter.versionName=2.0.6\n' >> local.properties
           ./gradlew assembleRelease
       - run: |
           mkdir -p candidate
@@ -39,6 +40,8 @@ jobs:
           APK=$(find build -type f -name '*release*unsigned.apk' | head -1)
           test -n "$APK"
           cp "$APK" candidate/UMA-c149-PRODUCCION-SIN-FIRMA.apk
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort | tail -1)
+          "$AAPT" dump badging "$APK" | grep "name='com.unmillondeanuncios.app' versionCode='149' versionName='2.0.6'"
           # Fail closed if any signing block was accidentally added.
           sha256sum candidate/* > candidate/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
@@ -101,6 +104,7 @@ jobs:
       - run: |
           mkdir -p ../uma-web/uma-flutter-2027/app
           cp -a build/web/. ../uma-web/uma-flutter-2027/app/
+          python3 tools/prepare_web_assets.py ../uma-web/uma-flutter-2027/app
           cd ../uma-web
           zip -q -r UMA-Flutter-Web-c149.zip uma-flutter-2027
       - uses: actions/upload-artifact@v4

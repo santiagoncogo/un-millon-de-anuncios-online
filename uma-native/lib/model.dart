@@ -148,7 +148,7 @@ class UmaStore extends ChangeNotifier {
  List<Obj> get activeAds=>publicAds(advertising);
  List<Listing> related(Listing l){final ids=l.categories.map((a)=>txt(a['id'])).toSet();return listings.where((a)=>a.id!=l.id&&a.live&&a.categories.any((c)=>ids.contains(txt(c['id'])))).take(8).toList();}
  String label(String key,String fallback){return txt(obj(obj(catalog['translations'])[lang])[key]).isEmpty?fallback:txt(obj(obj(catalog['translations'])[lang])[key]);}
- @override void dispose(){_disposed=true;retry?.cancel();network?.cancel();account.removeListener(_accountChanged);account.dispose();super.dispose();}
+ @override void dispose(){_disposed=true;retry?.cancel();network?.cancel();account.removeListener(_accountChanged);account.dispose();api.client.close();super.dispose();}
 }
 
 // The API is authoritative; reject expired, non-HTTPS and non-home-top entries.

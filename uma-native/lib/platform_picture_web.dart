@@ -1,5 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:web/web.dart' as web;
+final _warming=<String,web.HTMLImageElement>{};
+void prefetchBrowserPicture(String url){
+ if(_warming.containsKey(url))return;
+ if(_warming.length>=6)_warming.remove(_warming.keys.first);
+ final image=web.document.createElement('img') as web.HTMLImageElement;
+ image.setAttribute('decoding','async');image.src=url;_warming[url]=image;
+}
+
 
 /// Browser-native image decoding, with no dependency on a GPU texture.
 /// The surrounding Flutter content and gestures remain native Flutter widgets.
@@ -12,12 +20,12 @@ Widget browserPicture(String url,{double? width,double? height,BoxFit fit=BoxFit
   return SizedBox(width:w,height:h,child:HtmlElementView.fromTagName(
    key:ValueKey('$source:$blurFill:$objectFit'),tagName:'div',onElementCreated:(element){
     final root=element as web.HTMLDivElement;
-    root.style..setProperty('width','100%')..setProperty('height','100%')..setProperty('position','relative')..setProperty('overflow','hidden')..setProperty('pointer-events','none');
+    root.style..setProperty('background-color','#e4f3e8')..setProperty('width','100%')..setProperty('height','100%')..setProperty('position','relative')..setProperty('overflow','hidden')..setProperty('pointer-events','none');
     web.HTMLImageElement create(bool background){
      final image=web.document.createElement('img') as web.HTMLImageElement;
      image.alt=background?'':label??'';
-     image.src=source;
      image.setAttribute('decoding','async');
+     image.src=source;
      if(background)image.setAttribute('aria-hidden','true');
      image.style..setProperty('position','absolute')..setProperty('inset','0')..setProperty('width','100%')..setProperty('height','100%')..setProperty('object-fit',background?'cover':objectFit)..setProperty('object-position',alignment==Alignment.centerLeft?'left center':'center')..setProperty('pointer-events','none');
      if(background)image.style..setProperty('filter','blur(18px)')..setProperty('transform','scale(1.08)');

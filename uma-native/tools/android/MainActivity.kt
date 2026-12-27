@@ -4,6 +4,11 @@ import android.Manifest
 import android.os.Build
 import android.content.pm.PackageManager
 import androidx.credentials.CredentialManager
+import androidx.credentials.ClearCredentialStateRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.NoCredentialException
+import androidx.credentials.exceptions.GetCredentialProviderConfigurationException
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
@@ -31,6 +36,13 @@ class MainActivity : FlutterActivity() {
             result.success(null)
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "uma/native_google").setMethodCallHandler { call, result ->
+            if (call.method == "signOut") {
+                CoroutineScope(Dispatchers.Main).launch {
+                    try { CredentialManager.create(this@MainActivity).clearCredentialState(ClearCredentialStateRequest()); result.success(null) }
+                    catch (_: Exception) { result.error("GOOGLE_UNAVAILABLE", "No se pudo limpiar el estado local", null) }
+                }
+                return@setMethodCallHandler
+            }
             if (call.method != "signIn") { result.notImplemented(); return@setMethodCallHandler }
             val nonce = call.argument<String>("nonce") ?: ""
             val audience = call.argument<String>("audience") ?: ""
@@ -44,14 +56,32 @@ class MainActivity : FlutterActivity() {
                 try {
                     val option = GetSignInWithGoogleOption.Builder(audience).setNonce(nonce).build()
                     val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
-                    val credential = CredentialManager.create(this@MainActivity)
-                        .getCredential(this@MainActivity, request).credential
+                    val manager = CredentialManager.create(this@MainActivity)
+                    val credential = try {
+                        manager.getCredential(this@MainActivity, request).credential
+                    } catch (_: NoCredentialException) {
+                        // Allow the account chooser to offer any eligible Google account,
+                        // not only a previously authorized client. The nonce is unchanged.
+                        val fallback = GetGoogleIdOption.Builder()
+                            .setServerClientId(audience)
+                            .setFilterByAuthorizedAccounts(false)
+                            .setAutoSelectEnabled(false)
+                            .setNonce(nonce).build()
+                        manager.getCredential(this@MainActivity,
+                            GetCredentialRequest.Builder().addCredentialOption(fallback).build()).credential
+                    }
                     if (credential !is CustomCredential ||
                         credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                         result.error("UNAVAILABLE", "Google credential unavailable", null)
                     } else {
                         result.success(GoogleIdTokenCredential.createFrom(credential.data).idToken)
                     }
+                } catch (_: GetCredentialCancellationException) {
+                    result.error("GOOGLE_CANCELLED", "Acceso cancelado", null)
+                } catch (_: NoCredentialException) {
+                    result.error("GOOGLE_NO_CREDENTIAL", "Cuenta Google no disponible", null)
+                } catch (_: GetCredentialProviderConfigurationException) {
+                    result.error("GOOGLE_CONFIGURATION", "Proveedor de credenciales no disponible", null)
                 } catch (_: Exception) {
                     // Never log tokens, identity details or provider exceptions.
                     result.error("GOOGLE_UNAVAILABLE", "Google sign-in cancelled or unavailable", null)

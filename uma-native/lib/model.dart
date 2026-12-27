@@ -53,7 +53,7 @@ class Listing {
  bool matches(String q,String cat){final words=fold(q).split(RegExp(r'\s+')).where((x)=>x.isNotEmpty);final text=fold('$title $description $category $city $country');return (cat.isEmpty||categories.any((c)=>txt(c['id'])==cat||txt(c['slug'])==cat))&&words.every(text.contains);}
 }
 bool transportMatches(Listing listing,String type,String origin,String destination){
- if(!listing.categories.any((c)=>['406','2'].contains(txt(c['id']))))return false;
+ if(!listing.categories.any((c)=>['406','2'].contains(txt(c['id']))||RegExp(r'transport|taxi|autobus|mudanza|camioneta|logistica|mercancia').hasMatch(fold('${txt(c['name'])} ${txt(c['slug'])}'))))return false;
  if(type.isNotEmpty&&!listing.matches(type,''))return false;
  final route=obj(listing.raw['route']);
  final originText=clean(route['origin']??listing.raw['origin']??listing.city);
@@ -66,11 +66,11 @@ class PublicApi {
  final http.Client client;
  PublicApi([http.Client? client]):client=client??http.Client();
  Future<Obj> get(String path,{Map<String,String>? query}) async {
-  if(!RegExp(r'^/wp-json/uma/v1/(listings(?:/\d+)?|directories|categories|plans|featured|public-metrics|advertising|reviews|comments|reactions/\d+|app/config|transport/live|transport/gps/nearby)$|^/wp-json/uma-offline/v[12]/(catalog|version|capabilities)$').hasMatch(path))throw StateError('Recurso no permitido');
+  if(!RegExp(r'^/wp-json/uma/v1/(listings(?:/\d+)?|directories|categories|plans|featured|public-metrics|advertising|reviews|comments|reactions/\d+|app/config|transport/live|transport/gps/nearby)$|^/wp-json/uma/v2/transport/routes$|^/wp-json/uma-offline/v[12]/(catalog|version|capabilities)$').hasMatch(path))throw StateError('Recurso no permitido');
   final uri=Uri.https(host,path,query);final request=http.Request('GET',uri)..followRedirects=false..headers['Accept']='application/json';
   final res=await client.send(request).timeout(const Duration(seconds:15));if(res.statusCode!=200){await res.stream.drain<void>();throw StateError('HTTP ${res.statusCode}');}
   final chunks=<int>[];await for(final c in res.stream.timeout(const Duration(seconds:15))){if(chunks.length+c.length>2500000)throw const FormatException('Respuesta demasiado grande');chunks.addAll(c);}
-  final json=obj(jsonDecode(utf8.decode(chunks)));if(json['success']==false)throw const FormatException('Respuesta no válida');return json;
+  final decoded=jsonDecode(utf8.decode(chunks));if(path=='/wp-json/uma/v2/transport/routes'&&decoded is List){if(decoded.any((x)=>x is! Map))throw const FormatException('Rutas no válidas');return {'items':objs(decoded)};}final json=obj(decoded);if(json.isEmpty||json['success']==false)throw const FormatException('Respuesta no válida');return json;
  }
  Future<List<Listing>> listings() async {
   var all=<String,Listing>{};int? total;
@@ -109,24 +109,24 @@ class UmaStore extends ChangeNotifier {
   await _loadDraft('guest');
   try{final old=obj(jsonDecode(prefs.getString('uma.native.presentation.v1')??'{}'));final at=DateTime.tryParse(txt(old['at']));if(at!=null&&DateTime.now().difference(at)<const Duration(hours:12)){advertising=publicAds(old['ads']);metrics=obj(old['metrics']);}}catch(_){}
   ready=true;message=listings.isEmpty?'Sin catálogo local. Conéctate para actualizar.':'Mostrando copia local';notifyListeners();
-  if(synchronize){unawaited(account.restore());unawaited(refresh());retry=Timer.periodic(const Duration(seconds:60),(_){unawaited(refresh());});network=Connectivity().onConnectivityChanged.listen((results){if(results.any((r)=>r!=ConnectivityResult.none))unawaited(refresh());},onError:(_){ });}
+  if(synchronize){unawaited(account.restore());unawaited(refresh());retry=Timer.periodic(const Duration(seconds:60),(_){unawaited(refresh());});network=Connectivity().onConnectivityChanged.listen((results){if(results.any((r)=>r!=ConnectivityResult.none)){unawaited(refresh(force:true));}else if(!_disposed){online=false;message='Sin conexión · copia local';notifyListeners();}},onError:(_){ });}
  }
- Future<void> refresh() => _flight??=_refresh().whenComplete((){_flight=null;});
- Future<void> _refresh() async {
-  if(account.connected)unawaited(account.refresh());
+ Future<void> refresh({bool force=false}) {if(_disposed)return Future.value();if(_flight!=null){if(!force)return _flight!;return _flight!.then((_)=>refresh(force:true));}return _flight=_refresh(force:force).whenComplete((){_flight=null;});}
+ Future<void> _refresh({required bool force}) async {
+  if(account.connected||account.webRenewalPending)unawaited(account.refresh());
   unawaited(refreshPresentation());
   loading=true;notifyListeners();
   try{
    String serverRevision='';
    try{final v=await api.get('/wp-json/uma-offline/v1/version');final candidate=txt(v['revision']);if(RegExp(r'^[0-9a-f]{64}$').hasMatch(candidate))serverRevision=candidate;}catch(_){}
-   if(serverRevision.isNotEmpty&&serverRevision==revision&&lastSync!=null&&DateTime.now().difference(lastSync!)<const Duration(minutes:10)){listings=listings.where((l)=>l.live).toList();online=true;message='Catálogo al día';return;}
+   if(!force&&serverRevision.isNotEmpty&&serverRevision==revision&&lastSync!=null&&DateTime.now().difference(lastSync!)<const Duration(minutes:2)){listings=listings.where((l)=>l.live).toList();online=true;message='Catálogo al día';return;}
    final next=await api.listings();final at=DateTime.now();
    final encoded=jsonEncode({'at':at.toIso8601String(),'revision':serverRevision,'items':next.map((l)=>l.raw).toList()});
-   if(utf8.encode(encoded).length<=1800000){final saved=await prefs.setString('uma.native.public.v1',encoded);if(!saved)throw StateError('Cache no disponible');}
+   if(utf8.encode(encoded).length<=1800000){final saved=await prefs.setString('uma.native.public.v1',encoded);if(!saved)message='Catálogo actualizado · copia local no disponible';}
    else {await prefs.remove('uma.native.public.v1');}
    listings=next;lastSync=at;revision=serverRevision;online=true;message='Catálogo actualizado';
   }catch(_){online=false;message=listings.isEmpty?'No se pudo conectar. Reintentar.':'Sin conexión al catálogo · datos guardados';}
-  finally{loading=false;notifyListeners();}
+  finally{loading=false;if(!_disposed)notifyListeners();}
  }
  Future<void>? _presentation;bool _disposed=false;
  Future<void> refreshPresentation()=>_presentation??=_loadPresentation().whenComplete(()=>_presentation=null);

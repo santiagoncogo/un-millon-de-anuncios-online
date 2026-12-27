@@ -196,19 +196,33 @@ class AccountSession extends ChangeNotifier{
  }
  Future<void> _accept(Json body,int g)async{
   if(g!=_generation||_disposed)return;
-  final t=stringOf(body['token']);final exp=int.tryParse(stringOf(body['expires_at']))??0;
-  if(!sessionToken(t)||exp<=DateTime.now().millisecondsSinceEpoch~/1000)throw const FormatException('Invalid session');
-  if(!kIsWeb)await storage.write(key:'uma.native.session.v2',value:jsonEncode({'token':t,'expires':exp}));
+  final t=stringOf(body['token']);final exp=int.tryParse(stringOf(body['expires_at']))??0;final nextProfile=mapOf(body['profile']);final owner=stringOf(nextProfile['id']);
+  if(!sessionToken(t)||!FavoriteLedger.validId(owner)||exp<=DateTime.now().millisecondsSinceEpoch~/1000)throw const FormatException('Invalid session');
+  if(!kIsWeb)await storage.write(key:'uma.native.session.v2',value:jsonEncode({'token':t,'expires':exp,'owner':owner}));
   if(g!=_generation||_disposed)return;
-  _token=t;expires=exp;profile=mapOf(body['profile']);cancelPair();status='Cuenta conectada';changed();await refresh();
+  _token=t;expires=exp;profile=nextProfile;cancelPair();status='Cuenta conectada';changed();await refresh();
  }
  void cancelPair(){_poll?.cancel();_poll=null;_device=null;code='';verificationUri=null;_pairUntil=null;pairingMessage='';changed();}
+ bool _webConnected=false;
  bool get hasWebSession=>kIsWeb&&(wpRestNonce()??'').isNotEmpty;
- Future<void> connectWeb()async{if(!hasWebSession||connected||busy)return;final g=++_generation;busy=true;changed();try{final r=await api.send('POST','/wp-json/uma-flutter/v1/session',wpNonce:wpRestNonce(),body:{});await _accept(r,g);}catch(_){status='No se pudo recuperar la sesión web.';}finally{busy=false;changed();}}
+ bool get webRenewalPending=>_webConnected&&hasWebSession&&expires-DateTime.now().millisecondsSinceEpoch~/1000<120;
+ Future<void> connectWeb({bool renew=false})async{
+  if(!hasWebSession||(!renew&&connected)||busy)return;
+  final g=++_generation,oldToken=_token,oldOwner=stringOf(profile['id']);busy=true;changed();
+  try{
+   final r=await api.send('POST','/wp-json/uma-flutter/v1/session',wpNonce:wpRestNonce(),body:{});
+   if(g!=_generation||_disposed)return;
+   if(renew&&oldOwner.isNotEmpty&&stringOf(mapOf(r['profile'])['id'])!=oldOwner)throw const FormatException('Cuenta web distinta');
+   _webConnected=true;
+   await _accept(r,g);
+   if(oldToken!=null&&oldToken!=_token){try{await api.send('POST','$win/auth/revoke',token:oldToken,body:{});}catch(_){}}
+  }catch(_){status='No se pudo recuperar la sesión web. Abre Mi cuenta de nuevo después de iniciar sesión.';}
+  finally{busy=false;changed();}
+ }
  Future<void> trashListing(String id)async{if(!RegExp(r'^[1-9][0-9]*$').hasMatch(id))throw const FormatException('Identificador inválido');final r=await call('POST','/wp-json/uma-flutter/v1/listings/$id/trash',body:{});if(stringOf(r['id'])!=id||r['status']!='trash')throw const FormatException('Retirada no confirmada');await refresh();}
  Future<Uri?> startPair()async{
   if(busy||connected)return null;busy=true;final g=++_generation;cancelPair();changed();
-  try{final r=await api.send('POST','$win/auth/start',body:{'device_name':'UMA 2027 · ${isWindows?'Windows':'Android'}'});if(g!=_generation)return null;final c=stringOf(r['user_code']),d=stringOf(r['device_code']),uri=Uri.tryParse(stringOf(r['verification_uri']));
+  try{final r=await api.send('POST','$win/auth/start',body:{'device_name':'UMA 2027 · ${kIsWeb?'Web':isWindows?'Windows':'Android'}'});if(g!=_generation)return null;final c=stringOf(r['user_code']),d=stringOf(r['device_code']),uri=Uri.tryParse(stringOf(r['verification_uri']));
    if(!RegExp(r'^[A-F0-9]{5}-[A-F0-9]{5}$').hasMatch(c)||!RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(d)||uri==null||!safePairing(uri,c))throw const FormatException('Invalid pairing');
    code=c;_device=d;verificationUri=uri;_pairUntil=DateTime.now().add(Duration(seconds:min(600,int.tryParse(stringOf(r['expires_in']))??600)));pairingMessage='Comprueba que coincide el código en el navegador, autoriza y vuelve a UMA.';_poll=Timer.periodic(const Duration(seconds:6),(_)=>unawaited(poll()));return uri;
   }catch(_){status='No se pudo iniciar la conexión segura';return null;}finally{busy=false;changed();}
@@ -220,17 +234,17 @@ class AccountSession extends ChangeNotifier{
    if(g!=_generation||_disposed)return;final google=await (googleCredential??nativeGoogle)(nonce,audience);if(g!=_generation||_disposed)return;if(google==null||google.isEmpty||google.length>12000)throw const FormatException('Missing credential');
    final result=await api.send('POST','$native/google/session',body:{'nonce':nonce,'id_token':google});
    await _accept(result,g);
-  }on ApiFailure catch(e){if(g!=_generation)return;status=e.status==409?'La cuenta debe vincularse primero desde el sitio existente.':'Google no pudo completar la sesión. Usa Conectar con el sitio.';}catch(_){status='Acceso Google cancelado o no disponible. Puedes conectar con el sitio.';}finally{busy=false;changed();}
+  }on ApiFailure catch(e){if(g!=_generation)return;status=e.status==409?'La cuenta ya existe. Vincula Google desde tu cuenta existente primero.':e.status==401?'No se pudo verificar la credencial con el servidor UMA.':'El servicio Google de UMA no respondió. Reintenta o usa otro método.';}on PlatformException catch(e){if(g!=_generation)return;status=e.code=='GOOGLE_CANCELLED'?'Acceso cancelado. Puedes intentarlo de nuevo.':e.code=='GOOGLE_NO_CREDENTIAL'?'No se encontró una cuenta Google disponible. Añade una cuenta o usa otro método.':e.code=='GOOGLE_CONFIGURATION'?'Google no reconoce esta instalación. Usa la versión de Google Play o el acceso alternativo.':'Google no está disponible temporalmente. Reintenta o usa otro método.';}catch(_){if(g==_generation)status='No se pudo completar el acceso. Comprueba la conexión y vuelve a intentarlo.';}finally{busy=false;changed();}
  }
  Future<void> refresh()async{
-  if(!connected||refreshing||_disposed)return;final g=_generation;refreshing=true;changed();
+  if(_disposed||refreshing)return;if(webRenewalPending&&!busy){await connectWeb(renew:true);return;}if(!connected)return;final g=_generation;refreshing=true;changed();
   try{final data=await call('GET','$win/account');if(g!=_generation)return;if(!FavoriteLedger.validId(stringOf(data['id'])))throw const FormatException('Missing user');if(profile['id']!=null&&stringOf(profile['id'])!=stringOf(data['id']))throw const FormatException('Wrong account');profile=data;status='Cuenta sincronizada';final userId=stringOf(data['id']);if(!FavoriteLedger.validId(userId))throw const FormatException('Invalid user');if(!kIsWeb)await storage.write(key:'uma.native.session.v2',value:jsonEncode({'token':_token,'expires':expires,'owner':userId}));if(g!=_generation)return;
    try{final n=await call('GET','$win/notices',query:{'limit':'100','after':'0'});if(g==_generation&&stringOf(n['user_id'])==userId)notices=mapList(n['items']);}catch(_){}
    await syncFavorites();
    final p=mapOf(jsonDecode(await storage.read(key:'uma.native.pending.v2.$userId')??'{}'));if(g==_generation&&stringOf(p['owner'])==userId){pending=p;await checkReceipt();}
   }catch(_){if(connected)status='Cuenta temporalmente sin sincronizar';}finally{refreshing=false;changed();}
  }
- Future<void> signOut()async{if(!connected){cancelPair();return;}busy=true;changed();try{final r=await call('POST','$win/auth/revoke',body:{});if(r['revoked']!=true)throw const FormatException('Revocation not confirmed');_generation++;_reset();await storage.delete(key:'uma.native.session.v2');status='Sesión cerrada';}catch(_){status='No se confirmó el cierre remoto. Reintenta con Internet.';}finally{busy=false;changed();}}
+ Future<void> signOut()async{_webConnected=false;if(!connected){_generation++;_reset();cancelPair();try{await storage.delete(key:'uma.native.session.v2');}catch(_){}status='Sesión cerrada';changed();return;}busy=true;changed();try{final r=await call('POST','$win/auth/revoke',body:{});if(r['revoked']!=true)throw const FormatException('Revocation not confirmed');_generation++;_reset();await storage.delete(key:'uma.native.session.v2');status='Sesión cerrada';if(isAndroid){try{await const MethodChannel('uma/native_google').invokeMethod<void>('signOut');}catch(_){}}}catch(_){status='No se confirmó el cierre remoto. Reintenta con Internet.';}finally{busy=false;changed();}}
  Future<void> noticeRead(String id)async{if(!RegExp(r'^\d+$').hasMatch(id))return;try{await call('POST','$win/notice-reads',body:{'ids':[id]});await refresh();}catch(_){status='No se pudo marcar el aviso';changed();}}
  Future<Json> submit(Json fields,Map<String,List<MediaAttachment>> files)async{
   if(!connected||profile['id']==null)throw const ApiFailure(401);

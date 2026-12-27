@@ -1,8 +1,8 @@
-name: UMA Native c149 candidate
+name: UMA Native c150 candidate
 on:
   push:
     branches:
-      - 'uma2027/native-api-c149'
+      - 'uma2027/native-api-c150'
     paths:
       - 'uma-native/**'
       - '.github/workflows/uma-native-lab.yml'
@@ -33,21 +33,21 @@ jobs:
       - run: flutter test --timeout 45s
       - run: |
           cd android
-          printf '\nflutter.versionCode=149\nflutter.versionName=2.0.6\n' >> local.properties
+          printf '\nflutter.versionCode=150\nflutter.versionName=2.0.7\n' >> local.properties
           ./gradlew assembleRelease
       - run: |
           mkdir -p candidate
           find build -type f -name '*release*unsigned.apk' -print
           APK=$(find build -type f -name '*release*unsigned.apk' | head -1)
           test -n "$APK"
-          cp "$APK" candidate/UMA-c149-PRODUCCION-SIN-FIRMA.apk
+          cp "$APK" candidate/UMA-c150-PRODUCCION-SIN-FIRMA.apk
           AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort | tail -1)
-          "$AAPT" dump badging "$APK" | grep "name='com.unmillondeanuncios.app' versionCode='149' versionName='2.0.6'"
+          "$AAPT" dump badging "$APK" | grep "name='com.unmillondeanuncios.app' versionCode='150' versionName='2.0.7'"
           # Fail closed if any signing block was accidentally added.
           sha256sum candidate/* > candidate/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-native-c149-PRODUCCION-SIN-FIRMA
+          name: UMA-native-c150-PRODUCCION-SIN-FIRMA
           path: uma-native/candidate/
           retention-days: 7
       - run: |
@@ -56,7 +56,7 @@ jobs:
           flutter build apk --release --split-per-abi
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-native-c149-LAB-APK-split
+          name: UMA-native-c150-LAB-APK-split
           path: uma-native/build/app/outputs/flutter-apk/app-*-release.apk
           retention-days: 7
   windows:
@@ -77,7 +77,7 @@ jobs:
       - run: flutter build windows --release
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-native-c149-Windows-LAB
+          name: UMA-native-c150-Windows-LAB
           path: uma-native/build/windows/x64/runner/Release/
           retention-days: 7
   php:
@@ -108,9 +108,9 @@ jobs:
           cp -a build/web/. ../uma-web/uma-flutter-2027/app/
           python3 tools/prepare_web_assets.py ../uma-web/uma-flutter-2027/app
           cd ../uma-web
-          zip -q -r UMA-Flutter-Web-c149.zip uma-flutter-2027
+          zip -q -r UMA-Flutter-Web-c150.zip uma-flutter-2027
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-Flutter-Web-c149
-          path: uma-web/UMA-Flutter-Web-c149.zip
+          name: UMA-Flutter-Web-c150
+          path: uma-web/UMA-Flutter-Web-c150.zip
           retention-days: 7

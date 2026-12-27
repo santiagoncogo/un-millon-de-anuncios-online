@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:uma_native/model.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 Obj row(int id,{String status='publish',String expiry='2099-12-31T00:00:00Z'})=>{'id':id,'title':'Taxi Malabo','description':'Vehículo en alquiler','url':'https://unmillondeanuncios.online/taxi-malabo/','status':status,'expires_at':expiry,'price':2800000,'currency':'XAF','location':{'city':'Malabo'},'categories':[{'id':406,'name':'Transporte','slug':'transporte'}],'images':[{'url':'https://unmillondeanuncios.online/wp-content/taxi.png'},{'url':'https://outside.invalid/image.png'}],'public_contact':{'phone':'+240222000000'}};
 class FakeApi extends PublicApi {
@@ -15,6 +17,15 @@ void main(){
  expect(transportMatches(l,'Taxi','Bata','Malabo'),false);
  expect(transportMatches(l,'Taxi','Malabo','Luba'),false);
  expect(transportMatches(Listing(row(1)),'Taxi','Malabo','Bata'),false);
+ });
+ test('transport service returns real bare array including empty routes',()async{
+  final a=PublicApi(MockClient((r)async{expect(r.url.path,'/wp-json/uma/v2/transport/routes');return http.Response('[]',200);}));
+  expect((await a.get('/wp-json/uma/v2/transport/routes'))['items'],isEmpty);
+ });
+ test('transport taxonomy recognizes subcategories without forcing GPS coordinates',(){
+  final l=Listing({...row(7),'categories':[{'id':999,'name':'Transporte de pasajeros','slug':'transporte-pasajeros'}]});
+  expect(transportMatches(l,'Taxi','Malabo',''),true);
+  expect(transportMatches(l,'Taxi','Bata',''),false);
  });
  test('complete listing schema and public contacts only',(){final l=Listing(row(1));expect(l.live,true);expect(l.matches('alquiler malabo','406'),true);expect(l.price,'2.800.000 XAF');expect(l.images.length,1);expect(l.contact['phone'],'+240222000000');});
  test('expired or unpublished never displayed',(){expect(Listing(row(2,status:'draft')).live,false);expect(Listing(row(3,expiry:'2020-01-01T00:00:00Z')).live,false);});

@@ -6,11 +6,9 @@ class StatusRibbon extends StatefulWidget{
  @override State<StatusRibbon> createState()=>_StatusRibbonState();
 }
 class _StatusRibbonState extends State<StatusRibbon> with WidgetsBindingObserver{
- final pager=PageController();
- Timer? clock,rotate;
+ Timer? clock;
  String city='';
  bool busy=false,loaded=false;
- int selected=0;
  DateTime now=DateTime.now();
  @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);start();}
  @override void didUpdateWidget(StatusRibbon old){super.didUpdateWidget(old);restore();}
@@ -20,21 +18,14 @@ class _StatusRibbonState extends State<StatusRibbon> with WidgetsBindingObserver
     if(city.isEmpty)unawaited(locate(false));}catch(_){}
  }
  void start(){
-  restore();clock?.cancel();rotate?.cancel();
-  clock=Timer.periodic(const Duration(seconds:1),(_){
-    final n=DateTime.now();if(!mounted)return;
-    if(!pager.hasClients||selected==2||n.day!=now.day){setState(()=>now=n);}
-  });
-  rotate=Timer.periodic(const Duration(seconds:5),(_){
-    if(!mounted||!pager.hasClients||pager.position.isScrollingNotifier.value||MediaQuery.disableAnimationsOf(context))return;
-    pager.animateToPage((selected+1)%4,duration:const Duration(milliseconds:360),curve:Curves.easeOutCubic);
-  });
+  restore();clock?.cancel();
+  clock=Timer.periodic(const Duration(seconds:1),(_){if(mounted)setState(()=>now=DateTime.now());});
  }
  @override void didChangeAppLifecycleState(AppLifecycleState state){
   if(state==AppLifecycleState.resumed){setState(()=>now=DateTime.now());start();}
-  else{clock?.cancel();rotate?.cancel();}
+  else{clock?.cancel();}
  }
- @override void dispose(){WidgetsBinding.instance.removeObserver(this);clock?.cancel();rotate?.cancel();pager.dispose();super.dispose();}
+ @override void dispose(){WidgetsBinding.instance.removeObserver(this);clock?.cancel();super.dispose();}
  Future<bool> locate(bool request)async{
   if(busy)return false;
   busy=true;
@@ -65,20 +56,20 @@ class _StatusRibbonState extends State<StatusRibbon> with WidgetsBindingObserver
  }
  @override Widget build(BuildContext c){
   final s=widget.s;
-  final items=[
-   (s.online?Icons.wifi:Icons.wifi_off,umaLocalize(c,s.online?'Conectado':s.loading?'Actualizando':'Sin conexión')),
-   (Icons.calendar_today_outlined,MaterialLocalizations.of(c).formatFullDate(now)),
-   (Icons.schedule,[now.hour,now.minute,now.second].map((e)=>e.toString().padLeft(2,'0')).join(':')),
-   (Icons.place_outlined,city.isEmpty?umaLocalize(c,'Ciudad y país'):city)];
-  Widget item(int i)=>InkWell(onTap:i==3?choose:null,child:Padding(padding:const EdgeInsets.symmetric(horizontal:8),child:Center(child:FittedBox(fit:BoxFit.scaleDown,child:Row(mainAxisSize:MainAxisSize.min,children:[
-   Icon(items[i].$1,size:14,color:Colors.white),const SizedBox(width:6),Text(items[i].$2,maxLines:1,style:const TextStyle(color:Colors.white,fontSize:12,fontWeight:FontWeight.w600)),if(i==3)const Icon(Icons.expand_more,size:15,color:Colors.white)
+  final loc=MaterialLocalizations.of(c);
+  final date=loc.formatFullDate(now),time=[now.hour,now.minute,now.second].map((e)=>e.toString().padLeft(2,'0')).join(':');
+  final place=city.isEmpty?umaLocalize(c,'Ciudad y país'):city.split(',').first;
+  Widget item(IconData icon,String label,{VoidCallback? tap,String? tip})=>Tooltip(message:tip??label,child:InkWell(onTap:tap,child:Padding(padding:const EdgeInsets.symmetric(horizontal:3),child:Row(children:[
+   Icon(icon,size:13,color:Colors.white),const SizedBox(width:4),Expanded(child:FittedBox(fit:BoxFit.scaleDown,child:Text(label,maxLines:1,style:const TextStyle(color:Colors.white,fontSize:11.5,fontWeight:FontWeight.w600))))
+  ]))));
+  return Material(key:const ValueKey('status-ribbon'),color:const Color(0xffb31536),child:SizedBox(height:27,child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:1110),child:Row(children:[
+   Tooltip(message:umaLocalize(c,s.online?'Conectado':s.loading?'Actualizando':'Sin conexión'),child:Padding(padding:const EdgeInsetsDirectional.only(start:6,end:2),child:Icon(s.online?Icons.wifi:Icons.wifi_off,color:Colors.white,size:13))),
+   Expanded(flex:20,child:item(Icons.schedule,time)),
+   const VerticalDivider(color:Colors.white38,indent:5,endIndent:5,width:1),
+   Expanded(flex:43,child:item(Icons.calendar_today_outlined,date)),
+   const VerticalDivider(color:Colors.white38,indent:5,endIndent:5,width:1),
+   Expanded(flex:24,child:item(Icons.place_outlined,place,tap:choose,tip:city.isEmpty?place:city))
   ])))));
-  return Material(key:const ValueKey('status-ribbon'),color:const Color(0xffb31536),child:SizedBox(height:22,child:LayoutBuilder(builder:(c,b){
-   if(b.maxWidth>=800)return Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:1110),child:Row(children:[for(int i=0;i<4;i++)...[
-    if(i>0)const VerticalDivider(color:Colors.white38,indent:5,endIndent:5,width:1),Expanded(flex:[2,4,2,3][i],child:item(i))
-   ]])));
-   return PageView.builder(controller:pager,itemCount:4,onPageChanged:(i)=>setState((){selected=i;now=DateTime.now();}),itemBuilder:(_,i)=>item(i));
-  })));
  }
 }
 // Approximate offline lookup. No GPS coordinates leave this widget.
@@ -133,10 +124,7 @@ class AdaptiveHeader extends StatelessWidget{
  return Material(color:Colors.white,child:Directionality(textDirection:TextDirection.ltr,child:Column(children:[
  SizedBox(height:wide?62:51,child:Row(children:[
  IconButton(tooltip:umaLocalize(c,'Abrir menú'),icon:const Icon(Icons.menu,color:green),onPressed:()=>shell.key.currentState?.openDrawer()),
- Expanded(flex:2,child:InkWell(key:const Key('logo-home'),onTap:()=>shell.select(0),child:Padding(padding:const EdgeInsets.symmetric(horizontal:6,vertical:2),child:Column(children:[
- Expanded(child:IgnorePointer(child:assetPicture('assets/logo.webp',fit:BoxFit.contain,height:wide?43:34,semanticLabel:'Un Millón de Anuncios'))),
- const FittedBox(fit:BoxFit.scaleDown,child:UmaLabel('Publica lo que vendes y encuentra lo que buscas',style:TextStyle(color:navy,fontSize:10,fontWeight:FontWeight.w600)))
- ])))),
+ Expanded(flex:2,child:InkWell(key:const Key('logo-home'),onTap:()=>shell.select(0),child:Padding(padding:const EdgeInsets.symmetric(horizontal:4,vertical:3),child:Center(child:IgnorePointer(child:assetPicture('assets/logo.webp',fit:BoxFit.contain,height:wide?48:43,semanticLabel:'Un Millón de Anuncios')))))),
  if(wide)Expanded(flex:10,child:DesktopNav(active:shell.active,select:shell.select,s:s))else ...[
  Bell157(s:s,onTap:()=>shell.route('/notificaciones/'),dark:false),more]
  ])),
@@ -151,7 +139,8 @@ class AdaptiveHeader extends StatelessWidget{
  hintText:umaLocalize(c,'Buscar'),hintStyle:const TextStyle(color:navy),border:OutlineInputBorder(borderSide:BorderSide.none,borderRadius:BorderRadius.circular(24))))))),
  if(wide)...[action('Contáctanos por WhatsApp',Icons.chat,()=>showWhatsApp(c),custom:const WhatsAppMark()),Bell157(s:s,onTap:()=>shell.route('/notificaciones/'),dark:true)],
  if(!wide&&MediaQuery.sizeOf(c).width>=360)IconButton(onPressed:()=>showWhatsApp(c),tooltip:umaLocalize(c,'Contáctanos por WhatsApp'),icon:const WhatsAppMark()),if(wide)action('Idioma',Icons.language,shell.languages,custom:LanguageBadge(s.lang)) else IconButton(onPressed:shell.languages,tooltip:umaLocalize(c,'Idioma'),icon:LanguageBadge(s.lang)),if(wide)more
- ]))) ])));
+ ]))),
+ const ColoredBox(color:Colors.white,child:Padding(padding:EdgeInsets.symmetric(horizontal:12,vertical:5),child:Center(child:FittedBox(fit:BoxFit.scaleDown,child:UmaLabel('Publica lo que vendes y encuentra lo que buscas',style:TextStyle(color:navy,fontSize:12,fontWeight:FontWeight.w700)))))) ])));
  }
 }
 
@@ -269,29 +258,69 @@ Widget socialBar157(BuildContext c)=>SizedBox(height:42,child:ListView.separated
  final a=socialLinks[i];
  return Tooltip(message:a.$2,child:InkWell(onTap:()=>openLink(c,Uri.parse(a.$3)),child:SizedBox(width:40,child:Center(child:a.$2=='WhatsApp'?const WhatsAppMark():SocialMark(name:a.$2,icon:a.$1,color:a.$4)))));
 }));
-const _pictures157='https://unmillondeanuncios.online/wp-content/plugins/uma-flutter-2027/pics/';
-Widget categoryPhoto(String id,{double? height,double? width}){
- const photos={'48','427','437','724','37','92','415','86','82','19','26','32','78','374','12','54','100','59','70','42','63','74','364','406','2'};
- final name=photos.contains(id)?'c$id':id=='294'?'services':'categories';
- return assetPicture('$_pictures157$name.webp',width:width,height:height,fit:BoxFit.cover);
+// Photos are small local essentials; dynamic campaigns and listings remain on WordPress.
+const _promoCategories158=<String,String>{
+ '48':'travel','427':'agriculture','437':'animals','724':'publish','37':'bank','92':'beauty','415':'construction','86':'sport','82':'education','19':'electronics','26':'jobs','32':'directories','78':'hotels','374':'electronics','12':'realestate','54':'home','100':'restaurants','59':'fashion','70':'health','42':'insurance','63':'services','294':'services','74':'supermarket','364':'phones','406':'fleet','2':'vehicles'
+};
+String? categoryScene158(Obj term){
+ final id=txt(term['value']);if(_promoCategories158.containsKey(id))return _promoCategories158[id];
+ final raw=fold([txt(term['label']),txt(term['parent']),id].join(' '));
+ const keys={
+  'realestate':['inmobili','viviend','apartament','terreno','alquiler de casa'],
+  'vehicles':['vehicul','automovil','coche','motocicl','repuesto'],
+  'phones':['telefon','movil','smartphone'],
+  'electronics':['electronic','informat','ordenador','comput','televisor'],
+  'travel':['viaje','agencia de viaje','turismo'],
+  'agriculture':['agricultur','ganader','cultivo'],
+  'animals':['animal','mascota','veterinari'],
+  'bank':['banco','financ'],
+  'beauty':['belleza','peluquer','cosmet'],
+  'construction':['construc','ferreter','material de obra'],
+  'sport':['deporte','ocio','futbol'],
+  'education':['educac','curso','formacion','libro'],
+  'jobs':['empleo','trabajo','profesion'],
+  'directories':['empresa','negocio','directorio'],
+  'hotels':['hotel','alojamiento'],
+  'home':['mueble','hogar','decoracion'],
+  'restaurants':['restaurante','comida','gastronom'],
+  'fashion':['ropa','moda','calzado'],
+  'health':['salud','medic','farmacia'],
+  'insurance':['seguro'],
+  'supermarket':['supermerc','aliment'],
+  'transport':['transporte','taxi','movilidad','autobus','conductor'],
+  'services':['servicio'],
+  'publish':['anuncio'],
+ };
+ for(final e in keys.entries){if(e.value.any((k)=>raw.contains(k)))return e.key;}
+ return null; // unknown categories use a neutral background, never an unrelated photo.
+}
+class PromoTile158 extends StatelessWidget{
+ final String label;final String? scene;final IconData icon;final VoidCallback? onTap;final double? height;
+ const PromoTile158({super.key,required this.label,required this.icon,this.scene,this.onTap,this.height});
+ @override Widget build(BuildContext c)=>LayoutBuilder(builder:(c,b){
+  final h=height??(b.maxWidth*.322).clamp(72.0,220.0).toDouble();
+  return Material(color:navy,borderRadius:BorderRadius.circular(17),clipBehavior:Clip.antiAlias,child:InkWell(onTap:onTap,child:SizedBox(height:h,width:double.infinity,child:Stack(fit:StackFit.expand,children:[
+   if(scene!=null)Image.asset('assets/promo158-$scene.webp',fit:BoxFit.cover,excludeFromSemantics:true,errorBuilder:(_,__,___)=>const ColoredBox(color:navy)),
+   const DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(colors:[Color(0xee082746),Color(0xb0082746),Color(0x16082746)],stops:[0,.46,1],begin:Alignment.centerLeft,end:Alignment.centerRight))),
+   Padding(padding:EdgeInsets.symmetric(horizontal:h>=130?22:12),child:Row(children:[
+    Icon(icon,color:Colors.white,size:h>=130?28:22),const SizedBox(width:10),Expanded(child:UmaLabel(label,style:TextStyle(color:Colors.white,fontSize:h>=130?24:15,fontWeight:FontWeight.w800)))
+   ]))
+  ]))));
+ });
 }
 class SectionPromo extends StatelessWidget{
  final String kind;final void Function(String) route;final bool online;const SectionPromo({super.key,required this.kind,required this.route,required this.online});
  @override Widget build(BuildContext c){
  final a=switch(kind){
- 'transport'=>('Transporte','images/uma523-dir-transport.webp',Icons.directions_car_outlined),
- 'jobs'=>('Empleos','images/visual-sections-v2026/uma-empleos-v2026-final.webp',Icons.work_outline),
- 'directories'=>('Directorios','images/visual-sections-v2026/uma-directorios-v2026-final.webp',Icons.storefront_outlined),
- 'community'=>('Comunidad de WhatsApp','uma-apps43/campanas/atencion-guinea-comunidad.webp',Icons.chat_outlined),
- 'publish'=>('Publicar anuncio','',Icons.add_circle_outline),'marketing'=>('Publicidad y planes','',Icons.campaign_outlined),'services'=>('Servicios','',Icons.business_center_outlined),_=>('Categorías','images/uma-hero-ofertas.jpg',Icons.grid_view_rounded)};
- return LayoutBuilder(builder:(c,co){
- final h=online?(co.maxWidth*.322).clamp(106.0,286.0).toDouble():68.0;
- return ClipRRect(borderRadius:BorderRadius.circular(16),child:SizedBox(width:double.infinity,height:h,child:Stack(fit:StackFit.expand,children:[
- const ColoredBox(color:navy),
- if(online)Align(alignment:Alignment.centerRight,child:SizedBox(width:h*1.60,child:IgnorePointer(child:assetPicture('$_pictures157$kind.webp',height:h,width:double.infinity,fit:BoxFit.contain,semanticLabel:a.$1)))),
- const DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(colors:[Color(0xeb082746),Color(0x06082746)],begin:Alignment.centerLeft,end:Alignment.centerRight))),
- Align(alignment:Alignment.centerLeft,child:Padding(padding:const EdgeInsets.symmetric(horizontal:24),child:Row(mainAxisSize:MainAxisSize.min,children:[Icon(a.$3,color:Colors.white,size:28),const SizedBox(width:9),Flexible(child:UmaLabel(a.$1,style:TextStyle(color:Colors.white,fontSize:h>180?34:19,fontWeight:FontWeight.bold)))])))
- ])));});
+  'transport'=>('Transporte',Icons.directions_car_outlined),
+  'jobs'=>('Empleos',Icons.work_outline),
+  'directories'=>('Directorios',Icons.storefront_outlined),
+  'community'=>('Comunidad de WhatsApp',Icons.chat_outlined),
+  'publish'=>('Publicar anuncio',Icons.add_circle_outline),
+  'marketing'=>('Publicidad y planes',Icons.campaign_outlined),
+  'services'=>('Servicios',Icons.business_center_outlined),
+  _=>('Categorías',Icons.grid_view_rounded)};
+ return PromoTile158(label:a.$1,icon:a.$2,scene:kind);
  }
 }
 class CampaignGroups extends StatelessWidget{

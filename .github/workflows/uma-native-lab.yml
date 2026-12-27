@@ -1,8 +1,8 @@
-name: UMA Native c157 candidate
+name: UMA Native c158 candidate
 on:
   push:
     branches:
-      - 'uma2027/native-api-c150'
+      - 'uma2027/native-158-theme'
     paths:
       - 'uma-native/**'
       - '.github/workflows/uma-native-lab.yml'
@@ -34,19 +34,19 @@ jobs:
       - run: flutter test --timeout 45s
       - run: |
           cd android
-          printf '\nflutter.versionCode=157\nflutter.versionName=2.0.14\n' >> local.properties
+          printf '\nflutter.versionCode=158\nflutter.versionName=2.0.15\n' >> local.properties
           ./gradlew assembleRelease bundleRelease
       - run: |
           mkdir -p candidate
           find build -type f -name '*release*unsigned.apk' -print
           APK=$(find build -type f -name '*release*unsigned.apk' | head -1)
           test -n "$APK"
-          cp "$APK" candidate/UMA-c157-PRODUCCION-SIN-FIRMA.apk
+          cp "$APK" candidate/UMA-c158-PRODUCCION-SIN-FIRMA.apk
           AAB=$(find build -type f -name "*.aab" | head -1)
           test -n "$AAB"
-          cp "$AAB" candidate/UMA-c157-PRODUCCION-SIN-FIRMA.aab
+          cp "$AAB" candidate/UMA-c158-PRODUCCION-SIN-FIRMA.aab
           AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort | tail -1)
-          "$AAPT" dump badging "$APK" | grep "name='com.unmillondeanuncios.app' versionCode='157' versionName='2.0.14'"
+          "$AAPT" dump badging "$APK" | grep "name='com.unmillondeanuncios.app' versionCode='158' versionName='2.0.15'"
           # Fail closed if any signing block was accidentally added.
           mkdir -p candidate/signing-tools/lib
           BUILD_TOOLS=$(dirname "$AAPT")
@@ -55,7 +55,7 @@ jobs:
           sha256sum candidate/*.apk > candidate/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-native-c157-PRODUCCION-SIN-FIRMA
+          name: UMA-native-c158-PRODUCCION-SIN-FIRMA
           path: uma-native/candidate/
           retention-days: 7
       - run: |
@@ -64,7 +64,7 @@ jobs:
           flutter build apk --release --split-per-abi
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-native-c157-LAB-APK-split
+          name: UMA-native-c158-LAB-APK-split
           path: uma-native/build/app/outputs/flutter-apk/app-*-release.apk
           retention-days: 7
   windows:
@@ -85,7 +85,7 @@ jobs:
       - run: flutter build windows --release
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-native-c157-Windows-LAB
+          name: UMA-native-c158-Windows-LAB
           path: uma-native/build/windows/x64/runner/Release/
           retention-days: 7
   php:
@@ -118,18 +118,24 @@ jobs:
           mkdir -p ../uma-web/uma-flutter-2027/app
           cp -a build/web/. ../uma-web/uma-flutter-2027/app/
           python3 tools/prepare_web_assets.py ../uma-web/uma-flutter-2027/app
+          python3 ../uma-web/theme-build/package_theme.py ../uma-web/uma-flutter-2027/app ../uma-web/theme-build/uma-flutter-2027-theme ../uma-web/UMA-158-Tema-WordPress.zip
           cd ../uma-web
-          zip -q -r UMA-Flutter-Web-c157.zip uma-flutter-2027
+          zip -q -r UMA-Flutter-Web-c158.zip uma-flutter-2027
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-Flutter-Web-c157
-          path: uma-web/UMA-Flutter-Web-c157.zip
+          name: UMA-Flutter-Web-c158
+          path: uma-web/UMA-Flutter-Web-c158.zip
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UMA-158-Tema-WordPress
+          path: uma-web/UMA-158-Tema-WordPress.zip
           retention-days: 7
       - run: flutter test test/visual_capture.dart --timeout 60s
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: UMA-c157-Visual-ensayo
+          name: UMA-c158-Visual-ensayo
           path: uma-native/visual/*.png
           retention-days: 7
   android_screens:
@@ -140,7 +146,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: UMA-native-c157-LAB-APK-split
+          name: UMA-native-c158-LAB-APK-split
           path: lab
           github-token: ${{ github.token }}
           run-id: ${{ needs.android.result == 'success' && github.run_id || '52159445476' }}
@@ -195,7 +201,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: UMA-c157-Android-emulador
+          name: UMA-c158-Android-emulador
           path: screens/*.png
           retention-days: 7
           if-no-files-found: warn

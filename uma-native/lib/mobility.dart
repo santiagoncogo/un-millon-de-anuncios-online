@@ -178,9 +178,9 @@ class _TransportState extends State<Transport>{final from=TextEditingController(
     SwitchListTile(contentPadding:EdgeInsets.zero,title:const UmaLabel('Solo disponibles'),value:availableOnly,onChanged:(v)=>setState(()=>availableOnly=v)),
     Wrap(spacing:8,runSpacing:8,children:[
      FilledButton.icon(onPressed:search,icon:const Icon(Icons.search),label:const UmaLabel('Buscar por origen y destino')),
-     OutlinedButton.icon(onPressed:()=>Navigator.of(c).push(MaterialPageRoute(builder:(_)=>TransportRequestPage(s:widget.s,origin:from.text,destination:to.text,passengers:passengers,category:mobilityRequestCategory(kind)))),icon:const Icon(Icons.assignment_outlined),label:const UmaLabel('Solicitar transporte')),
      TextButton(onPressed:()=>widget.route('/rutas-de-transporte/'),child:const UmaLabel('Rutas y horarios')),
-    ])
+    ]),gap(8),
+    PromoTile158(label:'Solicitar transporte',icon:Icons.assignment_outlined,scene:'transport',height:92,onTap:()=>Navigator.of(c).push(MaterialPageRoute(builder:(_)=>TransportRequestPage(s:widget.s,origin:from.text,destination:to.text,passengers:passengers,category:mobilityRequestCategory(kind))))),
    ])),gap(),
    panel(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     heading('Vehículos cercanos'),gap(8),

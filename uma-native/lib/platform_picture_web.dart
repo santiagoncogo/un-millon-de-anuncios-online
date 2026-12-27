@@ -20,7 +20,7 @@ Widget browserPicture(String url,{double? width,double? height,BoxFit fit=BoxFit
   return SizedBox(width:w,height:h,child:HtmlElementView.fromTagName(
    key:ValueKey('$source:$blurFill:$objectFit'),tagName:'div',onElementCreated:(element){
     final root=element as web.HTMLDivElement;
-    root.style..setProperty('background-color','#e4f3e8')..setProperty('width','100%')..setProperty('height','100%')..setProperty('position','relative')..setProperty('overflow','hidden')..setProperty('pointer-events','none');
+    root.style..setProperty('background-color',asset&&url.endsWith('logo.webp')?'transparent':'#e4f3e8')..setProperty('width','100%')..setProperty('height','100%')..setProperty('position','relative')..setProperty('overflow','hidden')..setProperty('pointer-events','none');
     web.HTMLImageElement create(bool background){
      final image=web.document.createElement('img') as web.HTMLImageElement;
      image.alt=background?'':label??'';

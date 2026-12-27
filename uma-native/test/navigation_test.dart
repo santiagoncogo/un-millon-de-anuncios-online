@@ -22,7 +22,7 @@ void main(){
   expect(find.text('Bienvenido a Un Millón de Anuncios'),findsOneWidget);
   expect(tester.takeException(),isNull);
   for(final key in primaryKeys){expect(find.byKey(ValueKey('nav-$key')),findsOneWidget);expect(tester.getRect(find.byKey(ValueKey('nav-$key'))).width,greaterThanOrEqualTo(48));}
-  expect(find.byKey(const ValueKey('single-blue-track')),findsOneWidget);
+  expect(find.byKey(const ValueKey('status-ribbon')),findsOneWidget);
   expect(find.byKey(const ValueKey('static-ad-slot')),findsOneWidget);
   await tester.tap(find.byTooltip('Notificaciones').first);await tester.pumpAndSettle();
   expect(find.text('Tus notificaciones'),findsOneWidget);

@@ -10,3 +10,5 @@ bool startWebGoogle(String lang,String id){
  web.window.open(url.toString(),'_blank','popup,width=490,height=680,noopener');
  return true;
 }
+
+String initialUmaRoute()=>web.document.querySelector('meta[name="uma-route"]')?.getAttribute('content')??'/';

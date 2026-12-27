@@ -73,7 +73,7 @@ bool transportMatches(Listing listing,String type,String origin,String destinati
  if(!listing.transportService&&!listing.categories.any((c)=>['406','2'].contains(txt(c['id']))||RegExp(r'transport|taxi|autobus|mudanza|camioneta|logistica|mercancia').hasMatch(fold('${txt(c['name'])} ${txt(c['slug'])}'))))return false;
  if(type.isNotEmpty&&!listing.matches(type,''))return false;
  final route=obj(listing.raw['route']);
- final originText=clean(route['origin']??listing.raw['origin']??listing.city);
+ final originText=[clean(route['origin']),clean(listing.raw['origin']),listing.city].where((a)=>a.isNotEmpty).toSet().join(' ');
  final destinationText=clean(route['destination']??listing.raw['destination']??'');
  bool hasWords(String text,String value)=>fold(value).split(RegExp(r'\s+')).where((w)=>w.isNotEmpty).every(fold(text).contains);
  return hasWords(originText,origin)&&hasWords(destinationText.isEmpty?'${listing.title} ${listing.description}':destinationText,destination);
@@ -83,7 +83,7 @@ class PublicApi {
  final http.Client client;
  PublicApi([http.Client? client]):client=client??http.Client();
  Future<Obj> get(String path,{Map<String,String>? query}) async {
-  if(!RegExp(r'^/wp-json/uma/v1/(listings(?:/\d+)?|directories|categories|plans|featured|public-metrics|advertising|reviews|comments|reactions/\d+|app/config|transport/live|transport/gps/nearby)$|^/wp-json/uma-flutter/v1/(?:transport/services(?:/\d+)?|transport/options|community)$|^/wp-json/uma/v2/transport/routes$|^/wp-json/uma-offline/v[12]/(catalog|version|capabilities)$').hasMatch(path))throw StateError('Recurso no permitido');
+  if(!RegExp(r'^/wp-json/uma/v1/(listings(?:/\d+)?|directories|categories|plans|featured|public-metrics|advertising|reviews|comments|reactions/\d+|app/config|transport/live|transport/gps/nearby)$|^/wp-json/uma-flutter/v1/(?:transport/services(?:/\d+)?|transport/options|community|jobs(?:/talent)?|publication/categories|page)$|^/wp-json/uma/v2/transport/routes$|^/wp-json/uma-offline/v[12]/(catalog|version|capabilities)$').hasMatch(path))throw StateError('Recurso no permitido');
   final uri=Uri.https(host,path,query);final request=http.Request('GET',uri)..followRedirects=false..headers['Accept']='application/json'..headers['Cache-Control']='no-cache';
   final res=await client.send(request).timeout(const Duration(seconds:15));if(res.statusCode!=200){await res.stream.drain<void>();throw StateError('HTTP ${res.statusCode}');}
   final chunks=<int>[];await for(final c in res.stream.timeout(const Duration(seconds:15))){if(chunks.length+c.length>2500000)throw const FormatException('Respuesta demasiado grande');chunks.addAll(c);}
@@ -113,7 +113,7 @@ class UmaStore extends ChangeNotifier {
  List<Listing> get allListings=>{for(final l in [...listings,...transportListings])l.id:l}.values.toList();
  Set<String> _guestFavorites={};
  Set<String> get favorites=>account.connected?account.remoteFavorites:_guestFavorites;
- String lang='es';bool dark=false,loading=false,ready=false,online=false;
+ bool background=false;String lang='es';bool dark=false,loading=false,ready=false,online=false;
  DateTime? lastSync;String message='Conectando al catálogo…';Obj draft={};
  late SharedPreferences prefs;
  final secure=const FlutterSecureStorage();
@@ -129,7 +129,7 @@ class UmaStore extends ChangeNotifier {
   await _loadDraft('guest');
   try{final old=obj(jsonDecode(prefs.getString('uma.native.presentation.v1')??'{}'));final at=DateTime.tryParse(txt(old['at']));if(at!=null&&DateTime.now().difference(at)<const Duration(hours:12)){advertising=publicAds(old['ads']);metrics=obj(old['metrics']);}}catch(_){}
   ready=true;message=listings.isEmpty?'Sin catálogo local. Conéctate para actualizar.':'Mostrando copia local';notifyListeners();
-  if(synchronize){unawaited(account.restore());unawaited(refresh());retry=Timer.periodic(const Duration(seconds:45),(_){unawaited(refresh());});noticeRetry=Timer.periodic(const Duration(seconds:20),(_){if(account.connected)unawaited(account.refreshNotices());});network=Connectivity().onConnectivityChanged.listen((results){if(results.any((r)=>r!=ConnectivityResult.none)){unawaited(refresh(force:true));if(account.connected){unawaited(account.refreshNotices(afterCurrent:true));unawaited(account.refresh());}}else if(!_disposed){online=false;message='Sin conexión · copia local';notifyListeners();}},onError:(_){ });}
+  if(synchronize){unawaited(account.restore());unawaited(refresh());retry=Timer.periodic(const Duration(seconds:45),(_){if(background)return;unawaited(refresh());});noticeRetry=Timer.periodic(const Duration(seconds:20),(_){if(background)return;if(account.connected)unawaited(account.refreshNotices());});network=Connectivity().onConnectivityChanged.listen((results){if(results.any((r)=>r!=ConnectivityResult.none)){unawaited(refresh(force:true));if(account.connected){unawaited(account.refreshNotices(afterCurrent:true));unawaited(account.refresh());}}else if(!_disposed){online=false;message='Sin conexión · copia local';notifyListeners();}},onError:(_){ });}
  }
  Future<void> refresh({bool force=false}) {if(_disposed)return Future.value();if(_flight!=null){if(!force)return _flight!;return _flight!.then((_)=>refresh(force:true));}return _flight=_refresh(force:force).whenComplete((){_flight=null;});}
  Future<void> _refresh({required bool force}) async {

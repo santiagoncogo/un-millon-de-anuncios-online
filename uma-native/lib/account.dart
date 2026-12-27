@@ -20,6 +20,10 @@ const win='/wp-json/uma-windows/v1';
 const native='/wp-json/uma-native/v2';
 bool sessionToken(String v)=>RegExp(r'^uw1_[A-Za-z0-9_-]{43}$').hasMatch(v);
 bool allowedPrivate(String path,String method){
+ if(method=='POST'&&RegExp(r'^/wp-json/uma-flutter/v1/listings/[1-9][0-9]{0,14}/reactions$').hasMatch(path))return true;
+ if((method=='POST'||method=='GET')&&RegExp(r'^/wp-json/uma-flutter/v1/(?:listings/[1-9][0-9]{0,14}/edit|jobs/profile)$').hasMatch(path))return true;
+ if(method=='GET'&&['/wp-json/uma-flutter/v1/moderation','/wp-json/uma-flutter/v1/directories/options'].contains(path))return true;
+ if(method=='POST'&&['/wp-json/uma-flutter/v1/jobs/submit','/wp-json/uma-flutter/v1/directories/create'].contains(path))return true;
  if(method=='GET'&&['/wp-json/uma-flutter/v1/community/mine','/wp-json/uma-flutter/v1/transport/requests/mine','/wp-json/uma-flutter/v1/transport/registrations'].contains(path))return true;
  if(method=='POST'&&['/wp-json/uma-flutter/v1/community/submit','/wp-json/uma-flutter/v1/transport/request','/wp-json/uma-flutter/v1/transport/register'].contains(path))return true;
  if(method=='GET')return RegExp(r'^/wp-json/uma-windows/v1/(account|notices|account-revision|favorites|status|submissions/[a-f0-9-]{36})$|^/wp-json/uma-native/v1/google/challenge$|^/wp-json/uma-native/v2/transport/(fleet|proposals)$').hasMatch(path);
@@ -55,7 +59,7 @@ class AccountApi{
    final m=http.MultipartRequest(method,uri);
    for(final e in (body??{}).entries){m.fields[e.key]=stringOf(e.value);}
    var total=0;
-   for(final e in files.entries){if(!['featured_image','gallery[]','videos[]','transport_image'].contains(e.key))throw const FormatException('Invalid attachment field');for(final file in e.value){total+=file.size;if(total>100*1024*1024||file.size<0)throw const FormatException('Attachment limit');if(file.bytes!=null){if(file.bytes!.length!=file.size)throw const FormatException('Invalid file size');m.files.add(http.MultipartFile.fromBytes(e.key,file.bytes!,filename:file.name));}else if(!kIsWeb&&file.path!=null){m.files.add(await http.MultipartFile.fromPath(e.key,file.path!,filename:file.name));}else{throw const FormatException('Missing attachment');}}}
+   for(final e in files.entries){if(!['featured_image','gallery[]','videos[]','transport_image','logo_image','gallery_images[]'].contains(e.key))throw const FormatException('Invalid attachment field');for(final file in e.value){total+=file.size;if(total>100*1024*1024||file.size<0)throw const FormatException('Attachment limit');if(file.bytes!=null){if(file.bytes!.length!=file.size)throw const FormatException('Invalid file size');m.files.add(http.MultipartFile.fromBytes(e.key,file.bytes!,filename:file.name));}else if(!kIsWeb&&file.path!=null){m.files.add(await http.MultipartFile.fromPath(e.key,file.path!,filename:file.name));}else{throw const FormatException('Missing attachment');}}}
    req=m;
   }else{
    final r=http.Request(method,uri);

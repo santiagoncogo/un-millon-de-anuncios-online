@@ -55,7 +55,7 @@ object UmaPush {
             conn.doOutput = true
             conn.setRequestProperty("Content-Type","application/json")
             conn.setRequestProperty("Cache-Control","no-store")
-            conn.setRequestProperty("User-Agent","UMA-Android/2.0.12")
+            conn.setRequestProperty("User-Agent","UMA-Android/2.0.13")
             conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             if(conn.responseCode !in 200..299) null else conn.inputStream.use { stream ->
                 val bytes = stream.readNBytesCompat(8192)

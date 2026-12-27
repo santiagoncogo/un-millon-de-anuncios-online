@@ -1,22 +1,22 @@
 <?php
 /**
- * Plugin Name: UMA Flutter 2027 - Vista previa
+ * Plugin Name: UMA Flutter 2027
  * Description: Interfaz unificada Flutter y borrado reversible de anuncios propios.
- * Version: 2.0.11.1
+ * Version: 2.0.13
  */
 defined('ABSPATH') || exit;
+require_once __DIR__.'/extensions.php';
+require_once __DIR__.'/jobs.php';
+require_once __DIR__.'/directory.php';
+require_once __DIR__.'/reactions.php';
 add_action('template_redirect', function () {
-    if (is_admin() || !is_front_page() || is_feed() || is_preview() || is_customize_preview() || $_SERVER['REQUEST_METHOD'] !== 'GET') return;
+    $route=uma156_route();
+    if ($route==='')return;
     $mode = isset($_GET['uma2027']) && is_string($_GET['uma2027']) ? sanitize_key(wp_unslash($_GET['uma2027'])) : '';
     if ($mode === 'classic') return;
     $preview = $mode === 'flutter';
     $active = get_option('uma_flutter_home_enabled', '0') === '1';
     if (!$preview && !$active) return;
-    // Do not intercept WordPress action, search or registration query routes.
-    if (!$preview) foreach (array_keys($_GET) as $key) {
-        if (!preg_match('/^(utm_[a-z_]+|gclid|fbclid|vista)$/D', $key)) return;
-    }
-    if (!$preview && wp_parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) !== wp_parse_url(home_url('/'), PHP_URL_PATH)) return;
     if (!defined('DONOTCACHEPAGE')) define('DONOTCACHEPAGE', true);
     do_action('litespeed_control_set_nocache','UMA Flutter bootstrap');
     $index = __DIR__ . '/app/index.html';
@@ -25,22 +25,22 @@ add_action('template_redirect', function () {
     if ($preview) header('X-Robots-Tag: noindex, nofollow');
     header('Content-Type: text/html; charset=UTF-8');
     if (($_GET['vista'] ?? '') === 'movil') {
-        echo '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>UMA · comprobación móvil</title><style>html,body{margin:0;background:#dcece2;display:grid;place-items:center;min-height:100vh}iframe{width:min(390px,100vw);height:min(844px,100vh);border:1px solid #08703e;border-radius:14px;background:white}</style></head><body><iframe title="UMA vista móvil 390 × 844" src="/?uma2027=flutter"></iframe></body></html>';
+        echo '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>UMA · comprobación móvil</title><style>html,body{margin:0;background:#dcece2;display:grid;place-items:center;min-height:100vh}iframe{width:min(390px,100vw);height:min(844px,100vh);border:1px solid #08703e;border-radius:14px;background:white}</style></head><body><iframe title="UMA vista móvil 390 × 844" src="'.esc_url(add_query_arg('uma2027','flutter',remove_query_arg('vista'))).'" ></iframe></body></html>';
         exit;
     }
     $html = file_get_contents($index);
-    if (!$preview) $html = str_replace('</head>', '<link rel="canonical" href="'.esc_url(home_url('/')).'"></head>', $html);
+    if (!$preview) $html = str_replace('</head>', '<link rel="canonical" href="'.esc_url(home_url(wp_parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH))).'"></head>', $html);
     $nonce = is_user_logged_in() ? wp_create_nonce('wp_rest') : '';
     $google = function_exists('uma1500_social_configured') && function_exists('uma1500_social_start_url') && uma1500_social_configured('google') ? uma1500_social_start_url('google') : '';
-    echo str_replace('</head>', '<meta name="uma-rest-nonce" content="'.esc_attr($nonce).'"><meta name="uma-google-start" content="'.esc_attr($google).'"></head>', $html);
+    echo str_replace('</head>', '<meta name="uma-route" content="'.esc_attr($route).'"><meta name="uma-rest-nonce" content="'.esc_attr($nonce).'"><meta name="uma-google-start" content="'.esc_attr($google).'"></head>', $html);
     exit;
 }, -1);
 add_action('admin_menu', function(){
     add_options_page('UMA Flutter','UMA Flutter','manage_options','uma-flutter-home',function(){
         if(!current_user_can('manage_options'))return;
-        echo '<div class="wrap"><h1>Portada UMA Flutter</h1><p>Activar sustituye solamente la portada pública. WordPress, las rutas y las publicaciones se conservan. Para volver, desmarca esta opción o abre <code>/?uma2027=classic</code>.</p><form method="post" action="options.php">';
+        echo '<div class="wrap"><h1>Portada UMA Flutter</h1><p>Activa la portada y las rutas compatibles con la interfaz unificada. WordPress, las rutas y las publicaciones se conservan. Para volver, desmarca esta opción o abre <code>/?uma2027=classic</code>.</p><form method="post" action="options.php">';
         settings_fields('uma_flutter_home'); 
-        echo '<p><label><input type="checkbox" name="uma_flutter_home_enabled" value="1" '.checked(get_option('uma_flutter_home_enabled','0'),'1',false).'> Usar Flutter en la página principal</label></p>';
+        echo '<p><label><input type="checkbox" name="uma_flutter_home_enabled" value="1" '.checked(get_option('uma_flutter_home_enabled','0'),'1',false).'> Usar Flutter en la portada y rutas compatibles</label></p>';
         submit_button();echo '</form><p><a href="'.esc_url(home_url('/?uma2027=flutter')).'">Abrir vista previa</a></p></div>';
     });
 });

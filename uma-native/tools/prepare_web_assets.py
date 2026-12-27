@@ -6,14 +6,12 @@ p=app/'flutter_bootstrap.js';s=p.read_text()
 old='let e=WebAssembly.compileStreaming(fetch(i));'
 new='let e=fetch(i).then(async response=>{if(!response.ok)throw Error("UMA WebAssembly HTTP "+response.status);if((response.headers.get("content-type")||"").includes("application/wasm"))return WebAssembly.compileStreaming(response);return WebAssembly.compile(await response.arrayBuffer())});'
 if old not in s:raise SystemExit('Flutter loader changed: revalidate patch.')
-p.write_text(s.replace(old,new,1))
-p=app/'index.html';s=p.read_text().replace('<title>app</title>','<title>Un Millón de Anuncios</title>').replace('A new Flutter project.','Publica lo que vendes y encuentra lo que buscas.').replace('content="app"','content="Un Millón de Anuncios"').replace('flutter_bootstrap.js" async','flutter_bootstrap.js?v=154.1" async').replace('<meta charset="UTF-8">','<meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">');p.write_text(s)
+p.write_text(s.replace(old,new,1).replace('"main.dart.js"','"main.dart.js?v=156"'))
+p=app/'index.html';s=p.read_text().replace('<title>app</title>','<title>Un Millón de Anuncios</title>').replace('A new Flutter project.','Publica lo que vendes y encuentra lo que buscas.').replace('content="app"','content="Un Millón de Anuncios"').replace('flutter_bootstrap.js" async','flutter_bootstrap.js?v=156" async').replace('<meta charset="UTF-8">','<meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">');p.write_text(s)
 
-# Visible brand while the Flutter engine initializes; a slow connection never
-# traps visitors on a blank screen, and the stable WordPress route is preserved.
-p=app/'index.html';s=p.read_text()
-style='''<style>#uma-boot{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#f1f6f2;color:#102e4c;font:16px system-ui,sans-serif}#uma-boot>div{text-align:center;padding:20px}#uma-boot img{width:min(280px,75vw);height:auto}#uma-boot a{display:inline-block;margin:12px 5px;color:#08703e;font-weight:600}#uma-boot[hidden]{display:none}</style>'''
-body='''<div id="uma-boot" role="status"><div><img src="assets/assets/logo.webp" alt="Un Millón de Anuncios"><p>Abriendo Un Millón de Anuncios…</p><a href="/?uma2027=classic">Abrir versión clásica</a><a href="" onclick="location.reload();return false">Reintentar</a></div></div><script>window.addEventListener('flutter-first-frame',()=>{const e=document.getElementById('uma-boot');if(e)e.remove()},{once:true});</script>'''
-# On source deployments use the same template events. Flutter first frame removes the splash.
+
+# No advertising curtain or link to the retired UI. Only show a retry after a long delay.
+style='''<style>body{margin:0;background:#fff}#uma-boot{height:3px;background:#b31536;position:fixed;inset:0 0 auto;z-index:100}#uma-retry{position:fixed;top:2rem;left:50%;transform:translateX(-50%);background:#08703e;color:#fff;border:0;font:16px system-ui;padding:12px 20px;border-radius:18px}</style>'''
+body='''<div id="uma-boot" role="progressbar" aria-label="Cargando"><button hidden id="uma-retry" onclick="location.reload()">Reintentar</button></div><script>const bootTimer=setTimeout(()=>{const el=document.getElementById('uma-retry');if(el)el.hidden=false},15000);window.addEventListener('flutter-first-frame',()=>{clearTimeout(bootTimer);document.getElementById('uma-boot')?.remove()},{once:true});</script>'''
 s=s.replace('</head>',style+'</head>').replace('<body>','<body>'+body)
 p.write_text(s)

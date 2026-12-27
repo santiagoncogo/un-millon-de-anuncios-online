@@ -133,7 +133,7 @@ jobs:
           retention-days: 7
   android_screens:
     needs: android
-    if: ${{ always() && (needs.android.result == 'success' || startsWith(github.event.head_commit.message, 'web-only: screenshots-157')) }}
+    if: ${{ always() && (needs.android.result == 'success' || startsWith(github.event.head_commit.message, 'web-only:screenshots-157')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 14
     steps:

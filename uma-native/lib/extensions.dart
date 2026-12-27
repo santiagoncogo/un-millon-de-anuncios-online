@@ -163,3 +163,21 @@ class _ModerationQueueState extends State<ModerationQueue>{
   ]);
  })));
 }
+
+List<Obj> publicationTree(Obj catalog){
+ final form=objs(catalog['publicationForm']);
+ final childMap=obj(maybeFirst(form.where((f)=>f['name']=='subcategory_id'))?['byCategory']);
+ final parent=maybeFirst(form.where((f)=>f['name']=='category_id'));
+ return [for(final row in objs(parent?['options'])) if(validRecordId(txt(row['value'])))
+  {'id':row['value'],'name':row['label'],'children':[
+   for(final child in objs(childMap[txt(row['value'])]))if(validRecordId(txt(child['value']))) {'id':child['value'],'name':child['label']}
+  ]}];
+}
+class LanguageBadge extends StatelessWidget{
+ final String code;const LanguageBadge(this.code,{super.key});
+ @override Widget build(BuildContext c){
+  // CanvasKit and Windows may replace regional indicator pairs with boxes.
+  if(!kIsWeb&&defaultTargetPlatform!=TargetPlatform.windows)return Text(languageFlag(code),style:const TextStyle(fontSize:22));
+  return Semantics(label:code.toUpperCase(),child:Container(width:26,height:22,alignment:Alignment.center,decoration:BoxDecoration(color:mint,borderRadius:BorderRadius.circular(6),border:Border.all(color:green.withAlpha(120))),child:Text(code.toUpperCase(),textDirection:TextDirection.ltr,style:const TextStyle(color:green,fontWeight:FontWeight.w800,fontSize:12))));
+ }
+}

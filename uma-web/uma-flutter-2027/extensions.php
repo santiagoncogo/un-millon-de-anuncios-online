@@ -8,7 +8,7 @@ function uma156_route() {
     $args=[];
     foreach($_GET as $key=>$value){
         if(!is_string($value)||strlen($value)>400)return '';
-        if(preg_match('/^(uma2027|utm_[a-z_]+|gclid|fbclid|vista)$/D',$key))continue;
+        if(preg_match('/^(uma2027|mv_lang|utm_[a-z_]+|gclid|fbclid|vista)$/D',$key))continue;
         if(!in_array($key,['categoria','tipo','sector','id','s','q','ciudad','pais','modalidad','fecha','usuario','profesion','experiencia','salario','contrato','disponibilidad','lugar','provincia','ubicacion','palabra','origen','destino','pasajeros'],true))return '';
         $args[$key]=sanitize_text_field(wp_unslash($value));
     }

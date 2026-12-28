@@ -91,7 +91,11 @@ object UmaPush {
             conn.setRequestProperty("X-UMA-Client","android")
             if (bearer!=null) conn.setRequestProperty("Authorization","Bearer $bearer")
             conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
-            if(conn.responseCode !in 200..299) null else conn.inputStream.use { stream ->
+            // The receipt endpoint deliberately returns 204 with no body.
+            // Registration always needs its original, verified JSON response.
+            val code=conn.responseCode
+            if(path=="uma-live/v1/receipt" && code in 200..299) JSONObject()
+            else if(code !in 200..299) null else conn.inputStream.use { stream ->
                 val bytes = stream.readNBytesCompat(8192)
                 JSONObject(String(bytes,Charsets.UTF_8))
             }

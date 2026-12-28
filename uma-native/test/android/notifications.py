@@ -52,7 +52,7 @@ for text in ('setContentTitle(item.title)','setContentText(item.body)','BigTextS
 assert 'Abre UMA para' not in native
 print('Android icon, privacy and channel integration contracts verified')
 
-for marker in ('NotificationManager.IMPORTANCE_HIGH','Notification.PRIORITY_HIGH','uma-live/v1/receipt','uma_ack','registration_pending','JobInfo.NETWORK_TYPE_ANY','privateEnabled(c)','channelSettings'):
+for marker in ('path=="uma-live/v1/receipt" && code in 200..299','NotificationManager.IMPORTANCE_HIGH','Notification.PRIORITY_HIGH','uma-live/v1/receipt','uma_ack','registration_pending','JobInfo.NETWORK_TYPE_ANY','privateEnabled(c)','channelSettings'):
     assert marker in native,marker
 card=(tools/'UmaUpdateCard.java').read_text()
 for marker in ('R.mipmap.ic_launcher','getApplicationIcon("com.android.vending")','Actualizar en Google Play','Más tarde','ScrollView'):

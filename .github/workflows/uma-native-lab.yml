@@ -75,6 +75,12 @@ jobs:
           cache: true
       - run: python3 tools/prepare_platforms.py --web-only
       - run: flutter pub get
+      - run: flutter test test/play_banner_web_test.dart --reporter expanded
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UMA-165-Play-Banner
+          path: uma-native/visual/UMA-Play-*.png
+          retention-days: 7
       - run: flutter build web --release --base-href /wp-content/plugins/uma-flutter-2027/app/ --pwa-strategy=none --no-web-resources-cdn
       - run: |
           mkdir -p ../uma-web/uma-flutter-2027/app

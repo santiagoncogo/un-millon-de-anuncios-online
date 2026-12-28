@@ -102,6 +102,17 @@ class UmaLabel extends StatelessWidget {
 
 
 const _umaLabels=<String,List<String>>{
+  "prueba cerrada": ["Test fermé", "Closed test", "Teste fechado", "封闭测试", "اختبار مغلق"],
+  "prueba uma en google play": ["Testez UMA sur Google Play", "Try UMA on Google Play", "Teste a UMA no Google Play", "在 Google Play 上试用 UMA", "جرّب UMA على Google Play"],
+  "actualización disponible en google play": ["Mise à jour disponible sur Google Play", "Update available on Google Play", "Atualização disponível no Google Play", "Google Play 已提供更新", "يتوفر تحديث على Google Play"],
+  "¿aún no eres tester?": ["Pas encore testeur ?", "New to testing?", "Ainda não é testador?", "还没加入测试？", "لم تنضم إلى الاختبار بعد؟"],
+  "¿ya eres tester?": ["Déjà testeur ?", "Already a tester?", "Já é testador?", "已加入测试？", "هل انضممت إلى الاختبار؟"],
+  "actualiza uma": ["Mettez UMA à jour", "Update UMA", "Atualize a UMA", "更新 UMA", "تحديث UMA"],
+  "acepta la prueba con la cuenta de google invitada. después, instala uma en google play.": ["Acceptez le test avec le compte Google invité. Installez ensuite UMA sur Google Play.", "Join with the invited Google account. Then install UMA from Google Play.", "Aceite o teste com a conta Google convidada. Depois, instale a UMA no Google Play.", "用收到邀请的 Google 账号加入测试，然后从 Google Play 安装 UMA。", "انضم باستخدام حساب Google المدعو، ثم ثبّت UMA من Google Play."],
+  "usa la misma cuenta y pulsa «actualizar» si aparece. no desinstales uma.": ["Utilisez le même compte et appuyez sur « Mettre à jour » si ce bouton apparaît. Ne désinstallez pas UMA.", "Use the same account and tap Update if available. Keep UMA installed.", "Use a mesma conta e toque em «Atualizar» se a opção aparecer. Não desinstale a UMA.", "用同一账号打开，如果看到“更新”，请点按。请勿卸载 UMA。", "استخدم الحساب نفسه واضغط على «تحديث» إذا ظهر. لا تلغِ تثبيت UMA."],
+  "abre google play y pulsa «actualizar» si aparece. no desinstales uma.": ["Ouvrez Google Play et appuyez sur « Mettre à jour » si ce bouton apparaît. Ne désinstallez pas UMA.", "Open Google Play and tap Update if available. Keep UMA installed.", "Abra o Google Play e toque em «Atualizar» se a opção aparecer. Não desinstale a UMA.", "打开 Google Play，如果看到“更新”，请点按。请勿卸载 UMA。", "افتح Google Play واضغط على «تحديث» إذا ظهر. لا تلغِ تثبيت UMA."],
+  "quiero ser tester": ["Devenir testeur", "Become a tester", "Quero ser testador", "加入测试", "الانضمام إلى الاختبار"],
+  "actualizar en google play": ["Mettre à jour sur Google Play", "Update on Google Play", "Atualizar no Google Play", "前往 Google Play 更新", "التحديث على Google Play"],
   "escríbenos por whatsapp para contratar publicidad.": ["Contactez-nous sur WhatsApp pour réserver un espace publicitaire.", "Message us on WhatsApp to book an ad.", "Fale connosco pelo WhatsApp para contratar publicidade.", "通过 WhatsApp 联系我们预订广告位。", "تواصل معنا عبر واتساب لحجز إعلان."],
   "cuéntanos qué producto o negocio quieres anunciar.": ["Quel produit ou commerce souhaitez-vous promouvoir ?", "Tell us which product or business you’d like to advertise.", "Diga-nos que produto ou negócio pretende anunciar.", "告诉我们您想推广的产品或商家。", "أخبرنا عن المنتج أو النشاط الذي تود الإعلان عنه."],
   "¿estás en españa? pide información por whatsapp.": ["En Espagne ? Demandez des renseignements sur WhatsApp.", "In Spain? Ask us for details on WhatsApp.", "Está em Espanha? Peça informações pelo WhatsApp.", "您在西班牙吗？通过 WhatsApp 咨询详情。", "هل أنت في إسبانيا؟ استفسر عبر واتساب."],

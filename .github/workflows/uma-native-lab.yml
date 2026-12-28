@@ -1,4 +1,4 @@
-name: UMA Native c165 candidate
+name: UMA Native c166 candidate
 on:
   push:
     branches:
@@ -37,19 +37,30 @@ jobs:
       - run: flutter test --timeout 90s
       - run: |
           cd android
-          printf '\nflutter.versionCode=165\nflutter.versionName=2.0.22\n' >> local.properties
+          printf '\nflutter.versionCode=166\nflutter.versionName=2.0.23\n' >> local.properties
           ./gradlew assembleRelease bundleRelease
       - run: |
           mkdir -p candidate
           find build -type f -name '*release*unsigned.apk' -print
           APK=$(find build -type f -name '*release*unsigned.apk' | head -1)
           test -n "$APK"
-          cp "$APK" candidate/UMA-c165-PRODUCCION-SIN-FIRMA.apk
+          cp "$APK" candidate/UMA-c166-PRODUCCION-SIN-FIRMA.apk
           AAB=$(find build -type f -name "*.aab" | head -1)
           test -n "$AAB"
-          cp "$AAB" candidate/UMA-c165-PRODUCCION-SIN-FIRMA.aab
+          cp "$AAB" candidate/UMA-c166-PRODUCCION-SIN-FIRMA.aab
           AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort | tail -1)
-          "$AAPT" dump badging "$APK" | grep "name='com.unmillondeanuncios.app' versionCode='165' versionName='2.0.22'"
+          "$AAPT" dump badging "$APK" | grep "name='com.unmillondeanuncios.app' versionCode='166' versionName='2.0.23'"
+          python3 - <<'VERIFY_BANNER'
+          from zipfile import ZipFile
+          with ZipFile('candidate/UMA-c166-PRODUCCION-SIN-FIRMA.apk') as apk, ZipFile('candidate/UMA-c166-PRODUCCION-SIN-FIRMA.aab') as bundle:
+            for arch in ('arm64-v8a', 'armeabi-v7a', 'x86_64'):
+              fn = 'lib/' + arch + '/libapp.so'
+              code = apk.read(fn)
+              assert code == bundle.read('base/' + fn)
+              for marker in (b'play-tester-join', b'play-store-update', b'Quiero ser tester', b'Actualizar en Google Play'):
+                assert marker in code, (arch, marker)
+              print('Android banner with both actions verified in APK and AAB:', arch)
+          VERIFY_BANNER
           # Fail closed if any signing block was accidentally added.
           mkdir -p candidate/signing-tools/lib
           BUILD_TOOLS=$(dirname "$AAPT")
@@ -58,10 +69,11 @@ jobs:
           sha256sum candidate/*.apk > candidate/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-native-c165-PRODUCCION-SIN-FIRMA
+          name: UMA-native-c166-PRODUCCION-SIN-FIRMA
           path: uma-native/candidate/
           retention-days: 7
   web:
+    if: ${{ !startsWith(github.event.head_commit.message, 'android-only:') }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -111,10 +123,10 @@ jobs:
           java-version: '17'
       - run: python3 tools/prepare_platforms.py --android-only --lab
       - run: flutter pub get
-      - run: flutter build apk --release --split-per-abi
+      - run: flutter build apk --release --split-per-abi --target=tools/lab_banner166.dart
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-native-c165-LAB-APK-split
+          name: UMA-native-c166-LAB-APK-split
           path: uma-native/build/app/outputs/flutter-apk/app-*-release.apk
           retention-days: 7
   android_screens:
@@ -122,9 +134,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 14
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: UMA-native-c165-LAB-APK-split
+          name: UMA-native-c166-LAB-APK-split
           path: lab
           github-token: ${{ github.token }}
           run-id: ${{ github.run_id }}
@@ -139,12 +152,12 @@ jobs:
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           export ANDROID_USER_HOME="$HOME/.android"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo no | avdmanager create avd --name uma165 -k "$SYS" -d pixel_6 --force
-          INI=$(find "$HOME" -type f -name 'uma165.ini' -print -quit 2>/dev/null || true)
+          echo no | avdmanager create avd --name uma166 -k "$SYS" -d pixel_6 --force
+          INI=$(find "$HOME" -type f -name 'uma166.ini' -print -quit 2>/dev/null || true)
           if test -n "$INI"; then export ANDROID_AVD_HOME="$(dirname "$INI")"; fi
-          emulator -list-avds | grep -F uma165
+          emulator -list-avds | grep -F uma166
           if test -e /dev/kvm; then sudo setfacl -m u:$(id -u):rw /dev/kvm; fi
-          emulator -avd uma165 -memory 3072 -cores 2 -no-window -no-snapshot -no-boot-anim -no-audio -no-metrics -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/uma-avd.log 2>&1 &
+          emulator -avd uma166 -memory 3072 -cores 2 -no-window -no-snapshot -no-boot-anim -no-audio -no-metrics -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/uma-avd.log 2>&1 &
           pid=$!
           trap 'kill "$pid" || true' EXIT
           timeout 220 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 3; done' || { tail -20 /tmp/uma-avd.log; exit 1; }
@@ -176,6 +189,7 @@ jobs:
           adb shell input keyevent 4
           sleep 6
           snap 01-inicio
+          python3 uma-native/test/android/banner166.py
           package=com.unmillondeanuncios.app.lab
           adb shell pm grant "$package" android.permission.POST_NOTIFICATIONS
           adb shell input keyevent HOME
@@ -222,7 +236,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: UMA-c165-Android-emulador
+          name: UMA-c166-Android-emulador
           path: screens/*.png
           retention-days: 7
           if-no-files-found: warn

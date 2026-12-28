@@ -197,7 +197,7 @@ class InviteClock159 {
   timer=Timer.periodic(const Duration(seconds:10),(_)async{
    if(disposed||showing||!view.mounted||!view.s.ready||view.s.background)return;
    // Avoid a second invitation over the inline Play announcement.
-   if (kIsWeb && _releaseFromNotice(view.s.home.notice) != null) return;
+   if (_releaseFromNotice(view.s.home.notice) != null) return;
    seconds+=10;
    if(!view.s.home.invitations||!view.s.online||seconds<(kIsWeb?20:300)||view.active!=0||view.contentNav.currentState?.canPop()==true||
       ModalRoute.of(view.context)?.isCurrent!=true||view.key.currentState?.isDrawerOpen==true||

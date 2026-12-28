@@ -148,9 +148,10 @@ class HomeViewport162 extends InheritedWidget {
  return (side:free.clamp(212.0,cap).toDouble(),panel:panel);
 }
 
-double mobileHeroHeight162(double width,double viewport){
+double mobileHeroHeight162(double width,double viewport,{bool playNotice=false}){
  final preferred=(width*.94).clamp(280.0,430.0).toDouble();
- return (viewport-24).clamp(254.0,preferred).toDouble();
+ // Reserve the announcement headline without shrinking unrelated carousels.
+ return (viewport-(playNotice?128:24)).clamp(254.0,preferred).toDouble();
 }
 
 class WelcomePanel extends StatelessWidget{

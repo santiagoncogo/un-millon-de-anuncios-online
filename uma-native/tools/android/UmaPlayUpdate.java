@@ -113,7 +113,7 @@ final class UmaPlayUpdate {
         }
     }
 
-    private void openStore() {
+    void openStore() {
         Uri url = Uri.parse(LISTING);
         try {
             activity.startActivity(new Intent(Intent.ACTION_VIEW, url).setPackage(PLAY));

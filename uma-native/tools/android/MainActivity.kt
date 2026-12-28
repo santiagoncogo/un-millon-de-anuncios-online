@@ -109,6 +109,7 @@ class MainActivity : FlutterFragmentActivity() {
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "uma/push").setMethodCallHandler { call,result ->
             when(call.method) {
+                "openPlayStore" -> { playUpdate.openStore(); result.success(true) }
                 "takeOpened" -> { val next = openedNotice; openedNotice = null; result.success(next) }
                 "status" -> result.success(UmaPush.enabled(applicationContext))
                 "diagnostics" -> result.success(UmaPush.diagnostics(applicationContext))

@@ -70,6 +70,11 @@ Future<void> _capture(WidgetTester t, GlobalKey key, String name) async {
 }
 
 void main() {
+  test('Reserve the Play heading on compact Android screens', () {
+    expect(mobileHeroHeight162(390, 430, playNotice: true), 302.0);
+    expect(mobileHeroHeight162(390, 300, playNotice: true), 254.0);
+    expect(mobileHeroHeight162(340, 312), 288.0);
+  });
   testWidgets('Play banner follows the live notice and opens only the two UMA links', (t) async {
     final original = UrlLauncherPlatform.instance;
     final links = _Links();
@@ -148,6 +153,13 @@ void main() {
     await t.pumpAndSettle();
     expect(links.calls, [installUrl163]);
 
+    await render(_home(_alpha, page: true), 360);
+    expect(join, findsOneWidget);
+    expect(update, findsOneWidget);
+    expect(find.text('Contacto'), findsOneWidget);
+    await render(_home(''), 360);
+    expect(join, findsNothing);
+    expect(update, findsNothing);
     const message = 'Horarios de atención en https://example.invalid/aviso';
     await render(_home(message, page: true), 390);
     expect(find.text(message), findsOneWidget);

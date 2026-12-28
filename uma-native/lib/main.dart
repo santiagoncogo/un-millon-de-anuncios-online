@@ -47,7 +47,24 @@ class _UmaAppState extends State<UmaApp> with WidgetsBindingObserver{
  @override Widget build(BuildContext c)=>ListenableBuilder(listenable:widget.store,builder:(c,_)=>MaterialApp(builder:(context,child)=>UmaLocaleScope(lang:widget.store.lang,child:child!),initialRoute:'/',debugShowCheckedModeBanner:false,title:umaPageTitle163(),locale:Locale(widget.store.lang),supportedLocales:const [Locale('es'),Locale('fr'),Locale('en'),Locale('pt'),Locale('zh'),Locale('ar')],localizationsDelegates:GlobalMaterialLocalizations.delegates,theme:ThemeData(colorScheme:ColorScheme.fromSeed(seedColor:accent163(widget.store.home),primary:accent163(widget.store.home),surface:Colors.white),scaffoldBackgroundColor:bg,useMaterial3:true,filledButtonTheme:FilledButtonThemeData(style:FilledButton.styleFrom(minimumSize:const Size(48,48),backgroundColor:accent163(widget.store.home),foregroundColor:Colors.white,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(widget.store.home.radius.toDouble())))),inputDecorationTheme:const InputDecorationTheme(fillColor:Color(0xfff7faf8),contentPadding:EdgeInsets.symmetric(horizontal:15,vertical:15),border:OutlineInputBorder(borderRadius:BorderRadius.all(Radius.circular(14))),enabledBorder:OutlineInputBorder(borderSide:BorderSide(color:Color(0xffb5cbc2)),borderRadius:BorderRadius.all(Radius.circular(14))),filled:true)),darkTheme:ThemeData(colorScheme:ColorScheme.fromSeed(seedColor:accent163(widget.store.home),brightness:Brightness.dark),useMaterial3:true),themeMode:widget.store.dark?ThemeMode.dark:ThemeMode.light,home:Shell(store:widget.store)));
 }
 
-Future<void> openLink(BuildContext context,Uri uri)async{try{if(!await launchUrl(uri,mode:LaunchMode.externalApplication))throw StateError('open');}catch(_){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:UmaLabel('No se pudo abrir el enlace. Comprueba la conexión.')));}}
+Future<void> openLink(BuildContext context, Uri uri) async {
+  if (isAndroid && uri.toString() == installUrl163) {
+    try {
+      // The Android entry point only accepts the fixed UMA Play listing.
+      if (await const MethodChannel('uma/push').invokeMethod<bool>('openPlayStore') == true) return;
+    } on PlatformException {
+      // Fall back to the same HTTPS link in an external app.
+    } on MissingPluginException {
+      // Older shells and widget tests may not include the native handler.
+    }
+  }
+  try {
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) throw StateError('open');
+  } catch (_) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      content: UmaLabel('No se pudo abrir el enlace. Comprueba la conexión.')));
+  }
+}
 void Function(String)? _internalRoute;
 void openSite(BuildContext c,String path){if(permittedRoute(path)){_internalRoute?.call(path);}}
 
@@ -140,7 +157,7 @@ class _ShellState extends State<Shell>{
  endDrawer:Directionality(textDirection:Directionality.of(c),child:Builder(builder:moreSheet)),
  body:Directionality(textDirection:Directionality.of(c),child:SafeArea(child:Column(children:[
  StatusRibbon(s:s),AdaptiveHeader(shell:this,wide:wide),
- if(!kIsWeb&&s.home.securityBuild>165&&active==0&&MediaQuery.sizeOf(c).height>550)
+ if(!kIsWeb&&s.home.securityBuild>166&&active==0&&MediaQuery.sizeOf(c).height>550)
   Material(color:mint,child:ListTile(dense:true,leading:const Icon(Icons.security,color:navy),title:const UmaLabel('Actualización de seguridad disponible',style:TextStyle(color:navy)),trailing:const Icon(Icons.open_in_new,color:navy),
    onTap:()=>openLink(context,Uri.parse(isAndroid?installUrl163:'https://unmillondeanuncios.online/aplicacion/?uma2027=classic')))),
  if(MediaQuery.sizeOf(c).height>410)AdvertisingStrip(s:s,onTap:route),
@@ -167,7 +184,7 @@ class _ShellState extends State<Shell>{
  Widget moreSheet(BuildContext c){
  final wide=MediaQuery.sizeOf(c).width>=740;
  final width=wide?380.0:304.0;
- final children=<Widget>[heading('Más opciones',trailing:IconButton(icon:const Icon(Icons.close),onPressed:()=>key.currentState?.closeEndDrawer())),gap(6),if(isAndroid)mobileWeb164(s,()=>key.currentState?.closeEndDrawer()),noticeEntry162(s,(){key.currentState?.closeEndDrawer();route('/notificaciones/');}),ListTile(leading:const Icon(Icons.refresh,color:green),title:const UmaLabel('Actualizar contenidos'),onTap:(){key.currentState?.closeEndDrawer();s.refresh(force:true);}),ListTile(leading:const WhatsAppMark(),title:const UmaLabel('Contactar por WhatsApp'),onTap:(){key.currentState?.closeEndDrawer();showWhatsApp(context);}),ListTile(leading:const Icon(Icons.science_outlined,color:green),title:const UmaLabel('¿Quieres ser tester?'),onTap:(){key.currentState?.closeEndDrawer();unawaited(inviteDialog159(context,s));}),ListTile(leading:const Icon(Icons.shop_outlined,color:green),title:UmaLabel(isAndroid?'Buscar actualizaciones en Google Play':'Instalar desde Google Play'),onTap:(){key.currentState?.closeEndDrawer();openLink(context,Uri.parse('https://play.google.com/store/apps/details?id=com.unmillondeanuncios.app'));}),...menuEntries162(s,(path){key.currentState?.closeEndDrawer();route(path);}),SwitchListTile(secondary:const Icon(Icons.dark_mode_outlined),title:const UmaLabel('Modo noche'),value:s.dark,onChanged:(_){s.theme();key.currentState?.closeEndDrawer();}),const Divider(),ListTile(leading:const Icon(Icons.security_outlined,color:green),title:const UmaLabel('Permisos de la aplicación'),onTap:(){key.currentState?.closeEndDrawer();permissions(context);}),ListTile(leading:const Icon(Icons.language,color:green),title:const UmaLabel('Idiomas'),subtitle:Text(s.lang.toUpperCase()),onTap:(){key.currentState?.closeEndDrawer();languages();})];
+ final children=<Widget>[heading('Más opciones',trailing:IconButton(icon:const Icon(Icons.close),onPressed:()=>key.currentState?.closeEndDrawer())),gap(6),if(isAndroid)mobileWeb164(s,()=>key.currentState?.closeEndDrawer()),noticeEntry162(s,(){key.currentState?.closeEndDrawer();route('/notificaciones/');}),ListTile(leading:const Icon(Icons.refresh,color:green),title:const UmaLabel('Actualizar contenidos'),onTap:(){key.currentState?.closeEndDrawer();s.refresh(force:true);}),ListTile(leading:const WhatsAppMark(),title:const UmaLabel('Contactar por WhatsApp'),onTap:(){key.currentState?.closeEndDrawer();showWhatsApp(context);}),ListTile(leading:const Icon(Icons.science_outlined,color:green),title:const UmaLabel('¿Quieres ser tester?'),onTap:(){key.currentState?.closeEndDrawer();unawaited(inviteDialog159(context,s));}),ListTile(leading:const Icon(Icons.shop_outlined,color:green),title:UmaLabel(isAndroid?'Buscar actualizaciones en Google Play':'Instalar desde Google Play'),onTap:(){key.currentState?.closeEndDrawer();openLink(context,Uri.parse(installUrl163));}),...menuEntries162(s,(path){key.currentState?.closeEndDrawer();route(path);}),SwitchListTile(secondary:const Icon(Icons.dark_mode_outlined),title:const UmaLabel('Modo noche'),value:s.dark,onChanged:(_){s.theme();key.currentState?.closeEndDrawer();}),const Divider(),ListTile(leading:const Icon(Icons.security_outlined,color:green),title:const UmaLabel('Permisos de la aplicación'),onTap:(){key.currentState?.closeEndDrawer();permissions(context);}),ListTile(leading:const Icon(Icons.language,color:green),title:const UmaLabel('Idiomas'),subtitle:Text(s.lang.toUpperCase()),onTap:(){key.currentState?.closeEndDrawer();languages();})];
  return Drawer(width:width,child:SafeArea(child:Column(children:[Padding(padding:const EdgeInsets.symmetric(horizontal:16,vertical:8),child:children.first),Expanded(child:SingleChildScrollView(padding:const EdgeInsets.all(10),child:ListTileTheme(dense:true,minVerticalPadding:3,child:LayoutBuilder(builder:(c,b)=>Wrap(runSpacing:0,children:[for(final w in children.skip(2))if(w is! Divider)SizedBox(width:b.maxWidth,child:w)])))))])));
  }
  void languages(){showDialog<void>(context:context,builder:(c)=>AlertDialog(title:const UmaLabel('Idiomas'),content:SizedBox(width:310,child:Column(mainAxisSize:MainAxisSize.min,children:[for(final x in [('es','Español'),('fr','Français'),('en','English'),('pt','Português'),('zh','中文'),('ar','العربية')])ListTile(title:Text(x.$2),leading:LanguageBadge(x.$1),trailing:s.lang==x.$1?const Icon(Icons.check_circle,color:green):null,onTap:(){s.language(x.$1);Navigator.pop(c);})]))));}
@@ -207,7 +224,7 @@ class Home extends StatelessWidget{
     ]);
    }
    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-     if(s.listings.isNotEmpty)...[SizedBox(height:mobileHeroHeight162(co.maxWidth,viewport),child:carousel),gap(10)],HybridPages(home:s.home),PublicMetrics(s:s),
+     if(s.listings.isNotEmpty)...[SizedBox(height:mobileHeroHeight162(co.maxWidth,viewport,playNotice:_releaseFromNotice(s.home.notice)!=null),child:carousel),gap(10)],HybridPages(home:s.home),PublicMetrics(s:s),
      if(s.wideAds.isNotEmpty)...[gap(10),_Rotator(key:const ValueKey('panoramas'),s:s,items:s.wideAds,count:1,square:false,route:route)],
      gap(10),welcome,
      gap(10),Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:460),child:_Rotator(key:const ValueKey('squares'),s:s,items:art,count:1,square:true,route:route,interval:9))),

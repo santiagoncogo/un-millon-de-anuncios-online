@@ -28,9 +28,9 @@ func box(txt,title string,flags uintptr) uintptr {
  t,_:=syscall.UTF16PtrFromString(txt); h,_:=syscall.UTF16PtrFromString(title)
  r,_,_:=messageBox.Call(0,uintptr(unsafe.Pointer(t)),uintptr(unsafe.Pointer(h)),flags);return r
 }
-const title="Un Millón de Anuncios — Instalador 2.0.18"
+const title="Un Millón de Anuncios — Instalador 2.0.19"
 func main(){
- if box("Instalar o actualizar Un Millón de Anuncios 2.0.18 en tu cuenta de Windows. Cierra la aplicación si está abierta. No se eliminarán tus datos de usuario. ¿Continuar?",title,0x24)!=6{return}
+ if box("Instalar o actualizar Un Millón de Anuncios 2.0.19 en tu cuenta de Windows. Cierra la aplicación si está abierta. No se eliminarán tus datos de usuario. ¿Continuar?",title,0x24)!=6{return}
  dir,ex,err:=install()
  if err!=nil{box("No se pudo instalar. La versión anterior permanece disponible.\n\n"+err.Error(),title,0x10);return}
  if box("Instalación completada en:\n"+dir+"\n\n¿Abrir la aplicación ahora?",title,0x24)==6{

@@ -63,6 +63,7 @@ List<Listing> unseen157(UmaStore s){
 }
 
 String noticeTarget157(Obj n,List<Listing> items){
+ if(const {'plan','plans','plan_request','mv_plan_request'}.contains(txt(n['context']).toLowerCase()))return '/mis-solicitudes-planes/';
  if(n['moderation']==true)return '/panel-admin-publicaciones/';
  final id=txt(n['post_id']);
  if(validRecordId(id)){
@@ -180,6 +181,8 @@ class _NoticesState extends State<Notices>{
      ])),
      if(loading||writing)const LinearProgressIndicator(minHeight:2),
      Expanded(child:RefreshIndicator(onRefresh:reload,child:ListView(padding:const EdgeInsets.fromLTRB(10,8,10,24),physics:const AlwaysScrollableScrollPhysics(),children:[
+       if(isAndroid)Align(alignment:AlignmentDirectional.centerStart,child:OutlinedButton.icon(
+         onPressed:()=>permissions(c),icon:const Icon(Icons.notifications_active_outlined),label:const UmaLabel('Activar avisos en Android'))),
        if(kIsWeb && browserAlertsAvailable159()) Align(
          alignment:AlignmentDirectional.centerStart,
          child:OutlinedButton.icon(key:const ValueKey('browser-device-alerts'),

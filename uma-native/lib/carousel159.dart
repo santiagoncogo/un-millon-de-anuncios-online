@@ -74,7 +74,7 @@ class CarouselBuffer159 {
 
 enum _SlideKind { listing, campaign, banner }
 
-bool _localSlide(String source) => RegExp(r'^assets/spot159-[0-9]+\.webp$').hasMatch(source);
+bool _localSlide(String source) => RegExp(r'^assets/(?:spot159-[0-9]+|promo158-(?:marketing|phones|services|bank|community))\.webp$').hasMatch(source);
 
 ImageProvider _slideImage(String source, _SlideKind kind) {
   if (_localSlide(source)) return AssetImage(source);

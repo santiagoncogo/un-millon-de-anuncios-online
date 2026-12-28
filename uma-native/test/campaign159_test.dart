@@ -10,7 +10,8 @@ void main(){
  test('Live creatives keep their destinations and all local alternatives exist',(){
   final remote={'image':'$root/casa.webp','path':'/anuncios/?id=89','title':'Casa'};
   final all=homeArt159([remote,remote,{...remote,'path':'//example.org','image':'$root/bad.webp'}]);
-  expect(all.first,remote);expect(all.length,10);
+  expect(all.first,remote);expect(all.length,15);
+  expect(all.skip(1).map((a)=>a['description']).whereType<String>().where((d)=>d.isNotEmpty).toSet().length,14);
   for(final a in all.skip(1)){expect(File(txt(a['image'])).existsSync(),true);expect(permittedRoute(txt(a['path'])),true);}
  });
 }

@@ -27,6 +27,16 @@ void main(){
   expect(find.byTooltip('Notificaciones'),findsOneWidget);await tester.tap(find.byTooltip('Notificaciones').first);await tester.pumpAndSettle();
   expect(find.text('Tus notificaciones'),findsOneWidget);await tester.tap(find.byKey(const ValueKey('close-inbox')));await tester.pumpAndSettle();
   expect(find.byKey(const ValueKey('static-ad-slot')),findsOneWidget);
+  await tester.tap(find.byTooltip('Más opciones').first);await tester.pumpAndSettle();
+  for(final label in ['Planes de publicidad','Planes de publicación','Gestionar mis solicitudes','Privacidad','Crear mi directorio','Publicar empleo','Vincular canal']){
+   expect(find.descendant(of:find.byType(Drawer),matching:find.text(label)),findsWidgets);
+  }
+  await tester.tap(find.byKey(const ValueKey('open-notices')));await tester.pumpAndSettle();
+  expect(find.text('Tus notificaciones'),findsOneWidget);
+  await tester.tap(find.byKey(const ValueKey('close-inbox')));await tester.pumpAndSettle();
+  expect(find.byType(Drawer),findsNothing);
+  expect(noticeTarget157({'context':'plans'},[]),'/mis-solicitudes-planes/');
+  expect(pageBody162(['  ','[internal]','Texto oficial']),['Texto oficial']);
   expect(find.byKey(const ValueKey('nav-home')),findsOneWidget);
   await tester.tap(find.byKey(const ValueKey('nav-home')));await tester.pumpAndSettle();
   await tester.tap(find.byTooltip('Abrir menú').first);await tester.pumpAndSettle();

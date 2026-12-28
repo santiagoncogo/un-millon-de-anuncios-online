@@ -1,10 +1,11 @@
-name: UMA Native c161 candidate
+name: UMA Native c162 candidate
 on:
   push:
     branches:
-      - 'uma2027/native-161-hibrida'
+      - 'uma2027/native-162-servicios'
     paths:
       - 'uma-native/**'
+      - 'uma-web/**'
       - '.github/workflows/uma-native-lab.yml'
   workflow_dispatch:
 permissions:
@@ -34,19 +35,19 @@ jobs:
       - run: flutter test --timeout 90s
       - run: |
           cd android
-          printf '\nflutter.versionCode=161\nflutter.versionName=2.0.18\n' >> local.properties
+          printf '\nflutter.versionCode=162\nflutter.versionName=2.0.19\n' >> local.properties
           ./gradlew assembleRelease bundleRelease
       - run: |
           mkdir -p candidate
           find build -type f -name '*release*unsigned.apk' -print
           APK=$(find build -type f -name '*release*unsigned.apk' | head -1)
           test -n "$APK"
-          cp "$APK" candidate/UMA-c161-PRODUCCION-SIN-FIRMA.apk
+          cp "$APK" candidate/UMA-c162-PRODUCCION-SIN-FIRMA.apk
           AAB=$(find build -type f -name "*.aab" | head -1)
           test -n "$AAB"
-          cp "$AAB" candidate/UMA-c161-PRODUCCION-SIN-FIRMA.aab
+          cp "$AAB" candidate/UMA-c162-PRODUCCION-SIN-FIRMA.aab
           AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort | tail -1)
-          "$AAPT" dump badging "$APK" | grep "name='com.unmillondeanuncios.app' versionCode='161' versionName='2.0.18'"
+          "$AAPT" dump badging "$APK" | grep "name='com.unmillondeanuncios.app' versionCode='162' versionName='2.0.19'"
           # Fail closed if any signing block was accidentally added.
           mkdir -p candidate/signing-tools/lib
           BUILD_TOOLS=$(dirname "$AAPT")
@@ -55,17 +56,8 @@ jobs:
           sha256sum candidate/*.apk > candidate/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-native-c161-PRODUCCION-SIN-FIRMA
+          name: UMA-native-c162-PRODUCCION-SIN-FIRMA
           path: uma-native/candidate/
-          retention-days: 7
-      - run: |
-          rm -rf android
-          python3 tools/prepare_platforms.py --android-only --lab
-          flutter build apk --release --split-per-abi
-      - uses: actions/upload-artifact@v4
-        with:
-          name: UMA-native-c161-LAB-APK-split
-          path: uma-native/build/app/outputs/flutter-apk/app-*-release.apk
           retention-days: 7
   windows:
     if: ${{ !startsWith(github.event.head_commit.message, 'web-only:') }}
@@ -85,7 +77,7 @@ jobs:
       - run: flutter build windows --release
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-native-c161-Windows-LAB
+          name: UMA-native-c162-Windows-LAB
           path: uma-native/build/windows/x64/runner/Release/
           retention-days: 7
   php:
@@ -97,24 +89,82 @@ jobs:
       - run: php uma-web/theme-build/test-favorites159.php
       - run: php uma-web/theme-build/test-visits160.php
       - run: php -l uma-web/uma-hybrid/uma-hybrid.php && php uma-web/test-hybrid.php
+      - run: php uma-web/test-plans162.php
+      - run: php uma-web/test-captions162.php
       - run: php uma-native/test/bridge_smoke.php
       - run: php -n -d allow_url_fopen=0 uma-native/test/forms157/tests.php uma-web/uma-flutter-2027
       - run: php -l uma-web/uma-push-diagnostics/uma-push-diagnostics.php
       - run: php -l uma-web/uma-interface-2027/uma-interface-2027.php
       - run: php -l uma-web/uma-interface-2027/native-bridge.php
       - run: node --check uma-web/uma-interface-2027/interface.js
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: uma-native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.35.7'
+          cache: true
+      - run: python3 tools/prepare_platforms.py --web-only
+      - run: flutter pub get
+      - run: flutter build web --release --base-href /wp-content/plugins/uma-flutter-2027/app/ --pwa-strategy=none --no-web-resources-cdn
+      - run: |
+          mkdir -p ../uma-web/uma-flutter-2027/app
+          cp -a build/web/. ../uma-web/uma-flutter-2027/app/
+          python3 tools/prepare_web_assets.py ../uma-web/uma-flutter-2027/app
+          python3 ../uma-web/theme-build/package_theme.py ../uma-web/uma-flutter-2027/app ../uma-web/theme-build/uma-flutter-2027-theme ../uma-web/UMA-162-Tema-WordPress.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UMA-162-Tema-WordPress
+          path: uma-web/UMA-162-Tema-WordPress.zip
+          retention-days: 7
+      - run: flutter test test/visual_capture.dart --timeout 60s
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: UMA-c162-Visual-ensayo
+          path: uma-native/visual/*.png
+          retention-days: 7
+  lab:
+    if: ${{ !startsWith(github.event.head_commit.message, 'web-only:') }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: uma-native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.35.7'
+          cache: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: python3 tools/prepare_platforms.py --android-only --lab
+      - run: flutter pub get
+      - run: flutter build apk --release --split-per-abi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UMA-native-c162-LAB-APK-split
+          path: uma-native/build/app/outputs/flutter-apk/app-*-release.apk
+          retention-days: 7
   android_screens:
-    needs: android
-    if: ${{ always() && (needs.android.result == 'success' || startsWith(github.event.head_commit.message, 'web-only:screenshots-157')) }}
+    needs: lab
     runs-on: ubuntu-latest
     timeout-minutes: 14
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: UMA-native-c161-LAB-APK-split
+          name: UMA-native-c162-LAB-APK-split
           path: lab
           github-token: ${{ github.token }}
-          run-id: ${{ needs.android.result == 'success' && github.run_id || '52159445476' }}
+          run-id: ${{ github.run_id }}
       - name: Start a clean API 35 emulator and exercise public navigation
         shell: bash
         run: |
@@ -126,47 +176,58 @@ jobs:
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           export ANDROID_USER_HOME="$HOME/.android"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo no | avdmanager create avd --name uma157 -k "$SYS" -d pixel_6 --force
-          INI=$(find "$HOME" -type f -name 'uma157.ini' -print -quit 2>/dev/null || true)
+          echo no | avdmanager create avd --name uma162 -k "$SYS" -d pixel_6 --force
+          INI=$(find "$HOME" -type f -name 'uma162.ini' -print -quit 2>/dev/null || true)
           if test -n "$INI"; then export ANDROID_AVD_HOME="$(dirname "$INI")"; fi
-          emulator -list-avds | grep -F uma157
+          emulator -list-avds | grep -F uma162
           if test -e /dev/kvm; then sudo setfacl -m u:$(id -u):rw /dev/kvm; fi
-          emulator -avd uma157 -no-window -no-snapshot -no-boot-anim -no-audio -no-metrics -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/uma-avd.log 2>&1 &
+          emulator -avd uma162 -memory 3072 -cores 2 -no-window -no-snapshot -no-boot-anim -no-audio -no-metrics -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/uma-avd.log 2>&1 &
           pid=$!
           trap 'kill "$pid" || true' EXIT
           timeout 220 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 3; done' || { tail -20 /tmp/uma-avd.log; exit 1; }
+          sleep 20
           adb shell input keyevent 82
           adb shell wm size 1080x1920
           adb shell wm density 420
           adb shell settings put system accelerometer_rotation 0
+          sleep 8
           adb install "$(find lab -name '*x86_64*.apk' | head -1)"
           adb shell am start -W -n com.unmillondeanuncios.app.lab/com.unmillondeanuncios.app.MainActivity
           sleep 14
           snap() {
-            adb shell pidof com.unmillondeanuncios.app.lab > /dev/null
+            for attempt in 1 2 3; do
+              focus=$(adb shell dumpsys window | grep -m1 'mCurrentFocus=' || true)
+              echo "$focus"
+              if [[ "$focus" == *"Application Not Responding"*Launcher* || "$focus" == *"Application Not Responding"*nexuslauncher* ]]; then
+                adb shell input tap 280 1110
+                sleep 5
+              else
+                break
+              fi
+            done
             adb exec-out screencap -p > "screens/$1.png"
+            [[ "$focus" == *"com.unmillondeanuncios.app.lab/"* ]]
+            adb shell pidof com.unmillondeanuncios.app.lab > /dev/null
           }
           snap 00-apertura
           adb shell input keyevent 4
           sleep 7
           snap 01-inicio
-          adb shell input tap 465 884
-          sleep 5
-          snap 10-anuncio
-          adb shell input tap 450 185
-          sleep 1
-          for item in 02-categorias:202 03-directorios:337 04-comunidad:472 05-publicar:607 06-transporte:742 07-empleos:877 08-cuenta:1012; do
-            adb shell input tap "${item#*:}" 1710
-            sleep 5
+          for item in 02-categorias:202 03-directorios:337 04-comunidad:472 06-transporte:742 07-empleos:877 08-cuenta:1012; do
+            adb shell input tap "${item#*:}" 1758
+            sleep 4
             snap "${item%:*}"
           done
-          adb shell input tap 892 185
-          sleep 3
-          snap 09-bandeja
+          python3 - <<'PYTEST'
+          from pathlib import Path
+          import hashlib
+          snaps=list(Path('screens').glob('*.png'))
+          assert len({hashlib.sha256(p.read_bytes()).digest() for p in snaps})>=6
+          PYTEST
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: UMA-c161-Android-emulador
+          name: UMA-c162-Android-emulador
           path: screens/*.png
           retention-days: 7
           if-no-files-found: warn

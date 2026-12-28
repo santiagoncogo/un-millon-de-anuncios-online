@@ -35,8 +35,20 @@ add_action('template_redirect',static function(){
  if(in_array($mode,['classic','flutter'],true))return; // explicit original plugin or classic fallback.
  $preview=$mode==='theme';
  if(!$preview&&get_option('uma158_theme_visual_enabled','0')!=='1')return;
- $route=uma156_route();if($route==='')return;
+ $route=uma156_route();
+ if($route===''&&!is_customize_preview()&&($_SERVER['REQUEST_METHOD']??'')==='GET'){
+  $path=wp_parse_url($_SERVER['REQUEST_URI']??'/',PHP_URL_PATH);
+  if(!is_string($path)||substr($path,0,2)==='//'||array_diff(array_keys($_GET),['uma2027','mv_lang','utm_source','utm_medium','utm_campaign']))return;
+  $path=trailingslashit($path);
+  $virtual=['/planes-publicidad/','/planes-pendientes/','/mis-solicitudes-planes/','/buscar-directorios/','/planes-publicacion/','/buscar-empleo/','/publicar-empleo/','/mi-perfil-talento/','/buscar-talento/','/notificaciones/','/crear-directorio/','/vincular-canal-whatsapp/','/vincular-grupo-whatsapp/'];
+  $docs=['/privacidad/','/terminos/','/cookies/','/seguridad/','/contacto-legal/','/aviso-legal/','/transporte-legal/','/roles-permisos/','/ayuda-transporte/','/contacto/','/servicios-digitales/','/nuestros-servicios/','/sobre-nosotros/','/metodos-de-pago/'];
+  if(is_404()&&in_array($path,$virtual,true)){
+   $route=$path;
+  }elseif(is_page()&&get_post_status()==='publish'&&get_post_field('post_password',get_queried_object_id())===''&&in_array($path,array_merge($virtual,$docs),true))$route=$path;
+ }
+ if($route==='')return;
  $html=file_get_contents(__DIR__.'/app/index.html');if($html===false||strpos($html,'flutter_bootstrap.js')===false)return;
+ if(is_404())status_header(200);
  if(!defined('DONOTCACHEPAGE'))define('DONOTCACHEPAGE',true);
  do_action('litespeed_control_set_nocache','UMA theme bootstrap');
  nocache_headers();
@@ -49,7 +61,7 @@ add_action('template_redirect',static function(){
  $google=function_exists('uma1500_social_configured')&&function_exists('uma1500_social_start_url')&&uma1500_social_configured('google')?uma1500_social_start_url('google'):'';
  $html=uma159_browser_controls($html);
  if(!$preview && $route==='/' && is_front_page()) $html=uma160_home_beacon($html);
- echo str_replace('</head>','<meta name="uma-route" content="'.esc_attr($route).'"><meta name="uma-rest-nonce" content="'.esc_attr($nonce).'"><meta name="uma-google-start" content="'.esc_attr($google).'"><meta name="uma-visual-owner" content="theme-160"></head>',$html);
+ echo str_replace('</head>','<meta name="uma-route" content="'.esc_attr($route).'"><meta name="uma-rest-nonce" content="'.esc_attr($nonce).'"><meta name="uma-google-start" content="'.esc_attr($google).'"><meta name="uma-visual-owner" content="theme-162"></head>',$html);
  exit;
 },-2);
 

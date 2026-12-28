@@ -29,7 +29,7 @@ class _StatusRibbonState extends State<StatusRibbon> with WidgetsBindingObserver
        fontWeight:FontWeight.w600,fontFeatures:[ui.FontFeature.tabularFigures()]))
     ]);
    const divider=SizedBox(width:41,height:18,child:VerticalDivider(color:Colors.white54,thickness:1));
-   return Material(key:const ValueKey('status-ribbon'),color:const Color(0xffb31536),
+   return Material(key:const ValueKey('status-ribbon'),color:green,
     child:SizedBox(width:double.infinity,height:32,child:Padding(
      padding:const EdgeInsets.symmetric(horizontal:14,vertical:3),
      child:FittedBox(fit:BoxFit.scaleDown,child:Row(mainAxisSize:MainAxisSize.min,children:[
@@ -41,7 +41,7 @@ class _StatusRibbonState extends State<StatusRibbon> with WidgetsBindingObserver
   Widget item(IconData icon,String label,{VoidCallback? tap,String? tip})=>Tooltip(message:tip??label,child:InkWell(onTap:tap,child:Padding(padding:const EdgeInsets.symmetric(horizontal:3),child:Row(children:[
    Icon(icon,size:13,color:Colors.white),const SizedBox(width:4),Expanded(child:FittedBox(fit:BoxFit.scaleDown,child:Text(label,maxLines:1,style:const TextStyle(color:Colors.white,fontSize:11.5,fontWeight:FontWeight.w600))))
   ]))));
-  return Material(key:const ValueKey('status-ribbon'),color:const Color(0xffb31536),child:SizedBox(height:27,child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:1110),child:Row(children:[
+  return Material(key:const ValueKey('status-ribbon'),color:green,child:SizedBox(height:27,child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:1110),child:Row(children:[
    Tooltip(message:connection,child:Padding(padding:const EdgeInsetsDirectional.only(start:6,end:2),child:Icon(wifi,color:Colors.white,size:13))),
    Expanded(flex:24,child:item(Icons.schedule,time)),
    const VerticalDivider(color:Colors.white38,indent:5,endIndent:5,width:1),
@@ -85,7 +85,7 @@ class DesktopNav extends StatelessWidget{
  final int active;final void Function(int) select;final UmaStore s;const DesktopNav({super.key,required this.active,required this.select,required this.s});
  @override Widget build(BuildContext c)=>Row(children:[
  for(final i in const [0,1,2,5,3,6,4,7])Expanded(flex:i==3?22:i==0?9:12,child:Semantics(selected:i==active,button:true,child:InkWell(key:ValueKey('desktop-nav-'+primaryKeys[i]),onTap:()=>select(i),child:Container(
- height:54,alignment:Alignment.center,padding:const EdgeInsets.symmetric(horizontal:4),decoration:BoxDecoration(color:i==0?_blue:i==4?const Color(0xffc21c40):i==7?mint:i==active?const Color(0xfff1f7fb):Colors.white,border:Border(bottom:BorderSide(color:i==active?green:Colors.transparent,width:3))),
+ height:54,alignment:Alignment.center,padding:const EdgeInsets.symmetric(horizontal:4),decoration:BoxDecoration(color:i==0?_blue:i==4?green:i==7?mint:i==active?const Color(0xfff1f7fb):Colors.white,border:Border(bottom:BorderSide(color:i==active?green:Colors.transparent,width:3))),
  child:FittedBox(fit:BoxFit.scaleDown,child:Row(mainAxisSize:MainAxisSize.min,children:[if(i==3)const WhatsAppMark() else Icon(primary[i].icon,color:i==0||i==4?Colors.white:green,size:19),const SizedBox(width:5),UmaLabel(i==3?'Comunidad de WhatsApp':primary[i].label,style:TextStyle(color:i==0||i==4?Colors.white:navy,fontSize:14,fontWeight:FontWeight.bold))]))))))
  ]);
 }
@@ -140,8 +140,35 @@ class _PromotionRibbon159State extends State<PromotionRibbon159>{
  @override Widget build(BuildContext c){
   final ads=widget.s.listings.where((x)=>x.raw['featured']==true||x.raw['featured']==1).toList();
   final x=featured&&ads.isNotEmpty?ads[j%ads.length]:null;
-  return Material(color:Colors.white,child:InkWell(onTap:x==null?()=>showWhatsApp(c):()=>widget.route('/anuncios/?id=${x.id}'),child:SizedBox(height:25,width:double.infinity,child:Padding(padding:const EdgeInsets.symmetric(horizontal:10),child:Center(child:FittedBox(fit:BoxFit.scaleDown,child:UmaLabel(x==null?messages[i]:'Destacado · ${x.title}',style:const TextStyle(color:navy,fontSize:12,fontWeight:FontWeight.w700))))))));
+  return Material(color:Colors.white,child:InkWell(onTap:x==null?()=>openRibbon162(c,i,widget.route):()=>widget.route('/anuncios/?id=${x.id}'),child:SizedBox(height:25,width:double.infinity,child:Padding(padding:const EdgeInsets.symmetric(horizontal:10),child:Center(child:FittedBox(fit:BoxFit.scaleDown,child:UmaLabel(x==null?messages[i]:'Destacado · ${x.title}',style:const TextStyle(color:navy,fontSize:12,fontWeight:FontWeight.w700))))))));
  }
+}
+
+/// The list itself has unbounded height. Pass the measured space left after the
+/// real header, safe area, banner and navigation bar to the two carousels.
+class HomeViewport162 extends InheritedWidget {
+ final double height;
+ const HomeViewport162({super.key,required this.height,required super.child});
+ static double of(BuildContext context)=>
+   context.dependOnInheritedWidgetOfExactType<HomeViewport162>()?.height ??
+   MediaQuery.sizeOf(context).height;
+ @override bool updateShouldNotify(HomeViewport162 old)=>old.height!=height;
+}
+
+({double side,double panel}) homeLead162(double width,double viewport,
+    {required bool populated,double controls=30}) {
+ // Reserve top and bottom padding of the page. On very short windows prefer
+ // scrolling to reducing the text and controls below usable dimensions.
+ final usable=(viewport-24).clamp(0.0,780.0).toDouble();
+ final panel=populated?(usable*.296).clamp(100.0,200.0).toDouble():0.0;
+ final free=usable-controls-(populated?panel+12:0);
+ final cap=((width-12)*.335).clamp(212.0,480.0).toDouble();
+ return (side:free.clamp(212.0,cap).toDouble(),panel:panel);
+}
+
+double mobileHeroHeight162(double width,double viewport){
+ final preferred=(width*.94).clamp(280.0,430.0).toDouble();
+ return (viewport-24).clamp(254.0,preferred).toDouble();
 }
 
 class WelcomePanel extends StatelessWidget{
@@ -158,16 +185,24 @@ class WelcomePanel extends StatelessWidget{
  const site=Text('unmillondeanuncios.online',textDirection:TextDirection.ltr,style:TextStyle(color:Colors.white70,fontSize:13));
  const slogan=FittedBox(fit:BoxFit.scaleDown,child:UmaLabel('Publica lo que vendes y encuentra lo que buscas',style:TextStyle(color:Colors.white,fontSize:14)));
  if(desktop)return Container(key:const Key('welcome-surface160'),width:double.infinity,
-  decoration:decoration,padding:const EdgeInsets.symmetric(horizontal:13,vertical:10),
-  child:Column(children:[
-   const SizedBox(height:26,child:FittedBox(fit:BoxFit.scaleDown,child:greeting)),gap(5),
-   Expanded(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:520,maxHeight:122),
-    child:Container(width:double.infinity,height:double.infinity,padding:const EdgeInsets.all(5),
-      decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(7)),
-      child:assetPicture('assets/logo.webp',fit:BoxFit.contain))))),
-   gap(3),const SizedBox(height:17,child:FittedBox(fit:BoxFit.scaleDown,child:site)),
-   const SizedBox(height:20,child:slogan),gap(6),SizedBox(height:44,child:actions)
-  ]));
+  decoration:decoration,padding:const EdgeInsets.symmetric(horizontal:10,vertical:6),
+  child:LayoutBuilder(builder:(c,box){
+    final full=box.maxHeight>=143;
+    final medium=box.maxHeight>=110;
+    return Column(children:[
+      if(full)const SizedBox(height:23,child:FittedBox(fit:BoxFit.scaleDown,child:greeting))
+      else if(medium)const SizedBox(height:18,child:FittedBox(fit:BoxFit.scaleDown,child:Row(mainAxisSize:MainAxisSize.min,
+        children:[UmaLabel('Bienvenido a',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w700)),SizedBox(width:5),site]))),
+      Expanded(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:520,maxHeight:100),
+        child:Container(width:double.infinity,height:double.infinity,padding:const EdgeInsets.all(3),
+          decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(7)),
+          child:assetPicture('assets/logo.webp',fit:BoxFit.contain))))),
+      if(full)const SizedBox(height:16,child:FittedBox(fit:BoxFit.scaleDown,child:site)),
+      if(medium)const SizedBox(height:19,child:slogan),
+      const SizedBox(height:3),
+      SizedBox(height:41,child:actions)
+    ]);
+  }));
  return Container(padding:const EdgeInsets.all(14),decoration:decoration,child:Column(children:[
   greeting,gap(5),Container(color:Colors.white,padding:const EdgeInsets.all(6),child:assetPicture('assets/logo.webp',height:60,fit:BoxFit.contain)),
   gap(3),site,gap(3),slogan,gap(10),actions
@@ -450,7 +485,7 @@ class _RotatorState extends State<_Rotator>{
  @override void dispose(){timer?.cancel();_buffer.clear();pg.dispose();super.dispose();}
  @override Widget build(BuildContext c)=>MouseRegion(onEnter:(_)=>hover=true,onExit:(_){hover=false;restart();},child:Listener(onPointerDown:(_)=>held=true,onPointerUp:(_){held=false;restart();},onPointerCancel:(_)=>held=false,child:Column(children:[
  AspectRatio(aspectRatio:widget.square?widget.count.toDouble():3.0,child:PageView.builder(controller:pg,itemCount:pages,onPageChanged:(n){setState(()=>i=n);_warm();},itemBuilder:(c,n)=>Row(mainAxisAlignment:MainAxisAlignment.center,children:[
- for(final x in widget.items.skip(n*widget.count).take(widget.count))Flexible(fit:FlexFit.loose,child:AspectRatio(aspectRatio:widget.square?1:3,child:Padding(padding:widget.flush?EdgeInsets.zero:const EdgeInsets.all(2),child:ClipRRect(borderRadius:BorderRadius.circular(widget.flush?16:9),child:InkWell(key:ValueKey((txt(x['image']),txt(x['path']))),onTap:permittedRoute(txt(x['path']))?()=>widget.route(txt(x['path'])):null,child:IgnorePointer(child:artCard159(x)))))))
+ for(final x in widget.items.skip(n*widget.count).take(widget.count))Flexible(fit:FlexFit.loose,child:AspectRatio(aspectRatio:widget.square?1:3,child:Padding(padding:widget.flush?EdgeInsets.zero:const EdgeInsets.all(2),child:ClipRRect(borderRadius:BorderRadius.circular(widget.flush?16:9),child:InkWell(key:ValueKey((txt(x['image']),txt(x['path']))),onTap:()=>openCampaign162(c,x,widget.route),child:IgnorePointer(child:artCard159(x,square:widget.square)))))))
  ]))),
  if(pages>1)SizedBox(height:30,child:Row(mainAxisAlignment:MainAxisAlignment.center,children:[
  IconButton(tooltip:umaLocalize(c,'Anterior'),padding:EdgeInsets.zero,onPressed:()=>go(i-1),icon:const Icon(Icons.chevron_left,size:20)),
@@ -474,7 +509,7 @@ String umaNotificationPath(String target,List<Listing> items){
  if(!validSite(target)&&!permittedRoute(target))return fallback;
  final u=Uri.tryParse(target);
  if(u==null||!permittedRoute(u.path))return fallback;
- if(const {'/transporte/','/empleos/','/comunidad-whatsapp/','/directorios/','/notificaciones/','/mi-cuenta/','/mis-anuncios/','/categorias/'}.contains(u.path))return u.path;
+ if(const {'/mis-solicitudes-planes/','/planes-pendientes/','/transporte/','/empleos/','/comunidad-whatsapp/','/directorios/','/notificaciones/','/mi-cuenta/','/mis-anuncios/','/categorias/'}.contains(u.path))return u.path;
  if(u.path=='/anuncios/'&&validRecordId(u.queryParameters['id']))return '/anuncios/?id='+u.queryParameters['id']!;
  for(final item in items){
  if(item.live&&validSite(item.url)&&u.path!='/'&&Uri.tryParse(item.url)?.path==u.path&&validRecordId(item.id))return '/anuncios/?id='+item.id+(item.transportService?'&type=transport':'');

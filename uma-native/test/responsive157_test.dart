@@ -152,6 +152,7 @@ void _geometry157(Size screen){
   expect(home.overlaps(page),isTrue);
   if(wide){
     final lead=_bounds157(find.byKey(const Key('home-lead160')).evaluate().single);
+    _inside157(page,lead,'Complete pair of desktop carousels');
     final left=_visible157(find.byType(LatestCarousel),lead,'main carousel');
     final welcome=_visible157(find.byKey(const Key('welcome-surface160')),lead,'welcome');
     final art=find.byKey(const Key('welcome-square159'));

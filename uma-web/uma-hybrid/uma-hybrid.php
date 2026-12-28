@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: UMA · Portada de las aplicaciones
- * Description: Ajustes públicos de la portada de UMA para Android y Windows desde 2.0.18. Independiente del tema activo.
- * Version: 1.0.0
+ * Description: Portada, documentos públicos y gestión de solicitudes de planes en UMA para la web, Android y Windows.
+ * Version: 1.1.0
  * Requires PHP: 8.0
  */
 defined('ABSPATH') || exit;
@@ -105,3 +105,7 @@ function uma161_admin(){
     </form></div>
     <?php
 }
+
+require_once __DIR__.'/plans162.php';
+require_once __DIR__.'/captions162.php';
+require_once __DIR__.'/information162.php';

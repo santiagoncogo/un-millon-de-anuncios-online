@@ -53,20 +53,29 @@ class RouteScreen extends StatefulWidget{
 }
 class _RouteScreenState extends State<RouteScreen>{
  late Future<Obj> data=read();
- Future<Obj> read()=>widget.s.api.get('$_bridge/page',query:{'path':Uri.parse(widget.path).path});
+ Future<Obj> read()async{
+  final path=Uri.parse(widget.path).path;
+  if(officialPages162.containsKey(path)){
+   try{return await widget.s.api.get('$_bridge/information',query:{'path':path});}catch(_){}
+  }
+  return widget.s.api.get('$_bridge/page',query:{'path':path});
+ }
  @override Widget build(BuildContext c){
   final path=Uri.parse(widget.path).path;
   final local=obj(widget.s.catalog['static'])[path];final title=clean(maybeFirst(widget.s.routes.where((r)=>r['path']==path))?['title']);
   return Scaffold(body:FutureBuilder<Obj>(future:data,builder:(c,snap){
-   final body=snap.data?['paragraphs']??local;
+   final live=pageBody162(snap.data?['paragraphs']);
+   final body=live.isNotEmpty?live:pageBody162(local);
    final name=clean(snap.data?['title']);
-   return ListView(padding:EdgeInsets.zero,children:[Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[heading(name.isNotEmpty?name:title.isNotEmpty?title:'Un Millón de Anuncios'),gap(),
+   return ListView(padding:EdgeInsets.zero,children:[Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[heading(name.isNotEmpty?name:officialPages162[path]??(title.isNotEmpty?title:'Un Millón de Anuncios')),gap(),
     if(snap.connectionState!=ConnectionState.done)const LinearProgressIndicator(),
     if(path=='/aplicacion/')...[
      FilledButton(onPressed:()=>openLink(c,Uri.parse('https://play.google.com/apps/testing/com.unmillondeanuncios.app')),child:const UmaLabel('Participar en la prueba')),
      TextButton(onPressed:()=>openLink(c,Uri.parse('https://play.google.com/store/apps/details?id=com.unmillondeanuncios.app')),child:const UmaLabel('Abrir Google Play')),gap()],
-    if(body is List&&body.isNotEmpty)for(final p in body)Padding(padding:const EdgeInsets.only(bottom:12),child:SelectableText(txt(p)))
-    else if(path!='/aplicacion/'&&snap.connectionState==ConnectionState.done)...[empty('Contenido no disponible.'),OutlinedButton(onPressed:()=>setState(()=>data=read()),child:const UmaLabel('Reintentar'))],
+    if(live.isEmpty&&body.isNotEmpty&&snap.connectionState==ConnectionState.done)const UmaLabel('Copia local. Consulta la página oficial para ver la última versión.'),
+    if(body.isNotEmpty)for(final p in body)Padding(padding:const EdgeInsets.only(bottom:12),child:SelectableText(txt(p)))
+    else if(!officialPages162.containsKey(path)&&snap.connectionState==ConnectionState.done)...[empty('Contenido no disponible.'),OutlinedButton(onPressed:()=>setState(()=>data=read()),child:const UmaLabel('Reintentar'))],
+    ...actions162(c,path),
     ])),UmaFooter(route:(p)=>openSite(c,p))]);
   }));
  }

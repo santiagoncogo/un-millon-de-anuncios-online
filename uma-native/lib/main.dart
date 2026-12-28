@@ -30,6 +30,8 @@ part 'campaign159.dart';
 part 'carousel159.dart';
 part 'visits160.dart';
 part 'home161.dart';
+part 'plans162.dart';
+part 'navigation162.dart';
 
 const green=Color(0xff08703e), navy=Color(0xff102e4c), bg=Color(0xfff1f6f2);
 const mint=Color(0xffe4f3e8);
@@ -86,6 +88,11 @@ class _ShellState extends State<Shell>{
  if(!permittedRoute(p))return;
  void push(Widget w){contentNav.currentState?.push(MaterialPageRoute(builder:(_)=>w));}
  final params=u?.queryParameters??const <String,String>{};
+ if(isPlansRoute162(path)){push(Plans162(s:s,path:p,route:route));return;}
+ if(officialPages162.containsKey(path)){push(RouteScreen(s:s,path:p));return;}
+ if(path=='/buscar-directorios/'){select(2);return;}
+ if(path.startsWith('/directorios/')&&path.split('/').length==4){route('/directorios/?sector='+Uri.encodeQueryComponent(path.split('/')[2]));return;}
+ if(path=='/importadores/'||path=='/importadores-vendedores/'){query('importación');return;}
  if(isJobRoute(p)){push(JobRoute(s:s,path:p,route:route,detail:detail));return;}
  if(path=='/crear-directorio/'||path=='/publica-tu-negocio/'){push(DirectoryFormPage(s:s,initialType:params['tipo']??'local'));return;}
  if(path=='/editar-anuncio/'&&validRecordId(params['id'])){push(ListingEditor(s:s,id:params['id']!));return;}
@@ -94,8 +101,7 @@ class _ShellState extends State<Shell>{
  if(const {'/directorio-empresarial/','/empresas/','/catalogos/'}.contains(path)){select(2);return;}
  if(const {'/clinicas/','/directorios-clinicas/','/farmacias/','/directorios-farmacias/'}.contains(path)){route('/directorios/?sector='+ (path.contains('clinicas')?'clínica':'farmacia'));return;}
  if(path=='/canales-y-redes/'){select(3);return;}
- if(const {'/contactar-publicidad/','/solicitud-publicidad/'}.contains(path)){unawaited(showWhatsApp(context));return;}
- if(const {'/planes-de-pago/','/publicidad/','/espacios-publicitarios/','/tarifas-comerciales/'}.contains(path)){route('/planes/');return;}
+ if(path=='/contactar-publicidad/'){unawaited(showWhatsApp(context));return;}
  if(path=='/app-almacenamiento/'){push(StorageView(s:s));return;}
  if(path.startsWith('/vincular-')&&path.endsWith('-whatsapp/')){push(CommunityStart(s:s,group:path.contains('grupo')));return;}
  if(path=='/anuncios/'&&validRecordId(params['id'])){push(LiveListingPage(s:s,id:params['id']!,transport:params['type']=='transport'));return;}
@@ -103,7 +109,7 @@ class _ShellState extends State<Shell>{
  if(path=='/categorias/'&&validRecordId(params['id'])){category(params['id']!);return;}
  if(path=='/buscar/'||params['s']!=null){query(params['s']??params['q']??'');return;}
  if(path=='/mi-cuenta/'||path=='/mis-anuncios/'||path=='/acceder/'){select(7);return;}
- if(path=='/publicar-anuncio/'||path=='/publicacion/'){select(4);return;}
+ if(path=='/publicar-anuncio/'){select(4);return;}
  if(path=='/publicar/'&&validRecordId(params['categoria'])){publishCategory=params['categoria']!;select(4);return;}
  if(path=='/directorios/'&&params['sector']!=null){push(Scaffold(appBar:AppBar(title:const UmaLabel('Directorios')),body:ListView(padding:const EdgeInsets.all(16),children:[NativePublicModule(s:s,kind:'directories',route:route,initialFilter:params['sector']!)])));return;}
  
@@ -111,18 +117,21 @@ class _ShellState extends State<Shell>{
  if(const {'/publicar-transporte/','/registrar-conductor-transporte/','/registrar-empresa-transporte/'}.contains(path)){final kind=path=='/registrar-conductor-transporte/'?'driver':path=='/registrar-empresa-transporte/'?'company':'vehicle';contentNav.currentState?.push(MaterialPageRoute(builder:(_)=>TransportRegistrationPage(s:s,kind:kind)));return;}
  if(path=='/solicitar-transporte/'){contentNav.currentState?.push(MaterialPageRoute(builder:(_)=>TransportRequestPage(s:s)));return;}
  if(path=='/canales-de-whatsapp/'||path=='/grupos-de-whatsapp/'||path=='/vincular-canal-whatsapp/'||path=='/vincular-grupo-whatsapp/'){select(3);return;}
-if(path=='/solicitar-publicidad/'){unawaited(showWhatsApp(context));return;}
+
  final transportTypes={'/transporte-para-eventos/':'Eventos','/buscar-taxi/':'Taxi','/buscar-autobus/':'Autobús','/buscar-mudanzas/':'Mudanzas','/transporte-mercancias/':'Mercancías','/empresas-de-transporte/':'Empresa','/buscar-transporte/':'','/buscar-transporte-avanzado/':'','/explorar-transportes/':'','/transporte-cerca-de-mi/':'','/comparar-transportes/':''};
  if(transportTypes.containsKey(path)||(path=='/transporte/'&&params.isNotEmpty)){contentNav.currentState?.popUntil((r)=>r.isFirst);setState((){if(active!=5)history.add(active);rideParams=params;transportFilter={'taxi':'Taxi','bus':'Autobús','cargo':'Mercancías','moving':'Mudanzas'}[u?.queryParameters['tipo']]??transportTypes[path]??'';active=5;visited.add(5);transportJump++;revision.value++;});return;}
  if(path=='/rutas-de-transporte/'){contentNav.currentState?.push(MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:const UmaLabel('Rutas y horarios')),body:ListView(padding:const EdgeInsets.all(16),children:[TransportRoutes(s:s)]))));return;}
 
- final idx=const {'/':0,'/categorias/':1,'/directorios/':2,'/comunidad-whatsapp/':3,'/publicar/':4,'/transporte/':5,'/empleos/':6,'/perfil/':7}.containsKey(path)?const {'/':0,'/categorias/':1,'/directorios/':2,'/comunidad-whatsapp/':3,'/publicar/':4,'/transporte/':5,'/empleos/':6,'/perfil/':7}[path]:null;if(idx!=null){contentNav.currentState?.popUntil((r)=>r.isFirst);select(idx);return;}if(path=='/registro/'||path=='/recuperar-cuenta/'){contentNav.currentState?.popUntil((r)=>r.isFirst);select(7);return;}if(path=='/notificaciones/'){unawaited(showInbox157(context,s,route));return;}if(path=='/video-stock/'){contentNav.currentState?.push(MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:const UmaLabel('Vídeos y Stories')),body:ListView(padding:const EdgeInsets.all(16),children:[ListingGrid(items:s.listings.where((l)=>l.videos.isNotEmpty).toList(),onTap:detail,s:s)]))));return;}if(path=='/anuncios/'){contentNav.currentState?.popUntil((r)=>r.isFirst);query('');return;}if(path=='/planes/'||path=='/planes-publicacion/'){contentNav.currentState?.push(MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:const UmaLabel('Planes de publicación')),body:ListView(padding:const EdgeInsets.all(16),children:[SectionPromo(online:s.online,kind:'marketing',route:route),gap(10),NativePublicModule(s:s,kind:'plans',route:route)]))));return;}if(path=='/inmobiliarias/'){category('12');return;}if(path=='/educacion/'){category('82');return;}if(path=='/tiendas-productos/'){category('');return;}final available=s.allListings.where((l)=>Uri.tryParse(l.url)?.path==path);if(available.isNotEmpty){detail(available.first);return;}if(!permittedRoute(p))return;contentNav.currentState?.push(MaterialPageRoute(builder:(_)=>RouteScreen(s:s,path:p)));}
+ final idx=const {'/':0,'/categorias/':1,'/directorios/':2,'/comunidad-whatsapp/':3,'/publicar/':4,'/transporte/':5,'/empleos/':6,'/perfil/':7}.containsKey(path)?const {'/':0,'/categorias/':1,'/directorios/':2,'/comunidad-whatsapp/':3,'/publicar/':4,'/transporte/':5,'/empleos/':6,'/perfil/':7}[path]:null;if(idx!=null){contentNav.currentState?.popUntil((r)=>r.isFirst);select(idx);return;}if(path=='/registro/'||path=='/recuperar-cuenta/'){contentNav.currentState?.popUntil((r)=>r.isFirst);select(7);return;}if(path=='/notificaciones/'){unawaited(showInbox157(context,s,route));return;}if(path=='/video-stock/'){contentNav.currentState?.push(MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:const UmaLabel('Vídeos y Stories')),body:ListView(padding:const EdgeInsets.all(16),children:[ListingGrid(items:s.listings.where((l)=>l.videos.isNotEmpty).toList(),onTap:detail,s:s)]))));return;}if(path=='/anuncios/'){contentNav.currentState?.popUntil((r)=>r.isFirst);query('');return;}if(path=='/inmobiliarias/'){category('12');return;}if(path=='/educacion/'){category('82');return;}if(path=='/tiendas-productos/'){category('');return;}final available=s.allListings.where((l)=>Uri.tryParse(l.url)?.path==path);if(available.isNotEmpty){detail(available.first);return;}if(!permittedRoute(p))return;contentNav.currentState?.push(MaterialPageRoute(builder:(_)=>RouteScreen(s:s,path:p)));}
  void detail(Listing l)=>contentNav.currentState?.push(MaterialPageRoute(builder:(_)=>Detail(s:s,item:l)));
  @override void dispose(){_invitations.dispose();if(isAndroid)detachShare159();_internalRoute=null;if(isAndroid)_noticeBridge.setMethodCallHandler(null);ctrl.dispose();revision.dispose();super.dispose();}
  @override Widget build(BuildContext c){final w=MediaQuery.sizeOf(c).width;final wide=w>=950;if(s.ready&&!didOpen){didOpen=true;if(isAndroid)WidgetsBinding.instance.addPostFrameCallback((_){unawaited(openNotice());unawaited(receiveShare159(this));});final p=initialUmaRoute();if(p!='/'&&permittedRoute(p)){WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)route(p);});}}if(isAndroid&&s.ready&&!_permissionShown){_permissionShown=true;WidgetsBinding.instance.addPostFrameCallback((_)async{try{if(mounted&&s.prefs.getBool('uma.permissions.151')!=true){await permissions(context);await s.prefs.setBool('uma.permissions.151',true);}}catch(_){}});}return Directionality(textDirection:TextDirection.ltr,child:Scaffold(key:key,
  drawer:Directionality(textDirection:Directionality.of(c),child:Drawer(width:MediaQuery.sizeOf(c).width>=740?380:304,child:SafeArea(child:ListView(padding:const EdgeInsets.all(10),children:[
  InkWell(onTap:(){key.currentState?.closeDrawer();select(0);},child:IgnorePointer(child:assetPicture('assets/logo.webp',height:48))),gap(5),for(final i in const [0,1,2,5,3,6,4,7])ListTile(dense:true,visualDensity:VisualDensity.compact,minVerticalPadding:3,selectedTileColor:mint,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12)),leading:i==3?const WhatsAppMark():Icon(primary[i].icon,color:green),title:UmaLabel(primary[i].label),selected:i==active,onTap:(){key.currentState?.closeDrawer();select(i);}),const Divider(),ListTile(leading:const WhatsAppMark(),title:const UmaLabel('Contáctanos por WhatsApp'),onTap:(){key.currentState?.closeDrawer();showWhatsApp(context);}),
- ListTile(dense:true,visualDensity:VisualDensity.compact,leading:const Icon(Icons.more_horiz),title:const UmaLabel('Más opciones'),onTap:(){key.currentState?.closeDrawer();menu();}),const Divider(),const UmaLabel('Nuestras redes sociales',style:TextStyle(fontWeight:FontWeight.bold)),socialBar157(c)])))),
+ ListTile(dense:true,visualDensity:VisualDensity.compact,leading:const Icon(Icons.more_horiz),title:const UmaLabel('Más opciones'),onTap:(){key.currentState?.closeDrawer();menu();}),
+ noticeEntry162(s,(){key.currentState?.closeDrawer();route('/notificaciones/');},primary:true),
+ ...menuEntries162(s,(path){key.currentState?.closeDrawer();route(path);},primary:true),
+ const Divider(),const UmaLabel('Nuestras redes sociales',style:TextStyle(fontWeight:FontWeight.bold)),socialBar157(c)])))),
  endDrawer:Directionality(textDirection:Directionality.of(c),child:Builder(builder:moreSheet)),
  body:Directionality(textDirection:Directionality.of(c),child:SafeArea(child:Column(children:[
  StatusRibbon(s:s),AdaptiveHeader(shell:this,wide:wide),
@@ -137,9 +146,9 @@ if(path=='/solicitar-publicidad/'){unawaited(showWhatsApp(context));return;}
    child:CountryVisits160(api:s.api,lang:s.lang,online:s.online,revision:s.metrics)),
  if(id!='account')gap(12),SizedBox(width:double.infinity,child:UmaFooter(route:route))]));
  Widget screen(int i){switch(i){
- case 0:return page(Home(s:s,route:route,category:category,detail:detail,query:query),'home');
+ case 0:return LayoutBuilder(builder:(c,box)=>HomeViewport162(height:box.maxHeight,child:page(Home(s:s,route:route,category:category,detail:detail,query:query),'home')));
  case 1:return page(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[SectionPromo(online:s.online,kind:'categories',route:route),gap(10),Categories(s:s,filter:filter,search:search,onFilter:category,detail:detail,onClear:()=>query(''))]),'categories');
- case 2:return page(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[SectionPromo(online:s.online,kind:'directories',route:route),gap(10),NativePublicModule(s:s,kind:'directories',route:route),gap(),Services(s:s,title:'Gestionar directorio',routes:const [('/crear-directorio/','Crear mi directorio')],route:route)]),'dirs');
+ case 2:return page(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[SectionPromo(online:s.online,kind:'directories',route:route),gap(10),NativePublicModule(s:s,kind:'directories',route:route)]),'dirs');
  case 3:return page(CommunityPage(s:s,route:route),'community');
  case 4:return Publication(key:ValueKey('publication-${s.account.profile['id']??'guest'}-$publishCategory'),s:s,initialCategory:publishCategory);
  case 5:return page(Transport(key:ValueKey('transport-$transportJump'),s:s,route:route,detail:detail,initialType:transportFilter,initialParams:rideParams),'transport');
@@ -150,7 +159,7 @@ if(path=='/solicitar-publicidad/'){unawaited(showWhatsApp(context));return;}
  Widget moreSheet(BuildContext c){
  final wide=MediaQuery.sizeOf(c).width>=740;
  final width=wide?380.0:304.0;
- final children=<Widget>[heading('Más opciones',trailing:IconButton(icon:const Icon(Icons.close),onPressed:()=>Navigator.pop(c))),gap(6),ListTile(key:const ValueKey('open-notices'),leading:const Icon(Icons.notifications_outlined,color:green),title:const UmaLabel('Notificaciones'),onTap:(){Navigator.pop(c);route('/notificaciones/');}),ListTile(leading:const Icon(Icons.refresh,color:green),title:const UmaLabel('Actualizar contenidos'),onTap:(){Navigator.pop(c);s.refresh(force:true);}),ListTile(leading:const WhatsAppMark(),title:const UmaLabel('Contactar por WhatsApp'),onTap:(){Navigator.pop(c);showWhatsApp(context);}),ListTile(leading:const Icon(Icons.science_outlined,color:green),title:const UmaLabel('¿Quieres ser tester?'),onTap:(){Navigator.pop(c);unawaited(inviteDialog159(context,s));}),ListTile(leading:const Icon(Icons.shop_outlined,color:green),title:const UmaLabel('Instalar desde Google Play'),onTap:(){Navigator.pop(c);openLink(context,Uri.parse('https://play.google.com/store/apps/details?id=com.unmillondeanuncios.app'));}),for(final a in [(Icons.storefront_outlined,'Directorios','/directorios/'),(Icons.work_outline,'Empleos','/empleos/'),(Icons.chat_bubble_outline,'Canales y grupos','/comunidad-whatsapp/'),(Icons.apps,'Nuestras aplicaciones','/aplicacion/'),(Icons.campaign_outlined,'Publicidad y planes','/planes/'),(Icons.support_agent,'Centro de ayuda','/centro-de-informacion/'),(Icons.contact_support_outlined,'Contacto','/contacto/'),(Icons.privacy_tip_outlined,'Privacidad','/privacidad/'),(Icons.description_outlined,'Términos','/terminos/')])ListTile(leading:CircleAvatar(backgroundColor:green.withAlpha(23),foregroundColor:green,child:Icon(a.$1)),title:UmaLabel(a.$2),onTap:(){Navigator.pop(c);route(a.$3);}),SwitchListTile(secondary:const Icon(Icons.dark_mode_outlined),title:const UmaLabel('Modo noche'),value:s.dark,onChanged:(_){s.theme();Navigator.pop(c);}),const Divider(),ListTile(leading:const Icon(Icons.security_outlined,color:green),title:const UmaLabel('Permisos de la aplicación'),onTap:(){Navigator.pop(c);permissions(context);}),ListTile(leading:const Icon(Icons.language,color:green),title:const UmaLabel('Idiomas'),subtitle:Text(s.lang.toUpperCase()),onTap:(){Navigator.pop(c);languages();})];
+ final children=<Widget>[heading('Más opciones',trailing:IconButton(icon:const Icon(Icons.close),onPressed:()=>key.currentState?.closeEndDrawer())),gap(6),noticeEntry162(s,(){key.currentState?.closeEndDrawer();route('/notificaciones/');}),ListTile(leading:const Icon(Icons.refresh,color:green),title:const UmaLabel('Actualizar contenidos'),onTap:(){key.currentState?.closeEndDrawer();s.refresh(force:true);}),ListTile(leading:const WhatsAppMark(),title:const UmaLabel('Contactar por WhatsApp'),onTap:(){key.currentState?.closeEndDrawer();showWhatsApp(context);}),ListTile(leading:const Icon(Icons.science_outlined,color:green),title:const UmaLabel('¿Quieres ser tester?'),onTap:(){key.currentState?.closeEndDrawer();unawaited(inviteDialog159(context,s));}),ListTile(leading:const Icon(Icons.shop_outlined,color:green),title:const UmaLabel('Instalar desde Google Play'),onTap:(){key.currentState?.closeEndDrawer();openLink(context,Uri.parse('https://play.google.com/store/apps/details?id=com.unmillondeanuncios.app'));}),...menuEntries162(s,(path){key.currentState?.closeEndDrawer();route(path);}),SwitchListTile(secondary:const Icon(Icons.dark_mode_outlined),title:const UmaLabel('Modo noche'),value:s.dark,onChanged:(_){s.theme();key.currentState?.closeEndDrawer();}),const Divider(),ListTile(leading:const Icon(Icons.security_outlined,color:green),title:const UmaLabel('Permisos de la aplicación'),onTap:(){key.currentState?.closeEndDrawer();permissions(context);}),ListTile(leading:const Icon(Icons.language,color:green),title:const UmaLabel('Idiomas'),subtitle:Text(s.lang.toUpperCase()),onTap:(){key.currentState?.closeEndDrawer();languages();})];
  return Drawer(width:width,child:SafeArea(child:Column(children:[Padding(padding:const EdgeInsets.symmetric(horizontal:16,vertical:8),child:children.first),Expanded(child:SingleChildScrollView(padding:const EdgeInsets.all(10),child:ListTileTheme(dense:true,minVerticalPadding:3,child:LayoutBuilder(builder:(c,b)=>Wrap(runSpacing:0,children:[for(final w in children.skip(2))if(w is! Divider)SizedBox(width:b.maxWidth,child:w)])))))])));
  }
  void languages(){showDialog<void>(context:context,builder:(c)=>AlertDialog(title:const UmaLabel('Idiomas'),content:SizedBox(width:310,child:Column(mainAxisSize:MainAxisSize.min,children:[for(final x in [('es','Español'),('fr','Français'),('en','English'),('pt','Português'),('zh','中文'),('ar','العربية')])ListTile(title:Text(x.$2),leading:LanguageBadge(x.$1),trailing:s.lang==x.$1?const Icon(Icons.check_circle,color:green):null,onTap:(){s.language(x.$1);Navigator.pop(c);})]))));}
@@ -163,19 +172,18 @@ class Home extends StatelessWidget{
  const Home({super.key,required this.s,required this.route,required this.category,required this.detail,required this.query});
  @override Widget build(BuildContext c)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
 
-  HybridPages(home:s.home),
   LayoutBuilder(builder:(c,co){
+   final viewport=HomeViewport162.of(c);
    final art=homeArt159(s.squareAds);final desktop=co.maxWidth>=870;
    final carousel=LatestCarousel(items:s.listings.take(20).toList(),detail:detail);
    final welcome=WelcomePanel(s:s,route:route,query:query,desktop:desktop);
    if(desktop){
-    // The ad determines the height, not the other way round. Both panels
-    // span precisely the same width and the carousel takes all the rest.
     const gutter=12.0;
-    final side=((co.maxWidth-gutter)*.33).clamp(296.0,480.0).toDouble();
-    final controls=art.length>1?30.0:0.0;
-    final panelHeight=(side*.5).clamp(192.0,220.0).toDouble();
     final populated=s.listings.isNotEmpty;
+    final controls=art.length>1?30.0:0.0;
+    final layout=homeLead162(co.maxWidth,viewport,populated:populated,controls:controls);
+    final side=layout.side;
+    final panelHeight=layout.panel;
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
      SizedBox(key:const Key('home-lead160'),
       height:side+controls+(populated?panelHeight+gutter:0.0),
@@ -186,12 +194,12 @@ class Home extends StatelessWidget{
         _Rotator(key:const ValueKey('welcome-square159'),s:s,items:art,count:1,
          square:true,route:route,interval:9,flush:true)
        ]))
-      ])),gap(10),PublicMetrics(s:s),
+      ])),gap(10),HybridPages(home:s.home),PublicMetrics(s:s),
      if(s.squareAds.isNotEmpty||s.wideAds.isNotEmpty)...[gap(12),CampaignGroups(s:s,route:route)]
     ]);
    }
    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-     if(s.listings.isNotEmpty)...[carousel,gap(10)],PublicMetrics(s:s),
+     if(s.listings.isNotEmpty)...[SizedBox(height:mobileHeroHeight162(co.maxWidth,viewport),child:carousel),gap(10)],HybridPages(home:s.home),PublicMetrics(s:s),
      if(s.wideAds.isNotEmpty)...[gap(10),_Rotator(key:const ValueKey('panoramas'),s:s,items:s.wideAds,count:1,square:false,route:route)],
      gap(10),welcome,
      gap(10),Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:460),child:_Rotator(key:const ValueKey('squares'),s:s,items:art,count:1,square:true,route:route,interval:9))),
@@ -270,7 +278,7 @@ Future<void> showPromotion157(BuildContext c)async{
     TextFormField(controller:name,maxLength:100,decoration:const InputDecoration(label:UmaLabel('Nombre o empresa')),validator:(v)=>(v??'').trim().isEmpty?umaValidation(d,'Indica tu nombre o empresa'):null),gap(8),
     TextFormField(controller:phone,maxLength:80,decoration:const InputDecoration(label:UmaLabel('Teléfono o correo de contacto')),validator:(v)=>(v??'').trim().isEmpty?umaValidation(d,'Indica cómo podemos contactarte'):null),gap(8),
     TextFormField(controller:message,maxLines:4,maxLength:600,decoration:const InputDecoration(label:UmaLabel('¿Qué deseas promocionar?')),validator:(v)=>(v??'').trim().isEmpty?umaValidation(d,'Describe tu solicitud'):null),gap(8),
-    const UmaLabel('¿Dónde quieres promocionarlo?'),Wrap(spacing:6,runSpacing:4,children:[for(final item in ['WhatsApp','Google Ads','Meta Ads','Web UMA','Otras redes'])FilterChip(label:UmaLabel(item),selected:selected.contains(item),onSelected:(v)=>set((){if(v){selected.add(item);}else{selected.remove(item);}}))]),
+    const UmaLabel('¿Dónde quieres promocionarlo?'),Wrap(spacing:6,runSpacing:4,children:[for(final item in ['WhatsApp','Facebook','Instagram','TikTok','Google Ads','Meta Ads','Web UMA','Otras redes'])FilterChip(label:UmaLabel(item),selected:selected.contains(item),onSelected:(v)=>set((){if(v){selected.add(item);}else{selected.remove(item);}}))]),
    ]))),actions:[TextButton(onPressed:()=>Navigator.pop(d),child:const UmaLabel('Cancelar')),FilledButton(onPressed:(){if(fields.currentState?.validate()!=true)return;Navigator.pop(d,'Solicitud de publicidad UMA\nNombre/empresa: ${name.text.trim()}\nContacto: ${phone.text.trim()}\nMedios: ${selected.isEmpty?'Consultar':selected.join(', ')}\nDetalles: ${message.text.trim()}');},child:const UmaLabel('Elegir oficina'))])));
   }else{payload='Hola, quiero información sobre Un Millón de Anuncios.';}
   if(payload==null||!c.mounted)return;
@@ -786,14 +794,16 @@ class _NativePublicModuleState extends State<NativePublicModule> {
  }
  @override Widget build(BuildContext c){
   final title=switch(widget.kind){'directories'=>'Directorios de empresas y servicios','plans'=>'Planes de publicación','live'=>'GPS de transporte en directo',_=>'Actividad del sitio'};
-  final items=objs(current['items']).where((i)=>directorySearch.isEmpty||i.values.join(' ').toLowerCase().contains(directorySearch.toLowerCase())).toList(); final plans=obj(current['plans']);
+  final items=objs(current['items']).where((i)=>directorySearch.isEmpty||fold(i.values.join(' ')).contains(fold(directorySearch))).toList(); final plans=obj(current['plans']);
   return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
    heading(title,trailing:IconButton(tooltip:'Actualizar $title',onPressed:busy?null:load,icon:const Icon(Icons.refresh))),
+ if(widget.kind=='directories')...[
+   FilledButton.icon(onPressed:()=>widget.route('/crear-directorio/'),icon:const Icon(Icons.add_business_outlined),label:const UmaLabel('Crear mi directorio')),gap(12)],
  if(widget.kind=='directories')TextFormField(initialValue:directorySearch,decoration:const InputDecoration(prefixIcon:Icon(Icons.search),label:UmaLabel('Buscar por nombre, actividad o ciudad')),onChanged:(v)=>setState(()=>directorySearch=v.trim())),
    if(busy)const LinearProgressIndicator(),
    if(failed)const UmaLabel('No se pudo consultar el servidor. Pulsa actualizar para reintentar.'),
    if(widget.kind=='directories')...[
-    if(!busy&&!failed&&items.isEmpty)empty('No hay directorios disponibles.'),
+    if(!busy&&!failed&&items.isEmpty)empty(directorySearch.isEmpty?'No hay directorios disponibles.':'No hay directorios que coincidan con la búsqueda.'),
     for(final x in items)Padding(padding:const EdgeInsets.only(bottom:9),child:panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       if(validSite(txt(x['image'])))ClipRRect(borderRadius:BorderRadius.circular(12),child:kIsWeb?browserPicture(txt(x['image']),height:114,width:double.infinity,fit:BoxFit.cover):CachedNetworkImage(imageUrl:txt(x['image']),height:114,width:double.infinity,fit:BoxFit.cover,errorWidget:(_,__,___)=>const SizedBox.shrink())),
       heading(clean(x['name'])),gap(5),Text(clean(x['description'])),gap(6),Text([clean(x['city']),clean(x['zone'])].where((a)=>a.isNotEmpty).join(' · ')),
@@ -888,7 +898,7 @@ class MobileBar extends StatelessWidget {
  final int active;final void Function(int) select;final UmaStore s;
  const MobileBar({super.key,required this.active,required this.select,required this.s});
  @override Widget build(BuildContext c)=>Material(color:green,child:SizedBox(height:62,child:Row(children:[
-  for(var i=0;i<8;i++)Expanded(child:Semantics(button:true,selected:active==i,label:umaLocalize(c,primary[i].label),child:Tooltip(message:s.label(primaryKeys[i],primary[i].label),child:InkWell(key:ValueKey('nav-${primaryKeys[i]}'),onTap:()=>select(i),child:Container(margin:const EdgeInsets.symmetric(horizontal:1,vertical:3),decoration:BoxDecoration(color:i==4?const Color(0xffb51f3b):active==i?Colors.white.withAlpha(45):Colors.transparent,borderRadius:BorderRadius.circular(9)),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[if(i==3)const SizedBox(height:21,width:21,child:FittedBox(child:WhatsAppMark()))else Icon(primary[i].icon,color:Colors.white,size:21),const SizedBox(height:4),Padding(padding:const EdgeInsets.symmetric(horizontal:1),child:FittedBox(fit:BoxFit.scaleDown,child:UmaLabel(s.lang=='es'?const ['Inicio','Categorías','Directorios','Canales','Publicar','Transporte','Empleos','Cuenta'][i]:i==3?primary[i].label:s.label(primaryKeys[i],primary[i].label),maxLines:1,softWrap:false,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w700,fontSize:10,height:1.05))))]))))))
+  for(var i=0;i<8;i++)Expanded(child:Semantics(button:true,selected:active==i,label:umaLocalize(c,primary[i].label),child:Tooltip(message:s.label(primaryKeys[i],primary[i].label),child:InkWell(key:ValueKey('nav-${primaryKeys[i]}'),onTap:()=>select(i),child:Container(margin:const EdgeInsets.symmetric(horizontal:1,vertical:3),decoration:BoxDecoration(color:i==4?const Color(0xff04492d):active==i?Colors.white.withAlpha(45):Colors.transparent,borderRadius:BorderRadius.circular(9)),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[if(i==3)const SizedBox(height:21,width:21,child:FittedBox(child:WhatsAppMark()))else Icon(primary[i].icon,color:Colors.white,size:21),const SizedBox(height:4),Padding(padding:const EdgeInsets.symmetric(horizontal:1),child:FittedBox(fit:BoxFit.scaleDown,child:UmaLabel(s.lang=='es'?const ['Inicio','Categorías','Directorios','Canales','Publicar','Transporte','Empleos','Cuenta'][i]:i==3?primary[i].label:s.label(primaryKeys[i],primary[i].label),maxLines:1,softWrap:false,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w700,fontSize:10,height:1.05))))]))))))
  ])));
 }
 
@@ -939,8 +949,11 @@ class _AdvertisingStripState extends State<AdvertisingStrip>{
     WidgetsBinding.instance.addPostFrameCallback((_){if(mounted&&key==_catalog)_stage();});
   }
   final ad=ads.isEmpty?null:ads[i];final link=txt(ad?['link']);final url=Uri.tryParse(link);final route=validSite(link)&&url!=null?url.path+(url.hasQuery?'?${url.query}':''):link;
-  final allowed=permittedRoute(route);final height=(co.maxWidth/7.2).clamp(52.0,104.0).toDouble();
-  return Material(color:mint,child:Container(key:const ValueKey('static-ad-slot'),height:height,width:double.infinity,alignment:Alignment.center,child:ad==null?InkWell(onTap:()=>widget.onTap('/planes-publicacion/'),child:const Row(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(Icons.campaign_outlined,color:green,size:18),SizedBox(width:7),Flexible(child:UmaLabel('Espacio publicitario · Contratar',style:TextStyle(color:green,fontSize:12,fontWeight:FontWeight.w700),maxLines:2))])):MouseRegion(
+  final allowed=permittedRoute(route);
+  final available=MediaQuery.sizeOf(c).height;
+  final bannerLimit=co.maxWidth>=870?(available*.105).clamp(52.0,104.0).toDouble():82.0;
+  final height=ad==null?48.0:(co.maxWidth/7.2).clamp(52.0,bannerLimit).toDouble();
+  return Material(color:mint,child:Container(key:const ValueKey('static-ad-slot'),height:height,width:double.infinity,alignment:Alignment.center,child:ad==null?InkWell(onTap:()=>widget.onTap('/planes-publicidad/'),child:const Row(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(Icons.campaign_outlined,color:green,size:18),SizedBox(width:7),Flexible(child:UmaLabel('Espacio publicitario · Contratar',style:TextStyle(color:green,fontSize:12,fontWeight:FontWeight.w700),maxLines:2))])):MouseRegion(
     onEnter:(_)=>hover=true,onExit:(_)=>hover=false,
     child:Listener(onPointerDown:(_)=>held=true,onPointerUp:(_)=>held=false,onPointerCancel:(_)=>held=false,
       child:InkWell(key:ValueKey((txt(ad['image']),route)),onTap:allowed?()=>widget.onTap(route):null,
@@ -1172,12 +1185,9 @@ class _CommunityPageState extends State<CommunityPage>{
  @override Widget build(BuildContext c){final chosen=items.where((x)=>(type.isEmpty||x['type']==type)&&(category.isEmpty||x['category']==category)&&fold('${txt(x['title'])} ${txt(x['description'])}').contains(fold(search))).toList();
  return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
  SectionPromo(online:widget.s.online,kind:'community',route:widget.route),gap(10),heading('Canales y grupos de WhatsApp',subtitle:'Explora comunidades publicadas y vincula la tuya.',trailing:IconButton(tooltip:umaLocalize(c,'Actualizar comunidad'),onPressed:busy?null:load,icon:const Icon(Icons.refresh))),gap(10),
- LayoutBuilder(builder:(c,b){final columns=b.maxWidth>=900?3:b.maxWidth>=360?2:1;final width=(b.maxWidth-9*(columns-1))/columns;return Wrap(spacing:9,runSpacing:9,children:[
- SizedBox(width:width,child:PromoTile158(label:'Publicar canal',icon:Icons.campaign_outlined,scene:'marketing',height:112,description:'Comparte tu canal con nuevos usuarios.',onTap:()=>publish('channel'))),
- SizedBox(width:width,child:PromoTile158(label:'Publicar grupo',icon:Icons.groups_outlined,scene:'community',height:112,description:'Promociona una comunidad temática.',onTap:()=>publish('group'))),
- SizedBox(width:width,child:PromoTile158(label:'Vincular canal',icon:Icons.link,scene:'electronics',height:112,description:'Añade el enlace de tu canal de WhatsApp.',onTap:()=>widget.route('/vincular-canal-whatsapp/'))),
- SizedBox(width:width,child:PromoTile158(label:'Vincular grupo',icon:Icons.groups,scene:'directories',height:112,description:'Comparte el enlace de invitación de tu grupo.',onTap:()=>widget.route('/vincular-grupo-whatsapp/')))
- ]);}),
+ Wrap(spacing:8,runSpacing:6,children:[
+ FilledButton.icon(onPressed:()=>publish('channel'),icon:const Icon(Icons.link),label:const UmaLabel('Vincular canal')),
+ OutlinedButton.icon(onPressed:()=>publish('group'),icon:const Icon(Icons.group_add_outlined),label:const UmaLabel('Vincular grupo'))]),
  gap(),TextField(onChanged:(v)=>setState(()=>search=v),decoration:const InputDecoration(label:UmaLabel('Buscar comunidad'),prefixIcon:Icon(Icons.search))),gap(8),
  DropdownButtonFormField<String>(initialValue:category,isExpanded:true,decoration:const InputDecoration(label:UmaLabel('Categoría')),items:[const DropdownMenuItem(value:'',child:UmaLabel('Todas las categorías')),for(final a in categories)DropdownMenuItem(value:a,child:UmaLabel(a,overflow:TextOverflow.ellipsis))],onChanged:(v)=>setState(()=>category=v??'')),gap(8),
  Wrap(spacing:8,children:[for(final a in [('','Todos'),('channel','Canales'),('group','Grupos')])ChoiceChip(label:UmaLabel(a.$2),selected:type==a.$1,onSelected:(_)=>setState(()=>type=a.$1))]),

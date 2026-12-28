@@ -183,6 +183,8 @@ class _AccountBodyState extends State<_AccountBody>{
    ('community','Mis canales y grupos',Icons.forum_outlined,()=>go('/comunidad-whatsapp/')),
    ('notices','Notificaciones',Icons.notifications_none,()=>go('/notificaciones/')),
    ('plans','Planes y suscripciones',Icons.workspace_premium_outlined,()=>showPanel('plans')),
+   if(member)('plan_history','Mis solicitudes de planes',Icons.pending_actions_outlined,()=>go('/mis-solicitudes-planes/')),
+   if(member&&self['studio']==true)('studio','UMA Estudio',Icons.dashboard_outlined,()=>openLink(c,Uri.https(host,'/uma-estudio/'))),
    if(canModerate)('admin','Gestionar moderación',Icons.admin_panel_settings_outlined,()=>go('/panel-admin-publicaciones/')),
    ('settings','Configuración',Icons.tune,()=>showPanel('settings')),
    ('security','Seguridad',Icons.shield_outlined,()=>go('/seguridad/')),
@@ -225,7 +227,7 @@ class _AccountBodyState extends State<_AccountBody>{
   if(open=='plans')return panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
     heading('Planes y suscripciones'),gap(10),
     if(clean(self['plan']).isNotEmpty)...[Text(clean(self['plan'])),UmaLabel(switch(txt(self['plan_state'])){'active'=>'Activo','selected_pending_payment'=>'Pendiente',_=>clean(self['plan_state'])}),gap(8)],
-    FilledButton(onPressed:()=>go('/planes/'),child:const UmaLabel('Ver planes'))]));
+    for(final a in _commercial162)Padding(padding:const EdgeInsets.only(bottom:7),child:FilledButton.icon(onPressed:()=>go(a.$3),icon:Icon(a.$1),label:UmaLabel(a.$2)))]));
   if(!member)return const SizedBox.shrink();
   if(open=='transport')return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
    heading('Mis servicios de transporte'),gap(),FilledButton.icon(onPressed:()=>go('/vincular-transporte/'),icon:const Icon(Icons.add),label:const UmaLabel('Vincular vehículo o empresa')),

@@ -28,6 +28,7 @@ part 'inbox157.dart';
 part 'android159.dart';
 part 'campaign159.dart';
 part 'carousel159.dart';
+part 'visits160.dart';
 
 const green=Color(0xff08703e), navy=Color(0xff102e4c), bg=Color(0xfff1f6f2);
 const mint=Color(0xffe4f3e8);
@@ -129,7 +130,11 @@ if(path=='/solicitar-publicidad/'){unawaited(showWhatsApp(context));return;}
  if(!wide)MobileBar(active:active,select:select,s:s)
  ])))));}
  Widget page(Widget child,String id)=>RefreshIndicator(onRefresh:()=>s.refresh(force:true),child:ListView(key:PageStorageKey(id),physics:const AlwaysScrollableScrollPhysics(),children:[
- Padding(padding:EdgeInsets.symmetric(horizontal:(MediaQuery.sizeOf(context).width*.022).clamp(10.0,62.0).toDouble(),vertical:12),child:child),if(id!='account')gap(12),SizedBox(width:double.infinity,child:UmaFooter(route:route))]));
+ Padding(padding:EdgeInsets.symmetric(horizontal:(MediaQuery.sizeOf(context).width*.022).clamp(10.0,62.0).toDouble(),vertical:12),child:child),
+ // Lazy sibling: opening Home does not fetch statistics or decode the map.
+ if(id=='home')Padding(padding:EdgeInsets.symmetric(horizontal:(MediaQuery.sizeOf(context).width*.022).clamp(10.0,62.0).toDouble(),vertical:12),
+   child:CountryVisits160(api:s.api,lang:s.lang,online:s.online,revision:s.metrics)),
+ if(id!='account')gap(12),SizedBox(width:double.infinity,child:UmaFooter(route:route))]));
  Widget screen(int i){switch(i){
  case 0:return page(Home(s:s,route:route,category:category,detail:detail,query:query),'home');
  case 1:return page(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[SectionPromo(online:s.online,kind:'categories',route:route),gap(10),Categories(s:s,filter:filter,search:search,onFilter:category,detail:detail,onClear:()=>query(''))]),'categories');
@@ -158,18 +163,31 @@ class Home extends StatelessWidget{
  @override Widget build(BuildContext c)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
 
   LayoutBuilder(builder:(c,co){
-   final art=homeArt159(s.squareAds);final desktop=co.maxWidth>=870&&s.listings.isNotEmpty;
+   final art=homeArt159(s.squareAds);final desktop=co.maxWidth>=870;
    final carousel=LatestCarousel(items:s.listings.take(20).toList(),detail:detail);
-   final welcome=WelcomePanel(s:s,route:route,query:query);
-   if(desktop)return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-    SizedBox(height:(co.maxWidth*.395).clamp(394.0,562.0).toDouble(),child:Row(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-     Expanded(flex:65,child:carousel),const SizedBox(width:16),
-     Expanded(flex:35,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-        Expanded(flex:40,child:FittedBox(fit:BoxFit.contain,child:SizedBox(width:395,child:welcome))),gap(8),
-        Expanded(flex:60,child:LayoutBuilder(builder:(c,b)=>Center(child:SizedBox(width:(b.maxHeight-30).clamp(1.0,b.maxWidth).toDouble(),child:_Rotator(key:const ValueKey('welcome-square159'),s:s,items:art,count:1,square:true,route:route,interval:9)))))
+   final welcome=WelcomePanel(s:s,route:route,query:query,desktop:desktop);
+   if(desktop){
+    // The ad determines the height, not the other way round. Both panels
+    // span precisely the same width and the carousel takes all the rest.
+    const gutter=12.0;
+    final side=((co.maxWidth-gutter)*.33).clamp(296.0,480.0).toDouble();
+    final controls=art.length>1?30.0:0.0;
+    final panelHeight=(side*.5).clamp(192.0,220.0).toDouble();
+    final populated=s.listings.isNotEmpty;
+    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+     SizedBox(key:const Key('home-lead160'),
+      height:side+controls+(populated?panelHeight+gutter:0.0),
+      child:Row(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+       Expanded(child:populated?carousel:welcome),const SizedBox(width:gutter),
+       SizedBox(width:side,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        if(populated)...[SizedBox(height:panelHeight,child:welcome),gap(gutter)],
+        _Rotator(key:const ValueKey('welcome-square159'),s:s,items:art,count:1,
+         square:true,route:route,interval:9,flush:true)
        ]))
-    ])),gap(10),PublicMetrics(s:s),if(s.squareAds.isNotEmpty||s.wideAds.isNotEmpty)...[gap(12),CampaignGroups(s:s,route:route)]
-   ]);
+      ])),gap(10),PublicMetrics(s:s),
+     if(s.squareAds.isNotEmpty||s.wideAds.isNotEmpty)...[gap(12),CampaignGroups(s:s,route:route)]
+    ]);
+   }
    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
      if(s.listings.isNotEmpty)...[carousel,gap(10)],PublicMetrics(s:s),
      if(s.wideAds.isNotEmpty)...[gap(10),_Rotator(key:const ValueKey('panoramas'),s:s,items:s.wideAds,count:1,square:false,route:route)],

@@ -102,6 +102,19 @@ class UmaLabel extends StatelessWidget {
 
 
 const _umaLabels=<String,List<String>>{
+  "visitas por país": ["Visites par pays", "Views by country", "Visitas por país", "各国浏览量", "المشاهدات حسب البلد"],
+  "sesiones registradas": ["Sessions enregistrées", "Recorded sessions", "Sessões registadas", "已记录会话", "الجلسات المسجلة"],
+  "países con visitas": ["Pays d’origine", "Countries reached", "Países com visitas", "访问来源国家", "دول بها مشاهدات"],
+  "visitas sin país": ["Visites sans pays connu", "Views without a country", "Visitas sem país", "未知国家的浏览量", "مشاهدات دون بلد محدد"],
+  "buscar país": ["Chercher un pays", "Find a country", "Pesquisar país", "搜索国家", "ابحث عن بلد"],
+  "borrar búsqueda": ["Effacer la recherche", "Clear search", "Limpar pesquisa", "清除搜索", "مسح البحث"],
+  "todos los países": ["Tous les pays", "All countries", "Todos os países", "全部国家", "جميع الدول"],
+  "no se pudieron actualizar las visitas.": ["Impossible d’actualiser les visites.", "Could not refresh views.", "Não foi possível atualizar as visitas.", "无法刷新浏览量。", "تعذر تحديث المشاهدات."],
+  "aún no hay visitas con país registrado.": ["Aucune visite avec pays connu.", "No views with a known country yet.", "Ainda não há visitas com país conhecido.", "暂无已记录国家的浏览量。", "لا توجد مشاهدات ببلد مسجل بعد."],
+  "móvil": ["Mobile", "Mobile", "Telemóvel", "手机", "هاتف"],
+  "tableta": ["Tablette", "Tablet", "Tablet", "平板电脑", "جهاز لوحي"],
+  "escritorio": ["Ordinateur", "Desktop", "Computador", "电脑", "حاسوب"],
+  "ver menos": ["Voir moins", "Show less", "Ver menos", "收起", "عرض أقل"],
   "fotografías": ["Photos", "Photos", "Fotografias", "照片", "صور"],
   "anuncio compartido": ["Annonce partagée", "Shared listing", "Anúncio partilhado", "已分享的广告", "الإعلان المُشارَك"],
   "compartir en uma": ["Partager sur UMA", "Share to UMA", "Partilhar na UMA", "分享到 UMA", "مشاركة على UMA"],

@@ -150,6 +150,21 @@ void _geometry157(Size screen){
   expect(home.left,greaterThanOrEqualTo(page.left-.5));
   expect(home.right,lessThanOrEqualTo(page.right+.5));
   expect(home.overlaps(page),isTrue);
+  if(wide){
+    final lead=_bounds157(find.byKey(const Key('home-lead160')).evaluate().single);
+    final left=_visible157(find.byType(LatestCarousel),lead,'main carousel');
+    final welcome=_visible157(find.byKey(const Key('welcome-surface160')),lead,'welcome');
+    final art=find.byKey(const Key('welcome-square159'));
+    final campaign=_visible157(find.descendant(of:art,matching:find.byType(PageView)),lead,'campaign');
+    expect(left.left,closeTo(home.left,.5));
+    expect(left.bottom,closeTo(lead.bottom,.5));
+    expect(welcome.left-left.right,closeTo(12,.5));
+    expect(welcome.right,closeTo(home.right,.5));
+    expect(campaign.left,closeTo(welcome.left,.5));
+    expect(campaign.right,closeTo(home.right,.5));
+    expect(campaign.height,closeTo(campaign.width,.5));
+    expect(campaign.top-welcome.bottom,closeTo(12,.5));
+  }
 }
 
 void main(){

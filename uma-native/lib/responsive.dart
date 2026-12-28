@@ -16,11 +16,33 @@ class _StatusRibbonState extends State<StatusRibbon> with WidgetsBindingObserver
   final s=widget.s;
   final loc=MaterialLocalizations.of(c);
   final date=loc.formatFullDate(now),time=[now.hour,now.minute,now.second].map((e)=>e.toString().padLeft(2,'0')).join(':');
+  final connection=umaLocalize(c,s.online?'Conectado':s.loading?'Actualizando':'Sin conexión');
+  final wifi=s.online?Icons.wifi:Icons.wifi_off;
+  if(MediaQuery.sizeOf(c).width>=950){
+   // Natural-sized icon/label pairs keep the clock and the connection next
+   // to their respective symbols, including on ultrawide and RTL displays.
+   Widget group(IconData icon,String label,{bool clock=false})=>Row(
+    mainAxisSize:MainAxisSize.min,children:[
+     Icon(icon,size:19,color:Colors.white),const SizedBox(width:7),
+     Text(label,maxLines:1,softWrap:false,textDirection:clock?TextDirection.ltr:null,
+      style:const TextStyle(color:Colors.white,fontSize:16,height:1.2,
+       fontWeight:FontWeight.w600,fontFeatures:[ui.FontFeature.tabularFigures()]))
+    ]);
+   const divider=SizedBox(width:41,height:18,child:VerticalDivider(color:Colors.white54,thickness:1));
+   return Material(key:const ValueKey('status-ribbon'),color:const Color(0xffb31536),
+    child:SizedBox(width:double.infinity,height:32,child:Padding(
+     padding:const EdgeInsets.symmetric(horizontal:14,vertical:3),
+     child:FittedBox(fit:BoxFit.scaleDown,child:Row(mainAxisSize:MainAxisSize.min,children:[
+      group(wifi,connection),divider,group(Icons.schedule,time,clock:true),divider,
+      group(Icons.calendar_today_outlined,date)
+     ]))
+    )));
+  }
   Widget item(IconData icon,String label,{VoidCallback? tap,String? tip})=>Tooltip(message:tip??label,child:InkWell(onTap:tap,child:Padding(padding:const EdgeInsets.symmetric(horizontal:3),child:Row(children:[
    Icon(icon,size:13,color:Colors.white),const SizedBox(width:4),Expanded(child:FittedBox(fit:BoxFit.scaleDown,child:Text(label,maxLines:1,style:const TextStyle(color:Colors.white,fontSize:11.5,fontWeight:FontWeight.w600))))
   ]))));
   return Material(key:const ValueKey('status-ribbon'),color:const Color(0xffb31536),child:SizedBox(height:27,child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:1110),child:Row(children:[
-   Tooltip(message:umaLocalize(c,s.online?'Conectado':s.loading?'Actualizando':'Sin conexión'),child:Padding(padding:const EdgeInsetsDirectional.only(start:6,end:2),child:Icon(s.online?Icons.wifi:Icons.wifi_off,color:Colors.white,size:13))),
+   Tooltip(message:connection,child:Padding(padding:const EdgeInsetsDirectional.only(start:6,end:2),child:Icon(wifi,color:Colors.white,size:13))),
    Expanded(flex:24,child:item(Icons.schedule,time)),
    const VerticalDivider(color:Colors.white38,indent:5,endIndent:5,width:1),
    Expanded(flex:62,child:item(Icons.calendar_today_outlined,date))
@@ -124,15 +146,33 @@ class _PromotionRibbon159State extends State<PromotionRibbon159>{
 
 class WelcomePanel extends StatelessWidget{
  final UmaStore s;final void Function(String) route,query;
- const WelcomePanel({super.key,required this.s,required this.route,required this.query});
- @override Widget build(BuildContext c)=>Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(gradient:const LinearGradient(colors:[navy,green]),borderRadius:BorderRadius.circular(16)),child:Column(children:[
- const UmaLabel('Bienvenido a',style:TextStyle(color:Colors.white,fontSize:21,fontWeight:FontWeight.w800)),gap(5),Container(color:Colors.white,padding:const EdgeInsets.all(6),child:assetPicture('assets/logo.webp',height:60,fit:BoxFit.contain)),gap(3),const Text('unmillondeanuncios.online',style:TextStyle(color:Colors.white70,fontSize:13)),
- gap(3),const FittedBox(fit:BoxFit.scaleDown,child:UmaLabel('Publica lo que vendes y encuentra lo que buscas',style:TextStyle(color:Colors.white,fontSize:14))),
- gap(10),ConstrainedBox(constraints:const BoxConstraints(maxWidth:420),child:Row(children:[
+ final bool desktop;
+ const WelcomePanel({super.key,required this.s,required this.route,required this.query,this.desktop=false});
+ @override Widget build(BuildContext c){
+ final actions=ConstrainedBox(constraints:BoxConstraints(maxWidth:desktop?540:420),child:Row(children:[
  Expanded(child:FilledButton(style:FilledButton.styleFrom(padding:const EdgeInsets.symmetric(horizontal:6),minimumSize:const Size(42,40),backgroundColor:Colors.white,foregroundColor:green),onPressed:()=>route('/publicar/'),child:const FittedBox(fit:BoxFit.scaleDown,child:UmaLabel('Publicar gratis')))),const SizedBox(width:9),
  Expanded(child:OutlinedButton(style:OutlinedButton.styleFrom(minimumSize:const Size(42,40),foregroundColor:Colors.white,side:const BorderSide(color:Colors.white)),onPressed:()=>query(''),child:const FittedBox(fit:BoxFit.scaleDown,child:UmaLabel('Explorar'))))
- ]))
  ]));
+ const decoration=BoxDecoration(gradient:LinearGradient(colors:[navy,green]),borderRadius:BorderRadius.all(Radius.circular(16)));
+ const greeting=UmaLabel('Bienvenido a',style:TextStyle(color:Colors.white,fontSize:21,fontWeight:FontWeight.w800));
+ const site=Text('unmillondeanuncios.online',textDirection:TextDirection.ltr,style:TextStyle(color:Colors.white70,fontSize:13));
+ const slogan=FittedBox(fit:BoxFit.scaleDown,child:UmaLabel('Publica lo que vendes y encuentra lo que buscas',style:TextStyle(color:Colors.white,fontSize:14)));
+ if(desktop)return Container(key:const Key('welcome-surface160'),width:double.infinity,
+  decoration:decoration,padding:const EdgeInsets.symmetric(horizontal:13,vertical:10),
+  child:Column(children:[
+   const SizedBox(height:26,child:FittedBox(fit:BoxFit.scaleDown,child:greeting)),gap(5),
+   Expanded(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:520,maxHeight:122),
+    child:Container(width:double.infinity,height:double.infinity,padding:const EdgeInsets.all(5),
+      decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(7)),
+      child:assetPicture('assets/logo.webp',fit:BoxFit.contain))))),
+   gap(3),const SizedBox(height:17,child:FittedBox(fit:BoxFit.scaleDown,child:site)),
+   const SizedBox(height:20,child:slogan),gap(6),SizedBox(height:44,child:actions)
+  ]));
+ return Container(padding:const EdgeInsets.all(14),decoration:decoration,child:Column(children:[
+  greeting,gap(5),Container(color:Colors.white,padding:const EdgeInsets.all(6),child:assetPicture('assets/logo.webp',height:60,fit:BoxFit.contain)),
+  gap(3),site,gap(3),slogan,gap(10),actions
+ ]));
+ }
 }
 
 class UmaFooter extends StatelessWidget{
@@ -357,7 +397,8 @@ class CampaignGroups extends StatelessWidget{
 }
 class _Rotator extends StatefulWidget{
  final UmaStore s;final List<Obj> items;final int count;final bool square;final int interval;final void Function(String) route;
- const _Rotator({super.key,required this.s,required this.items,required this.count,required this.square,required this.route,this.interval=3});
+ final bool flush;
+ const _Rotator({super.key,required this.s,required this.items,required this.count,required this.square,required this.route,this.interval=3,this.flush=false});
  @override State<_Rotator> createState()=>_RotatorState();
 }
 class _RotatorState extends State<_Rotator>{
@@ -409,7 +450,7 @@ class _RotatorState extends State<_Rotator>{
  @override void dispose(){timer?.cancel();_buffer.clear();pg.dispose();super.dispose();}
  @override Widget build(BuildContext c)=>MouseRegion(onEnter:(_)=>hover=true,onExit:(_){hover=false;restart();},child:Listener(onPointerDown:(_)=>held=true,onPointerUp:(_){held=false;restart();},onPointerCancel:(_)=>held=false,child:Column(children:[
  AspectRatio(aspectRatio:widget.square?widget.count.toDouble():3.0,child:PageView.builder(controller:pg,itemCount:pages,onPageChanged:(n){setState(()=>i=n);_warm();},itemBuilder:(c,n)=>Row(mainAxisAlignment:MainAxisAlignment.center,children:[
- for(final x in widget.items.skip(n*widget.count).take(widget.count))Flexible(fit:FlexFit.loose,child:AspectRatio(aspectRatio:widget.square?1:3,child:Padding(padding:const EdgeInsets.all(2),child:ClipRRect(borderRadius:BorderRadius.circular(9),child:InkWell(key:ValueKey((txt(x['image']),txt(x['path']))),onTap:permittedRoute(txt(x['path']))?()=>widget.route(txt(x['path'])):null,child:IgnorePointer(child:artCard159(x)))))))
+ for(final x in widget.items.skip(n*widget.count).take(widget.count))Flexible(fit:FlexFit.loose,child:AspectRatio(aspectRatio:widget.square?1:3,child:Padding(padding:widget.flush?EdgeInsets.zero:const EdgeInsets.all(2),child:ClipRRect(borderRadius:BorderRadius.circular(widget.flush?16:9),child:InkWell(key:ValueKey((txt(x['image']),txt(x['path']))),onTap:permittedRoute(txt(x['path']))?()=>widget.route(txt(x['path'])):null,child:IgnorePointer(child:artCard159(x)))))))
  ]))),
  if(pages>1)SizedBox(height:30,child:Row(mainAxisAlignment:MainAxisAlignment.center,children:[
  IconButton(tooltip:umaLocalize(c,'Anterior'),padding:EdgeInsets.zero,onPressed:()=>go(i-1),icon:const Icon(Icons.chevron_left,size:20)),

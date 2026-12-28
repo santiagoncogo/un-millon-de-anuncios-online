@@ -48,10 +48,13 @@ add_action('template_redirect',static function(){
  $nonce=is_user_logged_in()?wp_create_nonce('wp_rest'):'';
  $google=function_exists('uma1500_social_configured')&&function_exists('uma1500_social_start_url')&&uma1500_social_configured('google')?uma1500_social_start_url('google'):'';
  $html=uma159_browser_controls($html);
- echo str_replace('</head>','<meta name="uma-route" content="'.esc_attr($route).'"><meta name="uma-rest-nonce" content="'.esc_attr($nonce).'"><meta name="uma-google-start" content="'.esc_attr($google).'"><meta name="uma-visual-owner" content="theme-159"></head>',$html);
+ if(!$preview && $route==='/' && is_front_page()) $html=uma160_home_beacon($html);
+ echo str_replace('</head>','<meta name="uma-route" content="'.esc_attr($route).'"><meta name="uma-rest-nonce" content="'.esc_attr($nonce).'"><meta name="uma-google-start" content="'.esc_attr($google).'"><meta name="uma-visual-owner" content="theme-160"></head>',$html);
  exit;
 },-2);
 
 require_once __DIR__.'/link159.php';
 require_once __DIR__.'/campaigns159.php';
 require_once __DIR__.'/favorites159.php';
+
+require_once __DIR__.'/visits160.php';

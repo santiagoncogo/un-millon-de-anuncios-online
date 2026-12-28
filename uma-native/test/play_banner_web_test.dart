@@ -80,6 +80,16 @@ void main() {
     final links = _Links();
     UrlLauncherPlatform.instance = links;
     addTearDown(() { UrlLauncherPlatform.instance = original; });
+    // Exercise the Android store bridge and the external HTTPS fallback.
+    const channel = MethodChannel('uma/push');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final nativeCalls = <String>[];
+    bool nativeAvailable = false;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      nativeCalls.add(call.method);
+      return nativeAvailable;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
     addTearDown(t.view.resetPhysicalSize);
     addTearDown(t.view.resetDevicePixelRatio);
     t.view.devicePixelRatio = 1;
@@ -133,10 +143,20 @@ void main() {
       await t.tap(join);
       await t.pumpAndSettle();
       expect(links.calls, [joinUrl163]);
+      expect(nativeCalls, isEmpty);
       await t.tap(update);
       await t.pumpAndSettle();
+      expect(nativeCalls, ['openPlayStore']);
       expect(links.calls, [joinUrl163, installUrl163]);
+      nativeCalls.clear();
       links.calls.clear();
+      nativeAvailable = true;
+      await t.tap(update);
+      await t.pumpAndSettle();
+      expect(nativeCalls, ['openPlayStore']);
+      expect(links.calls, isEmpty);
+      nativeCalls.clear();
+      nativeAvailable = false;
     }
 
     await render(_home(_alpha), 390, lang: 'ar', scale: 1.5);
@@ -151,6 +171,7 @@ void main() {
     expect(join, findsNothing);
     await t.tap(update);
     await t.pumpAndSettle();
+    expect(nativeCalls, ['openPlayStore']);
     expect(links.calls, [installUrl163]);
 
     await render(_home(_alpha, page: true), 360);

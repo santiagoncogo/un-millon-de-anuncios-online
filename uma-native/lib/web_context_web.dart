@@ -25,3 +25,10 @@ void openBrowserAlerts159(String lang) {
   }
   opener.click();
 }
+
+// Preserve WordPress's public title when Flutter attaches to the page.
+// Forms and private routes do not expose an og:title.
+String umaPageTitle163() {
+  final title = web.document.querySelector('meta[property="og:title"]')?.getAttribute('content')?.trim();
+  return title == null || title.isEmpty ? 'Un Millón de Anuncios' : title;
+}

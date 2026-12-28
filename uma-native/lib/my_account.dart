@@ -105,7 +105,7 @@ class _AccountBodyState extends State<_AccountBody>{
  Widget profile(BuildContext c){
   final nickname=clean(self['name']).isNotEmpty?clean(self['name']):clean(a.profile['name']);
   final approval=switch(txt(self['approval'])){'approved'=>'Aprobado','blocked'=>'Bloqueado','pending_review'=>'Pendiente','rejected'=>'Rechazado',_=>'Sesión activa'};
-  return Container(decoration:BoxDecoration(borderRadius:BorderRadius.circular(22),gradient:const LinearGradient(colors:[Color(0xff0a3650),Color(0xff006643)])),
+  return Container(decoration:BoxDecoration(borderRadius:BorderRadius.circular(22),gradient:const LinearGradient(colors:[Color(0xff08703e),Color(0xff00502f)])),
    padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
     Row(children:[
      CircleAvatar(backgroundColor:mint,foregroundColor:green,radius:26,child:nickname.isEmpty?const Icon(Icons.person_outline):Text(nickname.characters.first.toUpperCase(),style:const TextStyle(fontSize:23,fontWeight:FontWeight.bold))),

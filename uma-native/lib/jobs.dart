@@ -125,8 +125,8 @@ class JobRoute extends StatelessWidget {
     final profile = key == '/mi-perfil-talento/';
     final private = profile || key == '/publicar-empleo/';
     return Scaffold(body:SafeArea(top:false,child:ListView(
-      padding:const EdgeInsets.fromLTRB(14,14,14,32),children:[
-        Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:1000),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      padding:EdgeInsets.zero,children:[
+        Padding(padding:const EdgeInsets.fromLTRB(14,14,14,24),child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:1000),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           if (private)
             ListenableBuilder(listenable:s,builder:(c,_) {
               if (!s.account.connected) return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
@@ -136,8 +136,7 @@ class JobRoute extends StatelessWidget {
             })
           else
             JobsHub(s:s,route:route,detail:detail,talent:key=='/buscar-talento/',initial:uri.queryParameters),
-          gap(),UmaFooter(route:route),
-        ]))),
+        ])))),UmaFooter(route:route),
       ],
     )));
   }

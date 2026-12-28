@@ -59,13 +59,15 @@ class _ListingReactionsState extends State<ListingReactions>{
   Future<void> run({String action='read',String? reaction,int? reviews,int? comments})async{
     if(pending.isNotEmpty)return;
     final n=++seq,id=widget.listingId,s=widget.s,identity=who;
+    final previous=data;
+    final expected=txt(previous?['active']);
     final rp=reviews??(action=='review'?1:reviewPage),cp=comments??(action=='comment'?1:commentPage);
-    setState((){pending=action;message='';});
+    setState((){pending=action;message='';if(action=='react'&&previous!=null&&reaction!=null&&reaction!=expected){final counts={...obj(previous['counts'])};if(_rxLabels.containsKey(expected))counts[expected]=((counts[expected] as int)-1).clamp(0,2147483647);counts[reaction]=(counts[reaction] as int)+1;data={...previous,'active':reaction,'counts':counts};}});
     try{
       if(!FavoriteLedger.validId(id))throw const FormatException('Identificador no válido');
       final body=<String,dynamic>{
         'action':action,'review_page':rp,'comment_page':cp,
-        if(action=='react')...{'reaction':reaction,'expected':txt(data?['active'])},
+        if(action=='react')...{'reaction':reaction,'expected':expected},
         if(action=='review')...{'text':review.text.trim(),'rating':stars},
         if(action=='comment')'text':comment.text.trim(),
       };
@@ -98,6 +100,7 @@ class _ListingReactionsState extends State<ListingReactions>{
       });
     }catch(error){
       if(mounted&&n==seq)setState((){
+        if(action=='react')data=previous;
         final code=error is ApiFailure?error.status:0;
         message=switch(code){
           401=>'Inicia sesión para continuar.',
@@ -127,14 +130,14 @@ class _ListingReactionsState extends State<ListingReactions>{
       panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         heading('Reacciones',trailing:IconButton(tooltip:umaLocalize(context,'Actualizar interacciones'),onPressed:busy?null:()=>run(),icon:const Icon(Icons.refresh))),
         if(busy)const LinearProgressIndicator(),
-        if(data!=null)Wrap(spacing:6,runSpacing:5,children:[
+        if(data!=null)SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
           for(final e in _rxLabels.entries)ChoiceChip(
             key:ValueKey('reaction-'+e.key),
-            label:Text('${umaLocalize(context,e.value)} ${counts[e.key]}'),
+            label:Text('${e.value.split(' ').first} ${counts[e.key]}',semanticsLabel:'${umaLocalize(context,e.value)} ${counts[e.key]}'),
             selected:d['active']==e.key,selectedColor:green.withAlpha(40),
             onSelected:busy?null:(_)=>run(action:'react',reaction:e.key),
           )
-        ]),
+        ])),
         if(message.isNotEmpty)Semantics(liveRegion:true,child:UmaLabel(message)),
       ])),
       if(data!=null)...[

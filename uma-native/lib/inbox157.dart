@@ -104,7 +104,7 @@ Future<void> showInbox157(BuildContext context,UmaStore s,ValueChanged<String> r
        .chain(CurveTween(curve:Curves.easeOutCubic)).animate(animation),child:child),
    pageBuilder:(c,_,__)=>SafeArea(child:Align(alignment:Alignment.topCenter,
      child:Padding(padding:const EdgeInsets.all(8),child:ConstrainedBox(
-       constraints:BoxConstraints(maxWidth:540,maxHeight:MediaQuery.sizeOf(c).height*.86),
+       constraints:BoxConstraints(maxWidth:760,maxHeight:MediaQuery.sizeOf(c).height*.95),
        child:Material(clipBehavior:Clip.antiAlias,borderRadius:BorderRadius.circular(22),child:Notices(s:s)))))));
  if(context.mounted&&result!=null)route(result);
 }
@@ -115,7 +115,7 @@ class Notices extends StatefulWidget {
  @override State<Notices> createState()=>_NoticesState();
 }
 class _NoticesState extends State<Notices>{
- bool loading=false,writing=false,failed=false;
+ bool loading=false,writing=false,failed=false;String filter='all';
  @override void initState(){
    super.initState();
    if(widget.s.account.connected)unawaited(reload());
@@ -198,7 +198,8 @@ class _NoticesState extends State<Notices>{
          if(failed)const UmaLabel('No se pudo confirmar la lectura. Inténtalo de nuevo.'),
          if(a.noticeStatus.isNotEmpty)UmaLabel(a.noticeStatus),
          if(!loading&&a.notices.isEmpty)empty('No hay avisos disponibles.',icon:Icons.notifications_none),
-         for(final n in a.notices.reversed)event(c,n,items),
+         Wrap(spacing:6,children:[for(final f in [('all','Todas'),('unread','No leídas'),('read','Leídas')])ChoiceChip(label:UmaLabel(f.$2),selected:filter==f.$1,onSelected:(_)=>setState(()=>filter=f.$1))]),
+         for(final n in a.notices.reversed.where((n)=>filter=='all'||(filter=='read'&&n['read']==true)||(filter=='unread'&&n['read']!=true)))event(c,n,items),
        ],
        if(isAndroid)...[gap(),const PublicPushSettings()],
        if(fresh.isNotEmpty)...[

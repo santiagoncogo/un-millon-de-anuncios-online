@@ -60,14 +60,14 @@ class _RouteScreenState extends State<RouteScreen>{
   return Scaffold(body:FutureBuilder<Obj>(future:data,builder:(c,snap){
    final body=snap.data?['paragraphs']??local;
    final name=clean(snap.data?['title']);
-   return ListView(padding:const EdgeInsets.all(16),children:[heading(name.isNotEmpty?name:title.isNotEmpty?title:'Un Millón de Anuncios'),gap(),
+   return ListView(padding:EdgeInsets.zero,children:[Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[heading(name.isNotEmpty?name:title.isNotEmpty?title:'Un Millón de Anuncios'),gap(),
     if(snap.connectionState!=ConnectionState.done)const LinearProgressIndicator(),
     if(path=='/aplicacion/')...[
      FilledButton(onPressed:()=>openLink(c,Uri.parse('https://play.google.com/apps/testing/com.unmillondeanuncios.app')),child:const UmaLabel('Participar en la prueba')),
      TextButton(onPressed:()=>openLink(c,Uri.parse('https://play.google.com/store/apps/details?id=com.unmillondeanuncios.app')),child:const UmaLabel('Abrir Google Play')),gap()],
     if(body is List&&body.isNotEmpty)for(final p in body)Padding(padding:const EdgeInsets.only(bottom:12),child:SelectableText(txt(p)))
     else if(path!='/aplicacion/'&&snap.connectionState==ConnectionState.done)...[empty('Contenido no disponible.'),OutlinedButton(onPressed:()=>setState(()=>data=read()),child:const UmaLabel('Reintentar'))],
-    gap(),UmaFooter(route:(p)=>openSite(c,p))]);
+    ])),UmaFooter(route:(p)=>openSite(c,p))]);
   }));
  }
 }

@@ -1,0 +1,26 @@
+name: UMA - WordPress sin recompilar las aplicaciones
+on:
+  push:
+    branches: ['uma2027/native-161-hibrida']
+    paths: ['uma-web/**', '.github/workflows/uma-wordpress-161.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  wordpress:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: find uma-web -type f -name '*.php' -print0 | xargs -0 -n 1 php -l
+      - run: php uma-web/test-hybrid.php
+      - run: php uma-web/theme-build/test-favorites159.php && php uma-web/theme-build/test-visits160.php
+      - run: php uma-native/test/bridge_smoke.php
+      - run: php -n -d allow_url_fopen=0 uma-native/test/forms157/tests.php uma-web/uma-flutter-2027
+      - run: cd uma-web && zip -qr UMA-161-Portada-WordPress.zip uma-hybrid
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UMA-161-Portada-WordPress
+          path: uma-web/UMA-161-Portada-WordPress.zip
+          retention-days: 7

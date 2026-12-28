@@ -1,0 +1,70 @@
+name: UMA 161 - Windows installer QA
+on:
+  push:
+    branches: ['uma2027/native-161-hibrida']
+    paths:
+      - '.github/workflows/uma-win161-qa.yml'
+      - 'windows161qa/Test-Uma161.ps1'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  reconstruct:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.5'
+          cache: false
+      - name: Rebuild and check exact Windows package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GOOS: windows
+          GOARCH: amd64
+          GOAMD64: v1
+          CGO_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/uma161"
+          cp windows-installer/main.go "$RUNNER_TEMP/uma161/main.go"
+          cd "$RUNNER_TEMP/uma161"
+          sha=34fadf37b2af420117592d456404b0818c525a60284559bcebf5b1a858ff91fb
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/52247190098/artifacts?per_page=100" --jq '.artifacts[] | select(.size_in_bytes == 15432494 and .expired == false) | .id')
+          [[ "$id" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > payload.zip
+          echo "$sha  payload.zip" | sha256sum --check
+          echo "a8b97d82b536ebbcb9ae9ce12873fe98933fd2226458bb1863b4f50d90b49e5e  main.go" | sha256sum --check
+          go build -trimpath -ldflags "-s -w -H=windowsgui -X main.expectedSHA=$sha" -o UMA-161-Windows-Setup.exe main.go
+          echo "a902ddc3862303a28d8a2fbf83c4eb9176208c8556614a7b78b8211da114e511  UMA-161-Windows-Setup.exe" | sha256sum --check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uma161qa-setup
+          path: ${{ runner.temp }}/uma161/UMA-161-Windows-Setup.exe
+          retention-days: 1
+          if-no-files-found: error
+  isolated-test:
+    needs: reconstruct
+    runs-on: windows-2022
+    timeout-minutes: 7
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: uma161qa-setup
+          path: ${{ runner.temp }}/uma161-deploy
+      - shell: pwsh
+        env:
+          UMA_RUNNER_TYPE: ${{ runner.environment }}
+        run: |
+          $env:RUNNER_ENVIRONMENT = $env:UMA_RUNNER_TYPE
+          ./windows161qa/Test-Uma161.ps1 -Installer (Join-Path $env:RUNNER_TEMP 'uma161-deploy/UMA-161-Windows-Setup.exe')

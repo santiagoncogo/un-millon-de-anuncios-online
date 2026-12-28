@@ -48,6 +48,10 @@ List<Obj> uniqueFleet(Iterable<Obj> registered,Iterable<Obj> remote){
  }
  return rows.values.toList();
 }
+String fleetSummary159(Iterable<Obj> own, Iterable<Obj> fleet, int proposals) {
+ final vehicles=uniqueFleet(own,fleet).length;
+ return 'Datos de transporte sincronizados · $vehicles ${vehicles==1?'vehículo':'vehículos'} · $proposals ${proposals==1?'propuesta':'propuestas'}';
+}
 String mobilityRequestCategory(String kind){
  final key=_mobilityKey(kind);
  return switch(key){'minibus'=>'bus','truck'=>'cargo','company'=>'other',''=>'taxi',_=>key};
@@ -347,7 +351,7 @@ class _FleetPanelState extends State<FleetPanel>{
      if(mounted){setState(()=>own=objs(a['items']).where((x)=>x['kind']=='vehicle'&&validRecordId(txt(x['id']))).toList());successes++;}
     }catch(_){if(mounted)setState(()=>own=[]);}
    }(),()async{try{final a=await widget.s.account.call('GET','$native/transport/fleet');if(mounted){setState(()=>fleet=mapList(a['items']??a['fleet']??mapOf(a['data'])['items']));successes++;}}catch(_){} }(),()async{try{final b=await widget.s.account.call('GET','$native/transport/proposals');if(mounted){setState(()=>proposals=mapList(b['items']??b['proposals']??mapOf(b['data'])['items']));successes++;}}catch(_){} }()]);
-   if(mounted)setState(()=>message=successes==3?'Datos de transporte sincronizados · ${fleet.length} vehículos · ${proposals.length} propuestas':successes>0?'Actualización parcial. Reintenta para completar la consulta.':'No se pudo conectar al transporte. Reintenta.');
+   if(mounted)setState(()=>message=successes==3?fleetSummary159(own,fleet,proposals.length):successes>0?'Actualización parcial. Reintenta para completar la consulta.':'No se pudo conectar al transporte. Reintenta.');
   }catch(_){if(mounted)setState(()=>message='No se pudieron cargar tus vehículos. Comprueba tu sesión y vuelve a intentarlo.');}finally{if(mounted)setState(()=>busy=false);}
  }
  Future<void> location(Json row,bool active)async{

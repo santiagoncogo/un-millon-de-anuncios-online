@@ -24,6 +24,15 @@ String umaTranslate(String lang, String source) {
   String tr(String value)=>_umaLabels[value.trim().toLowerCase()]?[index]??value;
   // Translate only the UMA ribbon label. Keep listing titles, phone numbers
   // and email addresses unchanged, including their punctuation.
+  if(source.startsWith('Datos de transporte sincronizados · ')){
+    final parts=source.split(' · ');
+    if(parts.length==3){
+      final terms=parts.skip(1).map((s)=>s.split(' ')).toList();
+      if(terms.every((t)=>t.length==2&&int.tryParse(t[0])!=null)){
+        return [tr(parts[0]),for(final t in terms) '${t[0]} ${tr(t[1])}'].join(' · ');
+      }
+    }
+  }
   final separator=source.indexOf(' · ');
   if(separator>0){
     final label=source.substring(0,separator);
@@ -709,6 +718,11 @@ const _umaLabels=<String,List<String>>{
   "guardar": ["Enregistrer", "Save", "Guardar", "保存", "حفظ"],
   "guardar borrador": ["Enregistrer le brouillon", "Save draft", "Guardar rascunho", "保存草稿", "حفظ المسودة"],
   "guardar cambios": ["Enregistrer", "Save changes", "Guardar alterações", "保存更改", "حفظ التغييرات"],
+  "quitar de favoritos": ["Retirer des favoris", "Remove from favorites", "Remover dos favoritos", "取消收藏", "إزالة من المفضلة"],
+  "propuestas": ["Propositions", "Proposals", "Propostas", "提案", "العروض"],
+  "pantallas, audio y accesorios": ["Écrans, audio et accessoires", "Screens, audio and accessories", "Ecrãs, áudio e acessórios", "显示器、音响和配件", "شاشات وصوتيات وملحقات"],
+  "ordenadores y equipos informáticos": ["Ordinateurs et matériel informatique", "Computers and IT equipment", "Computadores e equipamento informático", "电脑和计算机设备", "أجهزة كمبيوتر ومعدات تقنية"],
+  "servicios de uma": ["Services UMA", "UMA services", "Serviços UMA", "UMA 服务", "خدمات UMA"],
   "guardar favorito": ["Ajouter aux favoris", "Add to favorites", "Adicionar aos favoritos", "添加到收藏", "إضافة إلى المفضلة"],
   "guardar los cambios": ["Enregistrer les modifications", "Save changes", "Guardar alterações", "保存更改", "حفظ التغييرات"],
   "guardar perfil profesional": ["Enregistrer le profil professionnel", "Save professional profile", "Guardar perfil profissional", "保存职业资料", "حفظ الملف المهني"],

@@ -234,7 +234,7 @@ Widget socialBar157(BuildContext c)=>Wrap(alignment:WrapAlignment.center,spacing
 ]);
 // Photos are small local essentials; dynamic campaigns and listings remain on WordPress.
 const _promoCategories158=<String,String>{
- '48':'travel','427':'agriculture','437':'animals','724':'publish','37':'bank','92':'beauty','415':'construction','86':'sport','82':'education','19':'electronics','26':'jobs','32':'directories','78':'hotels','374':'electronics','12':'realestate','54':'home','100':'restaurants','59':'fashion','70':'health','42':'insurance','63':'services','294':'services','74':'supermarket','364':'phones','406':'fleet','2':'vehicles'
+ '48':'travel','427':'agriculture','437':'animals','724':'publish','37':'bank','92':'beauty','415':'construction','86':'sport','82':'education','19':'electronics','26':'jobs','32':'directories','78':'hotels','374':'marketing','12':'realestate','54':'home','100':'restaurants','59':'fashion','70':'health','42':'insurance','63':'services','294':'categories','74':'supermarket','364':'phones','406':'fleet','2':'vehicles'
 };
 String? categoryScene158(Obj term){
  final id=txt(term['value']);if(_promoCategories158.containsKey(id))return _promoCategories158[id];
@@ -271,7 +271,9 @@ String? categoryScene158(Obj term){
 String categoryDescription159(String? scene)=>switch(scene){
  'realestate'=>'Casas, pisos, locales y terrenos',
  'vehicles'=>'Compra, venta y alquiler de vehículos',
- 'electronics'=>'Informática, equipos y accesorios',
+ 'electronics'=>'Pantallas, audio y accesorios',
+ 'marketing'=>'Ordenadores y equipos informáticos',
+ 'categories'=>'Servicios de UMA',
  'phones'=>'Teléfonos y accesorios móviles',
  'jobs'=>'Ofertas y oportunidades laborales',
  'directories'=>'Empresas, negocios y servicios',

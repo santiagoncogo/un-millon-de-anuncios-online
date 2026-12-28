@@ -134,11 +134,11 @@ void main() {
     expect(installUrl163, 'https://play.google.com/store/apps/details?id=com.unmillondeanuncios.app');
     final mobile = find.byKey(const ValueKey('play-mobile-card'));
     final toggle = find.byKey(const ValueKey('play-instructions'));
-    for (final width in [320, 360, 390, 412, 430, 600, 1200]) {
+    for (final width in [320, 360, 375, 380, 390, 412, 430, 600, 1200]) {
       await render(_home(_alpha), width.toDouble());
       expect(find.text('UMA 2.0.21'), findsOneWidget);
       expect(find.text('Quiero ser tester'), findsOneWidget);
-      expect(find.text('Actualizar en Google Play'), findsOneWidget);
+      expect(find.text(width < 380 ? 'Actualizar' : 'Actualizar en Google Play'), findsOneWidget);
       expect(t.getRect(join).overlaps(t.getRect(update)), isFalse);
       expect(links.calls, isEmpty);
       await _capture(t, key, '$width');
@@ -146,7 +146,7 @@ void main() {
         final height = t.getSize(mobile).height;
         // The reference is 106 logical pixels at a 390-wide phone.
         debugPrint('Mobile card at $width: $height px. Join: ${t.getSize(join)}. Store: ${t.getSize(update)}');
-        expect(height, lessThanOrEqualTo(width >= 390 ? 108 : 135));
+        expect(height, lessThanOrEqualTo(108));
         expect(t.getSize(join).height, greaterThanOrEqualTo(44));
         expect(t.getSize(update).height, greaterThanOrEqualTo(44));
         expect(t.getRect(join).center.dy, t.getRect(update).center.dy);

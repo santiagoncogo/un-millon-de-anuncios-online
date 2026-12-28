@@ -27,7 +27,8 @@ final _releaseTitle = RegExp(
 class _MobilePlay extends StatefulWidget {
   final String version;
   final bool alpha;
-  const _MobilePlay({required this.version, required this.alpha, super.key});
+  final bool narrow;
+  const _MobilePlay({required this.version, required this.alpha, required this.narrow, super.key});
   @override
   State<_MobilePlay> createState() => _MobilePlayState();
 }
@@ -53,11 +54,18 @@ class _MobilePlayState extends State<_MobilePlay> {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         if (widget.alpha) ...[
           UmaLabel(join ? '¿Aún no eres tester?' : '¿Ya eres tester?',
-            style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 11.5, height: 1.12),
+            style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 11, height: 1.12),
             textAlign: TextAlign.center),
           const SizedBox(height: 2),
         ],
-        UmaLabel(join ? 'Quiero ser tester' : 'Actualizar en Google Play',
+        if (widget.alpha && widget.narrow && !join)
+          const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(Icons.shop_rounded, size: 15),
+            SizedBox(width: 4),
+            Flexible(child: UmaLabel('Actualizar', semanticsLabel: 'Actualizar en Google Play',
+              textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, height: 1.12))),
+          ])
+        else UmaLabel(join ? 'Quiero ser tester' : 'Actualizar en Google Play',
           style: TextStyle(fontWeight: FontWeight.w800, fontSize: widget.alpha ? 12.5 : 14, height: 1.12),
           textAlign: TextAlign.center),
       ]),
@@ -84,9 +92,11 @@ class _MobilePlayState extends State<_MobilePlay> {
                 borderRadius: BorderRadius.circular(8),
                 onTap: () => setState(() => expanded = !expanded),
                 child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 44),
-                  child: Row(children: [
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Wrap(spacing: 7, runSpacing: 3, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Expanded(child: Wrap(spacing: 7, runSpacing: 3,
+                          crossAxisAlignment: WrapCrossAlignment.center, children: [
                         Text(widget.version.isEmpty ? 'UMA' : 'UMA ${widget.version}',
                           textDirection: TextDirection.ltr,
                           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: .3)),
@@ -95,18 +105,16 @@ class _MobilePlayState extends State<_MobilePlay> {
                           child: const Padding(padding: EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                             child: UmaLabel('Prueba cerrada', style: TextStyle(
                               color: Color(0xff9f0c24), fontSize: 10.5, fontWeight: FontWeight.w700)))),
-                      ]),
-                      const SizedBox(height: 3),
-                      Semantics(header: true, child: UmaLabel(title,
-                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, height: 1.1))),
-                    ])),
-                    const SizedBox(width: 4),
-                    ConstrainedBox(constraints: const BoxConstraints(maxWidth: 68),
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: Colors.white, size: 21),
-                        UmaLabel(expanded ? 'Ver menos' : 'Ver más', textAlign: TextAlign.center,
-                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11)),
                       ])),
+                      const SizedBox(width: 4),
+                      ConstrainedBox(constraints: const BoxConstraints(maxWidth: 83),
+                        child: UmaLabel(expanded ? 'Ver menos' : 'Ver más', textAlign: TextAlign.end,
+                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
+                      Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: Colors.white, size: 18),
+                    ]),
+                    const SizedBox(height: 3),
+                    Semantics(header: true, child: UmaLabel(title,
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: widget.narrow ? 13 : 14.5, height: 1.1))),
                   ])),
               )),
               if (expanded) Padding(
@@ -128,9 +136,9 @@ class _MobilePlayState extends State<_MobilePlay> {
               const SizedBox(height: 4),
               if (!widget.alpha) action(context, false)
               else IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Expanded(flex: 45, child: action(context, true)),
+                Expanded(flex: widget.narrow ? 50 : 45, child: action(context, true)),
                 const SizedBox(width: 7),
-                Expanded(flex: 55, child: action(context, false)),
+                Expanded(flex: widget.narrow ? 50 : 55, child: action(context, false)),
               ])),
             ]),
           ),
@@ -213,7 +221,7 @@ class _PlayRelease extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
     final width = constraints.maxWidth / MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
     if (constraints.maxWidth < 640) {
-      return _MobilePlay(key: ValueKey((version, alpha)), version: version, alpha: alpha);
+      return _MobilePlay(key: ValueKey((version, alpha)), version: version, alpha: alpha, narrow: constraints.maxWidth < 352);
     }
     final wide = width >= (alpha ? 980 : 680);
     final horizontal = alpha && width >= 640;

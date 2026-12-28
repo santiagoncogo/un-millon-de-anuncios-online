@@ -180,7 +180,7 @@ class _TransportState extends State<Transport>{final from=TextEditingController(
      FilledButton.icon(onPressed:search,icon:const Icon(Icons.search),label:const UmaLabel('Buscar por origen y destino')),
      TextButton(onPressed:()=>widget.route('/rutas-de-transporte/'),child:const UmaLabel('Rutas y horarios')),
     ]),gap(8),
-    PromoTile158(label:'Solicitar transporte',icon:Icons.assignment_outlined,scene:'fleet',height:112,description:'Indica origen, destino y pasajeros.',onTap:()=>Navigator.of(c).push(MaterialPageRoute(builder:(_)=>TransportRequestPage(s:widget.s,origin:from.text,destination:to.text,passengers:passengers,category:mobilityRequestCategory(kind))))),
+    PromoTile158(label:'Solicitar transporte',icon:Icons.assignment_outlined,scene:'header-request',height:112,description:'Indica origen, destino y pasajeros.',onTap:()=>Navigator.of(c).push(MaterialPageRoute(builder:(_)=>TransportRequestPage(s:widget.s,origin:from.text,destination:to.text,passengers:passengers,category:mobilityRequestCategory(kind))))),
    ])),gap(),
    panel(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     heading('Vehículos cercanos'),gap(8),

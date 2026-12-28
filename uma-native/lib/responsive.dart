@@ -300,7 +300,7 @@ class PromoTile158 extends StatelessWidget{
   final h=height??(b.maxWidth*.322).clamp(72.0,220.0).toDouble();
   return Material(color:navy,borderRadius:BorderRadius.circular(17),clipBehavior:Clip.antiAlias,child:InkWell(onTap:onTap,child:SizedBox(height:h,width:double.infinity,child:Stack(fit:StackFit.expand,children:[
    if(scene!=null)IgnorePointer(child:kIsWeb?browserPicture('assets/promo158-$scene.webp',asset:true,fit:BoxFit.cover):Image.asset('assets/promo158-$scene.webp',fit:BoxFit.cover,excludeFromSemantics:true,errorBuilder:(_,__,___)=>const ColoredBox(color:navy))),
-   const DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(colors:[Color(0xee082746),Color(0xb0082746),Color(0x16082746)],stops:[0,.46,1],begin:Alignment.centerLeft,end:Alignment.centerRight))),
+   DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(colors:scene?.startsWith('header-')==true?const [Color(0xe6082746),Color(0x88082746),Color(0x0a082746)]:const [Color(0xee082746),Color(0xb0082746),Color(0x16082746)],stops:const [0,.46,1],begin:Alignment.centerLeft,end:Alignment.centerRight))),
    Padding(padding:EdgeInsets.symmetric(horizontal:h>=130?22:12),child:Row(children:[
     Icon(icon,color:Colors.white,size:h>=130?28:22),const SizedBox(width:10),Expanded(child:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.start,children:[UmaLabel(label,maxLines:2,overflow:TextOverflow.ellipsis,style:TextStyle(color:Colors.white,fontSize:h>=190?24:h>=130?17:14,fontWeight:FontWeight.w800)),if(description!=null&&h>=105)...[const SizedBox(height:4),UmaLabel(description!,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontSize:11))]]))
    ]))
@@ -319,7 +319,8 @@ class SectionPromo extends StatelessWidget{
   'marketing'=>('Publicidad y planes',Icons.campaign_outlined),
   'services'=>('Servicios',Icons.business_center_outlined),
   _=>('Categorías',Icons.grid_view_rounded)};
- return PromoTile158(label:a.$1,icon:a.$2,scene:kind);
+ final scene=const {'transport','jobs','directories','community','categories'}.contains(kind)?'header-'+kind:kind;
+ return PromoTile158(label:a.$1,icon:a.$2,scene:scene);
  }
 }
 class CampaignGroups extends StatelessWidget{

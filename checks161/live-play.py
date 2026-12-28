@@ -3,6 +3,7 @@ import hashlib
 import json
 import re
 import urllib.request
+import time
 from urllib.parse import urlsplit
 
 origin = 'https://unmillondeanuncios.online'
@@ -21,6 +22,9 @@ def read(path, client=browser):
         assert r.status == 200 and urlsplit(r.url).netloc == urlsplit(origin).netloc
         data = r.read(14_000_000)
         print(path, client.split('/')[0], r.status, len(data), 'bytes')
+        if '/wp-json/' in path:
+            print('cache:', {k: r.headers.get(k, '-') for k in
+                             ('cache-control', 'age', 'vary', 'x-litespeed-cache', 'x-hcdn-cache-status')})
         return data
 
 
@@ -50,8 +54,17 @@ if play:
 assert expected == device
 assert public('uma-hybrid/v1/home', browser) == page
 print('Play announcement active in browser:', play, 'Visible in installed app:', 'google play' in device['notice'].lower())
+# Poll with the same interval as the installed application. The public
+# revisions endpoint has a short anonymous edge cache (s-maxage=1).
 web_revision = public('uma-flutter/v1/revisions', browser)['home']
+time.sleep(4)
 app_revision = public('uma-flutter/v1/revisions', native)['home']
+print('Same home revision?', web_revision == app_revision)
+if web_revision == app_revision:
+    # Compare uncached responses to distinguish an edge-cache issue from a routing bug.
+    a = public('uma-flutter/v1/revisions?uma_check=browser', browser)['home']
+    b = public('uma-flutter/v1/revisions?uma_check=app', native)['home']
+    print('Uncached revision check:', b == hashlib.sha256(('uma-installed-play-v1:' + a).encode()).hexdigest()[:32])
 assert re.fullmatch(r'[a-f0-9]{32}', web_revision)
 assert app_revision == hashlib.sha256(('uma-installed-play-v1:' + web_revision).encode()).hexdigest()[:32]
 print('PASS: separate revisions, complete home data and both Google Play targets')

@@ -115,7 +115,7 @@ class Notices extends StatefulWidget {
  @override State<Notices> createState()=>_NoticesState();
 }
 class _NoticesState extends State<Notices>{
- bool loading=false,writing=false,failed=false;String filter='all';
+ bool loading=false,writing=false,failed=false;String filter='all',kind='';
  @override void initState(){
    super.initState();
    if(widget.s.account.connected)unawaited(reload());
@@ -199,7 +199,8 @@ class _NoticesState extends State<Notices>{
          if(a.noticeStatus.isNotEmpty)UmaLabel(a.noticeStatus),
          if(!loading&&a.notices.isEmpty)empty('No hay avisos disponibles.',icon:Icons.notifications_none),
          Wrap(spacing:6,children:[for(final f in [('all','Todas'),('unread','No leídas'),('read','Leídas')])ChoiceChip(label:UmaLabel(f.$2),selected:filter==f.$1,onSelected:(_)=>setState(()=>filter=f.$1))]),
-         for(final n in a.notices.reversed.where((n)=>filter=='all'||(filter=='read'&&n['read']==true)||(filter=='unread'&&n['read']!=true)))event(c,n,items),
+         if(a.notices.any((n)=>txt(n['context']).isNotEmpty))DropdownButtonFormField<String>(initialValue:kind.isNotEmpty&&a.notices.any((n)=>txt(n['context'])==kind)?kind:'',isExpanded:true,decoration:const InputDecoration(label:UmaLabel('Categoría')),items:[const DropdownMenuItem(value:'',child:UmaLabel('Todas las categorías')),for(final k in a.notices.map((n)=>txt(n['context'])).where((k)=>k.isNotEmpty).toSet())DropdownMenuItem(value:k,child:UmaLabel(k))],onChanged:(v)=>setState(()=>kind=v??'')),
+         for(final n in a.notices.reversed.where((n)=>(kind.isEmpty||txt(n['context'])==kind)&&(filter=='all'||(filter=='read'&&n['read']==true)||(filter=='unread'&&n['read']!=true))))event(c,n,items),
        ],
        if(isAndroid)...[gap(),const PublicPushSettings()],
        if(fresh.isNotEmpty)...[

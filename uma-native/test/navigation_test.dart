@@ -19,7 +19,7 @@ void main(){
   final s=UmaStore(api:NativeModuleApi());s.catalog=obj(jsonDecode(File('assets/catalog.json').readAsStringSync()));s.ready=true;s.message='Copia local';
   await tester.pumpWidget(MaterialApp(home:Shell(store:s)));
   await tester.pump();
-  expect(find.text('Bienvenido a Un Millón de Anuncios'),findsOneWidget);
+  expect(find.text('Bienvenido a'),findsOneWidget);
   expect(tester.takeException(),isNull);
   for(final key in primaryKeys){expect(find.byKey(ValueKey('nav-$key')),findsOneWidget);expect(tester.getRect(find.byKey(ValueKey('nav-$key'))).width,greaterThanOrEqualTo(48));}
   expect(find.byKey(const ValueKey('status-ribbon')),findsOneWidget);

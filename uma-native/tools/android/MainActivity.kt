@@ -66,7 +66,7 @@ class MainActivity : FlutterActivity() {
                     intent.putExtra("uma_notice_path","/notificaciones/")
                     val pending = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
                     val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this,channel) else Notification.Builder(this)
-                    manager.notify(152,builder.setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("Un Millón de Anuncios").setContentText(UmaPush.copyFor(this,4)).setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true).setContentIntent(pending).build())
+                    manager.notify(152,builder.setSmallIcon(R.drawable.uma_notification).setContentTitle("Un Millón de Anuncios").setContentText(UmaPush.copyFor(this,4)).setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true).setContentIntent(pending).build())
                 }
                 result.success(null)
                 return@setMethodCallHandler

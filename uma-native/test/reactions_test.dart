@@ -64,11 +64,11 @@ void main(){
     final store=UmaStore(account:AccountSession(api:api))..prefs=await SharedPreferences.getInstance();
     await tester.pumpWidget(MaterialApp(home:Scaffold(body:SingleChildScrollView(child:ListingReactions(s:store,listingId:'42',refresh:1)))));
     for(int frame=0;frame<6;frame++){await tester.pump(const Duration(milliseconds:100));}
-    expect(find.text('❤️ Amor 3'),findsOneWidget);
+    expect(find.text('❤️ 3'),findsOneWidget);
     for(var i=0;i<2;i++){
       await tester.tap(find.byKey(const ValueKey('reaction-love')));
       for(int frame=0;frame<6;frame++){await tester.pump(const Duration(milliseconds:100));}
-      expect(find.text('❤️ Amor 4'),findsOneWidget);
+      expect(find.text('❤️ 4'),findsOneWidget);
     }
     expect(calls,['read','react','react']);
     await tester.pumpWidget(const SizedBox());

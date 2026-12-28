@@ -36,6 +36,21 @@ add_action('rest_api_init',static function(){
 add_filter('rest_post_dispatch',static function($response,$server,$request){
  if(!($response instanceof WP_REST_Response)||$response->get_status()!==200)return $response;
  $route=$request->get_route();
+ // Studio decision notices predate the path field. Preserve the original
+ // event IDs and the per-user permission checks when enabling the shortcut.
+ if($route==='/uma-flutter/v1/inbox'&&$request->get_method()==='GET'){
+  $d=$response->get_data();
+  if(is_array($d)&&!empty($d['user_id'])&&is_array($d['items']??null)){
+   foreach($d['items'] as $key=>$row){
+    if(is_array($row)&&empty($row['context'])&&empty($row['href'])&&in_array($row['title']??'',[
+      'Solicitud de plan · Aprobado','Solicitud de plan · Rechazado'],true)){
+      $d['items'][$key]['context']='plans';
+      $d['items'][$key]['href']='/mis-solicitudes-planes/';
+    }
+   }
+   $response->set_data($d);
+  }
+ }
  if($route==='/uma-flutter/v1/account/profile'&&is_callable(['UMA_Studio_Downloads131','staff'])&&class_exists('UMA_Studio_Identity')){
   $d=$response->get_data();
   if(is_array($d)&&!empty($d['owner'])){

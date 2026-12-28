@@ -184,7 +184,7 @@ final class UMA162_Plans {
     }
     private static function notify($uid,$id,$title,$body) {
         if (function_exists('mv_uman_push_internal'))
-            mv_uman_push_internal($uid,$title,$body,'','plans',$id,'personal');
+            mv_uman_push_internal($uid,$title,$body,'/mis-solicitudes-planes/','plans',$id,'user');
     }
     private static function create($b,$uid) {
         $key=$b['request_id']??'';

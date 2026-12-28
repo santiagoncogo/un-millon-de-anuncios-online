@@ -101,7 +101,9 @@ function get_post_type_object($type){return post_type_exists($type)?(object)['ca
 function wp_delete_post($id,$hard){unset($GLOBALS['posts'][$id],$GLOBALS['metaP'][$id]);}
 function uma_windows_as_user($r,$operate){return $operate();}
 function uma_windows_bearer_permission($r){return get_current_user_id()?true:new WP_Error('unauthorized','error',['status'=>401]);}
-function mv_uman_push_internal($uid,$title,$body,...$rest){$GLOBALS['meta'][$uid]['mv_user_notifications'][]=compact('title','body');}
+function mv_uman_push_internal($uid,$title,$body,$href='',$context='general',$post_id=0,$scope=''){
+ $GLOBALS['meta'][$uid]['mv_user_notifications'][]=compact('title','body','href','context','post_id','scope')+['status'=>'sent','read'=>0];
+}
 class UMA_Studio_Identity {static function member($uid){return $uid===1||$uid===2;}}
 // Optional integration arguments: local theme and Studio bridge directories.
 $theme=$argv[1]??null;
@@ -130,6 +132,7 @@ if ($studio) {
  require $studio.'/commercial.php';
 }
 require __DIR__.'/uma-hybrid/plans162.php';
+require __DIR__.'/uma-flutter-2027/inbox157.php';
 foreach($hooks['rest_api_init'] as $fn) if(is_array($fn)&&$fn[0]===UMA162_Plans::class)$fn();
 function check162($ok,$label){if(!$ok)throw new RuntimeException($label);echo "OK $label\n";}
 function call162($route,$method='GET',$data=[],$expected=200){
@@ -161,6 +164,8 @@ $faildb=true;call162('requests','POST',$body,500);$faildb=false;
 $row=call162('requests','POST',$body)['item'];$id=$row['id'];
 check162($row['price']===$pub['price']&&$row['status']==='pending'&&$row['notes']==='Prueba'&&$posts[$id]->post_author===10
  &&$posts[$id]->post_status==='private'&&isset($meta[10]['mv_user_notifications'])&&!isset($meta[10]['mv_plan_publication_limit']),'private order, original price, no rights, personal notice');
+$delivered=$meta[10]['mv_user_notifications'];
+check162(count(uma157_inbox_rows(10,$delivered))===1 && $delivered[0]['context']==='plans' && $delivered[0]['href']==='/mis-solicitudes-planes/' && empty($meta[11]['mv_user_notifications']),'owner can read the plan message through the actual mobile inbox');
 check162(call162('requests','POST',$body)['duplicate']&&count($posts)===1,'retry is idempotent');
 call162('requests','POST',['notes'=>'Other']+$body,409);
 call162('requests','POST',$order($pub,2),409);

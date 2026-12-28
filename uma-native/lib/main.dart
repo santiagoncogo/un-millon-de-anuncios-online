@@ -79,6 +79,7 @@ class _ShellState extends State<Shell>{
  try{
  final target=await _noticeBridge.invokeMethod<String>('takeOpened');
  if(!mounted||target==null)return;
+ if(target==installUrl163){await openLink(context,Uri.parse(installUrl163));return;}
  final path=umaNotificationPath(target,s.allListings);
  route(path);unawaited(s.refresh(force:true));
  }catch(_){}
@@ -139,7 +140,7 @@ class _ShellState extends State<Shell>{
  endDrawer:Directionality(textDirection:Directionality.of(c),child:Builder(builder:moreSheet)),
  body:Directionality(textDirection:Directionality.of(c),child:SafeArea(child:Column(children:[
  StatusRibbon(s:s),AdaptiveHeader(shell:this,wide:wide),
- if(!kIsWeb&&s.home.securityBuild>164&&active==0&&MediaQuery.sizeOf(c).height>550)
+ if(!kIsWeb&&s.home.securityBuild>165&&active==0&&MediaQuery.sizeOf(c).height>550)
   Material(color:mint,child:ListTile(dense:true,leading:const Icon(Icons.security,color:navy),title:const UmaLabel('Actualización de seguridad disponible',style:TextStyle(color:navy)),trailing:const Icon(Icons.open_in_new,color:navy),
    onTap:()=>openLink(context,Uri.parse(isAndroid?installUrl163:'https://unmillondeanuncios.online/aplicacion/?uma2027=classic')))),
  if(MediaQuery.sizeOf(c).height>410)AdvertisingStrip(s:s,onTap:route),
@@ -856,7 +857,11 @@ class SessionPanel extends StatelessWidget{
     if(a.profile['moderation'] is Map)...[gap(12),UmaLabel('Pendientes de moderación: ${txt(obj(a.profile['moderation'])['pending'])}'),OutlinedButton(onPressed:()=>openSite(c,'/panel-admin-publicaciones/'),child:const UmaLabel('Gestionar moderación'))],
     gap(12),heading('Mis avisos'),
     if(a.notices.isEmpty)const UmaLabel('No hay avisos disponibles.'),
-    for(final n in a.notices.reversed.take(30))ListTile(contentPadding:EdgeInsets.zero,leading:Icon(n['read']==true?Icons.done:Icons.notifications_active_outlined,color:green),title:Text(clean(n['title'])),subtitle:Text(clean(n['body'])),trailing:n['read']==true?null:IconButton(tooltip:umaLocalize(c,'Marcar leído'),onPressed:()=>a.noticeRead(txt(n['id'])),icon:const Icon(Icons.mark_email_read_outlined))),
+    for(final n in a.notices.reversed.take(30))ListTile(onTap:(){
+      if(n['read']!=true)unawaited(a.noticeRead(txt(n['id'])));
+      final dest=noticeTarget157(n,s.allListings);
+      if(dest==installUrl163){unawaited(openLink(c,Uri.parse(installUrl163)));}else{route(dest);}
+    },contentPadding:EdgeInsets.zero,leading:Icon(n['read']==true?Icons.done:Icons.notifications_active_outlined,color:green),title:Text(clean(n['title'])),subtitle:Text(clean(n['body'])),trailing:n['read']==true?null:IconButton(tooltip:umaLocalize(c,'Marcar leído'),onPressed:()=>a.noticeRead(txt(n['id'])),icon:const Icon(Icons.mark_email_read_outlined))),
     ReceiptPanel(s:s),
    ]
   ]));
@@ -1099,7 +1104,8 @@ class CampaignRail extends StatelessWidget{
  @override Widget build(BuildContext c)=>Material(color:Theme.of(c).colorScheme.surface,child:ListView(padding:const EdgeInsets.all(10),children:[const UmaLabel('Publicidad',style:TextStyle(fontWeight:FontWeight.w800,color:green)),gap(7),for(final a in s.campaigns.where((x)=>x['kind']=='campaigns').take(4))Padding(padding:const EdgeInsets.only(bottom:10),child:InkWell(onTap:()=>route(txt(a['path'])),child:ClipRRect(borderRadius:BorderRadius.circular(9),child:assetPicture(txt(a['image']),fit:BoxFit.contain)))),FilledButton(onPressed:()=>route('/planes/'),child:const UmaLabel('Promociona tu negocio'))]));
 }
 class PublicPushSettings extends StatefulWidget{
- const PublicPushSettings({super.key});
+ final AccountSession account;
+ const PublicPushSettings({super.key,required this.account});
  @override State<PublicPushSettings> createState()=>_PublicPushSettingsState();
 }
 class _PublicPushSettingsState extends State<PublicPushSettings> with WidgetsBindingObserver{
@@ -1110,6 +1116,25 @@ class _PublicPushSettingsState extends State<PublicPushSettings> with WidgetsBin
  @override void dispose(){WidgetsBinding.instance.removeObserver(this);super.dispose();}
  @override void didChangeAppLifecycleState(AppLifecycleState state){if(state==AppLifecycleState.resumed)unawaited(load());}
  Future<void> load()async{try{final state=await channel.invokeMapMethod<String,dynamic>('diagnostics')??{};if(mounted)setState((){diagnostics=state;enabled=state['enabled']==true;});}catch(_){}}
+ Future<void> toggleAccount({bool disable=false})async{
+   if(busy)return;
+   final account=widget.account,g=account.sessionRevision,owner=txt(account.profile['id']);
+   final enable=!disable&&(diagnostics['privateEnabled']!=true||diagnostics['privateRegistered']!=true);
+   if(!account.sameSession(g,owner))return;
+   setState((){busy=true;message='';});
+   try{
+     if(enable){
+       final granted=await const MethodChannel('uma/permissions').invokeMethod<bool>('notifications')??false;
+       if(!granted){if(mounted)setState(()=>message='Activa el permiso en Ajustes Android.');return;}
+       await account.refreshNotices(afterCurrent:true);
+     }
+     if(!mounted||!account.sameSession(g,owner))return;
+     final ok=await channel.invokeMethod<bool>('privateOptIn',enable)??false;
+     await load();
+     if(mounted)setState(()=>message=ok?(enable?'Avisos de cuenta activados.':'Avisos de cuenta desactivados.'):'No se confirmó el cambio. Comprueba tu conexión y vuelve a intentarlo.');
+   }catch(_){if(mounted)setState(()=>message='No se pudo configurar este teléfono.');}
+   finally{if(mounted)setState(()=>busy=false);}
+ }
  Future<void> toggle()async{if(busy)return;setState(()=>busy=true);
   try{
    if(!enabled){final granted=await const MethodChannel('uma/permissions').invokeMethod<bool>('notifications')??false;if(!granted){if(mounted)setState(()=>message='Permiso de notificaciones no concedido.');return;}}
@@ -1133,7 +1158,16 @@ class _PublicPushSettingsState extends State<PublicPushSettings> with WidgetsBin
  String dateLabel(dynamic value){if(value is! int||value<=0)return 'Sin confirmar';final d=DateTime.fromMillisecondsSinceEpoch(value);return MaterialLocalizations.of(context).formatShortDate(d)+' '+MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(d));}
  String deliveryLabel(dynamic result)=>switch(result){'posted'=>'Aviso solicitado a Android','disabled'=>'Avisos desactivados','permission'=>'Permiso bloqueado','channel'=>'Canal bloqueado','failed'=>'Error al mostrar aviso',_=>'Sin comprobar'};
  @override Widget build(BuildContext c)=>panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-  heading('Avisos en el teléfono',subtitle:'Nuevas publicaciones públicas mediante Firebase. Se activa únicamente si lo eliges.'),
+  heading('Notificaciones de Firebase',subtitle:'Elige qué quieres recibir cuando UMA esté cerrada.'),
+  if(widget.account.connected)...[
+   gap(8),const UmaLabel('Los avisos de cuenta muestran el título y la descripción de tus novedades en este teléfono.'),
+   gap(6),FilledButton.icon(onPressed:busy?null:()=>toggleAccount(),icon:const Icon(Icons.person_outline),
+     label:UmaLabel(diagnostics['privateRegistered']==true&&diagnostics['privateEnabled']==true?'Desactivar avisos de mi cuenta':diagnostics['privateEnabled']==true?'Reintentar registro de mi cuenta':'Activar avisos de mi cuenta')),
+   if(diagnostics['privateEnabled']==true&&diagnostics['privateRegistered']!=true)
+     TextButton(onPressed:busy?null:()=>toggleAccount(disable:true),child:const UmaLabel('Desactivar avisos de mi cuenta')),
+   const Divider(),
+  ],
+  const UmaLabel('Nuevas publicaciones públicas'),
   gap(8),FilledButton.icon(onPressed:busy?null:toggle,icon:Icon(enabled?Icons.notifications_off_outlined:Icons.notifications_active_outlined),label:UmaLabel(busy?'Configurando…':enabled?'Desactivar avisos públicos':'Activar avisos públicos')),
   gap(8),UmaLabel('Permiso Android: '+(diagnostics['permission']==true?'Permitido':'Sin permiso')),
   UmaLabel('Canal de avisos: '+(diagnostics['channel']==true?'Habilitado':'Bloqueado o pendiente')),
@@ -1155,7 +1189,7 @@ class DirectoryDetail extends StatelessWidget{
 }
 Future<void> permissions(BuildContext context)async{
  final steps=<({String title,String explanation,IconData icon,Future<bool> Function() request})>[
-  if(isAndroid)(title:'Notificaciones',explanation:'Recibe alertas durante el uso de UMA cuando haya avisos nuevos. Puedes consultar la campana también sin este permiso.',icon:Icons.notifications_active_outlined,request:()async=>await const MethodChannel('uma/permissions').invokeMethod<bool>('notifications')??false),
+  if(isAndroid)(title:'Notificaciones',explanation:'Recibe avisos con su descripción. En la campana puedes activar por separado los avisos de tu cuenta y las publicaciones públicas.',icon:Icons.notifications_active_outlined,request:()async=>await const MethodChannel('uma/permissions').invokeMethod<bool>('notifications')??false),
   (title:'Ubicación',explanation:'Encuentra transporte y anuncios cerca de ti. Comparte tu ubicación solo cuando utilices esta función.',icon:Icons.location_on_outlined,request:()async{final p=await Geolocator.requestPermission();return p==LocationPermission.always||p==LocationPermission.whileInUse;}),
   if(isAndroid)(title:'Cámara',explanation:'Toma fotos de los productos o servicios que quieras publicar. Puedes elegir imágenes existentes sin conceder acceso a la cámara.',icon:Icons.camera_alt_outlined,request:()async=>await const MethodChannel('uma/permissions').invokeMethod<bool>('camera')??false),
  ];

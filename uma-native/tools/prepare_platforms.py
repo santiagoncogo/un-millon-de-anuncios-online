@@ -34,6 +34,8 @@ if (root/'android').exists() and not o.windows_only:
  service=ET.SubElement(app,'service',{f'{{{ns}}}name':'com.unmillondeanuncios.app.UmaMessagingService',f'{{{ns}}}exported':'false'})
  event=ET.SubElement(service,'intent-filter')
  ET.SubElement(event,'action',{f'{{{ns}}}name':'com.google.firebase.MESSAGING_EVENT'})
+ if o.lab:
+  ET.SubElement(app,'receiver',{f'{{{ns}}}name':'com.unmillondeanuncios.app.UmaLabNotice',f'{{{ns}}}exported':'true'})
  if not o.lab:
   values=root/'android/app/src/main/res/values/uma_firebase.xml'
   cfg=json.loads((root/'tools/android/firebase-client.json').read_text())
@@ -43,6 +45,7 @@ if (root/'android').exists() and not o.windows_only:
 
  queries=r.find('queries')
  if queries is None:queries=ET.SubElement(r,'queries')
+ ET.SubElement(queries,'package',{f'{{{ns}}}name':'com.android.vending'})
  for scheme in ['https','tel','mailto']:
   i=ET.SubElement(queries,'intent');ET.SubElement(i,'action',{f'{{{ns}}}name':'android.intent.action.VIEW'});ET.SubElement(i,'data',{f'{{{ns}}}scheme':scheme})
  doc.write(p,encoding='utf-8',xml_declaration=True)
@@ -68,8 +71,10 @@ if (root/'android').exists() and not o.windows_only:
  shutil.copyfile(root/'tools/android/MainActivity.kt',sources[0])
  shutil.copyfile(root/'tools/android/UmaAndroid159.kt',sources[0].parent/'UmaAndroid159.kt')
  shutil.copyfile(root/'tools/android/UmaPush.kt',sources[0].parent/'UmaPush.kt')
+ if o.lab:shutil.copyfile(root/'tools/android/UmaLabNotice.kt',sources[0].parent/'UmaLabNotice.kt')
  java_src=root/'android/app/src/main/java/com/unmillondeanuncios/app'
  java_src.mkdir(parents=True,exist_ok=True)
+ shutil.copyfile(root/'tools/android/UmaNotice.java',java_src/'UmaNotice.java')
  shutil.copyfile(root/'tools/android/UmaPlayUpdate.java',java_src/'UmaPlayUpdate.java')
 
 # Use the current verified WordPress identity on every generated platform.

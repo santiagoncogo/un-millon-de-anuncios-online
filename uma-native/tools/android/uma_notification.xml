@@ -1,3 +1,11 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#FFFFFFFF" android:pathData="M3,3 L21,3 L21,16 L3,16 Z M5,5 L5,14 L19,14 L19,5 Z M2,18 L22,18 L24,21 L0,21 Z" android:fillType="evenOdd"/>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="512" android:viewportHeight="512">
+    <!-- Single-colour status mask of the launcher artwork, including both orbital rings. -->
+    <group android:scaleX="1.04" android:scaleY="1.04" android:pivotX="256" android:pivotY="256">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M111,307 L379,309 L426,347 Q434,361 417,361 L78,359 Q60,358 69,345 Z"/>
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="19" android:strokeLineCap="round"
+            android:pathData="M136,267 L136,176 Q136,156 156,156 L337,156 Q357,156 357,176 L357,272 Q357,291 337,291 L156,291 Q136,291 136,267 Z M171,178 L258,242 M205,178 L288,239"/>
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="15" android:strokeLineCap="round"
+            android:pathData="M122,230 C-187,320 362,300 472,220 Q507,188 364,196 M119,236 C-60,298 409,241 425,213 Q430,198 364,196"/>
+    </group>
 </vector>

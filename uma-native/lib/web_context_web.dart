@@ -32,3 +32,5 @@ String umaPageTitle163() {
   final title = web.document.querySelector('meta[property="og:title"]')?.getAttribute('content')?.trim();
   return title == null || title.isEmpty ? 'Un Millón de Anuncios' : title;
 }
+
+void sessionChanged165(){web.window.dispatchEvent(web.Event('uma:session-changed'));}

@@ -157,7 +157,7 @@ Widget artCard159(Obj x,{bool square=true}){
 }
 
 const joinUrl163='https://play.google.com/apps/testing/com.unmillondeanuncios.app';
-const installUrl163='https://play.google.com/store/apps/details?id=com.unmillondeanuncios.app';
+const installUrl163=playNoticeUrl165;
 bool inviteDue159({required bool disabled,required bool fromPlay,required int seconds,required int now,required int next,bool web=false}) =>
   !disabled&&!fromPlay&&seconds>=(web?20:300)&&now>=next;
 Future<void> inviteDialog159(BuildContext context,UmaStore s) async {

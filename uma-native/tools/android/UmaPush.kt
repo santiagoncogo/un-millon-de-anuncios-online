@@ -18,23 +18,24 @@ import java.net.URL
 import javax.net.ssl.HttpsURLConnection
 import java.util.concurrent.Executors
 
-/** Public alerts only. Account notices remain in the authenticated API. */
+/** Separate consent for public and account pushes. No Flutter bearer is written to disk. */
 object UmaPush {
     private const val channel = "uma_public_updates"
+    private const val accountChannel = "uma_account_updates"
     private const val original = "com.unmillondeanuncios.app"
     private const val api = "https://unmillondeanuncios.online/wp-json/"
     private val executor = Executors.newSingleThreadExecutor()
     // SharedPreferences.getInstance() uses the legacy Flutter store, including the language selected before the update.
-    fun copyFor(c: Context, slot: Int): String {
-        val locale = runCatching { c.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-            .getString("flutter.uma.native.lang","es") }.getOrDefault("es")
-        val labels = when (locale) {
-            "fr" -> listOf("Nouvelles annonces UMA","Test de notification UMA.","Du nouveau sur UMA. Ouvrez l’application pour en savoir plus.","Notifications UMA","Vous avez de nouvelles notifications. Ouvrez UMA pour les consulter.")
-            "en" -> listOf("New UMA listings","UMA test notification.","There are updates on UMA. Open the app to view them.","UMA alerts","You have new alerts. Open UMA to view them.")
-            "pt" -> listOf("Novos anúncios da UMA","Notificação de teste da UMA.","Há novidades na UMA. Abra a aplicação para ver.","Avisos da UMA","Tem novos avisos. Abra a UMA para os consultar.")
-            "zh" -> listOf("UMA 新发布信息","UMA 测试通知。","UMA 有新动态，打开应用即可查看。","UMA 通知","您有新通知，请打开 UMA 查看。")
-            "ar" -> listOf("إعلانات UMA الجديدة","إشعار تجريبي من UMA.","هناك مستجدات في UMA. افتح التطبيق للاطلاع عليها.","إشعارات UMA","لديك إشعارات جديدة. افتح UMA للاطلاع عليها.")
-            else -> listOf("Nuevas publicaciones UMA","Prueba de notificación UMA.","Hay novedades en UMA. Abre la aplicación para verlas.","Avisos de UMA","Tienes nuevos avisos. Abre UMA para consultarlos.")
+    private fun locale(c: Context) = runCatching { c.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+            .getString("flutter.uma.native.lang","es") }.getOrNull() ?: "es"
+    private fun copyFor(c: Context, slot: Int): String {
+        val labels = when (locale(c)) {
+            "fr" -> listOf("Nouvelles annonces UMA","Test de notification UMA.","Notifications UMA")
+            "en" -> listOf("New UMA listings","UMA test notification.","UMA alerts")
+            "pt" -> listOf("Novos anúncios da UMA","Notificação de teste da UMA.","Avisos da UMA")
+            "zh" -> listOf("UMA 新发布信息","UMA 测试通知。","UMA 通知")
+            "ar" -> listOf("إعلانات UMA الجديدة","إشعار تجريبي من UMA.","إشعارات UMA")
+            else -> listOf("Nuevas publicaciones UMA","Prueba de notificación UMA.","Avisos de UMA")
         }
         return labels[slot]
     }
@@ -47,18 +48,21 @@ object UmaPush {
         if (Build.VERSION.SDK_INT >= 26) manager(c)
             .createNotificationChannel(NotificationChannel(channel,copyFor(c,0),NotificationManager.IMPORTANCE_DEFAULT))
     }
-    private fun channelAllowed(c: Context): Boolean {
-        createChannel(c)
-        return Build.VERSION.SDK_INT < 26 || manager(c).getNotificationChannel(channel)?.importance != NotificationManager.IMPORTANCE_NONE
+    private fun channelAllowed(c: Context, name: String=channel): Boolean {
+        if(Build.VERSION.SDK_INT < 26) return true
+        if (name==channel) createChannel(c) else manager(c).createNotificationChannel(NotificationChannel(accountChannel,copyFor(c,2),NotificationManager.IMPORTANCE_DEFAULT))
+        return manager(c).getNotificationChannel(name)?.importance != NotificationManager.IMPORTANCE_NONE
     }
     fun allowed(c: Context) = permission(c) && channelAllowed(c)
     fun diagnostics(c: Context): Map<String,Any> = mapOf(
         "enabled" to enabled(c), "permission" to permission(c), "channel" to channelAllowed(c),
+        "privateEnabled" to privateEnabled(c),
+        "privateRegistered" to (privateEnabled(c) && verified(c) && channelAllowed(c, accountChannel) && permission(c)),
         "registered" to prefs(c).getLong("registered_at",0),
         "lastReceived" to prefs(c).getLong("last_received",0),
         "lastResult" to (prefs(c).getString("last_result","") ?: "")
     )
-    private fun post(path:String, body:JSONObject): JSONObject? {
+    private fun post(path:String, body:JSONObject, bearer:String?=null): JSONObject? {
         var conn: HttpsURLConnection? = null
         return try {
             conn = URL(api+path).openConnection() as HttpsURLConnection
@@ -69,7 +73,9 @@ object UmaPush {
             conn.doOutput = true
             conn.setRequestProperty("Content-Type","application/json")
             conn.setRequestProperty("Cache-Control","no-store")
-            conn.setRequestProperty("User-Agent","UMA-Android/2.0.14")
+            conn.setRequestProperty("User-Agent","UMA-Android/2.0.22")
+            conn.setRequestProperty("X-UMA-Client","android")
+            if (bearer!=null) conn.setRequestProperty("Authorization","Bearer $bearer")
             conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             if(conn.responseCode !in 200..299) null else conn.inputStream.use { stream ->
                 val bytes = stream.readNBytesCompat(8192)
@@ -88,59 +94,184 @@ object UmaPush {
         require(result.size() < limit)
         return result.toByteArray()
     }
-    fun register(c: Context, token: String, done: (Boolean) -> Unit = {}) {
-        if (!enabled(c) || !allowed(c) || token.length !in 30..4096) { done(false); return }
-        executor.execute {
-            if (!enabled(c) || !allowed(c)) { done(false); return@execute }
-            val confirmed = post("uma-fcm/v1/token",JSONObject().put("token",token))?.optBoolean("success",false)==true
-            if(enabled(c)) prefs(c).edit().putLong("registered_at",if(confirmed) System.currentTimeMillis() else 0).apply()
-            done(confirmed && enabled(c))
+    private data class Session(val owner:String,val bearer:String,val expires:Long)
+    @Volatile private var session:Session?=null
+    @Volatile private var nextRefresh=0L
+    private fun digest(input:String)=java.security.MessageDigest.getInstance("SHA-256").digest(input.toByteArray()).joinToString(""){"%02x".format(it)}
+    private fun privateEnabled(c:Context)=c.packageName==original && prefs(c).getBoolean("private_opt_in",false)
+    private fun verified(c:Context)=prefs(c).getBoolean("private_verified",false) &&
+        prefs(c).getLong("private_until",0)>System.currentTimeMillis()/1000
+    private fun active(c:Context)=session?.takeIf { it.expires>System.currentTimeMillis()/1000 && it.owner==prefs(c).getString("owner","") }
+    // Called from the single network executor. Installation proof is separate from the account credential.
+    private fun identity(c:Context):JSONObject {
+        val p=prefs(c)
+        val install=p.getString("installation_id",null) ?: java.util.UUID.randomUUID().toString().replace("-","")
+        val secret=p.getString("installation_proof",null) ?: digest(java.util.UUID.randomUUID().toString()+java.util.UUID.randomUUID().toString())
+        val seq=maxOf(p.getLong("sequence",0)+1,System.currentTimeMillis())
+        check(p.edit().putString("installation_id",install).putString("installation_proof",secret).putLong("sequence",seq).commit())
+        return JSONObject().put("installation_id",install).put("installation_secret",secret).put("sequence",seq)
+    }
+    private fun accepted(r:JSONObject?,data:JSONObject):Boolean = r!=null && r.optBoolean("success") &&
+        r.optInt("protocol_version")==54 && r.optString("installation_id")==data.optString("installation_id") &&
+        r.optLong("sequence")==data.optLong("sequence")
+    private fun release(c:Context,all:Boolean):Boolean {
+        val p=prefs(c)
+        if(!p.contains("installation_id")){p.edit().remove("release_pending").apply();return true}
+        val path=if(all)"unsubscribe" else "unbind"
+        val data=identity(c)
+        val r=post("uma-web-notifications/v1/"+path,data) ?: post("uma-fcm/v1/"+path,data)
+        val ok=accepted(r,data)
+        if(ok)p.edit().remove("release_pending").apply()
+        return ok
+    }
+    private fun subscribe(c:Context, token:String):Boolean {
+        val p=prefs(c)
+        if(p.getBoolean("release_pending",false) && !release(c,false))return false
+        val pub=enabled(c)
+        val user=if(privateEnabled(c))active(c) ?: return false else null
+        if(!pub && user==null || !permission(c))return false
+        val binding=if(user==null)"public" else "account"
+        val data=identity(c).put("token",token).put("platform","android").put("binding",binding)
+            .put("public_enabled",pub).put("private_enabled",user!=null).put("locale",locale(c))
+        val r=post("uma-web-notifications/v1/android",data,user?.bearer)
+            ?: if(user==null)post("uma-fcm/v1/token",data) else null
+        val ok=accepted(r,data) && r!=null && r.optString("binding")==binding && r.optString("user_id")== (user?.owner ?: "0")
+        if(enabled(c)!=pub || privateEnabled(c)!=(user!=null) || user!=null && active(c)!=user)return false
+        if(ok){
+            p.edit().putLong("registered_at",System.currentTimeMillis()).putBoolean("private_verified",user!=null)
+                .putLong("private_until",minOf(user?.expires ?: 0L,r?.optLong("expires_at") ?: 0L)).apply()
+        }
+        return ok
+    }
+    fun register(c:Context,token:String,done:(Boolean)->Unit={}) {
+        if(c.packageName!=original || token.length !in 30..4096){done(false);return}
+        executor.execute { done(runCatching { subscribe(c,token) }.getOrDefault(false)) }
+    }
+    private fun refresh(c:Context,done:(Boolean)->Unit={}) {
+        if(c.packageName!=original || !permission(c)){ done(false);return }
+        try{
+            val f=FirebaseMessaging.getInstance()
+            f.isAutoInitEnabled=true
+            f.token.addOnSuccessListener { register(c,it,done) }.addOnFailureListener { done(false) }
+        } catch (_:Exception){done(false)}
+    }
+    fun resume(c:Context){
+        if (c.packageName!=original)return
+        if (prefs(c).getBoolean("release_pending",false)) executor.execute { runCatching { release(c,!enabled(c) && !privateEnabled(c)) } }
+        if(enabled(c) && !privateEnabled(c))refresh(c)
+    }
+    @Synchronized fun sync(c:Context,data:Map<*,*>) {
+        if(c.packageName!=original)return
+        val user=data["owner"]?.toString() ?: return
+        val token=data["token"] as? String ?: return
+        val expiry=(data["expires"] as? Number)?.toLong() ?: return
+        if(!user.matches(Regex("[1-9][0-9]{0,14}"))||!token.matches(Regex("uw1_[A-Za-z0-9_-]{43}"))||expiry<=System.currentTimeMillis()/1000)return
+        val p=prefs(c)
+        if(p.contains("owner") && p.getString("owner","")!=user)clear(c)
+        val next=Session(user,token,expiry)
+        if(session!=next)nextRefresh=0
+        session=next
+        p.edit().putString("owner",user).apply()
+        if(privateEnabled(c) && System.currentTimeMillis()>=nextRefresh && permission(c)){
+            nextRefresh=System.currentTimeMillis()+60000L
+            refresh(c){ ok -> if(ok && next==session)nextRefresh=System.currentTimeMillis()+3600000L }
         }
     }
-    fun optIn(c: Context, done: (Boolean) -> Unit) {
-        if (c.packageName != original || !allowed(c)) { done(false); return }
-        try {
-            prefs(c).edit().putBoolean("public_opt_in",true).apply()
-            val f = FirebaseMessaging.getInstance()
-            f.isAutoInitEnabled = true
-            f.token.addOnSuccessListener { register(c,it,done) }.addOnFailureListener { done(false) }
-        } catch (_: Exception) { done(false) }
+    private fun cancelAccount(c:Context){
+        val m=manager(c)
+        m.cancel(152)
+        runCatching { m.activeNotifications.filter { it.tag=="uma.account" }.forEach { m.cancel(it.tag,it.id) } }
     }
-    fun disable(c: Context, done: (Boolean) -> Unit) {
-        if (c.packageName != original) { done(false); return }
+    @Synchronized fun clear(c:Context) {
+        val remove=privateEnabled(c)
+        session=null
+        nextRefresh=0
+        prefs(c).edit().remove("owner").remove("recent_account").apply()
+        cancelAccount(c)
+        if(remove)privateOptIn(c,false){}
+        prefs(c).edit().remove("local_allowed").apply()
+    }
+    fun optIn(c:Context,done:(Boolean)->Unit) {
+        if(c.packageName!=original || !allowed(c)){done(false);return}
+        prefs(c).edit().putBoolean("public_opt_in",true).apply()
+        refresh(c,done)
+    }
+    fun privateOptIn(c:Context,on:Boolean,done:(Boolean)->Unit) {
+        if(c.packageName!=original || on && (active(c)==null || !permission(c) || !channelAllowed(c,accountChannel))){done(false);return}
+        prefs(c).edit().putBoolean("private_opt_in",on).putBoolean("private_verified",false)
+            .putBoolean("local_allowed",on).remove("private_until").apply()
+        if(on){refresh(c,done);return}
+        cancelAccount(c)
+        prefs(c).edit().putBoolean("release_pending",true).apply()
+        removeSubscription(c,done)
+    }
+    private fun removeSubscription(c:Context,done:(Boolean)->Unit) {
+        executor.execute {
+            val all=!enabled(c) && !privateEnabled(c)
+            val ok=runCatching { release(c,all) }.getOrDefault(false)
+            if(!all || enabled(c) || privateEnabled(c)){done(ok);return@execute}
+            try {
+                val f=FirebaseMessaging.getInstance()
+                f.isAutoInitEnabled=false
+                f.deleteToken().addOnSuccessListener { done(ok) }.addOnFailureListener { done(false) }
+            } catch (_:Exception){ done(false) }
+        }
+    }
+    fun disable(c:Context, done:(Boolean)->Unit) {
+        if(c.packageName!=original){done(false);return}
         prefs(c).edit().putBoolean("public_opt_in",false).remove("registered_at").apply()
-        try {
-            val f = FirebaseMessaging.getInstance()
-            f.isAutoInitEnabled = false
-            f.deleteToken().addOnSuccessListener { done(true) }.addOnFailureListener { done(false) }
-        } catch (_: Exception) { done(false) }
+        if(privateEnabled(c))refresh(c,done) else {
+            prefs(c).edit().putBoolean("release_pending",true).apply()
+            removeSubscription(c,done)
+        }
     }
     fun settings(c: Context): Boolean {
         return try {
             createChannel(c)
-            val i = if(Build.VERSION.SDK_INT >= 26) Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
-                .putExtra(Settings.EXTRA_APP_PACKAGE,c.packageName).putExtra(Settings.EXTRA_CHANNEL_ID,channel)
+            val i = if(Build.VERSION.SDK_INT >= 26) Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE,c.packageName)
             else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+c.packageName))
             c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));true
         } catch (_: Exception) { false }
     }
-    private fun show(c: Context, test:Boolean=false, target:String="/notificaciones/"): String {
-        if(!enabled(c)) return "disabled"
-        if(!permission(c)) return "permission"
-        if(!channelAllowed(c)) return "channel"
-        return try {
-            val intent = c.packageManager.getLaunchIntentForPackage(c.packageName) ?: Intent(c,MainActivity::class.java)
-            intent.putExtra("uma_notice_path", target)
-            val pending = PendingIntent.getActivity(c,if(test) 155 else 153,intent,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-            val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(c,channel) else Notification.Builder(c)
-            manager(c).notify(if(test) 155 else 153,builder.setSmallIcon(R.drawable.uma_notification)
-                .setContentTitle("Un Millón de Anuncios")
-                .setContentText(copyFor(c,if(test) 1 else 2))
-                .setAutoCancel(true).setContentIntent(pending).build())
-            "posted"
-        } catch (_: Exception) { "failed" }
+    private fun testData(c:Context)=mapOf("id" to "test", "title" to copyFor(c,1), "body" to copyFor(c,0))
+    fun localTest(c:Context) = enabled(c) && show(c,testData(c),false,true)=="posted"
+    fun account(c:Context, data:Map<*,*>) {
+        if (!prefs(c).getBoolean("local_allowed",true)) return
+        show(c,data,true)
     }
-    fun localTest(c:Context) = show(c,true)=="posted"
+    @Synchronized private fun show(c:Context, data:Map<*,*>, personal:Boolean, test:Boolean=false):String {
+        if(!permission(c)) return "permission"
+        val ch=if(personal) accountChannel else channel
+        if(!channelAllowed(c,ch)) return "channel"
+        return try {
+            val item=UmaNotice(data)
+            if(item.title.isBlank())return "empty"
+            val key=digest(item.id)
+            val old=prefs(c).getString("recent_account","").orEmpty().split(',').filter { it.isNotEmpty() }
+            if(personal && key in old && c.packageName==original)return "duplicate"
+            val id=key.take(7).toInt(16) + if(personal) 0x10000000 else 0x20000000
+            val intent = if (item.target==UmaNotice.PLAY) {
+                // The system opens the listing without a notification trampoline or a running Flutter engine.
+                val store=Intent(Intent.ACTION_VIEW,android.net.Uri.parse(UmaNotice.PLAY)).setPackage("com.android.vending")
+                if (store.resolveActivity(c.packageManager)==null) store.setPackage(null)
+                store
+            } else Intent(c,MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra("uma_notice_path",item.target)
+            val pending=PendingIntent.getActivity(c,id,intent,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val builder=if(Build.VERSION.SDK_INT>=26)Notification.Builder(c,ch) else Notification.Builder(c)
+            builder.setSmallIcon(R.drawable.uma_notification)
+                .setLargeIcon(android.graphics.BitmapFactory.decodeResource(c.resources,R.mipmap.ic_launcher))
+                .setColor(0xff007325.toInt()).setContentTitle(item.title).setContentIntent(pending)
+                .setVisibility(if(personal) Notification.VISIBILITY_PRIVATE else Notification.VISIBILITY_PUBLIC)
+                .setAutoCancel(true).setOnlyAlertOnce(!test)
+            if(item.body.isNotBlank())builder.setContentText(item.body).setStyle(Notification.BigTextStyle().bigText(item.body))
+            manager(c).notify(if(personal)"uma.account" else "uma.public",id,builder.build())
+            if(personal)prefs(c).edit().putString("recent_account",(listOf(key)+old.take(99)).joinToString(",")).apply()
+            "posted"
+        } catch (_:Exception) { "failed" }
+    }
     fun pair(c:Context, done:(String?) -> Unit) {
         if(!enabled(c)||!allowed(c)){done(null);return}
         try {
@@ -160,10 +291,20 @@ object UmaPush {
         val directed=message.data["uma_kind"]=="device_test"
         val receipt=message.data["receipt"] ?: ""
         if(directed && !receipt.matches(Regex("[a-f0-9]{32}"))) return
+        val data = message.data.toMutableMap()
+        message.notification?.let { n ->
+            if (data["title"].isNullOrBlank()) data["title"] = n.title.orEmpty()
+            if (data["body"].isNullOrBlank()) data["body"] = n.body.orEmpty()
+        }
+        val personal=data["kind"]=="private" || data["audience"]=="private" || data["type"]=="account_notice" || !data["user_id"].isNullOrBlank() && data["user_id"]!="0"
+        if(personal){
+            if(!privateEnabled(c)||!verified(c)||data["user_id"]!=prefs(c).getString("owner",""))return
+        } else if(!enabled(c))return
         val id = message.messageId
+        if(id!=null)data["google.message_id"]=id
         val previous = prefs(c).getStringSet("received_ids",emptySet()).orEmpty()
         if(id != null && previous.contains(id))return
-        val status=show(c,directed,if(directed) "/notificaciones/" else message.data["url"] ?: "/notificaciones/")
+        val status=show(c,if(directed) testData(c) else data,personal,directed)
         if(id != null && status=="posted") prefs(c).edit().putStringSet("received_ids",(previous.take(31)+id).toSet()).apply()
         prefs(c).edit().putLong("last_received",System.currentTimeMillis()).putString("last_result",status).apply()
         if(directed) executor.execute {

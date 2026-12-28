@@ -145,13 +145,50 @@ class FavoriteLedger {
 }
 typedef GoogleCredential = Future<String?> Function(String nonce,String audience);
 Future<String?> nativeGoogle(String nonce,String audience)=>const MethodChannel('uma/native_google').invokeMethod<String>('signIn',{'nonce':nonce,'audience':audience});
+// Release notices use a constant destination regardless of the server-supplied href.
+const playNoticeUrl165='https://play.google.com/store/apps/details?id=com.unmillondeanuncios.app';
+bool playNotice165(Json n)=>const {'uma_play_alpha','uma_play_production'}.contains(stringOf(n['context']).toLowerCase());
+List<Json> newNotices165(List<Json> rows, Set<String>? previous){
+ if(previous==null)return const [];
+ final seen={...previous};
+ return rows.where((row){
+   final id=stringOf(row['id']);
+   return id.isNotEmpty && row['read']!=true && seen.add(id) &&
+       (stringOf(row['title']).trim().isNotEmpty||stringOf(row['body']).trim().isNotEmpty);
+ }).toList();
+}
+Map<String,String> androidNotice165(Json row){
+ String copy(dynamic value,int limit)=>String.fromCharCodes(stringOf(value)
+     .replaceAll(RegExp(r'<[^>]*>'),' ').replaceAll(RegExp(r'[\x00-\x1f\x7f\s]+'),' ').trim().runes.take(limit));
+ final id=stringOf(row['post_id']);
+ final listing=row['listing']==true&&FavoriteLedger.validId(id);
+ final target=playNotice165(row)?playNoticeUrl165:listing?'/anuncios/?id=$id':stringOf(row['href']);
+ return {'id':stringOf(row['id']),'context':stringOf(row['context']).toLowerCase(),
+  'title':copy(row['title'],160),'body':copy(row['body'],480),
+  'url':target.isEmpty?'/notificaciones/':target};
+}
 class AccountSession extends ChangeNotifier{
  final AccountApi api;final FlutterSecureStorage storage;final GoogleCredential? googleCredential;
  AccountSession({AccountApi? api,FlutterSecureStorage? storage,this.googleCredential}):api=api??AccountApi(),storage=storage??const FlutterSecureStorage();
  String? _token;int expires=0;Json profile={};Json pending={};
  List<Json> notices=[]; Set<String> seenListingIds={};
  String noticeStatus=''; Future<void>? _noticeFlight; String _noticeOwner=''; Set<String> _knownNotices={}; bool _noticeBaseline=false;
- Future<void> _localNotice()async{if(!isAndroid)return;try{await const MethodChannel('uma/permissions').invokeMethod<void>('newNotice');}catch(_){}}
+ static const _alerts=MethodChannel('uma/permissions');
+ Future<void> _sendToAndroid(String method,[Json? payload])async{
+   if(!isAndroid)return;
+   try{await _alerts.invokeMethod<void>(method,payload);}
+   on PlatformException catch(_){/* Android errors must leave the inbox usable. */}
+   on MissingPluginException catch(_){}
+ }
+ Future<void> _syncAndroid(int g,String owner,Iterable<Json> fresh,Set<String> ids)async{
+   if(!isAndroid)return;
+   for(final row in fresh){
+     if(!sameSession(g,owner))return;
+     await _sendToAndroid('newNotice',androidNotice165(row));
+   }
+   if(!sameSession(g,owner)||_token==null)return;
+   await _sendToAndroid('syncNotices',{'owner':owner,'token':_token,'expires':expires,'ids':ids.take(100).toList()});
+ }
  FavoriteLedger _favorites=FavoriteLedger();String _favoriteOwner='';String favoriteStatus='Sincronizando favoritos…';
  Future<void> _favSerial=Future<void>.value();
  bool get favoritesKnown=>connected&&_favoriteOwner==stringOf(profile['id'])&&_favorites.revision!=null;
@@ -208,7 +245,7 @@ class AccountSession extends ChangeNotifier{
  String code='',pairingMessage='';Uri? verificationUri;String? _device;DateTime? _pairUntil;Timer? _poll;bool busy=false,refreshing=false;String status='Sin cuenta conectada';int _generation=0;bool _disposed=false;
  bool get connected=>_token!=null&&expires>DateTime.now().millisecondsSinceEpoch~/1000;
  void changed(){if(!_disposed)notifyListeners();}
- void _reset(){_ignoreInitialNonce=true;_webNonce=null;_webConnected=false;_waitingForGoogle=false;seenListingIds={};_token=null;expires=0;profile={};notices=[];noticeStatus='';_noticeOwner='';_knownNotices={};_noticeBaseline=false;_favorites=FavoriteLedger();_favoriteOwner='';favoriteStatus='Sincronizando favoritos…';pending={};}
+ void _reset(){if(isAndroid)unawaited(_sendToAndroid('clearNotices'));_ignoreInitialNonce=true;_webNonce=null;_webConnected=false;_waitingForGoogle=false;seenListingIds={};_token=null;expires=0;profile={};notices=[];noticeStatus='';_noticeOwner='';_knownNotices={};_noticeBaseline=false;_favorites=FavoriteLedger();_favoriteOwner='';favoriteStatus='Sincronizando favoritos…';pending={};}
  Future<void> restore()async{
   if(kIsWeb){if(hasWebSession)await connectWeb();return;}
   final g=_generation;
@@ -220,7 +257,7 @@ class AccountSession extends ChangeNotifier{
     _token=t;expires=e;status='Verificando cuenta';
     if(FavoriteLedger.validId(owner)){profile={'id':owner};await _loadFavorites(owner,g);favoriteStatus='Copia local de favoritos';}
     if(g==_generation)unawaited(refresh());
-   }else{await storage.delete(key:'uma.native.session.v2');}
+   }else{await _sendToAndroid('clearNotices');await storage.delete(key:'uma.native.session.v2');}
   }catch(_){if(g==_generation)status='No se pudo recuperar la sesión';}
   changed();
  }
@@ -245,7 +282,7 @@ class AccountSession extends ChangeNotifier{
   if(!sessionToken(t)||!FavoriteLedger.validId(owner)||exp<=DateTime.now().millisecondsSinceEpoch~/1000)throw const FormatException('Invalid session');
   if(!kIsWeb)await storage.write(key:'uma.native.session.v2',value:jsonEncode({'token':t,'expires':exp,'owner':owner}));
   if(g!=_generation||_disposed)return;
-  _token=t;expires=exp;profile=nextProfile;cancelPair();status='Cuenta conectada';changed();await refresh();
+  _token=t;expires=exp;profile=nextProfile;cancelPair();status='Cuenta conectada';if(kIsWeb)sessionChanged165();changed();await refresh();
  }
  void cancelPair(){_poll?.cancel();_poll=null;_device=null;code='';verificationUri=null;_pairUntil=null;pairingMessage='';changed();}
  bool _webConnected=false,_ignoreInitialNonce=false,_waitingForGoogle=false;String? _webNonce;
@@ -354,9 +391,9 @@ class AccountSession extends ChangeNotifier{
    if(n['seen'] is List)seenListingIds=(n['seen'] as List).map(stringOf).toSet();
    final ids=rows.map((x)=>stringOf(x['id'])).where((id)=>id.isNotEmpty).toSet();
    if(_noticeOwner!=user){_noticeOwner=user;_noticeBaseline=false;_knownNotices={};}
-   final added=_noticeBaseline&&rows.any((x)=>x['read']!=true&&stringOf(x['id']).isNotEmpty&&!_knownNotices.contains(stringOf(x['id'])));
+   final added=newNotices165(rows,_noticeBaseline?_knownNotices:null);
    _knownNotices=ids;_noticeBaseline=true;notices=rows;noticeStatus='Avisos actualizados';changed();
-   if(added)unawaited(_localNotice());
+   if(isAndroid)await _syncAndroid(g,user,added,ids);
   }catch(_){if(g==_generation){noticeStatus='No se pudieron actualizar los avisos. Se conserva la última consulta.';changed();}}
  }
  Future<void> google()async{
@@ -391,6 +428,7 @@ class AccountSession extends ChangeNotifier{
     if(n==null)throw const FormatException('Missing WordPress sign-out confirmation');
     final result=await api.send('POST','/wp-json/uma-flutter/v1/account/logout',wpNonce:n,body:{});
     if(result['success']!=true)throw const FormatException('WordPress sign-out not confirmed');
+    sessionChanged165();
    }else{
     await storage.delete(key:'uma.native.session.v2');
    }

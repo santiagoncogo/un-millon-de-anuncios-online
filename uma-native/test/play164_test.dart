@@ -11,7 +11,7 @@ void main(){
  });
  test('release notices have a fixed destination, independent of payload links',(){
    for(final context in ['uma_play_alpha','uma_play_production']){
-     expect(noticeTarget157({'context':context,'href':'https://example.org','post_id':'15','listing':true},[]),'/aplicacion/');
+     expect(noticeTarget157({'context':context,'href':'https://example.org','post_id':'15','listing':true},[]),installUrl163);
    }
  });
 }

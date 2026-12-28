@@ -1,10 +1,6 @@
 package com.unmillondeanuncios.app
 
 import android.Manifest
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
 import android.content.pm.PackageManager
@@ -61,7 +57,9 @@ class MainActivity : FlutterFragmentActivity() {
     private fun rememberNotice(source: Intent?) {
         if (source == null) return
         val incoming = source.getStringExtra("uma_notice_path")
-            ?: (if (source.hasExtra("google.message_id")) source.getStringExtra("url") ?: "/notificaciones/" else null)
+            ?: (if (source.hasExtra("google.message_id")) UmaNotice.destination(
+                listOf("url","event","type","context","uma_kind","post_id","kind").associateWith { source.getStringExtra(it).orEmpty() }
+            ) else null)
             ?: return
         openedNotice = incoming.take(512)
         source.removeExtra("uma_notice_path")
@@ -88,16 +86,12 @@ class MainActivity : FlutterFragmentActivity() {
         mobile159.bind(flutterEngine)
         if (!mobile159.remember(intent)) rememberNotice(intent)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "uma/permissions").setMethodCallHandler { call, result ->
-            if (call.method == "newNotice") {
-                val manager = getSystemService(NotificationManager::class.java)
-                if (manager.areNotificationsEnabled() && (Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)) {
-                    val channel = "uma_account_updates"
-                    if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(channel,UmaPush.copyFor(this,3),NotificationManager.IMPORTANCE_DEFAULT))
-                    val intent = packageManager.getLaunchIntentForPackage(packageName) ?: Intent(this, MainActivity::class.java)
-                    intent.putExtra("uma_notice_path","/notificaciones/")
-                    val pending = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-                    val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this,channel) else Notification.Builder(this)
-                    manager.notify(152,builder.setSmallIcon(R.drawable.uma_notification).setContentTitle("Un Millón de Anuncios").setContentText(UmaPush.copyFor(this,4)).setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true).setContentIntent(pending).build())
+            if (call.method in setOf("newNotice", "syncNotices", "clearNotices")) {
+                val data = call.arguments as? Map<*, *> ?: emptyMap<String, Any>()
+                when (call.method) {
+                    "newNotice" -> UmaPush.account(applicationContext, data)
+                    "syncNotices" -> UmaPush.sync(applicationContext, data)
+                    "clearNotices" -> UmaPush.clear(applicationContext)
                 }
                 result.success(null)
                 return@setMethodCallHandler
@@ -121,12 +115,13 @@ class MainActivity : FlutterFragmentActivity() {
                 "testLocal" -> result.success(UmaPush.localTest(applicationContext))
                 "openSettings" -> result.success(UmaPush.settings(applicationContext))
                 "pair" -> UmaPush.pair(applicationContext) { runOnUiThread { result.success(it) } }
+                "privateOptIn" -> UmaPush.privateOptIn(applicationContext, call.arguments == true) { runOnUiThread { result.success(it) } }
                 "enable" -> UmaPush.optIn(applicationContext) { runOnUiThread { result.success(it) } }
                 "disable" -> UmaPush.disable(applicationContext) { runOnUiThread { result.success(it) } }
                 else -> result.notImplemented()
             }
         }
-        if (UmaPush.enabled(applicationContext)) UmaPush.optIn(applicationContext) {}
+        UmaPush.resume(applicationContext)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "uma/native_google").setMethodCallHandler { call, result ->
             if (call.method == "signOut") {
                 CoroutineScope(Dispatchers.Main).launch {

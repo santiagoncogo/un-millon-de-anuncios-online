@@ -63,7 +63,7 @@ List<Listing> unseen157(UmaStore s){
 }
 
 String noticeTarget157(Obj n,List<Listing> items){
- if(const {'uma_play_alpha','uma_play_production'}.contains(txt(n['context'])))return '/aplicacion/';
+ if(playNotice165(n))return installUrl163;
  if(const {'plan','plans','plan_request','mv_plan_request'}.contains(txt(n['context']).toLowerCase()))return '/mis-solicitudes-planes/';
  if(n['moderation']==true)return '/panel-admin-publicaciones/';
  final id=txt(n['post_id']);
@@ -169,7 +169,12 @@ class _NoticesState extends State<Notices>{
        tooltip:umaLocalize(c,'Marcar leído'),onPressed:writing?null:()=>mark([n]),icon:const Icon(Icons.mark_email_read_outlined)),
      onTap:writing?null:(){
        if(!read)unawaited(mark([n]));
-       Navigator.pop(c,noticeTarget157(n,items));
+       final destination=noticeTarget157(n,items);
+       if(destination==installUrl163){
+         unawaited(openLink(c,Uri.parse(installUrl163)));
+         return;
+       }
+       Navigator.pop(c,destination);
      });
  }
  @override Widget build(BuildContext context)=>ListenableBuilder(listenable:widget.s,builder:(c,_){
@@ -182,8 +187,12 @@ class _NoticesState extends State<Notices>{
      ])),
      if(loading||writing)const LinearProgressIndicator(minHeight:2),
      Expanded(child:RefreshIndicator(onRefresh:reload,child:ListView(padding:const EdgeInsets.fromLTRB(10,8,10,24),physics:const AlwaysScrollableScrollPhysics(),children:[
-       if(isAndroid)Align(alignment:AlignmentDirectional.centerStart,child:OutlinedButton.icon(
-         onPressed:()=>permissions(c),icon:const Icon(Icons.notifications_active_outlined),label:const UmaLabel('Activar avisos en Android'))),
+       if(isAndroid)ExpansionTile(
+         key:const PageStorageKey('uma-device-alerts'),
+         leading:const Icon(Icons.notifications_active_outlined),
+         title:const UmaLabel('Avisos en este teléfono'),
+         subtitle:const UmaLabel('Activar publicaciones y avisos de mi cuenta'),
+         children:[PublicPushSettings(key:ValueKey(a.sessionRevision),account:a)]),
        if(kIsWeb && browserAlertsAvailable159()) Align(
          alignment:AlignmentDirectional.centerStart,
          child:OutlinedButton.icon(key:const ValueKey('browser-device-alerts'),
@@ -206,7 +215,7 @@ class _NoticesState extends State<Notices>{
          if(a.notices.any((n)=>txt(n['context']).isNotEmpty))DropdownButtonFormField<String>(initialValue:kind.isNotEmpty&&a.notices.any((n)=>txt(n['context'])==kind)?kind:'',isExpanded:true,decoration:const InputDecoration(label:UmaLabel('Categoría')),items:[const DropdownMenuItem(value:'',child:UmaLabel('Todas las categorías')),for(final k in a.notices.map((n)=>txt(n['context'])).where((k)=>k.isNotEmpty).toSet())DropdownMenuItem(value:k,child:UmaLabel(k))],onChanged:(v)=>setState(()=>kind=v??'')),
          for(final n in a.notices.reversed.where((n)=>(kind.isEmpty||txt(n['context'])==kind)&&(filter=='all'||(filter=='read'&&n['read']==true)||(filter=='unread'&&n['read']!=true))))event(c,n,items),
        ],
-       if(isAndroid)...[gap(),const PublicPushSettings()],
+
        if(fresh.isNotEmpty)...[
          const Divider(height:24),
          const UmaLabel('Anuncios recientes que aún no has visto',style:TextStyle(fontWeight:FontWeight.bold)),

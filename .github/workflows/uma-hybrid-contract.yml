@@ -1,0 +1,27 @@
+name: UMA - Contrato WordPress y vistas de aplicación
+on:
+  push:
+    branches: ['uma2027/native-161-hibrida']
+    paths: ['checks161/**','.github/workflows/uma-hybrid-contract.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public-read-and-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.35.7'
+          cache: true
+      - run: |
+          php checks161/fixtures.php > uma-native/hybrid-test.json
+          cp checks161/wordpress_test.dart uma-native/test/contract161_test.dart
+          cd uma-native
+          flutter pub get
+          flutter test --reporter expanded test/contract161_test.dart test/hybrid161_test.dart

@@ -35,7 +35,7 @@ jobs:
           cp windows-installer/main.go "$RUNNER_TEMP/uma162/main.go"
           cd "$RUNNER_TEMP/uma162"
           sha=9ef93ec5ce812dd5e503e37b2e21a0983b6f5798adbf5b30516cb441a2f2bd1a
-          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/52251724734/artifacts?per_page=100" --jq '.artifacts[] | select(.size_in_bytes == 15471197 and .expired == false) | .id')
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/52252350605/artifacts?per_page=100" --jq '.artifacts[] | select(.size_in_bytes == 15471197 and .expired == false) | .id')
           [[ "$id" =~ ^[0-9]+$ ]]
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > payload.zip
           echo "$sha  payload.zip" | sha256sum --check

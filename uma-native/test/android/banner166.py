@@ -29,11 +29,19 @@ def lab_in_front():
 def resume_lab():
     # A new browser or Play task can have its own first-run welcome screen.
     # Bring the lab activity to the foreground without clicking in other apps.
-    shell("am", "start", "-W", "--activity-reorder-to-front", "-n", ACTIVITY)
-    for _ in range(12):
+    # am start -W may wait for a fresh launch even if the existing task
+    # has already resumed. Check the foreground window directly instead.
+    shell("am", "start", "--activity-reorder-to-front", "-n", ACTIVITY)
+    for attempt in range(32):
         time.sleep(1)
         if lab_in_front():
-            return
+            time.sleep(1)
+            if lab_in_front():
+                return
+        if attempt == 12:
+            shell("input", "keyevent", "HOME")
+            time.sleep(2)
+            shell("am", "start", "-n", ACTIVITY)
     raise AssertionError("Could not restore the lab activity")
 
 
@@ -115,15 +123,14 @@ def verify_intent(url):
 def main():
     assert any(shell("getprop", key).strip() == "1"
                for key in ("ro.kernel.qemu", "ro.boot.qemu")), "Lab emulator only"
-    for url, name in ((JOIN, "02-banner"), (STORE, "03-banner-store")):
+    for url, name in ((STORE, "03-banner-store"), (JOIN, "02-banner")):
         x, y = find_button(url)
         Path("screens", name + ".png").write_bytes(adb("exec-out", "screencap", "-p"))
         assert lab_in_front()
         adb("logcat", "-c")
         shell("input", "tap", x, y)
-        try:
-            verify_intent(url)
-        finally:
+        verify_intent(url)
+        if url == STORE:
             resume_lab()
 
 

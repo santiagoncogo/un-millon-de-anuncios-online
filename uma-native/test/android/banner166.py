@@ -1,6 +1,7 @@
 """Exercise both banner actions on the lab-only API 35 emulator. No login."""
 
 import re
+import sys
 import struct
 import subprocess
 import time
@@ -123,6 +124,19 @@ def verify_intent(url):
 def main():
     assert any(shell("getprop", key).strip() == "1"
                for key in ("ro.kernel.qemu", "ro.boot.qemu")), "Lab emulator only"
+    if "--installed" in sys.argv:
+        # Serve the old release from the lab fixture, as if an offline cache
+        # still held the previous announcement. Only the browser may render it.
+        for i in range(3):
+            assert lab_in_front()
+            w, h, red, _ = scan(adb("exec-out", "screencap"))
+            print("Installed app: red banner rows =", red)
+            assert red < w * .12, "Tester banner leaked to Android"
+            Path("screens", f"02-installed-{i}.png").write_bytes(adb("exec-out", "screencap", "-p"))
+            if i < 2:
+                shell("input", "swipe", w // 2, h * 69 // 100, w // 2, h * 47 // 100, 600)
+                time.sleep(1.5)
+        return
     for url, name in ((STORE, "03-banner-store"), (JOIN, "02-banner")):
         x, y = find_button(url)
         Path("screens", name + ".png").write_bytes(adb("exec-out", "screencap", "-p"))

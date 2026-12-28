@@ -186,18 +186,12 @@ class InviteClock159 {
  int seconds=0;
  InviteClock159(this.view);
  Future<void> start()async{
-  if(!kIsWeb&&defaultTargetPlatform!=TargetPlatform.android)return;
-  if(isAndroid){
-   try{
-    final origin=await const MethodChannel('uma/android159').invokeMethod<String>('getInstaller');
-    if(origin==null||origin=='com.android.vending')return;
-   }catch(_){return;}
-  }
+  if (!umaDirectBrowser()) return;
   if(disposed||!view.mounted)return;
   timer=Timer.periodic(const Duration(seconds:10),(_)async{
    if(disposed||showing||!view.mounted||!view.s.ready||view.s.background)return;
    // Avoid a second invitation over the inline Play announcement.
-   if (_releaseFromNotice(view.s.home.notice) != null) return;
+   if (_releaseFromNotice(view.s.home.notice) != null || playBanner165(view.s.home.notice)) return;
    seconds+=10;
    if(!view.s.home.invitations||!view.s.online||seconds<(kIsWeb?20:300)||view.active!=0||view.contentNav.currentState?.canPop()==true||
       ModalRoute.of(view.context)?.isCurrent!=true||view.key.currentState?.isDrawerOpen==true||

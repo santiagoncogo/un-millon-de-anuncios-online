@@ -9,3 +9,6 @@ void openBrowserAlerts159(String lang){}
 String umaPageTitle163() => 'Un Millón de Anuncios';
 
 void sessionChanged165(){}
+
+// The tester invitation belongs to the public browser, never to the installed app.
+bool umaDirectBrowser() => false;

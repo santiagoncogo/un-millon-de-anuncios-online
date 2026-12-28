@@ -1,4 +1,4 @@
-name: UMA Native c166 candidate
+name: UMA 166 / WordPress 2.0.22.3
 on:
   push:
     branches:
@@ -57,9 +57,9 @@ jobs:
               fn = 'lib/' + arch + '/libapp.so'
               code = apk.read(fn)
               assert code == bundle.read('base/' + fn)
-              for marker in (b'play-tester-join', b'play-store-update', b'Quiero ser tester', b'Actualizar en Google Play'):
+              for marker in (b'openPlayStore', b'play.google.com/store/apps/details?id=com.unmillondeanuncios.app'):
                 assert marker in code, (arch, marker)
-              print('Android banner with both actions verified in APK and AAB:', arch)
+              print('Android update channel verified in APK and AAB:', arch)
           VERIFY_BANNER
           # Fail closed if any signing block was accidentally added.
           mkdir -p candidate/signing-tools/lib
@@ -85,12 +85,17 @@ jobs:
           channel: stable
           flutter-version: '3.35.7'
           cache: true
+      - name: Verify the installed app and browser receive the right home notices
+        run: |
+          for f in ../uma-web/theme-build/uma-flutter-2027-theme/*.php; do php -l "$f"; done
+          php ../uma-web/test-installed-play.php
       - run: python3 tools/prepare_platforms.py --web-only
       - run: flutter pub get
-      - run: flutter test test/play_banner_web_test.dart --reporter expanded
+      - run: flutter test test/play_banner_web_test.dart test/campaign159_test.dart test/notifications165_test.dart --reporter expanded
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: UMA-165-Play-Banner
+          name: UMA-166-Play-Compacto
           path: uma-native/visual/UMA-Play-*.png
           retention-days: 7
       - run: flutter build web --release --base-href /wp-content/plugins/uma-flutter-2027/app/ --pwa-strategy=none --no-web-resources-cdn
@@ -98,14 +103,14 @@ jobs:
           mkdir -p ../uma-web/uma-flutter-2027/app
           cp -a build/web/. ../uma-web/uma-flutter-2027/app/
           python3 tools/prepare_web_assets.py ../uma-web/uma-flutter-2027/app
-          python3 ../uma-web/theme-build/package_theme.py ../uma-web/uma-flutter-2027/app ../uma-web/theme-build/uma-flutter-2027-theme ../uma-web/UMA-165-Tema-WordPress.zip
+          python3 ../uma-web/theme-build/package_theme.py ../uma-web/uma-flutter-2027/app ../uma-web/theme-build/uma-flutter-2027-theme ../uma-web/UMA-166-Tema-WordPress.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-165-Tema-WordPress
-          path: uma-web/UMA-165-Tema-WordPress.zip
+          name: UMA-166-Tema-WordPress
+          path: uma-web/UMA-166-Tema-WordPress.zip
           retention-days: 7
   lab:
-    if: ${{ !startsWith(github.event.head_commit.message, 'web-only:') }}
+    if: ${{ !startsWith(github.event.head_commit.message, 'web-only:') || contains(github.event.head_commit.message, '[check-installed]') }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -189,7 +194,7 @@ jobs:
           adb shell input keyevent 4
           sleep 6
           snap 01-inicio
-          python3 uma-native/test/android/banner166.py
+          python3 uma-native/test/android/banner166.py --installed
           package=com.unmillondeanuncios.app.lab
           adb shell pm grant "$package" android.permission.POST_NOTIFICATIONS
           adb shell input keyevent HOME

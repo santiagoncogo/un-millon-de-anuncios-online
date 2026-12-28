@@ -224,7 +224,7 @@ class Home extends StatelessWidget{
     ]);
    }
    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-     if(s.listings.isNotEmpty)...[SizedBox(height:mobileHeroHeight162(co.maxWidth,viewport,playNotice:_releaseFromNotice(s.home.notice)!=null),child:carousel),gap(10)],HybridPages(home:s.home),PublicMetrics(s:s),
+     if(s.listings.isNotEmpty)...[SizedBox(height:mobileHeroHeight162(co.maxWidth,viewport,playNotice:umaDirectBrowser()&&_releaseFromNotice(s.home.notice)!=null),child:carousel),gap(10)],HybridPages(home:s.home),PublicMetrics(s:s),
      if(s.wideAds.isNotEmpty)...[gap(10),_Rotator(key:const ValueKey('panoramas'),s:s,items:s.wideAds,count:1,square:false,route:route)],
      gap(10),welcome,
      gap(10),Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:460),child:_Rotator(key:const ValueKey('squares'),s:s,items:art,count:1,square:true,route:route,interval:9))),

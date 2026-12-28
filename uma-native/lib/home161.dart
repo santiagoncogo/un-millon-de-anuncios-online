@@ -23,6 +23,123 @@ final _releaseTitle = RegExp(
   return null;
 }
 
+// The expanded instructions are optional. Both links always work in one tap.
+class _MobilePlay extends StatefulWidget {
+  final String version;
+  final bool alpha;
+  const _MobilePlay({required this.version, required this.alpha, super.key});
+  @override
+  State<_MobilePlay> createState() => _MobilePlayState();
+}
+
+class _MobilePlayState extends State<_MobilePlay> {
+  bool expanded = false;
+
+  Widget action(BuildContext context, bool join) {
+    final color = join ? Colors.white : const Color(0xff940b23);
+    return FilledButton(
+      key: ValueKey(join ? 'play-tester-join' : 'play-store-update'),
+      onPressed: () => openLink(context, Uri.parse(join ? joinUrl163 : installUrl163)),
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(44, 44),
+        visualDensity: VisualDensity.standard,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+        backgroundColor: join ? const Color(0xff006638) : Colors.white,
+        foregroundColor: color,
+        side: join ? const BorderSide(color: Color(0xbbffffff)) : BorderSide.none,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+      ),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        if (widget.alpha) ...[
+          UmaLabel(join ? '¿Aún no eres tester?' : '¿Ya eres tester?',
+            style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 11.5, height: 1.12),
+            textAlign: TextAlign.center),
+          const SizedBox(height: 2),
+        ],
+        UmaLabel(join ? 'Quiero ser tester' : 'Actualizar en Google Play',
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: widget.alpha ? 12.5 : 14, height: 1.12),
+          textAlign: TextAlign.center),
+      ]),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final title = widget.version.isEmpty ? 'Prueba UMA en Google Play' : 'Actualización disponible en Google Play';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: DecoratedBox(
+        key: const ValueKey('play-mobile-card'),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14),
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+            colors: [Color(0xffd6142d), Color(0xffa20925)])),
+        child: Material(color: Colors.transparent, child: Padding(
+          padding: const EdgeInsets.fromLTRB(9, 6, 9, 8),
+          child: DefaultTextStyle.merge(
+            style: const TextStyle(color: Colors.white, height: 1.1),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Semantics(button: true, expanded: expanded, child: InkWell(
+                key: const ValueKey('play-instructions'),
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => setState(() => expanded = !expanded),
+                child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 44),
+                  child: Row(children: [
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Wrap(spacing: 7, runSpacing: 3, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                        Text(widget.version.isEmpty ? 'UMA' : 'UMA ${widget.version}',
+                          textDirection: TextDirection.ltr,
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: .3)),
+                        if (widget.alpha) DecoratedBox(
+                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4)),
+                          child: const Padding(padding: EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                            child: UmaLabel('Prueba cerrada', style: TextStyle(
+                              color: Color(0xff9f0c24), fontSize: 10.5, fontWeight: FontWeight.w700)))),
+                      ]),
+                      const SizedBox(height: 3),
+                      Semantics(header: true, child: UmaLabel(title,
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, height: 1.1))),
+                    ])),
+                    const SizedBox(width: 4),
+                    ConstrainedBox(constraints: const BoxConstraints(maxWidth: 68),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: Colors.white, size: 21),
+                        UmaLabel(expanded ? 'Ver menos' : 'Ver más', textAlign: TextAlign.center,
+                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11)),
+                      ])),
+                  ])),
+              )),
+              if (expanded) Padding(
+                padding: const EdgeInsets.fromLTRB(0, 5, 0, 6),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (widget.alpha) ...[
+                    const UmaLabel('¿Aún no eres tester?', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 3),
+                    const UmaLabel('Acepta la prueba con la cuenta de Google invitada. Después, instala UMA en Google Play.',
+                      style: TextStyle(fontSize: 13, height: 1.35)),
+                    const SizedBox(height: 8),
+                    const UmaLabel('¿Ya eres tester?', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 3),
+                  ],
+                  UmaLabel(widget.alpha ? 'Usa la misma cuenta y pulsa «Actualizar» si aparece. No desinstales UMA.'
+                    : 'Abre Google Play y pulsa «Actualizar» si aparece. No desinstales UMA.',
+                    style: const TextStyle(fontSize: 13, height: 1.35)),
+                ])),
+              const SizedBox(height: 4),
+              if (!widget.alpha) action(context, false)
+              else IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Expanded(flex: 45, child: action(context, true)),
+                const SizedBox(width: 7),
+                Expanded(flex: 55, child: action(context, false)),
+              ])),
+            ]),
+          ),
+        )),
+      ),
+    );
+  }
+}
+
 class _PlayRelease extends StatelessWidget {
   const _PlayRelease({required this.version, required this.alpha, super.key});
   final String version;
@@ -95,6 +212,9 @@ class _PlayRelease extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
     final width = constraints.maxWidth / MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
+    if (constraints.maxWidth < 640) {
+      return _MobilePlay(key: ValueKey((version, alpha)), version: version, alpha: alpha);
+    }
     final wide = width >= (alpha ? 980 : 680);
     final horizontal = alpha && width >= 640;
     const separator = Divider(height: 30, thickness: 1, color: Color(0x52ffffff));
@@ -132,24 +252,29 @@ class _PlayRelease extends StatelessWidget {
 
 class HybridPages extends StatelessWidget {
   final HybridHome home;
-  const HybridPages({super.key,required this.home});
+  final bool? _inBrowser;
+  const HybridPages({super.key,required this.home}) : _inBrowser = null;
+  @visibleForTesting
+  const HybridPages.preview({super.key,required this.home, required bool inBrowser}) : _inBrowser = inBrowser;
   @override Widget build(BuildContext c) {
-    if (home.notice.isEmpty && home.pages.isEmpty) return const SizedBox.shrink();
+    // Also hide stale Play promotions from local cache when launched as an app.
     final release = _releaseFromNotice(home.notice);
+    final hidePlay = !(_inBrowser ?? umaDirectBrowser()) && (release != null || playBanner165(home.notice));
+    if ((home.notice.isEmpty || hidePlay) && home.pages.isEmpty) return const SizedBox.shrink();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (release != null)
+      if (!hidePlay && release != null)
         _PlayRelease(key: const ValueKey('play-update-165'), version: release.version, alpha: release.alpha),
       if (release == null || home.pages.isNotEmpty)
         Padding(padding:const EdgeInsets.only(bottom:12),child:panel(Column(
       crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-        if(release == null && playBanner165(home.notice)) ListTile(
+        if(!hidePlay && release == null && playBanner165(home.notice)) ListTile(
           key:const ValueKey('play-update-165'),contentPadding:EdgeInsets.zero,
           leading:const Icon(Icons.system_update_outlined,color:green),
           title:Text(home.notice,style:const TextStyle(fontWeight:FontWeight.w600)),
           subtitle:const UmaLabel('Abrir Google Play',style:TextStyle(color:green,fontWeight:FontWeight.bold)),
           trailing:const Icon(Icons.open_in_new,size:19,color:green),
           onTap:()=>openLink(c,Uri.parse(installUrl163)),
-        ) else if(release == null && home.notice.isNotEmpty) Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        ) else if(!hidePlay && release == null && home.notice.isNotEmpty) Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
           const Icon(Icons.campaign_outlined,color:green),const SizedBox(width:10),
           Expanded(child:Text(home.notice,style:const TextStyle(fontWeight:FontWeight.w600)))
         ]),

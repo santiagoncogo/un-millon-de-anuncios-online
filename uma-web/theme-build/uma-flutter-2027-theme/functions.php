@@ -3,6 +3,7 @@ defined('ABSPATH') || exit;
 require_once __DIR__.'/profile159.php';
 require_once __DIR__.'/alerts159.php';
 require_once __DIR__.'/seo163.php';
+require_once __DIR__.'/installed-play.php';
 // Presentation only. The existing UMA Flutter plugin remains active for API,
 // Google login, permissions, forms, synchronization and notification logic.
 function uma158_theme_ready(): bool {

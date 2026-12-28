@@ -99,11 +99,11 @@ void main() {
     final join = find.byKey(const ValueKey('play-tester-join'));
     final update = find.byKey(const ValueKey('play-store-update'));
     Future<void> render(HybridHome home, double width,
-        {String lang = 'es', double scale = 1}) async {
+        {String lang = 'es', double scale = 1, bool browser = true}) async {
       t.view.physicalSize = Size(width, 1900);
       await t.pumpWidget(MaterialApp(
         locale: Locale(lang),
-        supportedLocales: const [Locale('es'), Locale('ar')],
+        supportedLocales: const [Locale('es'), Locale('ar'), Locale('fr'), Locale('en'), Locale('pt'), Locale('zh')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: ThemeData(
           fontFamily: 'Roboto',
@@ -120,7 +120,7 @@ void main() {
               key: key,
               child: ColoredBox(color: bg, child: Padding(
                 padding: const EdgeInsets.fromLTRB(14, 14, 14, 2),
-                child: HybridPages(home: home),
+                child: browser ? HybridPages.preview(home: home, inBrowser: true) : HybridPages(home: home),
               )),
             )),
           ),
@@ -132,7 +132,9 @@ void main() {
 
     expect(joinUrl163, 'https://play.google.com/apps/testing/com.unmillondeanuncios.app');
     expect(installUrl163, 'https://play.google.com/store/apps/details?id=com.unmillondeanuncios.app');
-    for (final width in [390, 1200]) {
+    final mobile = find.byKey(const ValueKey('play-mobile-card'));
+    final toggle = find.byKey(const ValueKey('play-instructions'));
+    for (final width in [320, 360, 390, 412, 430, 600, 1200]) {
       await render(_home(_alpha), width.toDouble());
       expect(find.text('UMA 2.0.21'), findsOneWidget);
       expect(find.text('Quiero ser tester'), findsOneWidget);
@@ -140,6 +142,27 @@ void main() {
       expect(t.getRect(join).overlaps(t.getRect(update)), isFalse);
       expect(links.calls, isEmpty);
       await _capture(t, key, '$width');
+      if (width < 640) {
+        final height = t.getSize(mobile).height;
+        // The reference is 106 logical pixels at a 390-wide phone.
+        debugPrint('Mobile card at $width: $height px. Join: ${t.getSize(join)}. Store: ${t.getSize(update)}');
+        expect(height, lessThanOrEqualTo(width >= 390 ? 108 : 135));
+        expect(t.getSize(join).height, greaterThanOrEqualTo(44));
+        expect(t.getSize(update).height, greaterThanOrEqualTo(44));
+        expect(t.getRect(join).center.dy, t.getRect(update).center.dy);
+        await t.tap(toggle);
+        await t.pumpAndSettle();
+        expect(find.textContaining('No desinstales UMA.'), findsOneWidget);
+        expect(find.textContaining('cuenta de Google invitada.'), findsOneWidget);
+        expect(t.getSize(mobile).height, greaterThan(height));
+        if (width == 390) await _capture(t, key, '390-pasos');
+        await t.tap(toggle);
+        await t.pumpAndSettle();
+        expect(t.getSize(mobile).height, height);
+        expect(links.calls, isEmpty);
+      } else {
+        expect(mobile, findsNothing);
+      }
       await t.tap(join);
       await t.pumpAndSettle();
       expect(links.calls, [joinUrl163]);
@@ -159,6 +182,28 @@ void main() {
       nativeAvailable = false;
     }
 
+    for (final lang in ['es','en','fr','pt','zh','ar']) {
+      for (final scale in [1.0,1.5,2.0]) {
+        await render(_home(_alpha), 320, lang: lang, scale: scale);
+        expect(t.getRect(join).overlaps(t.getRect(update)), isFalse);
+        await t.tap(toggle);
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull);
+        await t.tap(toggle);
+        await t.pumpAndSettle();
+      }
+    }
+    for (final text in [_alpha, _public, 'Nueva versión en Google Play', '¿Ya participas en la prueba de UMA? Abre Google Play']) {
+      await render(_home(text, page:true), 390, browser: false);
+      expect(find.byKey(const ValueKey('play-update-165')), findsNothing);
+      expect(find.text(text), findsNothing);
+      expect(find.text('Contacto'), findsOneWidget);
+      await render(_home(text), 390, browser: false);
+      expect(find.byType(FilledButton), findsNothing);
+      expect(t.getSize(find.byType(HybridPages)).height, 0);
+    }
+    await render(_home('Aviso general'), 390, browser: false);
+    expect(find.text('Aviso general'), findsOneWidget);
     await render(_home(_alpha), 390, lang: 'ar', scale: 1.5);
     expect(Directionality.of(t.element(join)), TextDirection.rtl);
     expect(t.getRect(join).overlaps(t.getRect(update)), isFalse);

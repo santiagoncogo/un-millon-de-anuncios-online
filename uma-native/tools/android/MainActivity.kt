@@ -31,8 +31,12 @@ class MainActivity : FlutterFragmentActivity() {
     private val playUpdate by lazy {
         UmaPlayUpdate(this) { !mobile159.covered && !inFlight && permissionResult == null }
     }
+    private var lastResumeRefresh=0L
     override fun onResume() {
         super.onResume()
+        val now=android.os.SystemClock.elapsedRealtime()
+        if(lastResumeRefresh!=0L && now-lastResumeRefresh>60000L) UmaPush.resume(applicationContext)
+        lastResumeRefresh=now
         playUpdate.resume()
     }
     override fun onPause() {
@@ -114,6 +118,8 @@ class MainActivity : FlutterFragmentActivity() {
                 "status" -> result.success(UmaPush.enabled(applicationContext))
                 "diagnostics" -> result.success(UmaPush.diagnostics(applicationContext))
                 "testLocal" -> result.success(UmaPush.localTest(applicationContext))
+                "publicChannel" -> result.success(UmaPush.channelSettings(applicationContext,false))
+                "accountChannel" -> result.success(UmaPush.channelSettings(applicationContext,true))
                 "openSettings" -> result.success(UmaPush.settings(applicationContext))
                 "pair" -> UmaPush.pair(applicationContext) { runOnUiThread { result.success(it) } }
                 "privateOptIn" -> UmaPush.privateOptIn(applicationContext, call.arguments == true) { runOnUiThread { result.success(it) } }

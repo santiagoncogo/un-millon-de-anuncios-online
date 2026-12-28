@@ -34,7 +34,7 @@ final class UmaNotice {
         String url=first(data,"url","href","link");
         if(PLAY.equals(url)||update(field(data,"context"))||update(field(data,"event"))||update(field(data,"type"))||update(field(data,"uma_kind")))return PLAY;
         String post=field(data,"post_id");
-        if(("new_listing".equals(field(data,"type"))||"public".equals(field(data,"kind")))&&post.matches("[1-9][0-9]{0,14}"))return "/anuncios/?id="+post;
+        if(("new_listing".equals(field(data,"type"))||("public".equals(field(data,"kind")) && url.isEmpty()))&&post.matches("[1-9][0-9]{0,14}"))return "/anuncios/?id="+post;
         if(url.length()>512||url.startsWith("//")||url.contains("\\")||SECRET.matcher(url).find())return INBOX;
         try{
             URI uri=URI.create(url);

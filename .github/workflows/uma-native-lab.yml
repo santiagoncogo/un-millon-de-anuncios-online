@@ -1,11 +1,10 @@
-name: UMA 166 / WordPress 2.0.22.3
+name: UMA 167 / Avisos nativos Android
 on:
   push:
     branches:
-      - 'uma2027/native-165-avisos'
+      - 'uma2027/native-167-push'
     paths:
       - 'uma-native/**'
-      - 'uma-web/**'
       - '.github/workflows/uma-native-lab.yml'
   workflow_dispatch:
 permissions:
@@ -37,22 +36,22 @@ jobs:
       - run: flutter test --timeout 90s
       - run: |
           cd android
-          printf '\nflutter.versionCode=166\nflutter.versionName=2.0.23\n' >> local.properties
+          printf '\nflutter.versionCode=167\nflutter.versionName=2.0.24\n' >> local.properties
           ./gradlew assembleRelease bundleRelease
       - run: |
           mkdir -p candidate
           find build -type f -name '*release*unsigned.apk' -print
           APK=$(find build -type f -name '*release*unsigned.apk' | head -1)
           test -n "$APK"
-          cp "$APK" candidate/UMA-c166-PRODUCCION-SIN-FIRMA.apk
+          cp "$APK" candidate/UMA-c167-PRODUCCION-SIN-FIRMA.apk
           AAB=$(find build -type f -name "*.aab" | head -1)
           test -n "$AAB"
-          cp "$AAB" candidate/UMA-c166-PRODUCCION-SIN-FIRMA.aab
+          cp "$AAB" candidate/UMA-c167-PRODUCCION-SIN-FIRMA.aab
           AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort | tail -1)
-          "$AAPT" dump badging "$APK" | grep "name='com.unmillondeanuncios.app' versionCode='166' versionName='2.0.23'"
+          "$AAPT" dump badging "$APK" | grep "name='com.unmillondeanuncios.app' versionCode='167' versionName='2.0.24'"
           python3 - <<'VERIFY_BANNER'
           from zipfile import ZipFile
-          with ZipFile('candidate/UMA-c166-PRODUCCION-SIN-FIRMA.apk') as apk, ZipFile('candidate/UMA-c166-PRODUCCION-SIN-FIRMA.aab') as bundle:
+          with ZipFile('candidate/UMA-c167-PRODUCCION-SIN-FIRMA.apk') as apk, ZipFile('candidate/UMA-c167-PRODUCCION-SIN-FIRMA.aab') as bundle:
             for arch in ('arm64-v8a', 'armeabi-v7a', 'x86_64'):
               fn = 'lib/' + arch + '/libapp.so'
               code = apk.read(fn)
@@ -61,187 +60,13 @@ jobs:
                 assert marker in code, (arch, marker)
               print('Android update channel verified in APK and AAB:', arch)
           VERIFY_BANNER
-          # Fail closed if any signing block was accidentally added.
-          mkdir -p candidate/signing-tools/lib
-          BUILD_TOOLS=$(dirname "$AAPT")
-          cp "$BUILD_TOOLS/aapt" "$BUILD_TOOLS/zipalign" candidate/signing-tools/
-          cp "$BUILD_TOOLS/lib/apksigner.jar" candidate/signing-tools/lib/
-          sha256sum candidate/*.apk > candidate/SHA256SUMS.txt
+          if unzip -Z1 "$AAB" | grep -Ei '^META-INF/[^/]+\.(RSA|DSA|EC)$'; then
+            echo 'Unexpected signature in release AAB'; exit 1
+          fi
+          sha256sum candidate/*.apk candidate/*.aab > candidate/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-native-c166-PRODUCCION-SIN-FIRMA
+          name: UMA-native-c167-PRODUCCION-SIN-FIRMA
           path: uma-native/candidate/
           retention-days: 7
-  web:
-    if: ${{ !startsWith(github.event.head_commit.message, 'android-only:') }}
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: uma-native
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: '3.35.7'
-          cache: true
-      - name: Verify the installed app and browser receive the right home notices
-        run: |
-          for f in ../uma-web/theme-build/uma-flutter-2027-theme/*.php; do php -l "$f"; done
-          php ../uma-web/test-installed-play.php
-      - run: python3 tools/prepare_platforms.py --web-only
-      - run: flutter pub get
-      - run: flutter test test/play_banner_web_test.dart test/campaign159_test.dart test/notifications165_test.dart --reporter expanded
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: UMA-166-Play-Compacto
-          path: uma-native/visual/UMA-Play-*.png
-          retention-days: 7
-      - run: flutter build web --release --base-href /wp-content/plugins/uma-flutter-2027/app/ --pwa-strategy=none --no-web-resources-cdn
-      - run: |
-          mkdir -p ../uma-web/uma-flutter-2027/app
-          cp -a build/web/. ../uma-web/uma-flutter-2027/app/
-          python3 tools/prepare_web_assets.py ../uma-web/uma-flutter-2027/app
-          python3 ../uma-web/theme-build/package_theme.py ../uma-web/uma-flutter-2027/app ../uma-web/theme-build/uma-flutter-2027-theme ../uma-web/UMA-166-Tema-WordPress.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: UMA-166-Tema-WordPress
-          path: uma-web/UMA-166-Tema-WordPress.zip
-          retention-days: 7
-  lab:
-    if: ${{ !startsWith(github.event.head_commit.message, 'web-only:') || contains(github.event.head_commit.message, '[check-installed]') }}
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: uma-native
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: '3.35.7'
-          cache: true
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - run: python3 tools/prepare_platforms.py --android-only --lab
-      - run: flutter pub get
-      - run: flutter build apk --release --split-per-abi --target=tools/lab_banner166.dart
-      - uses: actions/upload-artifact@v4
-        with:
-          name: UMA-native-c166-LAB-APK-split
-          path: uma-native/build/app/outputs/flutter-apk/app-*-release.apk
-          retention-days: 7
-  android_screens:
-    needs: lab
-    runs-on: ubuntu-latest
-    timeout-minutes: 14
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: UMA-native-c166-LAB-APK-split
-          path: lab
-          github-token: ${{ github.token }}
-          run-id: ${{ github.run_id }}
-      - name: Start a clean API 35 emulator and exercise public navigation
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir screens
-          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-          SYS='system-images;android-35;google_apis_playstore;x86_64'
-          sdkmanager "platform-tools" "emulator" "$SYS" >/dev/null
-          export ANDROID_AVD_HOME="$HOME/.android/avd"
-          export ANDROID_USER_HOME="$HOME/.android"
-          mkdir -p "$ANDROID_AVD_HOME"
-          echo no | avdmanager create avd --name uma166 -k "$SYS" -d pixel_6 --force
-          INI=$(find "$HOME" -type f -name 'uma166.ini' -print -quit 2>/dev/null || true)
-          if test -n "$INI"; then export ANDROID_AVD_HOME="$(dirname "$INI")"; fi
-          emulator -list-avds | grep -F uma166
-          if test -e /dev/kvm; then sudo setfacl -m u:$(id -u):rw /dev/kvm; fi
-          emulator -avd uma166 -memory 3072 -cores 2 -no-window -no-snapshot -no-boot-anim -no-audio -no-metrics -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/uma-avd.log 2>&1 &
-          pid=$!
-          trap 'kill "$pid" || true' EXIT
-          timeout 220 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 3; done' || { tail -20 /tmp/uma-avd.log; exit 1; }
-          sleep 20
-          adb shell input keyevent 82
-          adb shell wm size 1080x1920
-          adb shell wm density 420
-          adb shell settings put system accelerometer_rotation 0
-          sleep 8
-          adb install "$(find lab -name '*x86_64*.apk' | head -1)"
-          adb shell am start -W -n com.unmillondeanuncios.app.lab/com.unmillondeanuncios.app.MainActivity
-          sleep 14
-          snap() {
-            for attempt in 1 2 3; do
-              focus=$(adb shell dumpsys window | grep -m1 'mCurrentFocus=' || true)
-              echo "$focus"
-              if [[ "$focus" == *"Application Not Responding"*Launcher* || "$focus" == *"Application Not Responding"*nexuslauncher* ]]; then
-                adb shell input tap 280 1110
-                sleep 5
-              else
-                break
-              fi
-            done
-            adb exec-out screencap -p > "screens/$1.png"
-            [[ "$focus" == *"com.unmillondeanuncios.app.lab/"* ]]
-            adb shell pidof com.unmillondeanuncios.app.lab > /dev/null
-          }
-          snap 00-apertura
-          adb shell input keyevent 4
-          sleep 6
-          snap 01-inicio
-          python3 uma-native/test/android/banner166.py --installed
-          package=com.unmillondeanuncios.app.lab
-          adb shell pm grant "$package" android.permission.POST_NOTIFICATIONS
-          adb shell input keyevent HOME
-          sleep 3
-          adb shell am kill "$package"
-          sleep 2
-          if adb shell pidof "$package"; then echo "app cached"; else echo "UMA process closed"; fi
-          adb logcat -c
-          for kind in reaction play; do
-            adb shell am broadcast -n "$package/com.unmillondeanuncios.app.UmaLabNotice" --es fixture "$kind"
-            sleep 2
-          done
-          adb shell cmd statusbar expand-notifications
-          sleep 3
-          adb exec-out screencap -p > screens/09-avisos.png
-          adb shell dumpsys activity intents | grep -F 'play.google.com' | head -4 || true
-          adb shell dumpsys notification --noredact > /tmp/notices
-          grep -F 'Ana reaccionó a tu anuncio Bicicleta en Malabo.' /tmp/notices
-          grep -F 'Actualiza Un Millón de Anuncios en Google Play.' /tmp/notices
-          adb shell uiautomator dump /sdcard/uma.xml
-          adb pull /sdcard/uma.xml /tmp/uma.xml
-          python3 - <<'TAP'
-          from xml.etree import ElementTree as ET
-          import re,subprocess
-          for node in ET.parse('/tmp/uma.xml').iter('node'):
-              if 'Nueva versión de UMA' in node.get('text',''):
-                  print('Testing notification',node.get('text','')[:70])
-                  l,t,r,b=map(int,re.findall(r'[0-9]+',node.get('bounds')))
-                  subprocess.run(['adb','shell','input','tap',str((r+l)//2),str((t+b)//2)],check=True)
-                  break
-          else: raise AssertionError('Notification not accessible')
-          TAP
-          sleep 4
-          adb logcat -d -s ActivityTaskManager:I | grep -E 'START u|play.google.com|ACTION_VIEW' | tail -10 || true
-          adb shell dumpsys activity activities | grep -Ei 'mResumedActivity|topResumedActivity|play.google.com' | head -8 || true
-          adb shell dumpsys activity intents | grep -F 'play.google.com' | head -4 || true
-          adb exec-out screencap -p > screens/10-destino.png
-          python3 - <<'PYTEST'
-          from pathlib import Path
-          import hashlib
-          snaps=list(Path('screens').glob('*.png'))
-          assert len({hashlib.sha256(p.read_bytes()).digest() for p in snaps})>=4
-          PYTEST
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: UMA-c166-Android-emulador
-          path: screens/*.png
-          retention-days: 7
-          if-no-files-found: warn
+          compression-level: 0

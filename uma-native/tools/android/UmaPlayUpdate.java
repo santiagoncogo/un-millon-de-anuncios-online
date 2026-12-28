@@ -100,13 +100,8 @@ final class UmaPlayUpdate {
             return;
         }
         try {
-            dialog = new AlertDialog.Builder(activity)
-                .setTitle("Nueva versión de UMA")
-                .setMessage("Ya puedes actualizar Un Millón de Anuncios en Google Play.")
-                .setPositiveButton("Actualizar", (d, which) -> openStore())
-                .setNegativeButton("Más tarde", null)
-                .setOnDismissListener(d -> { if (dialog == d) dialog = null; })
-                .show();
+            dialog = new UmaUpdateCard(activity).show(this::openStore,
+                d -> { if (dialog == d) dialog = null; });
             prefs.edit().putInt("code", offered).putLong("shown", now).apply();
         } catch (android.view.WindowManager.BadTokenException ignored) {
             dialog = null;

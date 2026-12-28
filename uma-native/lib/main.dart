@@ -146,7 +146,16 @@ class _ShellState extends State<Shell>{
  final idx=const {'/':0,'/categorias/':1,'/directorios/':2,'/comunidad-whatsapp/':3,'/publicar/':4,'/transporte/':5,'/empleos/':6,'/perfil/':7}.containsKey(path)?const {'/':0,'/categorias/':1,'/directorios/':2,'/comunidad-whatsapp/':3,'/publicar/':4,'/transporte/':5,'/empleos/':6,'/perfil/':7}[path]:null;if(idx!=null){contentNav.currentState?.popUntil((r)=>r.isFirst);select(idx);return;}if(path=='/registro/'||path=='/recuperar-cuenta/'){contentNav.currentState?.popUntil((r)=>r.isFirst);select(7);return;}if(path=='/notificaciones/'){unawaited(showInbox157(context,s,route));return;}if(path=='/video-stock/'){contentNav.currentState?.push(MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:const UmaLabel('Vídeos y Stories')),body:ListView(padding:const EdgeInsets.all(16),children:[ListingGrid(items:s.listings.where((l)=>l.videos.isNotEmpty).toList(),onTap:detail,s:s)]))));return;}if(path=='/anuncios/'){contentNav.currentState?.popUntil((r)=>r.isFirst);query('');return;}if(path=='/inmobiliarias/'){category('12');return;}if(path=='/educacion/'){category('82');return;}if(path=='/tiendas-productos/'){category('');return;}final available=s.allListings.where((l)=>Uri.tryParse(l.url)?.path==path);if(available.isNotEmpty){detail(available.first);return;}if(!permittedRoute(p))return;contentNav.currentState?.push(MaterialPageRoute(builder:(_)=>RouteScreen(s:s,path:p)));}
  void detail(Listing l)=>contentNav.currentState?.push(MaterialPageRoute(builder:(_)=>Detail(s:s,item:l)));
  @override void dispose(){_invitations.dispose();if(isAndroid)detachShare159();_internalRoute=null;if(isAndroid)_noticeBridge.setMethodCallHandler(null);ctrl.dispose();revision.dispose();super.dispose();}
- @override Widget build(BuildContext c){final w=MediaQuery.sizeOf(c).width;final wide=w>=950;if(s.ready&&!didOpen){didOpen=true;if(isAndroid)WidgetsBinding.instance.addPostFrameCallback((_){unawaited(openNotice());unawaited(receiveShare159(this));});final p=initialUmaRoute();if(p!='/'&&permittedRoute(p)){WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)route(p);});}}if(isAndroid&&s.ready&&!_permissionShown){_permissionShown=true;WidgetsBinding.instance.addPostFrameCallback((_)async{try{if(mounted&&s.prefs.getBool('uma.permissions.151')!=true){await permissions(context);await s.prefs.setBool('uma.permissions.151',true);}}catch(_){}});}return Directionality(textDirection:TextDirection.ltr,child:Scaffold(key:key,
+ @override Widget build(BuildContext c){final w=MediaQuery.sizeOf(c).width;final wide=w>=950;if(s.ready&&!didOpen){didOpen=true;if(isAndroid)WidgetsBinding.instance.addPostFrameCallback((_){unawaited(openNotice());unawaited(receiveShare159(this));});final p=initialUmaRoute();if(p!='/'&&permittedRoute(p)){WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)route(p);});}}if(isAndroid&&s.ready&&!_permissionShown){_permissionShown=true;WidgetsBinding.instance.addPostFrameCallback((_)async{try{if(mounted&&s.prefs.getBool('uma.permissions.151')!=true){await permissions(context);await s.prefs.setBool('uma.permissions.151',true);
+      await s.prefs.setBool('uma.push.invite.167',true);
+    } else if(mounted && s.prefs.getBool('uma.push.invite.167') != true) {
+      // Older releases asked for Android permission but never subscribed to publications.
+      final info=await _noticeBridge.invokeMapMethod<String,dynamic>('diagnostics')??{};
+      if(mounted && info['choiceMade']==false && info['permission']==true){
+        await permissions(context,publicOnly:true);
+      }
+      await s.prefs.setBool('uma.push.invite.167',true);
+    }}catch(_){}});}return Directionality(textDirection:TextDirection.ltr,child:Scaffold(key:key,
  drawer:Directionality(textDirection:Directionality.of(c),child:Drawer(width:MediaQuery.sizeOf(c).width>=740?380:304,child:SafeArea(child:ListView(padding:const EdgeInsets.all(10),children:[
  InkWell(onTap:(){key.currentState?.closeDrawer();select(0);},child:IgnorePointer(child:assetPicture('assets/logo.webp',height:48))),gap(5),for(final i in const [0,1,2,5,3,6,4,7])ListTile(dense:true,visualDensity:VisualDensity.compact,minVerticalPadding:3,selectedTileColor:mint,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12)),leading:i==3?const WhatsAppMark():Icon(primary[i].icon,color:green),title:UmaLabel(primary[i].label),selected:i==active,onTap:(){key.currentState?.closeDrawer();select(i);}),const Divider(),ListTile(leading:const WhatsAppMark(),title:const UmaLabel('Contáctanos por WhatsApp'),onTap:(){key.currentState?.closeDrawer();showWhatsApp(context);}),
  ListTile(dense:true,visualDensity:VisualDensity.compact,leading:const Icon(Icons.more_horiz),title:const UmaLabel('Más opciones'),onTap:(){key.currentState?.closeDrawer();menu();}),
@@ -1152,10 +1161,10 @@ class _PublicPushSettingsState extends State<PublicPushSettings> with WidgetsBin
    }catch(_){if(mounted)setState(()=>message='No se pudo configurar este teléfono.');}
    finally{if(mounted)setState(()=>busy=false);}
  }
- Future<void> toggle()async{if(busy)return;setState(()=>busy=true);
+ Future<void> toggle({bool retry=false})async{if(busy)return;setState(()=>busy=true);
   try{
-   if(!enabled){final granted=await const MethodChannel('uma/permissions').invokeMethod<bool>('notifications')??false;if(!granted){if(mounted)setState(()=>message='Permiso de notificaciones no concedido.');return;}}
-   final wasEnabled=enabled;
+   if(!enabled||retry){final granted=await const MethodChannel('uma/permissions').invokeMethod<bool>('notifications')??false;if(!granted){if(mounted)setState(()=>message='Permiso de notificaciones no concedido.');return;}}
+   final wasEnabled=enabled&&!retry;
    final ok=await channel.invokeMethod<bool>(wasEnabled?'disable':'enable')??false;
    await load();
    if(mounted)setState((){pairCode='';message=ok?(wasEnabled?'Avisos públicos desactivados.':'Registro de avisos confirmado por el servidor.'):'No se confirmó el cambio. Comprueba los permisos, el canal y la conexión.';});
@@ -1185,7 +1194,18 @@ class _PublicPushSettingsState extends State<PublicPushSettings> with WidgetsBin
    const Divider(),
   ],
   const UmaLabel('Nuevas publicaciones públicas'),
-  gap(8),FilledButton.icon(onPressed:busy?null:toggle,icon:Icon(enabled?Icons.notifications_off_outlined:Icons.notifications_active_outlined),label:UmaLabel(busy?'Configurando…':enabled?'Desactivar avisos públicos':'Activar avisos públicos')),
+  gap(8),FilledButton.icon(onPressed:busy?null:()=>toggle(),icon:Icon(enabled?Icons.notifications_off_outlined:Icons.notifications_active_outlined),label:UmaLabel(busy?'Configurando…':enabled?'Desactivar avisos públicos':'Activar avisos públicos')),
+  if(enabled && (diagnostics['pending']==true || diagnostics['registered']==0)) ...[
+    const UmaLabel('Falta confirmar la conexión con el servidor. UMA volverá a intentarlo cuando haya red.'),
+    OutlinedButton.icon(onPressed:busy?null:()=>toggle(retry:true),icon:const Icon(Icons.refresh),label:const UmaLabel('Reintentar el registro')),
+  ],
+  if(diagnostics['high']==false || (diagnostics['privateEnabled']==true && diagnostics['privateHigh']==false)) ...[
+    gap(8), const UmaLabel('Para ver el aviso arriba de la pantalla, activa las ventanas emergentes en el canal de Android.'),
+    if(diagnostics['high']==false)
+      TextButton(onPressed:busy?null:()=>action('publicChannel'),child:const UmaLabel('Ajustar publicaciones')),
+    if(diagnostics['privateEnabled']==true && diagnostics['privateHigh']==false)
+      TextButton(onPressed:busy?null:()=>action('accountChannel'),child:const UmaLabel('Ajustar avisos de cuenta')),
+  ],
   gap(8),UmaLabel('Permiso Android: '+(diagnostics['permission']==true?'Permitido':'Sin permiso')),
   UmaLabel('Canal de avisos: '+(diagnostics['channel']==true?'Habilitado':'Bloqueado o pendiente')),
   UmaLabel('Último registro confirmado: '+dateLabel(diagnostics['registered'])),
@@ -1204,19 +1224,29 @@ class DirectoryDetail extends StatelessWidget{
  final Obj item;const DirectoryDetail({super.key,required this.item});
  @override Widget build(BuildContext c)=>Scaffold(appBar:AppBar(title:Text(clean(item['name']))),body:ListView(padding:const EdgeInsets.all(16),children:[if(validSite(txt(item['image'])))Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:560),child:AspectRatio(aspectRatio:1,child:SharpPhoto(url:txt(item['image']))))),gap(),heading(clean(item['name'])),gap(),Text(clean(item['description'])),gap(),for(final k in [('category','Sector'),('city','Ciudad'),('zone','Zona'),('address','Dirección'),('phone','Teléfono'),('email','Correo')])if(clean(item[k.$1]).isNotEmpty)ListTile(title:UmaLabel(k.$2),subtitle:SelectableText(clean(item[k.$1])),leading:const Icon(Icons.info_outline,color:green)),gap(),if(RegExp(r'^\+?[0-9 ()-]{6,24}$').hasMatch(txt(item['phone'])))FilledButton.icon(onPressed:()=>openLink(c,Uri(scheme:'tel',path:txt(item['phone']))),icon:const Icon(Icons.call),label:const UmaLabel('Llamar')),if(txt(item['email']).contains('@'))OutlinedButton(onPressed:()=>openLink(c,Uri(scheme:'mailto',path:txt(item['email']))),child:const UmaLabel('Enviar correo'))]));
 }
-Future<void> permissions(BuildContext context)async{
+Future<void> permissions(BuildContext context,{bool publicOnly=false})async{
+ String status='';
+ Future<bool> activatePublic()async{
+   final granted=await const MethodChannel('uma/permissions').invokeMethod<bool>('notifications')??false;
+   if(!granted)return false;
+   final linked=await const MethodChannel('uma/push').invokeMethod<bool>('enable')
+       .timeout(const Duration(seconds:6),onTimeout:()=>false)??false;
+   status=linked?'Ya estás suscrito a las nuevas publicaciones.':
+       'El registro sigue sin confirmar. Revisa la campana y los ajustes de Android.';
+   return true;
+ }
  final steps=<({String title,String explanation,IconData icon,Future<bool> Function() request})>[
-  if(isAndroid)(title:'Notificaciones',explanation:'Recibe avisos con su descripción. En la campana puedes activar por separado los avisos de tu cuenta y las publicaciones públicas.',icon:Icons.notifications_active_outlined,request:()async=>await const MethodChannel('uma/permissions').invokeMethod<bool>('notifications')??false),
-  (title:'Ubicación',explanation:'Encuentra transporte y anuncios cerca de ti. Comparte tu ubicación solo cuando utilices esta función.',icon:Icons.location_on_outlined,request:()async{final p=await Geolocator.requestPermission();return p==LocationPermission.always||p==LocationPermission.whileInUse;}),
-  if(isAndroid)(title:'Cámara',explanation:'Toma fotos de los productos o servicios que quieras publicar. Puedes elegir imágenes existentes sin conceder acceso a la cámara.',icon:Icons.camera_alt_outlined,request:()async=>await const MethodChannel('uma/permissions').invokeMethod<bool>('camera')??false),
+  if(isAndroid)(title:'Nuevas publicaciones',explanation:'Recibe un aviso de UMA cuando se publique un anuncio, incluso con la aplicación cerrada. Los avisos privados se activan por separado en la campana.',icon:Icons.notifications_active_outlined,request:activatePublic),
+  if(!publicOnly)(title:'Ubicación',explanation:'Encuentra transporte y anuncios cerca de ti. Comparte tu ubicación solo cuando utilices esta función.',icon:Icons.location_on_outlined,request:()async{final p=await Geolocator.requestPermission();return p==LocationPermission.always||p==LocationPermission.whileInUse;}),
+  if(isAndroid&&!publicOnly)(title:'Cámara',explanation:'Toma fotos de los productos o servicios que quieras publicar. Puedes elegir imágenes existentes sin conceder acceso a la cámara.',icon:Icons.camera_alt_outlined,request:()async=>await const MethodChannel('uma/permissions').invokeMethod<bool>('camera')??false),
  ];
  var i=0;var requesting=false;var result='';
  await showDialog<void>(context:context,barrierDismissible:false,builder:(c)=>StatefulBuilder(builder:(c,setLocal){
   final step=steps[i];
-  void next(){if(i+1>=steps.length){Navigator.pop(c);return;}setLocal((){i++;result='';});}
-  return AlertDialog(scrollable:true,title:UmaLabel('Prepara UMA · ${i+1}/${steps.length}'),content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+  void next(){status='';if(i+1>=steps.length){Navigator.pop(c);return;}setLocal((){i++;result='';});}
+  return AlertDialog(scrollable:true,title:UmaLabel(publicOnly?'Avisos de UMA':'Prepara UMA · ${i+1}/${steps.length}'),content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
    Center(child:assetPicture('assets/logo.webp',height:50,fit:BoxFit.contain)),gap(15),Container(height:118,decoration:BoxDecoration(color:mint,borderRadius:BorderRadius.circular(24)),child:Icon(step.icon,size:76,color:green)),gap(14),UmaLabel(step.title,style:const TextStyle(fontSize:23,fontWeight:FontWeight.w800)),gap(8),UmaLabel(step.explanation),gap(8),const UmaLabel('Este permiso es opcional. Puedes cambiarlo después en los ajustes del dispositivo.'),if(result.isNotEmpty)...[gap(8),UmaLabel(result,style:const TextStyle(color:green,fontWeight:FontWeight.w700))],if(requesting)const LinearProgressIndicator()
-  ]),actions:[TextButton(onPressed:requesting?null:next,child:UmaLabel(result.isEmpty?'Omitir':'Continuar')),FilledButton(onPressed:requesting?null:()async{if(result.isNotEmpty){next();return;}setLocal(()=>requesting=true);bool granted=false;try{granted=await step.request();}catch(_){}if(!c.mounted)return;setLocal((){requesting=false;result=granted?'Permiso concedido.':'Permiso no concedido. Puedes continuar.';});},child:UmaLabel(result.isEmpty?'Permitir':'Siguiente'))]);
+  ]),actions:[TextButton(onPressed:requesting?null:next,child:UmaLabel(result.isEmpty?'Omitir':'Continuar')),FilledButton(onPressed:requesting?null:()async{if(result.isNotEmpty){next();return;}setLocal(()=>requesting=true);bool granted=false;try{granted=await step.request();}catch(_){}if(!c.mounted)return;setLocal((){requesting=false;result=status.isNotEmpty?status:granted?'Permiso concedido.':'Permiso no concedido. Puedes continuar.';});},child:UmaLabel(result.isEmpty?(i==0&&isAndroid?'Activar avisos públicos':'Permitir'):(publicOnly?'Listo':'Siguiente')))]);
  }));
 }
 

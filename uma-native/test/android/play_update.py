@@ -99,6 +99,15 @@ with tempfile.TemporaryDirectory() as tmp:
     package = 'com.unmillondeanuncios.app'
     (root / package.replace('.','/')).mkdir(parents=True, exist_ok=True)
     (root / package.replace('.','/') / source.name).write_text(source.read_text())
+    type_file(root, package, 'UmaUpdateCard','''
+      import android.app.AlertDialog;
+      class UmaUpdateCard {
+        private final android.app.Activity a;
+        UmaUpdateCard(android.app.Activity activity){a=activity;}
+        AlertDialog show(Runnable play,AlertDialog.Dismiss closed){
+          return new AlertDialog.Builder(a).setPositiveButton("Google Play",(d,id)->play.run()).setOnDismissListener(closed).show();
+        }
+      }''')
     type_file(root, package, 'PlayTest','''
       import android.app.Activity; import android.app.AlertDialog; import android.os.*;
       import com.google.android.play.core.appupdate.AppUpdateManagerFactory;

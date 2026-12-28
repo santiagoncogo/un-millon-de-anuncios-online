@@ -35,6 +35,8 @@ class NoticeTest {
     String origin="https://unmillondeanuncios.online";
     eq(new UmaNotice(Map.of("url",origin+"/anuncios/?id=42")).target,origin+"/anuncios/?id=42");
     for(String bad:List.of("javascript:alert(1)",play+"fake","https://play.google.com:8000/","//evil","/perfil/?token=example","http://unmillondeanuncios.online/fake",origin+"@example.com",origin+":9001",origin+"/x?key=1","/x?code=333","/".repeat(513)))eq(new UmaNotice(Map.of("url",bad)).target,UmaNotice.INBOX);
+    eq(new UmaNotice(Map.of("kind","public","type","directory","post_id","409","url","/directorios/")).target,"/directorios/");
+    eq(new UmaNotice(Map.of("kind","public","type","new_listing","post_id","12","url","/")).target,"/anuncios/?id=12");
     System.out.println(n+" Android notification routing and text checks passed");
   }
 }''')
@@ -49,3 +51,13 @@ for text in ('setContentTitle(item.title)','setContentText(item.body)','BigTextS
     assert text in native,text
 assert 'Abre UMA para' not in native
 print('Android icon, privacy and channel integration contracts verified')
+
+for marker in ('NotificationManager.IMPORTANCE_HIGH','Notification.PRIORITY_HIGH','uma-live/v1/receipt','uma_ack','registration_pending','JobInfo.NETWORK_TYPE_ANY','privateEnabled(c)','channelSettings'):
+    assert marker in native,marker
+card=(tools/'UmaUpdateCard.java').read_text()
+for marker in ('R.mipmap.ic_launcher','getApplicationIcon("com.android.vending")','Actualizar en Google Play','Más tarde','ScrollView'):
+    assert marker in card,marker
+main=(root/'lib/main.dart').read_text()
+assert "invokeMethod<bool>('enable')" in main
+assert "info['choiceMade']==false && info['permission']==true" in main
+print('Notification permission, registration, receipt and Play UI contracts verified')

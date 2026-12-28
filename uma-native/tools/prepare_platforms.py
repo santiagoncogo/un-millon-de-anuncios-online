@@ -34,6 +34,7 @@ if (root/'android').exists() and not o.windows_only:
  service=ET.SubElement(app,'service',{f'{{{ns}}}name':'com.unmillondeanuncios.app.UmaMessagingService',f'{{{ns}}}exported':'false'})
  event=ET.SubElement(service,'intent-filter')
  ET.SubElement(event,'action',{f'{{{ns}}}name':'com.google.firebase.MESSAGING_EVENT'})
+ ET.SubElement(app,'service',{f'{{{ns}}}name':'com.unmillondeanuncios.app.UmaRegistrationJob',f'{{{ns}}}permission':'android.permission.BIND_JOB_SERVICE',f'{{{ns}}}exported':'true'})
  if o.lab:
   ET.SubElement(app,'receiver',{f'{{{ns}}}name':'com.unmillondeanuncios.app.UmaLabNotice',f'{{{ns}}}exported':'true'})
  if not o.lab:
@@ -74,6 +75,7 @@ if (root/'android').exists() and not o.windows_only:
  if o.lab:shutil.copyfile(root/'tools/android/UmaLabNotice.kt',sources[0].parent/'UmaLabNotice.kt')
  java_src=root/'android/app/src/main/java/com/unmillondeanuncios/app'
  java_src.mkdir(parents=True,exist_ok=True)
+ shutil.copyfile(root/'tools/android/UmaUpdateCard.java',java_src/'UmaUpdateCard.java')
  shutil.copyfile(root/'tools/android/UmaNotice.java',java_src/'UmaNotice.java')
  shutil.copyfile(root/'tools/android/UmaPlayUpdate.java',java_src/'UmaPlayUpdate.java')
 

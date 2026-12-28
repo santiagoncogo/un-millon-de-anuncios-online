@@ -9,7 +9,7 @@ with tempfile.TemporaryDirectory() as tmp:
  html=theme/'app/index.html';s=html.read_text()
  s=re.sub(r'<base href="[^"]*">','<base href="/wp-content/themes/uma-flutter-2027-theme/app/">',s)
  s=s.replace("const staticRoot = '/wp-content/plugins/uma-flutter-2027/app/';", "const staticRoot = '/wp-content/themes/uma-flutter-2027-theme/app/';")
- s=re.sub(r'flutter_bootstrap\.js(?:\?v=[a-zA-Z0-9]+)?','flutter_bootstrap.js?v=165r1',s)
+ s=re.sub(r'flutter_bootstrap\.js(?:\?v=[a-zA-Z0-9]+)?','flutter_bootstrap.js?v=165r2',s)
  html.write_text(s)
  manifest=theme/'app/manifest.json';data=json.loads(manifest.read_text());data.update(start_url='/',scope='/',id='/wp-content/plugins/uma-flutter-2027/app/');manifest.write_text(json.dumps(data,ensure_ascii=False))
  # CanvasKit is used by this build; retain compiled resources required by it.

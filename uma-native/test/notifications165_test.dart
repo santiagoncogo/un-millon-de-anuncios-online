@@ -1,8 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:uma_native/account.dart';
-import 'package:uma_native/main.dart' show noticeTarget157;
+import 'package:uma_native/main.dart' show noticeTarget157, playBanner165;
 
 void main() {
+  test('El aviso de la portada abre Google Play solo si anuncia una versión',(){
+    expect(playBanner165('UMA 2.0.22 ya está en la prueba cerrada de Google Play. Pulsa Actualizar.'),isTrue);
+    expect(playBanner165('¿Ya participas en la prueba de UMA? Abre Google Play y pulsa «Actualizar».'),isTrue);
+    expect(playBanner165('Actualiza tu perfil de usuario.'),isFalse);
+    expect(playBanner165('Horario de atención'),isFalse);
+  });
   const play = 'https://play.google.com/store/apps/details?id=com.unmillondeanuncios.app';
   const reaction = <String, dynamic>{
     'id': 'n-12',

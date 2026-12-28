@@ -61,6 +61,31 @@ jobs:
           name: UMA-native-c165-PRODUCCION-SIN-FIRMA
           path: uma-native/candidate/
           retention-days: 7
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: uma-native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.35.7'
+          cache: true
+      - run: python3 tools/prepare_platforms.py --web-only
+      - run: flutter pub get
+      - run: flutter build web --release --base-href /wp-content/plugins/uma-flutter-2027/app/ --pwa-strategy=none --no-web-resources-cdn
+      - run: |
+          mkdir -p ../uma-web/uma-flutter-2027/app
+          cp -a build/web/. ../uma-web/uma-flutter-2027/app/
+          python3 tools/prepare_web_assets.py ../uma-web/uma-flutter-2027/app
+          python3 ../uma-web/theme-build/package_theme.py ../uma-web/uma-flutter-2027/app ../uma-web/theme-build/uma-flutter-2027-theme ../uma-web/UMA-165-Tema-WordPress.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UMA-165-Tema-WordPress
+          path: uma-web/UMA-165-Tema-WordPress.zip
+          retention-days: 7
   lab:
     if: ${{ !startsWith(github.event.head_commit.message, 'web-only:') }}
     runs-on: ubuntu-latest
@@ -103,7 +128,7 @@ jobs:
           set -euo pipefail
           mkdir screens
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-          SYS='system-images;android-35;google_apis;x86_64'
+          SYS='system-images;android-35;google_apis_playstore;x86_64'
           sdkmanager "platform-tools" "emulator" "$SYS" >/dev/null
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           export ANDROID_USER_HOME="$HOME/.android"
@@ -160,6 +185,7 @@ jobs:
           adb shell cmd statusbar expand-notifications
           sleep 3
           adb exec-out screencap -p > screens/09-avisos.png
+          adb shell dumpsys activity intents | grep -F 'play.google.com' | head -4 || true
           adb shell dumpsys notification --noredact > /tmp/notices
           grep -F 'Ana reaccionó a tu anuncio Bicicleta en Malabo.' /tmp/notices
           grep -F 'Actualiza Un Millón de Anuncios en Google Play.' /tmp/notices

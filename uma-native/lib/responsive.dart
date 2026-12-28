@@ -160,7 +160,8 @@ class HomeViewport162 extends InheritedWidget {
  // Reserve top and bottom padding of the page. On very short windows prefer
  // scrolling to reducing the text and controls below usable dimensions.
  final usable=(viewport-24).clamp(0.0,780.0).toDouble();
- final panel=populated?(usable*.296).clamp(100.0,200.0).toDouble():0.0;
+ final panelLimit=(usable-controls-12-212).clamp(100.0,200.0).toDouble();
+ final panel=populated?(usable*.296).clamp(100.0,panelLimit).toDouble():0.0;
  final free=usable-controls-(populated?panel+12:0);
  final cap=((width-12)*.335).clamp(212.0,480.0).toDouble();
  return (side:free.clamp(212.0,cap).toDouble(),panel:panel);

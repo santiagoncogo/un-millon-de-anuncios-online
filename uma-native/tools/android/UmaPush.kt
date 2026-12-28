@@ -250,7 +250,8 @@ object UmaPush {
             val key=digest(item.id)
             val old=prefs(c).getString("recent_account","").orEmpty().split(',').filter { it.isNotEmpty() }
             if(personal && key in old && c.packageName==original)return "duplicate"
-            val id=key.take(7).toInt(16) + if(personal) 0x10000000 else 0x20000000
+            val isPlay=item.target==UmaNotice.PLAY
+            val id=if(isPlay) 165 else key.take(7).toInt(16) + if(personal) 0x10000000 else 0x20000000
             val intent = if (item.target==UmaNotice.PLAY) {
                 // The system opens the listing without a notification trampoline or a running Flutter engine.
                 val store=Intent(Intent.ACTION_VIEW,android.net.Uri.parse(UmaNotice.PLAY)).setPackage("com.android.vending")
@@ -266,6 +267,9 @@ object UmaPush {
                 .setColor(0xff007325.toInt()).setContentTitle(item.title).setContentIntent(pending)
                 .setVisibility(if(personal) Notification.VISIBILITY_PRIVATE else Notification.VISIBILITY_PUBLIC)
                 .setAutoCancel(true).setOnlyAlertOnce(!test)
+            // A tap on Android's automatic summary can open the launcher instead of the store.
+            // Keep a single, independently actionable update, replacing any older Play version.
+            if(isPlay)builder.setGroup("uma.play.updates").setOnlyAlertOnce(false)
             if(item.body.isNotBlank())builder.setContentText(item.body).setStyle(Notification.BigTextStyle().bigText(item.body))
             manager(c).notify(if(personal)"uma.account" else "uma.public",id,builder.build())
             if(personal)prefs(c).edit().putString("recent_account",(listOf(key)+old.take(99)).joinToString(",")).apply()

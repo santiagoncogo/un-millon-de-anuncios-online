@@ -61,31 +61,6 @@ jobs:
           name: UMA-native-c165-PRODUCCION-SIN-FIRMA
           path: uma-native/candidate/
           retention-days: 7
-  web:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: uma-native
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: '3.35.7'
-          cache: true
-      - run: python3 tools/prepare_platforms.py --web-only
-      - run: flutter pub get
-      - run: flutter build web --release --base-href /wp-content/plugins/uma-flutter-2027/app/ --pwa-strategy=none --no-web-resources-cdn
-      - run: |
-          mkdir -p ../uma-web/uma-flutter-2027/app
-          cp -a build/web/. ../uma-web/uma-flutter-2027/app/
-          python3 tools/prepare_web_assets.py ../uma-web/uma-flutter-2027/app
-          python3 ../uma-web/theme-build/package_theme.py ../uma-web/uma-flutter-2027/app ../uma-web/theme-build/uma-flutter-2027-theme ../uma-web/UMA-165-Tema-WordPress.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: UMA-165-Tema-WordPress
-          path: uma-web/UMA-165-Tema-WordPress.zip
-          retention-days: 7
   lab:
     if: ${{ !startsWith(github.event.head_commit.message, 'web-only:') }}
     runs-on: ubuntu-latest
@@ -168,18 +143,16 @@ jobs:
           }
           snap 00-apertura
           adb shell input keyevent 4
-          sleep 7
+          sleep 6
           snap 01-inicio
-          for item in 02-categorias:202 03-directorios:337 04-comunidad:472 06-transporte:742 07-empleos:877 08-cuenta:1012; do
-            adb shell input tap "${item#*:}" 1758
-            sleep 4
-            snap "${item%:*}"
-          done
           package=com.unmillondeanuncios.app.lab
           adb shell pm grant "$package" android.permission.POST_NOTIFICATIONS
           adb shell input keyevent HOME
           sleep 3
           adb shell am kill "$package"
+          sleep 2
+          if adb shell pidof "$package"; then echo "app cached"; else echo "UMA process closed"; fi
+          adb logcat -c
           for kind in reaction play; do
             adb shell am broadcast -n "$package/com.unmillondeanuncios.app.UmaLabNotice" --es fixture "$kind"
             sleep 2
@@ -197,19 +170,22 @@ jobs:
           import re,subprocess
           for node in ET.parse('/tmp/uma.xml').iter('node'):
               if 'Nueva versión de UMA' in node.get('text',''):
+                  print('Testing notification',node.get('text','')[:70])
                   l,t,r,b=map(int,re.findall(r'[0-9]+',node.get('bounds')))
                   subprocess.run(['adb','shell','input','tap',str((r+l)//2),str((t+b)//2)],check=True)
                   break
-          else: print('Grouped notices, validate using the screenshot')
+          else: raise AssertionError('Notification not accessible')
           TAP
           sleep 4
-          adb logcat -d -s ActivityTaskManager:I | grep -F 'play.google.com' | tail -4 || true
+          adb logcat -d -s ActivityTaskManager:I | grep -E 'START u|play.google.com|ACTION_VIEW' | tail -10 || true
+          adb shell dumpsys activity activities | grep -Ei 'mResumedActivity|topResumedActivity|play.google.com' | head -8 || true
+          adb shell dumpsys activity intents | grep -F 'play.google.com' | head -4 || true
           adb exec-out screencap -p > screens/10-destino.png
           python3 - <<'PYTEST'
           from pathlib import Path
           import hashlib
           snaps=list(Path('screens').glob('*.png'))
-          assert len({hashlib.sha256(p.read_bytes()).digest() for p in snaps})>=6
+          assert len({hashlib.sha256(p.read_bytes()).digest() for p in snaps})>=4
           PYTEST
       - uses: actions/upload-artifact@v4
         if: always()

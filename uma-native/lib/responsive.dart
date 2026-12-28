@@ -361,18 +361,55 @@ class _Rotator extends StatefulWidget{
  @override State<_Rotator> createState()=>_RotatorState();
 }
 class _RotatorState extends State<_Rotator>{
- final pg=PageController();Timer? timer;bool held=false,hover=false;int i=0;
+ final pg=PageController(keepPage:false);
+ final _buffer=CarouselBuffer159();
+ Timer? timer;
+ bool held=false,hover=false;
+ int i=0;
  int get pages=>(widget.items.length/widget.count).ceil();
- void go(int n){if(pg.hasClients&&pages>1)pg.animateToPage(n%pages,duration:const Duration(milliseconds:280),curve:Curves.easeOut);}
- void restart(){timer?.cancel();if(pages<2)return;timer=Timer.periodic(Duration(seconds:widget.interval),(_){
- if(!mounted||widget.s.background||held||hover||!TickerMode.of(context)||MediaQuery.disableAnimationsOf(context)||!pg.hasClients||pg.position.isScrollingNotifier.value)return;
- go(i+1);});}
- @override void initState(){super.initState();restart();}
- @override void didUpdateWidget(_Rotator old){super.didUpdateWidget(old);if(old.count!=widget.count||old.items.length!=widget.items.length){i=0;WidgetsBinding.instance.addPostFrameCallback((_){if(mounted&&pg.hasClients)pg.jumpToPage(0);});restart();}}
- @override void dispose(){timer?.cancel();pg.dispose();super.dispose();}
+ void go(int n){if(pages>1)_moveSlide(pg,i,n%pages,context);}
+ Future<bool> _prepare(int page)async{
+   final items=widget.items.skip(page*widget.count).take(widget.count);
+   final ready=await Future.wait([for(final x in items)
+     _stagePicture(context,txt(x['image']),_SlideKind.campaign)]);
+   // One unavailable asset must not hide the other campaigns in the row.
+   return ready.any((ok)=>ok);
+ }
+ void _warm(){
+   if(mounted&&!widget.s.background&&TickerMode.of(context)&&!MediaQuery.disableAnimationsOf(context)){
+     _buffer.stage(i,pages,_prepare);
+   }
+ }
+ void restart(){
+   timer?.cancel();
+   if(pages<2)return;
+   timer=Timer.periodic(Duration(seconds:widget.interval),(_){
+     if(!mounted||widget.s.background||held||hover||!TickerMode.of(context)||
+        MediaQuery.disableAnimationsOf(context)||!pg.hasClients||pg.position.isScrollingNotifier.value)return;
+     final next=_buffer.advance(i,pages,_prepare);
+     if(next!=null)go(next);
+   });
+ }
+ @override void initState(){
+   super.initState();restart();
+   WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)_warm();});
+ }
+ @override void didUpdateWidget(_Rotator old){
+   super.didUpdateWidget(old);
+   if(old.count!=widget.count||old.interval!=widget.interval||
+     !listEquals(old.items.map((x)=>(x['image'],x['path'])).toList(),
+                 widget.items.map((x)=>(x['image'],x['path'])).toList())){
+     i=0;_buffer.clear();
+     WidgetsBinding.instance.addPostFrameCallback((_){
+       if(mounted&&pg.hasClients){pg.jumpToPage(0);_warm();}
+     });
+     restart();
+   }
+ }
+ @override void dispose(){timer?.cancel();_buffer.clear();pg.dispose();super.dispose();}
  @override Widget build(BuildContext c)=>MouseRegion(onEnter:(_)=>hover=true,onExit:(_){hover=false;restart();},child:Listener(onPointerDown:(_)=>held=true,onPointerUp:(_){held=false;restart();},onPointerCancel:(_)=>held=false,child:Column(children:[
- AspectRatio(aspectRatio:widget.square?widget.count.toDouble():3.0,child:PageView.builder(controller:pg,itemCount:pages,onPageChanged:(n)=>setState(()=>i=n),itemBuilder:(c,n)=>Row(mainAxisAlignment:MainAxisAlignment.center,children:[
- for(final x in widget.items.skip(n*widget.count).take(widget.count))Flexible(fit:FlexFit.loose,child:AspectRatio(aspectRatio:widget.square?1:3,child:Padding(padding:const EdgeInsets.all(2),child:ClipRRect(borderRadius:BorderRadius.circular(9),child:InkWell(onTap:permittedRoute(txt(x['path']))?()=>widget.route(txt(x['path'])):null,child:IgnorePointer(child:artCard159(x)))))))
+ AspectRatio(aspectRatio:widget.square?widget.count.toDouble():3.0,child:PageView.builder(controller:pg,itemCount:pages,onPageChanged:(n){setState(()=>i=n);_warm();},itemBuilder:(c,n)=>Row(mainAxisAlignment:MainAxisAlignment.center,children:[
+ for(final x in widget.items.skip(n*widget.count).take(widget.count))Flexible(fit:FlexFit.loose,child:AspectRatio(aspectRatio:widget.square?1:3,child:Padding(padding:const EdgeInsets.all(2),child:ClipRRect(borderRadius:BorderRadius.circular(9),child:InkWell(key:ValueKey((txt(x['image']),txt(x['path']))),onTap:permittedRoute(txt(x['path']))?()=>widget.route(txt(x['path'])):null,child:IgnorePointer(child:artCard159(x)))))))
  ]))),
  if(pages>1)SizedBox(height:30,child:Row(mainAxisAlignment:MainAxisAlignment.center,children:[
  IconButton(tooltip:umaLocalize(c,'Anterior'),padding:EdgeInsets.zero,onPressed:()=>go(i-1),icon:const Icon(Icons.chevron_left,size:20)),

@@ -27,6 +27,7 @@ part 'mobility.dart';
 part 'inbox157.dart';
 part 'android159.dart';
 part 'campaign159.dart';
+part 'carousel159.dart';
 
 const green=Color(0xff08703e), navy=Color(0xff102e4c), bg=Color(0xfff1f6f2);
 const mint=Color(0xffe4f3e8);
@@ -306,6 +307,136 @@ Widget assetPicture(String path,{double? height,double? width,BoxFit fit=BoxFit.
 Widget listingImage(Listing x,{int width=450,String? url}){final u=url??(x.images.isNotEmpty?x.imageUrl(x.images.first):'');if(!validSite(u))return const ColoredBox(color:Color(0xffe3eee7),child:Center(child:Icon(Icons.image_outlined,color:green,size:36)));if(kIsWeb)return browserPicture(u,fit:BoxFit.cover,label:x.title);return CachedNetworkImage(imageUrl:u,fit:BoxFit.cover,memCacheWidth:width,maxWidthDiskCache:900,placeholder:(_,__)=>const ColoredBox(color:Color(0xffe3eee7)),errorWidget:(_,__,___)=>const Center(child:Icon(Icons.image_not_supported_outlined,color:green)));}
 String favoriteAction159(bool saved) => saved ? 'Quitar de favoritos' : 'Guardar favorito';
 class ListingGrid extends StatelessWidget{final List<Listing> items;final void Function(Listing) onTap;final UmaStore s;const ListingGrid({super.key,required this.items,required this.onTap,required this.s});@override Widget build(BuildContext c){if(items.isEmpty)return empty(s.loading?'Cargando anuncios…':s.online?'No hay anuncios que coincidan.':'No hay anuncios guardados. Conéctate y actualiza.');return LayoutBuilder(builder:(c,co)=>GridView.builder(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),itemCount:items.length,gridDelegate:SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:co.maxWidth>1000?(co.maxWidth/255).floor().clamp(4,10).toInt():co.maxWidth>800?4:co.maxWidth>600?3:2,mainAxisExtent:350,crossAxisSpacing:10,mainAxisSpacing:10),itemBuilder:(c,i){final x=items[i];return Card(elevation:0,margin:EdgeInsets.zero,clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>onTap(x),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[SizedBox(height:136,width:double.infinity,child:Stack(fit:StackFit.expand,children:[listingImage(x),if(!x.transportService)Positioned(top:5,right:5,child:IconButton.filledTonal(tooltip:umaLocalize(c,favoriteAction159(s.favorites.contains(x.id))),onPressed:()=>s.favorite(x.id),icon:Icon(s.favorites.contains(x.id)?Icons.favorite:Icons.favorite_border,color:green)))])),Expanded(child:Padding(padding:const EdgeInsets.all(10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[UmaLabel(x.price,style:const TextStyle(color:green,fontWeight:FontWeight.w800,fontSize:15),maxLines:1,overflow:TextOverflow.ellipsis),gap(3),Text(x.title,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.w700)),gap(4),Text(x.excerpt.isNotEmpty?x.excerpt:x.description,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:12)),const Spacer(),Text(x.city.isEmpty?'Ubicación no indicada':x.city,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:12,color:green)),Text(clean(x.author['name']),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11)),Text(txt(x.raw['published_at']??x.raw['created_at']).split('T').first,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11))])))])));}));}}
+/// Account membership is optimistic. The total belongs to the public listing,
+/// not to the account ledger, so never count the user's ids or add a local delta.
+class FavoriteTotal159 extends StatefulWidget {
+  final UmaStore store;
+  final Listing listing;
+  const FavoriteTotal159({super.key, required this.store, required this.listing});
+
+  @override
+  State<FavoriteTotal159> createState() => _FavoriteTotal159State();
+}
+
+class _FavoriteTotal159State extends State<FavoriteTotal159> {
+  (String, int)? _session;
+  bool _selected = false, _dirty = false;
+  int _version = 0;
+  int? _total;
+  Timer? _retry;
+
+  static int? _parse(dynamic raw) {
+    final value = txt(raw);
+    if (!RegExp(r'^\d{1,15}$').hasMatch(value)) return null;
+    return int.tryParse(value);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.store.addListener(_observe);
+    _observe();
+  }
+
+  @override
+  void didUpdateWidget(FavoriteTotal159 oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.store != widget.store || oldWidget.listing.id != widget.listing.id) {
+      oldWidget.store.removeListener(_observe);
+      _invalidate();
+      _session = null;
+      _total = null;
+      widget.store.addListener(_observe);
+      _observe();
+    }
+  }
+
+  void _invalidate() {
+    _version++;
+    _retry?.cancel();
+    _retry = null;
+  }
+
+  @override
+  void dispose() {
+    widget.store.removeListener(_observe);
+    _invalidate();
+    super.dispose();
+  }
+
+  void _observe() {
+    final s = widget.store;
+    final account = s.account;
+    final owner = stringOf(account.profile['id']);
+    final id = widget.listing.id;
+    if (widget.listing.transportService || !account.favoritesKnown || !FavoriteLedger.validId(id) ||
+        !FavoriteLedger.validId(owner)) {
+      _invalidate();
+      _session = null;
+      _dirty = false;
+      return;
+    }
+    final current = (owner, account.sessionRevision);
+    final selected = account.remoteFavorites.contains(id);
+    if (current != _session) {
+      _invalidate();
+      _session = current;
+      // A restored operation may already be visible when opening the listing.
+      _dirty = account.favoritePending > 0;
+    } else if (selected != _selected) {
+      _invalidate();
+      _dirty = true;
+    }
+    _selected = selected;
+    // Both an accepted operation and a revision conflict drain the queue.
+    // Either outcome requires a fresh server value, with no optimistic math.
+    if (!_dirty || account.favoritePending != 0 || !s.online || s.background) return;
+    _dirty = false;
+    unawaited(_read(_version, current, id));
+  }
+
+  Future<void> _read(int version, (String, int) session, String id, {bool retry = true}) async {
+    final s = widget.store;
+    bool valid() => mounted && version == _version &&
+        s.account.sameSession(session.$2, session.$1) && s.account.favoritesKnown;
+    if (!valid()) return;
+    if (s.background || !s.online || s.account.favoritePending > 0) {
+      _dirty = true;
+      return;
+    }
+    final before = _total ?? _parse(widget.listing.raw['favorites']);
+    try {
+      final response = await s.api.get('/wp-json/uma/v1/listings/$id',
+          query: {'_uma_refresh': DateTime.now().millisecondsSinceEpoch.toString()});
+      if (!valid()) return;
+      final listing = Listing(obj(response['data']));
+      if (listing.id != id || !listing.live || listing.transportService) return;
+      final next = _parse(listing.raw['favorites']);
+      if (next == null) return;
+      if (_total != next) setState(() => _total = next);
+      if (next != before) return;
+    } catch (_) {
+      // Preserve the last confirmed total if the endpoint is unavailable.
+    }
+    // A cache or aggregate update can trail an acknowledgement. Retry once,
+    // without repeating a write or polling unrelated store changes.
+    if (retry && valid()) {
+      _retry = Timer(const Duration(seconds: 2),
+          () => unawaited(_read(version, session, id, retry: false)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final total = _total ?? _parse(widget.listing.raw['favorites']);
+    if (total == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 7),
+      child: Text('${umaLocalize(context, 'Favoritos')}: $total'),
+    );
+  }
+}
+
 class Detail extends StatefulWidget{
  final UmaStore s;final Listing item;const Detail({super.key,required this.s,required this.item});
  @override State<Detail> createState()=>_DetailState();
@@ -355,7 +486,8 @@ class _DetailState extends State<Detail>{
      if(phone.length>=6)SelectableText('${umaLocalize(c,'Teléfono')}: $phone'),if(RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email))SelectableText('${umaLocalize(c,'Correo')}: $email'),
      gap(10),Wrap(spacing:8,runSpacing:8,children:[if(phone.length>=6)FilledButton.icon(onPressed:()=>openLink(c,Uri(scheme:'tel',path:phone)),icon:const Icon(Icons.call),label:const UmaLabel('Llamar')),if(wa.length>=6)FilledButton.icon(onPressed:()=>openLink(c,Uri.https('wa.me','/$wa',{'text':'Hola. Me interesa tu anuncio: ${x.title}\n${x.url}'})),icon:const Icon(Icons.chat),label:const UmaLabel('Enviar mensaje por WhatsApp')),if(RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email))FilledButton.icon(onPressed:()=>openLink(c,Uri(scheme:'mailto',path:email,queryParameters:{'subject':x.title})),icon:const Icon(Icons.email_outlined),label:const UmaLabel('Enviar correo'))]) ])),
     gap(),panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[heading('Información del anuncio'),gap(8),
-     for(final row in [('Categoría',x.category),('Subcategoría',clean(x.raw['subcategory_name'])),if(showLocation)('Ubicación',[x.city,x.country,clean(x.location['region']),clean(x.location['address'])].where((a)=>a.isNotEmpty).toSet().join(' · ')),('Publicado',txt(x.raw['created_at']).isEmpty?txt(x.raw['published_at']??x.raw['published_relative']):'${txt(x.raw['created_at']).replaceFirst('T',' ').split('+').first} · ${txt(x.raw['published_relative'])}'),('Publicado por',clean(x.author['name'])),('Estado',clean(x.raw['condition'])),('Tipo de anuncio',clean(x.raw['ad_type'])),('Visitas',txt(x.raw['views'])),('Favoritos',txt(x.raw['favorites']))])if(row.$2.isNotEmpty)Padding(padding:const EdgeInsets.only(bottom:7),child:Text('${umaLocalize(c,row.$1)}: ${row.$2}')),
+     for(final row in [('Categoría',x.category),('Subcategoría',clean(x.raw['subcategory_name'])),if(showLocation)('Ubicación',[x.city,x.country,clean(x.location['region']),clean(x.location['address'])].where((a)=>a.isNotEmpty).toSet().join(' · ')),('Publicado',txt(x.raw['created_at']).isEmpty?txt(x.raw['published_at']??x.raw['published_relative']):'${txt(x.raw['created_at']).replaceFirst('T',' ').split('+').first} · ${txt(x.raw['published_relative'])}'),('Publicado por',clean(x.author['name'])),('Estado',clean(x.raw['condition'])),('Tipo de anuncio',clean(x.raw['ad_type'])),('Visitas',txt(x.raw['views']))])if(row.$2.isNotEmpty)Padding(padding:const EdgeInsets.only(bottom:7),child:Text('${umaLocalize(c,row.$1)}: ${row.$2}')),
+     FavoriteTotal159(key: ValueKey((x.id, serial)), store: s, listing: x),
 
     ])),
     gap(),Wrap(spacing:8,runSpacing:8,children:[if(!x.transportService)FilledButton.icon(onPressed:()=>s.favorite(x.id),icon:Icon(s.favorites.contains(x.id)?Icons.favorite:Icons.favorite_border),label:UmaLabel(favoriteAction159(s.favorites.contains(x.id)))),OutlinedButton.icon(onPressed:()=>share(c,x.url),icon:const Icon(Icons.share),label:const UmaLabel('Compartir')),OutlinedButton.icon(onPressed:()async{await Clipboard.setData(ClipboardData(text:x.url));if(c.mounted)ScaffoldMessenger.of(c).showSnackBar(const SnackBar(content:UmaLabel('Enlace copiado')));},icon:const Icon(Icons.copy),label:const UmaLabel('Copiar enlace'))]),
@@ -745,13 +877,55 @@ class AdvertisingStrip extends StatefulWidget{
  @override State<AdvertisingStrip> createState()=>_AdvertisingStripState();
 }
 class _AdvertisingStripState extends State<AdvertisingStrip>{
- int i=0;Timer? timer;
- @override void initState(){super.initState();timer=Timer.periodic(const Duration(seconds:7),(_){if(mounted&&TickerMode.of(context)&&!MediaQuery.disableAnimationsOf(context))setState(()=>i++);});}
- @override void dispose(){timer?.cancel();super.dispose();}
+ int i=0;
+ Timer? timer;
+ bool held=false,hover=false;
+ String _catalog='';
+ final _buffer=CarouselBuffer159();
+ String _signature(List<Obj> ads)=>jsonEncode([for(final ad in ads)[ad['image'],ad['link']]]);
+ Future<bool> _prepare(int index) {
+   final ads=widget.s.activeAds;
+   if(index>=ads.length || _signature(ads)!=_catalog)return Future.value(false);
+   return _stagePicture(context,txt(ads[index]['image']),_SlideKind.banner);
+ }
+ void _stage(){
+   if(!mounted)return;
+   final ads=widget.s.activeAds;
+   if(ads.length>1&&TickerMode.of(context)&&!MediaQuery.disableAnimationsOf(context)){
+     _buffer.stage(i,ads.length,_prepare);
+   }
+ }
+ @override void initState(){
+   super.initState();
+   timer=Timer.periodic(const Duration(seconds:7),(_){
+     if(!mounted||widget.s.background||!TickerMode.of(context))return;
+     final ads=widget.s.activeAds;
+     // Expired campaigns must disappear even when auto-rotation is paused.
+     if(_signature(ads)!=_catalog){setState((){});return;}
+     if(ads.length<2||held||hover||MediaQuery.disableAnimationsOf(context))return;
+     final next=_buffer.advance(i,ads.length,_prepare);
+     if(next==null)return;
+     setState(()=>i=next);
+     _stage();
+   });
+ }
+ @override void dispose(){timer?.cancel();_buffer.clear();super.dispose();}
  @override Widget build(BuildContext c)=>LayoutBuilder(builder:(c,co){
-  final ads=widget.s.activeAds,ad=ads.isEmpty?null:ads[i%ads.length];final link=txt(ad?['link']);final url=Uri.tryParse(link);final route=validSite(link)&&url!=null?url.path+(url.hasQuery?'?${url.query}':''):link;
+  final ads=widget.s.activeAds;
+  final key=_signature(ads);
+  if(key!=_catalog){
+    _catalog=key;i=0;_buffer.clear();
+    WidgetsBinding.instance.addPostFrameCallback((_){if(mounted&&key==_catalog)_stage();});
+  }
+  final ad=ads.isEmpty?null:ads[i];final link=txt(ad?['link']);final url=Uri.tryParse(link);final route=validSite(link)&&url!=null?url.path+(url.hasQuery?'?${url.query}':''):link;
   final allowed=permittedRoute(route);final height=(co.maxWidth/7.2).clamp(52.0,104.0).toDouble();
-  return Material(color:mint,child:Container(key:const ValueKey('static-ad-slot'),height:height,width:double.infinity,alignment:Alignment.center,child:ad==null?InkWell(onTap:()=>widget.onTap('/planes-publicacion/'),child:const Row(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(Icons.campaign_outlined,color:green,size:18),SizedBox(width:7),Flexible(child:UmaLabel('Espacio publicitario · Contratar',style:TextStyle(color:green,fontSize:12,fontWeight:FontWeight.w700),maxLines:2))])):InkWell(onTap:allowed?()=>widget.onTap(route):null,child:Semantics(label:'Publicidad: ${txt(ad['title'])}',image:true,child:kIsWeb?browserPicture(txt(ad['image']),height:height,width:double.infinity,label:txt(ad['title'])):CachedNetworkImage(imageUrl:txt(ad['image']),width:double.infinity,height:height,fit:BoxFit.contain,maxWidthDiskCache:1200,memCacheWidth:1200,placeholder:(_,__)=>const Center(child:UmaLabel('Publicidad')),errorWidget:(_,__,___)=>Center(child:Text(txt(ad['title']))))))));
+  return Material(color:mint,child:Container(key:const ValueKey('static-ad-slot'),height:height,width:double.infinity,alignment:Alignment.center,child:ad==null?InkWell(onTap:()=>widget.onTap('/planes-publicacion/'),child:const Row(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(Icons.campaign_outlined,color:green,size:18),SizedBox(width:7),Flexible(child:UmaLabel('Espacio publicitario · Contratar',style:TextStyle(color:green,fontSize:12,fontWeight:FontWeight.w700),maxLines:2))])):MouseRegion(
+    onEnter:(_)=>hover=true,onExit:(_)=>hover=false,
+    child:Listener(onPointerDown:(_)=>held=true,onPointerUp:(_)=>held=false,onPointerCancel:(_)=>held=false,
+      child:InkWell(key:ValueKey((txt(ad['image']),route)),onTap:allowed?()=>widget.onTap(route):null,
+        child:Semantics(label:'Publicidad: ${txt(ad['title'])}',image:true,
+          child:_slidePicture(txt(ad['image']),_SlideKind.banner,label:txt(ad['title']))))))));
+
  });
 }
 class PublicMetrics extends StatelessWidget{
@@ -787,12 +961,54 @@ class LatestCarousel extends StatefulWidget{
  @override State<LatestCarousel> createState()=>_LatestCarouselState();
 }
 class _LatestCarouselState extends State<LatestCarousel>{
- final pages=PageController();int current=0;Timer? timer;bool paused=false,hover=false,held=false;
- @override void initState(){super.initState();WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)_warm(0);});timer=Timer.periodic(const Duration(seconds:8),(_){if(mounted&&!paused&&!hover&&!held&&(WidgetsBinding.instance.lifecycleState==null||WidgetsBinding.instance.lifecycleState==AppLifecycleState.resumed)&&pages.hasClients&&!pages.position.isScrollingNotifier.value&&widget.items.length>1&&TickerMode.of(context)&&!MediaQuery.disableAnimationsOf(context)){go((current+1)%widget.items.length);}});}
- @override void dispose(){timer?.cancel();pages.dispose();super.dispose();}
- void _warm(int index){final items=widget.items;if(items.length<2)return;final item=items[(index+1)%items.length];if(item.images.isEmpty)return;final url=item.imageUrl(item.images.first);if(kIsWeb){prefetchBrowserPicture(url);}else if(mounted){unawaited(precacheImage(CachedNetworkImageProvider(url),context,onError:(_,__){}));}}
- @override void didUpdateWidget(covariant LatestCarousel old){super.didUpdateWidget(old);if(old.items.map((e)=>e.id).join(',')!=widget.items.map((e)=>e.id).join(',')){current=0;WidgetsBinding.instance.addPostFrameCallback((_) {if(mounted&&pages.hasClients){pages.jumpToPage(0);_warm(0);}});}}
- void go(int i){if(pages.hasClients)pages.animateToPage(i,duration:const Duration(milliseconds:280),curve:Curves.easeOut);}
+ final pages=PageController(keepPage:false);
+ final _buffer=CarouselBuffer159();
+ int current=0;
+ Timer? timer;
+ bool paused=false,hover=false,held=false;
+ String _source(Listing item){
+   final images=item.images;
+   return images.isEmpty?'':item.imageUrl(images.first);
+ }
+ Future<bool> _prepare(int index){
+   final source=_source(widget.items[index]);
+   if(source.isEmpty)return Future.value(true);
+   return _stagePicture(context,source,_SlideKind.listing);
+ }
+ void _warm(int index){
+   if(mounted&&!paused&&TickerMode.of(context)&&!MediaQuery.disableAnimationsOf(context)){
+     _buffer.stage(index,widget.items.length,_prepare);
+   }
+ }
+ @override void initState(){
+   super.initState();
+   WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)_warm(0);});
+   timer=Timer.periodic(const Duration(seconds:8),(_){
+     final lifecycle=WidgetsBinding.instance.lifecycleState;
+     if(!mounted||paused||hover||held||(lifecycle!=null&&lifecycle!=AppLifecycleState.resumed)||
+       !pages.hasClients||pages.position.isScrollingNotifier.value||widget.items.length<2||
+       !TickerMode.of(context)||MediaQuery.disableAnimationsOf(context))return;
+     final next=_buffer.advance(current,widget.items.length,_prepare);
+     if(next!=null)go(next);
+   });
+ }
+ @override void dispose(){timer?.cancel();_buffer.clear();pages.dispose();super.dispose();}
+ @override void didUpdateWidget(covariant LatestCarousel old){
+   super.didUpdateWidget(old);
+   if(!listEquals(old.items.map((x)=>x.id).toList(),widget.items.map((x)=>x.id).toList())){
+     current=0;_buffer.clear();
+     WidgetsBinding.instance.addPostFrameCallback((_){
+       if(mounted&&pages.hasClients){pages.jumpToPage(0);_warm(0);}
+     });
+   }else if(widget.items.length>1){
+     final next=(current+1)%widget.items.length;
+     if(_source(old.items[next])!=_source(widget.items[next])){
+       _buffer.clear();
+       WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)_warm(current);});
+     }
+   }
+ }
+ void go(int i)=>_moveSlide(pages,current,i,context);
  @override Widget build(BuildContext c){
   final items=widget.items;if(items.isEmpty)return const SizedBox.shrink();
 
@@ -802,8 +1018,8 @@ class _LatestCarouselState extends State<LatestCarousel>{
    return SizedBox(height:co.hasBoundedHeight?co.maxHeight:(co.maxWidth*.95).clamp(344.0,460.0).toDouble(),child:MouseRegion(onEnter:(_)=>hover=true,onExit:(_)=>hover=false,child:Listener(onPointerDown:(_)=>held=true,onPointerUp:(_)=>held=false,onPointerCancel:(_)=>held=false,child:Card(margin:EdgeInsets.zero,elevation:0,clipBehavior:Clip.antiAlias,child:Stack(fit:StackFit.expand,children:[
     PageView.builder(controller:pages,itemCount:items.length,onPageChanged:(i){setState(()=>current=i);_warm(i);},itemBuilder:(c,i){
      final x=items[i];final loc=[x.city,x.country].where((n)=>n.isNotEmpty).join(' · ');
-     return InkWell(onTap:()=>widget.detail(x),child:Stack(fit:StackFit.expand,children:[
-      IgnorePointer(child:x.images.isEmpty?listingImage(x):SharpPhoto(url:x.imageUrl(x.images.first))),
+     return InkWell(key:ValueKey(x.id),onTap:()=>widget.detail(x),child:Stack(fit:StackFit.expand,children:[
+      IgnorePointer(child:_slidePicture(_source(x),_SlideKind.listing,label:x.title)),
       const DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Color(0x66001c31),Colors.transparent,Color(0xcb00192b),Color(0xfa00192b)],stops:[0,.28,.77,1]))),
       Positioned(left:16,right:16,bottom:46,top:52,child:Align(alignment:Alignment.bottomLeft,child:FittedBox(fit:BoxFit.scaleDown,child:SizedBox(width:co.maxWidth-32,child:DefaultTextStyle(style:const TextStyle(color:Colors.white,fontSize:14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
        Container(padding:const EdgeInsets.symmetric(vertical:4,horizontal:10),decoration:BoxDecoration(color:green,borderRadius:BorderRadius.circular(7)),child:UmaLabel(x.price,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:16))),
@@ -815,7 +1031,7 @@ class _LatestCarouselState extends State<LatestCarousel>{
     }),
     Positioned(left:14,right:10,top:3,child:Row(children:[
      Flexible(child:Container(decoration:BoxDecoration(color:Colors.black54,borderRadius:BorderRadius.circular(20)),padding:const EdgeInsets.symmetric(horizontal:12,vertical:5),child:const UmaLabel('Últimas publicaciones',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(color:Colors.white,fontWeight:FontWeight.w700)))),
-     if(items.length>1)IconButton(tooltip:umaLocalize(c,paused?'Reanudar':'Pausar'),onPressed:()=>setState(()=>paused=!paused),icon:Icon(paused?Icons.play_circle:Icons.pause_circle,color:Colors.white))
+     if(items.length>1)IconButton(tooltip:umaLocalize(c,paused?'Reanudar':'Pausar'),onPressed:(){setState(()=>paused=!paused);if(!paused)_warm(current);},icon:Icon(paused?Icons.play_circle:Icons.pause_circle,color:Colors.white))
     ])),
     if(items.length>1)Positioned(bottom:0,left:4,right:4,child:Row(children:[
      IconButton(tooltip:umaLocalize(c,'Publicación anterior'),onPressed:()=>go((index-1)%items.length),icon:const Icon(Icons.chevron_left,color:Colors.white)),

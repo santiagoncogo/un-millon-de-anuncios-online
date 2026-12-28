@@ -23,7 +23,7 @@ List<Obj> homeArt159(List<Obj> remote) {
 }
 Widget artCard159(Obj x){
  final src=txt(x['image']);
- final photo=assetPicture(src,fit:src.startsWith('assets/spot159-')?BoxFit.cover:BoxFit.contain,semanticLabel:txt(x['title']));
+ final photo=_slidePicture(src,_SlideKind.campaign,label:txt(x['title']));
  if(!src.startsWith('assets/spot159-'))return photo;
  return LayoutBuilder(builder:(c,box){
    final u=box.maxWidth;

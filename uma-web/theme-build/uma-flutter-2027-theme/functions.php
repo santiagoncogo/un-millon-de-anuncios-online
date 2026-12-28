@@ -51,3 +51,4 @@ add_action('template_redirect',static function(){
 },-2);
 
 require_once __DIR__.'/link159.php';
+require_once __DIR__.'/campaigns159.php';

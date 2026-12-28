@@ -178,8 +178,9 @@ class _DirectoryEditorState extends State<_DirectoryEditor>{
     final regionCode=regions.keys.where((k)=>regions[k]==values['region']).firstOrNull;
     final towns=cities['$country-$regionCode'];
     return SingleChildScrollView(padding:const EdgeInsets.all(14),child:Center(
-      child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:770),child:AbsorbPointer(absorbing:busy,
+      child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:1240),child:AbsorbPointer(absorbing:busy,
         child:Form(key:form,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          const PromoTile158(label:'Crear mi directorio',scene:'directories',icon:Icons.storefront_outlined,height:130,description:'Presenta tu negocio y tus servicios a nuevos clientes.'),gap(12),
           section('Tu negocio',[
             choice('type','Tipo de directorio',types,type,(v)=>setState((){
               if(type!=v)values.removeWhere((k,_)=>k.startsWith('specific_'));
@@ -207,13 +208,13 @@ class _DirectoryEditorState extends State<_DirectoryEditor>{
             ]),
             KeyedSubtree(key:ValueKey('city-$regionCode-${towns is List&&towns.contains(values['city'])?values['city']:''}'),
               child:field('city','Ciudad o localidad',mandatory:true)),
-            field('zone','Barrio o zona'),field('address','Dirección',limit:350),
+            _fields157([field('zone','Barrio o zona'),field('address','Dirección',limit:350)]),
             field('google_maps_url','Enlace de Google Maps',kind:'url',limit:700),
             field('services','Otros servicios',lines:3,limit:1500),
           ]),
           section('Datos de contacto',[
-            field('contact_name','Persona de contacto'),field('email','Correo electrónico',kind:'email',limit:254),
-            field('phone','Teléfono',kind:'tel',limit:40),field('whatsapp','WhatsApp',kind:'tel',limit:40),
+            _fields157([field('contact_name','Persona de contacto'),field('email','Correo electrónico',kind:'email',limit:254),
+            field('phone','Teléfono',kind:'tel',limit:40),field('whatsapp','WhatsApp',kind:'tel',limit:40)]),
             field('website','Página web',kind:'url',limit:700),
           ]),
           section('Características del negocio',[for(final f in objs(schemas[type]))specific(f)]),

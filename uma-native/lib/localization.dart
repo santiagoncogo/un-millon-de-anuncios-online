@@ -22,6 +22,15 @@ String umaTranslate(String lang, String source) {
   final subcategories=RegExp(r'^Todas las subcategorías (\(\d+\))$').firstMatch(source);
   if(subcategories!=null)return '${_umaLabels['todas las subcategorías']![index]} ${subcategories.group(1)}';
   String tr(String value)=>_umaLabels[value.trim().toLowerCase()]?[index]??value;
+  // Translate only the UMA ribbon label. Keep listing titles, phone numbers
+  // and email addresses unchanged, including their punctuation.
+  final separator=source.indexOf(' · ');
+  if(separator>0){
+    final label=source.substring(0,separator);
+    if(const {'Destacado','Malabo','Bata','España','Gerencia','Comercial','Finanzas'}.contains(label)){
+      return tr(label)+source.substring(separator);
+    }
+  }
   final split=source.indexOf(': ');
   if(split>0){
     final left=source.substring(0,split);
@@ -84,6 +93,78 @@ class UmaLabel extends StatelessWidget {
 
 
 const _umaLabels=<String,List<String>>{
+  "fotografías": ["Photos", "Photos", "Fotografias", "照片", "صور"],
+  "anuncio compartido": ["Annonce partagée", "Shared listing", "Anúncio partilhado", "已分享的广告", "الإعلان المُشارَك"],
+  "compartir en uma": ["Partager sur UMA", "Share to UMA", "Partilhar na UMA", "分享到 UMA", "مشاركة على UMA"],
+  "conservar anterior": ["Garder l’ancien", "Keep previous draft", "Manter anterior", "保留原草稿", "الاحتفاظ بالمسودة السابقة"],
+  "hay otro anuncio guardado en este dispositivo. si continúas, se reemplazará por este anuncio.": ["Une autre annonce est enregistrée sur cet appareil. Si tu continues, cette annonce la remplacera.", "Another listing is saved on this device. If you continue, this listing will replace it.", "Há outro anúncio guardado neste dispositivo. Se continuares, este anúncio vai substituí-lo.", "设备中已有另一条广告草稿。继续操作会将其替换为这条广告。", "هناك إعلان آخر محفوظ على هذا الجهاز. إذا تابعت، فسيحلّ هذا الإعلان محلّه."],
+  "no se pudo importar. comparte texto o hasta cinco fotos jpg, png o webp, de 8 mb cada una y 16 mb en total.": ["Échec de l’importation. Partage du texte ou cinq photos JPG, PNG ou WebP au maximum, de 8 Mo chacune et 16 Mo au total.", "Import failed. Share text or up to five JPG, PNG or WebP photos, up to 8 MB each and 16 MB in total.", "A importação falhou. Partilha texto ou até cinco fotos JPG, PNG ou WebP, com até 8 MB por foto e 16 MB no total.", "导入失败。请分享文字或最多五张 JPG、PNG 或 WebP 照片，每张不超过 8 MB，总计不超过 16 MB。", "تعذّر الاستيراد. شارك نصًا أو خمس صور على الأكثر بصيغة JPG أو PNG أو WebP، بحد أقصى 8 ميغابايت للصورة و16 ميغابايت إجمالًا."],
+  "para transporte, comparte un texto de hasta 2500 caracteres.": ["Pour le transport, partage un texte de 2 500 caractères maximum.", "For transport, share up to 2,500 characters.", "Para transportes, partilha um texto com até 2500 caracteres.", "交通服务文本最多可输入 2500 个字符。", "لقسم النقل، شارك نصًا لا يتجاوز 2500 حرف."],
+  "reemplazar": ["Remplacer", "Replace", "Substituir", "替换", "استبدال"],
+  "se abrirá un formulario para revisar los datos. nada se publica automáticamente.": ["Un formulaire s’ouvrira pour vérifier les informations. Rien ne sera publié automatiquement.", "A form will open for you to review the details. Nothing is posted automatically.", "Será aberto um formulário para rever os dados. Nada é publicado automaticamente.", "将打开表单供你查看信息。内容不会自动发布。", "ستفتح استمارة لمراجعة البيانات. لن يُنشر أي شيء تلقائيًا."],
+  "transporte utiliza solo la primera imagen.": ["Le transport n’utilise que la première image.", "Transport uses only the first image.", "O transporte usa apenas a primeira imagem.", "交通服务仅使用第一张图片。", "يستخدم قسم النقل الصورة الأولى فقط."],
+  "¿reemplazar el borrador guardado?": ["Remplacer le brouillon enregistré ?", "Replace the saved draft?", "Substituir o rascunho guardado?", "替换已保存的草稿？", "هل تريد استبدال المسودة المحفوظة؟"],
+  "añade el enlace de tu canal de whatsapp.": ["Ajoute le lien de ta chaîne WhatsApp.", "Add your WhatsApp channel link.", "Adiciona a ligação do teu canal de WhatsApp.", "添加你的 WhatsApp 频道链接。", "أضف رابط قناتك على واتساب."],
+  "comparte el enlace de invitación de tu grupo.": ["Partage le lien d’invitation de ton groupe.", "Share the invitation link for your group.", "Partilha a ligação de convite do teu grupo.", "分享你的群组邀请链接。", "شارك رابط الدعوة إلى مجموعتك."],
+  "¿quieres probar uma en android?": ["Envie d’essayer UMA sur Android ?", "Try UMA on Android?", "Queres testar a UMA no Android?", "想在 Android 上试用 UMA 吗？", "هل تود تجربة UMA على أندرويد؟"],
+  "más tarde": ["Plus tard", "Later", "Mais tarde", "稍后", "لاحقًا"],
+  "no volver a mostrar": ["Ne plus afficher", "Don’t show again", "Não mostrar novamente", "不再显示", "عدم الإظهار مجددًا"],
+  "ya participo": ["Je participe déjà", "I’m already a tester", "Já participo", "我已参加", "أنا مشارك بالفعل"],
+  "usa tu cuenta de google para participar. si la prueba requiere invitación, necesitarás una cuenta autorizada. después podrás instalar o actualizar uma en google play.": ["Utilise ton compte Google pour participer. Si le test se fait sur invitation, il te faut un compte autorisé. Tu pourras ensuite installer ou mettre à jour UMA sur Google Play.", "Use your Google account to join. If the test is invitation-only, you’ll need an authorized account. Then you can install or update UMA on Google Play.", "Usa a tua conta Google para participar. Se o teste exigir um convite, precisarás de uma conta autorizada. Depois poderás instalar ou atualizar a UMA no Google Play.", "使用 Google 账号参加测试。如果测试仅限受邀用户参加，需要使用已获授权的账号。之后即可在 Google Play 上安装或更新 UMA。", "استخدم حساب Google للمشاركة. إذا كان الاختبار يتطلب دعوة، فستحتاج إلى حساب معتمد. يمكنك بعدها تثبيت UMA أو تحديثه من Google Play."],
+  "avisos en el navegador": ["Notifications du navigateur", "Browser notifications", "Notificações no navegador", "浏览器通知", "إشعارات المتصفح"],
+  "leídas": ["Lues", "Read", "Lidas", "已读", "مقروءة"],
+  "no leídas": ["Non lues", "Unread", "Não lidas", "未读", "غير مقروءة"],
+  "moderacion": ["Modération", "Moderation", "Moderação", "审核", "الإشراف"],
+  "comparte tu canal con nuevos usuarios.": ["Fais découvrir ta chaîne à d’autres utilisateurs.", "Share your channel with new users.", "Partilha o teu canal com novos utilizadores.", "向新用户推荐你的频道。", "شارك قناتك مع مستخدمين جدد."],
+  "promociona una comunidad temática.": ["Fais connaître ta communauté thématique.", "Promote a community built around a shared interest.", "Divulga uma comunidade temática.", "推广兴趣社群。", "روّج لمجتمع يهتم بموضوع معين."],
+  "vincular canal": ["Associer une chaîne", "Link channel", "Associar canal", "关联频道", "ربط قناة"],
+  "vincular grupo": ["Associer un groupe", "Link group", "Associar grupo", "关联群组", "ربط مجموعة"],
+  "gps de transporte en directo": ["Position des véhicules en direct", "Live vehicle GPS", "Localização dos veículos em tempo real", "车辆实时定位", "تتبّع المركبات مباشرة"],
+  "malabo · bata · españa": ["Malabo · Bata · Espagne", "Malabo · Bata · Spain", "Malabo · Bata · Espanha", "马拉博 · 巴塔 · 西班牙", "مالابو · باتا · إسبانيا"],
+  "estamos ubicados en malabo, guinea ecuatorial": ["Nous sommes à Malabo, en Guinée équatoriale", "We’re based in Malabo, Equatorial Guinea", "Estamos em Malabo, Guiné Equatorial", "我们位于赤道几内亚马拉博", "مقرنا في مالابو، غينيا الاستوائية"],
+  "malabo": ["Malabo", "Malabo", "Malabo", "马拉博", "مالابو"],
+  "bata": ["Bata", "Bata", "Bata", "巴塔", "باتا"],
+  "casas, pisos, locales y terrenos": ["Maisons, appartements, locaux et terrains", "Houses, apartments, commercial space and land", "Casas, apartamentos, lojas e terrenos", "住宅、公寓、商铺和土地", "منازل وشقق ومحلات وأراضٍ"],
+  "compra, venta y alquiler de vehículos": ["Achat, vente et location de véhicules", "Buy, sell or rent vehicles", "Compra, venda e aluguer de veículos", "车辆买卖和租赁", "شراء وبيع وتأجير المركبات"],
+  "informática, equipos y accesorios": ["Informatique, matériel et accessoires", "Computers, equipment and accessories", "Informática, equipamentos e acessórios", "电脑、设备及配件", "حواسيب ومعدات وملحقات"],
+  "teléfonos y accesorios móviles": ["Téléphones et accessoires mobiles", "Phones and mobile accessories", "Telemóveis e acessórios", "手机及配件", "هواتف وملحقات"],
+  "ofertas y oportunidades laborales": ["Offres d’emploi et débouchés", "Job openings and career opportunities", "Ofertas e oportunidades de emprego", "招聘与就业机会", "إعلانات التوظيف وفرص العمل"],
+  "empresas, negocios y servicios": ["Entreprises, commerces et services", "Companies, businesses and services", "Empresas, negócios e serviços", "企业、商家和服务", "شركات ومتاجر وخدمات"],
+  "movilidad, rutas y transporte": ["Mobilité, trajets et transports", "Travel, routes and transport", "Mobilidade, rotas e transportes", "出行、路线和交通", "تنقّل ومسارات ونقل"],
+  "cursos, formación y materiales": ["Cours, formations et matériel", "Courses, training and materials", "Cursos, formação e materiais", "课程、培训和教材", "دورات وتدريب ومواد تعليمية"],
+  "deportes, ocio y actividades": ["Sports, loisirs et activités", "Sports, leisure and activities", "Desporto, lazer e atividades", "体育、休闲和活动", "رياضة وترفيه وأنشطة"],
+  "clínicas, farmacias y bienestar": ["Cliniques, pharmacies et bien-être", "Clinics, pharmacies and wellness", "Clínicas, farmácias e bem-estar", "诊所、药房及健康服务", "عيادات وصيدليات وعناية صحية"],
+  "ropa, calzado y complementos": ["Vêtements, chaussures et accessoires", "Clothing, shoes and accessories", "Roupa, calçado e acessórios", "服装、鞋履和配饰", "ملابس وأحذية وإكسسوارات"],
+  "restaurantes y gastronomía": ["Restaurants et gastronomie", "Restaurants and dining", "Restaurantes e gastronomia", "餐厅和美食", "مطاعم ومأكولات"],
+  "muebles y artículos para el hogar": ["Meubles et articles pour la maison", "Furniture and home goods", "Móveis e artigos para o lar", "家具及家居用品", "أثاث ومستلزمات منزلية"],
+  "descubre anuncios y oportunidades": ["Découvre les annonces et les opportunités", "Discover listings and opportunities", "Descobre anúncios e oportunidades", "发现分类广告和新机遇", "اكتشف الإعلانات والفرص"],
+  "presenta tu negocio y tus servicios a nuevos clientes.": ["Présente ton entreprise et tes services à de nouveaux clients.", "Introduce your business and services to new customers.", "Apresenta o teu negócio e os teus serviços a novos clientes.", "向新客户介绍你的商家和服务。", "عرّف عملاء جدد بنشاطك وخدماتك."],
+  "conecta un vehículo o una empresa con tu cuenta.": ["Associe un véhicule ou une entreprise à ton compte.", "Link a vehicle or a company to your account.", "Associa um veículo ou uma empresa à tua conta.", "将车辆或公司关联到你的账号。", "اربط مركبة أو شركة بحسابك."],
+  "registra al conductor y sus datos profesionales.": ["Enregistre le conducteur et ses coordonnées professionnelles.", "Register the driver and their professional details.", "Regista o motorista e os seus dados profissionais.", "登记司机及其职业信息。", "سجّل السائق وبياناته المهنية."],
+  "gestiona los datos de tu empresa de movilidad.": ["Gère les informations de ton entreprise de transport.", "Manage your transport company’s details.", "Gere os dados da tua empresa de transportes.", "管理运输公司的信息。", "أدر بيانات شركة النقل الخاصة بك."],
+  "ofrece tus servicios a pasajeros y clientes.": ["Propose tes services aux passagers et aux clients.", "Offer your services to passengers and customers.", "Oferece os teus serviços a passageiros e clientes.", "向乘客和客户提供服务。", "اعرض خدماتك على الركاب والعملاء."],
+  "consulta cómo funcionan las solicitudes y la movilidad.": ["Découvre comment demander et organiser un trajet.", "Learn how ride requests and transport work.", "Vê como funcionam os pedidos e os transportes.", "了解用车申请和出行服务。", "تعرّف على كيفية طلب الرحلات والتنقّل."],
+  "consulta las opciones y gestiona tu servicio.": ["Consulte les options et gère ton service.", "View options and manage your service.", "Consulta as opções e gere o teu serviço.", "查看选项并管理服务。", "استعرض الخيارات وأدر خدمتك."],
+  "aprende a solicitar y ofrecer viajes.": ["Apprends à demander et à proposer des trajets.", "Learn how to request and offer rides.", "Aprende a pedir e a oferecer viagens.", "了解如何预约和提供出行服务。", "تعلّم كيفية طلب الرحلات وتقديمها."],
+  "asigna un vehículo a tu empresa.": ["Affecte un véhicule à ton entreprise.", "Assign a vehicle to your company.", "Atribui um veículo à tua empresa.", "为你的公司分配车辆。", "خصّص مركبة لشركتك."],
+  "asocia tu empresa con un vehículo.": ["Associe ton entreprise à un véhicule.", "Link your company to a vehicle.", "Associa a tua empresa a um veículo.", "将公司与车辆关联。", "اربط شركتك بمركبة."],
+  "añade su licencia y datos profesionales.": ["Ajoute son permis et ses informations professionnelles.", "Add their licence and professional details.", "Adiciona a carta de condução e os dados profissionais.", "添加驾驶证和职业信息。", "أضف رخصته وبياناته المهنية."],
+  "confirmar vínculo": ["Confirmer l’association", "Confirm link", "Confirmar associação", "确认关联", "تأكيد الربط"],
+  "el transporte admite una sola foto. se ha seleccionado la primera.": ["Une seule photo est autorisée pour le transport. La première a été sélectionnée.", "Transport listings allow one photo. The first was selected.", "Só é permitida uma foto por transporte. A primeira foi selecionada.", "每条交通服务信息仅支持一张照片。已选择第一张。", "يُسمح بصورة واحدة للنقل. اختيرت الصورة الأولى."],
+  "el vehículo ya está vinculado a otra empresa.": ["Le véhicule est déjà associé à une autre entreprise.", "This vehicle is already linked to another company.", "O veículo já está associado a outra empresa.", "该车辆已关联到其他公司。", "المركبة مرتبطة بشركة أخرى."],
+  "indica origen, destino y pasajeros.": ["Indique le départ, la destination et le nombre de passagers.", "Enter pickup, destination and passenger count.", "Indica origem, destino e número de passageiros.", "请填写起点、终点和乘客人数。", "حدّد نقطة الانطلاق والوجهة وعدد الركاب."],
+  "no se confirmó el vínculo. comprueba la conexión y tus registros.": ["Association non confirmée. Vérifie ta connexion et tes inscriptions.", "Link not confirmed. Check your connection and registrations.", "A associação não foi confirmada. Verifica a ligação e os teus registos.", "未确认关联。请检查网络连接和登记信息。", "لم يتأكد الربط. تحقّق من الاتصال وسجلاتك."],
+  "ofrece un vehículo, ruta o servicio.": ["Propose un véhicule, un trajet ou un service.", "Offer a vehicle, route or service.", "Oferece um veículo, uma rota ou um serviço.", "提供车辆、路线或服务。", "اعرض مركبة أو مسارًا أو خدمة."],
+  "registra los servicios de tu empresa.": ["Enregistre les services de ton entreprise.", "Register your company’s services.", "Regista os serviços da tua empresa.", "登记你公司的服务。", "سجّل خدمات شركتك."],
+  "solo puedes vincular empresas y vehículos aprobados de tu cuenta.": ["Seuls les véhicules et entreprises approuvés de ton compte peuvent être associés.", "You can only link approved companies and vehicles from your account.", "Só podes associar empresas e veículos aprovados da tua conta.", "只能关联你账号中已获批准的公司和车辆。", "يمكنك ربط الشركات والمركبات المعتمدة في حسابك فقط."],
+  "vehículo vinculado a tu empresa.": ["Véhicule associé à ton entreprise.", "Vehicle linked to your company.", "Veículo associado à tua empresa.", "车辆已关联到你的公司。", "تم ربط المركبة بشركتك."],
+  "vincular mi empresa": ["Associer mon entreprise", "Link my company", "Associar a minha empresa", "关联我的公司", "ربط شركتي"],
+  "vincular mi vehículo": ["Associer mon véhicule", "Link my vehicle", "Associar o meu veículo", "关联我的车辆", "ربط مركبتي"],
+  "bloquear uma al salir": ["Verrouiller UMA en quittant", "Lock UMA when you leave", "Bloquear a UMA ao sair", "离开时锁定 UMA", "قفل UMA عند المغادرة"],
+  "al volver, usa la huella, el pin, el patrón o la contraseña de android.": ["Au retour, utilise ton empreinte, ton code PIN, ton schéma ou ton mot de passe Android.", "When you return, use your fingerprint, PIN, pattern or Android password.", "Ao voltar, usa a impressão digital, o PIN, o padrão ou a palavra-passe do Android.", "返回时，请使用指纹、PIN 码、图案或 Android 密码解锁。", "عند العودة، استخدم بصمة الإصبع أو رمز PIN أو النمط أو كلمة مرور أندرويد."],
+  "no se pudo consultar la protección del dispositivo.": ["Impossible de vérifier la protection de l’appareil.", "Could not check device protection.", "Não foi possível verificar a proteção do dispositivo.", "无法检查设备保护设置。", "تعذّر التحقق من حماية الجهاز."],
+  "no se confirmó el cambio. revisa el bloqueo de pantalla de android.": ["Modification non confirmée. Vérifie le verrouillage de l’écran Android.", "Change not confirmed. Check your Android screen lock.", "A alteração não foi confirmada. Verifica o bloqueio de ecrã do Android.", "未确认更改。请检查 Android 屏幕锁定设置。", "لم يتم تأكيد التغيير. تحقّق من قفل الشاشة في أندرويد."],
+  "contenido no válido": ["Contenu non valide", "Invalid content", "Conteúdo inválido", "内容无效", "محتوى غير صالح"],
   "solicitud recibida. si tienes un correo asociado, revisa la bandeja de entrada y el correo no deseado.": ["Demande reçue. Si une adresse est associée à ton compte, vérifie tes messages et tes spams.", "Request received. If your account has an email address, check your inbox and spam.", "Pedido recebido. Se tens um email associado, verifica a caixa de entrada e o spam.", "已收到请求。如果已绑定邮箱，请查看收件箱和垃圾邮件。", "تلقينا الطلب. إذا كان حسابك مرتبطًا ببريد إلكتروني، فتحقق من الوارد والبريد العشوائي."],
   "usa el correo de tu cuenta. si te registraste con google, elige «continuar con google».": ["Utilise ton adresse e-mail. Si tu as créé ton compte avec Google, choisis « Continuer avec Google ».", "Use your account email. If you signed up with Google, choose “Continue with Google”.", "Usa o email da tua conta. Se te registaste com o Google, escolhe «Continuar com o Google».", "请使用账户邮箱。如果你通过 Google 注册，请选择“使用 Google 继续”。", "استخدم بريد حسابك. إذا سجلت باستخدام Google، اختر «المتابعة باستخدام Google»."],
   "comprueba que los servicios de google play estén disponibles y actualizados.": ["Vérifie que les services Google Play sont disponibles et à jour.", "Make sure Google Play services are available and up to date.", "Verifica se os Serviços do Google Play estão disponíveis e atualizados.", "请检查 Google Play 服务是否可用并已更新。", "تأكد من توفر خدمات Google Play وتحديثها."],
@@ -126,7 +207,7 @@ const _umaLabels=<String,List<String>>{
   "4x4 / todoterrenos": ["4x4 et tout-terrain", "4x4 vehicles", "4x4 e todo-o-terreno", "四驱越野车", "سيارات الدفع الرباعي"],
   "abogados y servicios jurídicos": ["Avocats et services juridiques", "Lawyers and legal services", "Advogados e serviços jurídicos", "律师及法律服务", "محامون وخدمات قانونية"],
   "abrir autorización": ["Ouvrir l’autorisation", "Open authorization", "Abrir autorização", "打开授权", "فتح التفويض"],
-  "abrir google play": ["Ouvrir Google Play", "Open Google Play", "Abrir Google Play", "打开 Google Play", "فتح Google Play"],
+  "abrir google play": ["Ouvrir Google Play", "Open Google Play", "Abrir o Google Play", "打开 Google Play", "فتح Google Play"],
   "abrir menú": ["Ouvrir le menu", "Open menu", "Abrir menu", "打开菜单", "فتح القائمة"],
   "acceso cancelado.": ["Connexion annulée.", "Sign-in canceled.", "Acesso cancelado.", "登录已取消。", "أُلغي تسجيل الدخول."],
   "acceso cancelado. puedes intentarlo de nuevo.": ["Connexion annulée. Vous pouvez réessayer.", "Sign-in canceled. You can try again.", "Acesso cancelado. Pode tentar novamente.", "登录已取消。可重试。", "أُلغي الدخول. يمكنك إعادة المحاولة."],

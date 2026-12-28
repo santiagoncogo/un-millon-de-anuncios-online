@@ -282,6 +282,17 @@ String categoryDescription159(String? scene)=>switch(scene){
  'fashion'=>'Ropa, calzado y complementos',
  'restaurants'=>'Restaurantes y gastronomía',
  'home'=>'Muebles y artículos para el hogar',
+ 'travel'=>'Viajes, excursiones y reservas',
+ 'agriculture'=>'Cultivos, animales y herramientas',
+ 'animals'=>'Mascotas y servicios veterinarios',
+ 'bank'=>'Bancos y servicios financieros',
+ 'beauty'=>'Peluquerías, cosmética y cuidados',
+ 'construction'=>'Obras, reformas y materiales',
+ 'hotels'=>'Hoteles, pensiones y alojamientos',
+ 'insurance'=>'Coberturas para personas y bienes',
+ 'supermarket'=>'Alimentación y compras diarias',
+ 'services'=>'Profesionales y asistencia local',
+ 'publish'=>'Ofertas y novedades de la comunidad',
  _=>'Descubre anuncios y oportunidades',
 };
 String serviceDescription159(String path)=>switch(path){
@@ -359,7 +370,7 @@ class _RotatorState extends State<_Rotator>{
  @override void dispose(){timer?.cancel();pg.dispose();super.dispose();}
  @override Widget build(BuildContext c)=>MouseRegion(onEnter:(_)=>hover=true,onExit:(_){hover=false;restart();},child:Listener(onPointerDown:(_)=>held=true,onPointerUp:(_){held=false;restart();},onPointerCancel:(_)=>held=false,child:Column(children:[
  AspectRatio(aspectRatio:widget.square?widget.count.toDouble():3.0,child:PageView.builder(controller:pg,itemCount:pages,onPageChanged:(n)=>setState(()=>i=n),itemBuilder:(c,n)=>Row(mainAxisAlignment:MainAxisAlignment.center,children:[
- for(final x in widget.items.skip(n*widget.count).take(widget.count))Flexible(fit:FlexFit.loose,child:AspectRatio(aspectRatio:widget.square?1:3,child:Padding(padding:const EdgeInsets.all(2),child:ClipRRect(borderRadius:BorderRadius.circular(9),child:InkWell(onTap:permittedRoute(txt(x['path']))?()=>widget.route(txt(x['path'])):null,child:IgnorePointer(child:assetPicture(txt(x['image']),fit:BoxFit.contain,semanticLabel:txt(x['title']))))))))
+ for(final x in widget.items.skip(n*widget.count).take(widget.count))Flexible(fit:FlexFit.loose,child:AspectRatio(aspectRatio:widget.square?1:3,child:Padding(padding:const EdgeInsets.all(2),child:ClipRRect(borderRadius:BorderRadius.circular(9),child:InkWell(onTap:permittedRoute(txt(x['path']))?()=>widget.route(txt(x['path'])):null,child:IgnorePointer(child:artCard159(x)))))))
  ]))),
  if(pages>1)SizedBox(height:30,child:Row(mainAxisAlignment:MainAxisAlignment.center,children:[
  IconButton(tooltip:umaLocalize(c,'Anterior'),padding:EdgeInsets.zero,onPressed:()=>go(i-1),icon:const Icon(Icons.chevron_left,size:20)),

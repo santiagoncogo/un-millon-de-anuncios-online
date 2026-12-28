@@ -27,6 +27,7 @@ bool validAccountPhone(String value){
 }
 bool allowedPrivate(String path,String method){
  if((method=='GET'||method=='POST')&&path=='/wp-json/uma-flutter/v1/inbox')return true;
+ if(method=='POST'&&path=='/wp-json/uma-flutter/v1/transport/link')return true;
  if(method=='POST'&&path=='/wp-json/uma-flutter/v1/transport/availability')return true;
  if((method=='GET'||method=='POST')&&path=='/wp-json/uma-flutter/v1/account/profile')return true;
  if(method=='GET'&&path=='/wp-json/uma-flutter/v1/account/dashboard')return true;

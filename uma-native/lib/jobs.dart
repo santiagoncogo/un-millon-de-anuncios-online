@@ -126,7 +126,7 @@ class JobRoute extends StatelessWidget {
     final private = profile || key == '/publicar-empleo/';
     return Scaffold(body:SafeArea(top:false,child:ListView(
       padding:EdgeInsets.zero,children:[
-        Padding(padding:const EdgeInsets.fromLTRB(14,14,14,24),child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:1000),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        Padding(padding:const EdgeInsets.fromLTRB(14,14,14,24),child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:1340),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           if (private)
             ListenableBuilder(listenable:s,builder:(c,_) {
               if (!s.account.connected) return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[

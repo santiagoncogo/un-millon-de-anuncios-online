@@ -95,17 +95,11 @@ class Bell157 extends StatelessWidget {
 }
 
 Future<void> showInbox157(BuildContext context,UmaStore s,ValueChanged<String> route) async {
- final result=await showGeneralDialog<String>(
-   context:context,barrierDismissible:true,
-   barrierLabel:MaterialLocalizations.of(context).modalBarrierDismissLabel,
-   transitionDuration:MediaQuery.disableAnimationsOf(context)?Duration.zero:const Duration(milliseconds:260),
-   transitionBuilder:(c,animation,_,child)=>SlideTransition(
-     position:Tween<Offset>(begin:const Offset(0,-1),end:Offset.zero)
-       .chain(CurveTween(curve:Curves.easeOutCubic)).animate(animation),child:child),
-   pageBuilder:(c,_,__)=>SafeArea(child:Align(alignment:Alignment.topCenter,
-     child:Padding(padding:const EdgeInsets.all(8),child:ConstrainedBox(
-       constraints:BoxConstraints(maxWidth:760,maxHeight:MediaQuery.sizeOf(c).height*.95),
-       child:Material(clipBehavior:Clip.antiAlias,borderRadius:BorderRadius.circular(22),child:Notices(s:s)))))));
+ final result=await Navigator.of(context).push<String>(PageRouteBuilder<String>(
+  settings:const RouteSettings(name:'/notificaciones/'),
+  transitionDuration:MediaQuery.disableAnimationsOf(context)?Duration.zero:const Duration(milliseconds:240),
+  transitionsBuilder:(c,m,_,child)=>SlideTransition(position:Tween<Offset>(begin:const Offset(0,-.12),end:Offset.zero).chain(CurveTween(curve:Curves.easeOutCubic)).animate(m),child:FadeTransition(opacity:m,child:child)),
+  pageBuilder:(c,_,__)=>Scaffold(body:SafeArea(child:Align(alignment:Alignment.topCenter,child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:960),child:Notices(s:s)))))));
  if(context.mounted&&result!=null)route(result);
 }
 

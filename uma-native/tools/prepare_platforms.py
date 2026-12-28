@@ -16,11 +16,17 @@ with tempfile.TemporaryDirectory() as tmp:
   shutil.copytree(dest/plat,root/plat)
 if (root/'android').exists() and not o.windows_only:
  ns='http://schemas.android.com/apk/res/android';ET.register_namespace('android',ns);p=root/'android/app/src/main/AndroidManifest.xml';doc=ET.parse(p);r=doc.getroot()
- for name in ['INTERNET','ACCESS_COARSE_LOCATION','ACCESS_FINE_LOCATION','POST_NOTIFICATIONS','CAMERA']:
+ for name in ['INTERNET','ACCESS_COARSE_LOCATION','ACCESS_FINE_LOCATION','POST_NOTIFICATIONS','CAMERA','USE_BIOMETRIC','USE_FINGERPRINT']:
   r.insert(0,ET.Element('uses-permission',{f'{{{ns}}}name':'android.permission.'+name}))
  for feature in ['camera','camera.autofocus','location','location.gps','location.network']:
   r.insert(0,ET.Element('uses-feature',{f'{{{ns}}}name':'android.hardware.'+feature,f'{{{ns}}}required':'false'}))
  app=r.find('application');app.set(f'{{{ns}}}label','UMA Laboratorio' if o.lab else 'Un Millón de Anuncios');app.set(f'{{{ns}}}usesCleartextTraffic','false')
+ activity=next(item for item in app.findall('activity') if item.get(f'{{{ns}}}name','').endswith('MainActivity'))
+ for action,mime in [('SEND','text/plain'),('SEND','image/*'),('SEND_MULTIPLE','image/*')]:
+  share=ET.SubElement(activity,'intent-filter')
+  ET.SubElement(share,'action',{f'{{{ns}}}name':'android.intent.action.'+action})
+  ET.SubElement(share,'category',{f'{{{ns}}}name':'android.intent.category.DEFAULT'})
+  ET.SubElement(share,'data',{f'{{{ns}}}mimeType':mime})
  for name,value in [('firebase_messaging_auto_init_enabled','false'),('firebase_analytics_collection_enabled','false'),('com.google.firebase.messaging.default_notification_channel_id','uma_public_updates')]:
   ET.SubElement(app,'meta-data',{f'{{{ns}}}name':name,f'{{{ns}}}value':value})
  ET.SubElement(app,'meta-data',{f'{{{ns}}}name':'com.google.firebase.messaging.default_notification_icon',f'{{{ns}}}resource':'@drawable/uma_notification'})
@@ -56,10 +62,11 @@ if (root/'android').exists() and not o.windows_only:
  # Keep native Flutter Activity, original future package identity and debug lab separate.
  # Same Android Google Credential Manager versions as the working c139.
  with gradle.open('a',encoding='utf-8') as f:
-  f.write('\n dependencies {\n implementation("androidx.credentials:credentials:1.5.0")\n implementation("androidx.credentials:credentials-play-services-auth:1.5.0")\n implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")\n implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")\n implementation("com.google.firebase:firebase-messaging:24.1.2")\n }\n')
+  f.write('\n dependencies {\n implementation("androidx.biometric:biometric:1.1.0")\n implementation("androidx.credentials:credentials:1.5.0")\n implementation("androidx.credentials:credentials-play-services-auth:1.5.0")\n implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")\n implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")\n implementation("com.google.firebase:firebase-messaging:24.1.2")\n }\n')
  sources=list((root/'android/app/src/main').rglob('MainActivity.kt'))
  if len(sources)!=1:raise SystemExit('Expected one Flutter Activity')
  shutil.copyfile(root/'tools/android/MainActivity.kt',sources[0])
+ shutil.copyfile(root/'tools/android/UmaAndroid159.kt',sources[0].parent/'UmaAndroid159.kt')
  shutil.copyfile(root/'tools/android/UmaPush.kt',sources[0].parent/'UmaPush.kt')
 
 # Use the current verified WordPress identity on every generated platform.

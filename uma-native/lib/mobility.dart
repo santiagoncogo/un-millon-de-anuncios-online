@@ -86,6 +86,110 @@ List<Obj> nearbyProviders(List<Obj> rows,Iterable<Listing> providers,double lat,
  }
  return results.values.toList()..sort((a,b)=>(a['metres'] as double).compareTo(b['metres'] as double));
 }
+const mobilityActions159 = [
+ ('/vincular-transporte/?tipo=empresa','Vincular mi empresa','Asocia tu empresa con un vehículo.','directories',Icons.business_outlined),
+ ('/vincular-transporte/?tipo=vehiculo','Vincular mi vehículo','Asigna un vehículo a tu empresa.','vehicles',Icons.directions_car_outlined),
+ ('/registrar-conductor-transporte/','Registrar conductor','Añade su licencia y datos profesionales.','transport',Icons.badge_outlined),
+ ('/registrar-empresa-transporte/','Registrar empresa','Registra los servicios de tu empresa.','fleet',Icons.add_business_outlined),
+ ('/publicar-transporte/','Publicar transporte','Ofrece un vehículo, ruta o servicio.','publish',Icons.add_road),
+ ('/ayuda-transporte/','Ayuda de transporte','Aprende a solicitar y ofrecer viajes.','services',Icons.help_outline),
+];
+int mobilityColumns159(double width)=>width>=810?3:width>=510?2:1;
+class MobilityActions159 extends StatelessWidget {
+ final void Function(String) route;
+ const MobilityActions159({super.key,required this.route});
+ @override Widget build(BuildContext c)=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+  heading('Gestiona tu transporte'),gap(12),
+  LayoutBuilder(builder:(c,b){
+   final columns=mobilityColumns159(b.maxWidth);
+   return Wrap(spacing:12,runSpacing:12,children:[for(final item in mobilityActions159)
+    SizedBox(width:(b.maxWidth-12*(columns-1))/columns,child:PromoTile158(
+      label:item.$2,description:item.$3,scene:item.$4,icon:item.$5,height:128,
+      onTap:()=>route(item.$1)))]);
+  }),
+ ]);
+}
+List<Obj> linkChoices159(List<Obj> rows,String kind){
+ if(!const ['vehicle','company'].contains(kind))return [];
+ final entries=<String,Obj>{};
+ for(final item in rows){
+  final id=txt(item['id']);
+  if(item['kind']==kind&&item['status']=='publish'&&validRecordId(id))entries[id]=item;
+ }
+ return entries.values.toList();
+}
+bool linkReceipt159(Obj response,String owner,String vehicle,String company)=>
+ validRecordId(owner)&&validRecordId(vehicle)&&validRecordId(company)&&vehicle!=company&&
+ response['linked']==true&&txt(response['owner'])==owner&&txt(response['transport_id'])==vehicle&&txt(response['company_id'])==company;
+class TransportLink159 extends StatefulWidget {
+ final UmaStore s;
+ final bool companyFirst;
+ final void Function(String) route;
+ const TransportLink159({super.key,required this.s,required this.companyFirst,required this.route});
+ @override State<TransportLink159> createState()=>_TransportLink159State();
+}
+class _TransportLink159State extends State<TransportLink159>{
+ AccountSession get account=>widget.s.account;
+ String owner='',vehicle='',company='',message='';
+ List<Obj> rows=[];
+ bool busy=false,loaded=false,saved=false;
+ bool get current=>mounted&&account.connected&&owner==txt(account.profile['id'])&&validRecordId(owner);
+ @override void initState(){
+  super.initState();
+  owner=txt(account.profile['id']);
+  if(current)unawaited(load());
+ }
+ Future<void> load()async{
+  if(!current||busy)return;
+  setState((){busy=true;message='';rows=[];vehicle='';company='';loaded=false;saved=false;});
+  try{
+   final r=await account.call('GET','/wp-json/uma-flutter/v1/transport/registrations');
+   if(!current)return;
+   if(r['items'] is! List)throw const FormatException();
+   setState((){rows=objs(r['items']);loaded=true;});
+  }catch(_){if(current)setState(()=>message='No se pudieron cargar los registros asociados.');}
+  finally{if(mounted)setState(()=>busy=false);}
+ }
+ Future<void> link()async{
+  if(!current||busy||saved||!validRecordId(vehicle)||!validRecordId(company))return;
+  setState((){busy=true;message='';});
+  try{
+   final reply=await account.call('POST','/wp-json/uma-flutter/v1/transport/link',body:{'transport_id':int.parse(vehicle),'company_id':int.parse(company)});
+   if(!current)return;
+   if(!linkReceipt159(reply,owner,vehicle,company))throw const FormatException();
+   setState((){saved=true;message='Vehículo vinculado a tu empresa.';});
+   unawaited(widget.s.refreshTransport());
+  }catch(e){if(current)setState(()=>message=e is ApiFailure&&e.status==409?'El vehículo ya está vinculado a otra empresa.':'No se confirmó el vínculo. Comprueba la conexión y tus registros.');}
+  finally{if(mounted)setState(()=>busy=false);}
+ }
+ Widget picker(bool business){
+  final choices=linkChoices159(rows,business?'company':'vehicle');
+  if(choices.isEmpty)return OutlinedButton.icon(
+   onPressed:busy?null:()=>widget.route(business?'/registrar-empresa-transporte/':'/publicar-transporte/'),
+   icon:const Icon(Icons.add),label:UmaLabel(business?'Registrar empresa':'Publicar transporte'));
+  final selected=business?company:vehicle;
+  return DropdownButtonFormField<String>(
+   isExpanded:true,initialValue:selected.isEmpty?null:selected,
+   decoration:InputDecoration(label:UmaLabel(business?'Empresa asociada':'Vehículo asociado')),
+   items:[for(final x in choices)DropdownMenuItem(value:txt(x['id']),child:Text('${clean(x['title'])} · #${txt(x['id'])}',overflow:TextOverflow.ellipsis))],
+   onChanged:busy||saved?null:(v)=>setState((){if(business){company=v??'';}else{vehicle=v??'';}message='';}));
+ }
+ @override Widget build(BuildContext c)=>ListenableBuilder(listenable:account,builder:(c,_)=>Scaffold(
+  appBar:AppBar(title:UmaLabel(widget.companyFirst?'Vincular mi empresa':'Vincular mi vehículo')),
+  body:ListView(padding:const EdgeInsets.all(16),children:[Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:660),child:panel(
+   Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    if(!current)FilledButton(onPressed:()=>widget.route('/perfil/'),child:const UmaLabel('Conectar mi cuenta'))else ...[
+     const UmaLabel('Solo puedes vincular empresas y vehículos aprobados de tu cuenta.'),
+     gap(12),if(busy)const LinearProgressIndicator(),
+     if(loaded)...[picker(widget.companyFirst),gap(12),picker(!widget.companyFirst),gap(12),
+      FilledButton.icon(onPressed:busy||saved||vehicle.isEmpty||company.isEmpty?null:link,
+       icon:const Icon(Icons.link),label:const UmaLabel('Confirmar vínculo'))],
+     if(message.isNotEmpty)...[gap(10),UmaLabel(message)],
+     TextButton.icon(onPressed:busy?null:load,icon:const Icon(Icons.refresh),label:const UmaLabel('Actualizar')),
+    ]
+   ]))))])));
+}
+
 class Transport extends StatefulWidget{final UmaStore s;final void Function(String) route;final void Function(Listing) detail;final String initialType;final Map<String,String> initialParams;const Transport({super.key,required this.s,required this.route,required this.detail,this.initialType='',this.initialParams=const {}});@override State<Transport> createState()=>_TransportState();}
 class _TransportState extends State<Transport>{final from=TextEditingController(),to=TextEditingController();String query='',origin='',destination='',gpsMessage='';Position? current;bool locating=false,nearBusy=false;int passengers=1;double radius=5;List<Obj> nearItems=[];String nearStatus='';int nearGeneration=0;bool filterRadius=false;final resultsKey=GlobalKey();
  @override void initState(){super.initState();query=widget.initialType;
@@ -176,11 +280,15 @@ class _TransportState extends State<Transport>{final from=TextEditingController(
     }),gap(10),
     DropdownButtonFormField<int>(initialValue:passengers,isExpanded:true,decoration:const InputDecoration(label:UmaLabel('Pasajeros')),items:[for(final n in [1,2,3,4,5,6,7,8,10,15,20])DropdownMenuItem(value:n,child:Text('$n'))],onChanged:(n)=>setState(()=>passengers=n??1)),
     SwitchListTile(contentPadding:EdgeInsets.zero,title:const UmaLabel('Solo disponibles'),value:availableOnly,onChanged:(v)=>setState(()=>availableOnly=v)),
-    Wrap(spacing:8,runSpacing:8,children:[
+    LayoutBuilder(builder:(c,box){
+     final actions=Wrap(spacing:8,runSpacing:8,children:[
      FilledButton.icon(onPressed:search,icon:const Icon(Icons.search),label:const UmaLabel('Buscar por origen y destino')),
      TextButton(onPressed:()=>widget.route('/rutas-de-transporte/'),child:const UmaLabel('Rutas y horarios')),
-    ]),gap(8),
-    PromoTile158(label:'Solicitar transporte',icon:Icons.assignment_outlined,scene:'header-request',height:112,description:'Indica origen, destino y pasajeros.',onTap:()=>Navigator.of(c).push(MaterialPageRoute(builder:(_)=>TransportRequestPage(s:widget.s,origin:from.text,destination:to.text,passengers:passengers,category:mobilityRequestCategory(kind))))),
+    ]);
+     final request=PromoTile158(label:'Solicitar transporte',icon:Icons.assignment_outlined,scene:'header-request',height:112,description:'Indica origen, destino y pasajeros.',onTap:()=>Navigator.of(c).push(MaterialPageRoute(builder:(_)=>TransportRequestPage(s:widget.s,origin:from.text,destination:to.text,passengers:passengers,category:mobilityRequestCategory(kind)))));
+     if(box.maxWidth<750)return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[actions,gap(8),request]);
+     return Row(children:[Expanded(child:actions),const SizedBox(width:16),SizedBox(width:(box.maxWidth*.44).clamp(310.0,450.0).toDouble(),child:request)]);
+    }),
    ])),gap(),
    panel(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     heading('Vehículos cercanos'),gap(8),
@@ -210,7 +318,7 @@ class _TransportState extends State<Transport>{final from=TextEditingController(
    ],
    gap(),TransportRoutes(s:widget.s),gap(),
    if(widget.s.account.connected)...[FleetPanel(key:ValueKey('fleet-${widget.s.account.profile['id']}'),s:widget.s),gap()],
-   Services(s:widget.s,title:'Gestiona tu transporte',routes:const [('/vincular-transporte/','Vincular vehículo o empresa'),('/registrar-conductor-transporte/','Registrar conductor'),('/registrar-empresa-transporte/','Registrar empresa'),('/publicar-transporte/','Publicar transporte'),('/ayuda-transporte/','Ayuda de transporte')],route:widget.route)
+   MobilityActions159(route:widget.route)
   ]);
  }
 }
@@ -293,7 +401,7 @@ class _FleetPanelState extends State<FleetPanel>{
 }
 
 class TransportRegistrationPage extends StatefulWidget{
- final UmaStore s;final String kind;const TransportRegistrationPage({super.key,required this.s,required this.kind});
+ final UmaStore s;final String kind;final ShareDraft159? shared;const TransportRegistrationPage({super.key,required this.s,required this.kind,this.shared});
  @override State<TransportRegistrationPage> createState()=>_TransportRegistrationPageState();
 }
 class _TransportRegistrationPageState extends State<TransportRegistrationPage> with _DraftGuard157<TransportRegistrationPage>{
@@ -302,7 +410,13 @@ class _TransportRegistrationPageState extends State<TransportRegistrationPage> w
  final form=GlobalKey<FormState>();final values=<String,String>{};final uuid=uuid4();final geoTypes=['region','province','district','municipality'];final geoLabels=['Región','Provincia','Distrito','Municipio'];final choices=<String,List<Obj>>{};final selected=<String,String>{};
  List<Obj> registrations=[];Map<String,String> cats=Map.of(_TransportRequestPageState.types);String category='taxi',companyType='Empresa de taxis',status='';bool busy=false,sent=false,consent=false,loading=false;MediaAttachment? photo;
  bool get vehicle=>widget.kind=='vehicle';bool get driver=>widget.kind=='driver';
- @override void initState(){super.initState();unawaited(initialize());}
+ @override void initState(){super.initState();
+ final incoming=widget.shared;
+ if(incoming!=null){
+  if(incoming.text.isNotEmpty)values['description']=incoming.text;
+  photo=incoming.photos.firstOrNull;
+ }
+ unawaited(initialize());}
  Future<void> initialize()async{
  if(widget.s.account.connected){try{final r=await widget.s.account.call('GET','/wp-json/uma-flutter/v1/transport/registrations');if(mounted)setState(()=>registrations=objs(r['items']));}catch(_){if(mounted)setState(()=>status='No se pudieron cargar los registros asociados.');}}
  if(mounted&&vehicle)await loadGeo(0,'0');
@@ -316,6 +430,7 @@ class _TransportRegistrationPageState extends State<TransportRegistrationPage> w
  Future<void> pick()async{try{final r=await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['jpg','jpeg','png','webp'],withData:kIsWeb);if(r==null||r.files.isEmpty)return;final f=r.files.first;if(f.size>8*1024*1024){if(mounted)setState(()=>status='La foto debe pesar menos de 8 MB.');return;}if(mounted)setState(()=>photo=MediaAttachment(name:f.name,size:f.size,path:kIsWeb?null:f.path,bytes:f.bytes));}catch(_){if(mounted)setState(()=>status='No se pudo abrir el selector de fotografías.');}}
  Future<void> submit()async{
  if(busy||sent||!consent||form.currentState?.validate()!=true)return;if(!widget.s.account.connected){setState(()=>status='Conecta tu cuenta antes de registrar.');return;}
+ if((values['description']??'').characters.length>2500){setState(()=>status='La descripción supera los 2500 caracteres.');return;}
  if(vehicle&&(selected.length!=4||photo==null)){setState(()=>status='Selecciona las cuatro ubicaciones y adjunta una fotografía.');return;}
  setState(()=>busy=true);
  try{final r=await widget.s.account.call('POST','/wp-json/uma-flutter/v1/transport/register',body:{...values,'uuid':uuid,'kind':widget.kind,'consent':true,if(vehicle)'service_kind':values['service_kind']??_subTypes[category]?.first??cats[category],'category':category,'company_type':companyType,if(vehicle)'availability':values['availability']??'Desconectado',for(final e in selected.entries)'${e.key}_id':e.value},files:photo==null?null:{'transport_image':[photo!]});if((int.tryParse(txt(r['id']))??0)<=0||!['pending','publish','draft','private'].contains(r['status']))throw const FormatException('No confirmado');if(mounted)setState((){sent=true;status='Registro n.º ${txt(r['id'])} recibido. Estado: ${r['status']=='pending'?'pendiente de revisión':txt(r['status'])}.';});unawaited(widget.s.refreshTransport());}
@@ -325,7 +440,7 @@ class _TransportRegistrationPageState extends State<TransportRegistrationPage> w
  Widget field(String key,String label,{bool required=false,int lines=1,int max=150,TextInputType? keyboard,bool private=false})=>Padding(padding:const EdgeInsets.only(bottom:8),child:TextFormField(autovalidateMode:AutovalidateMode.onUserInteraction,initialValue:values[key]??'',key:ValueKey('transport-field-$key'),enabled:!busy&&!sent,maxLines:lines,maxLength:max,keyboardType:keyboard,decoration:InputDecoration(prefixIcon:Icon(private?Icons.lock_outline:key=='email'?Icons.email_outlined:keyboard==TextInputType.phone?Icons.phone_outlined:Icons.edit_outlined),errorMaxLines:3,suffixText:required?'*':null,label:UmaLabel(label),helperMaxLines:2,helperText:private?umaLocalize(context,'Dato no publicado en el catálogo'):null),onChanged:(v){values[key]=v.trim();changed157();},validator:(v){final error=mobilityFieldError(key,(v??'').trim(),required);return error==null?null:umaLocalize(context,error);}));
  Widget associate(String kind,String key,String label){final rows=registrations.where((x)=>x['kind']==kind).toList();return Padding(padding:const EdgeInsets.only(bottom:8),child:DropdownButtonFormField<String>(initialValue:values[key]??'',isExpanded:true,decoration:InputDecoration(label:UmaLabel(label)),items:[const DropdownMenuItem(value:'',child:UmaLabel('Sin asociar')),for(final x in rows)DropdownMenuItem(value:txt(x['id']),child:Text(clean(x['title']),overflow:TextOverflow.ellipsis))],onChanged:busy||sent?null:(v)=>setState(()=>values[key]=v??'')));}
  @override Widget build(BuildContext c)=>guard157(Scaffold(appBar:AppBar(title:UmaLabel(vehicle?'Publicar transporte':driver?'Registrar conductor':'Registrar empresa')),body:ListView(padding:const EdgeInsets.all(16),children:[Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:1100),child:Form(key:form,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
- heading(vehicle?'Nuevo vehículo o servicio':driver?'Nuevo conductor':'Nueva empresa de transporte',subtitle:'La información se registrará en UMA y quedará pendiente de validación.'),gap(12),if(!widget.s.account.connected)OutlinedButton(onPressed:()=>openSite(c,'/perfil/'),child:const UmaLabel('Conectar mi cuenta')),
+ heading(vehicle?'Nuevo vehículo o servicio':driver?'Nuevo conductor':'Nueva empresa de transporte',subtitle:'La información se registrará en UMA y quedará pendiente de validación.'),gap(12),if((widget.shared?.photos.length??0)>1)const UmaLabel('El transporte admite una sola foto. Se ha seleccionado la primera.'),if(!widget.s.account.connected)OutlinedButton(onPressed:()=>openSite(c,'/perfil/'),child:const UmaLabel('Conectar mi cuenta')),
  field('name',vehicle?'Título del servicio':driver?'Nombre del conductor':'Nombre comercial',required:true,max:140),
  if(vehicle)...[
  DropdownButtonFormField<String>(initialValue:category,isExpanded:true,decoration:const InputDecoration(label:UmaLabel('Tipo de transporte')),items:[for(final e in cats.entries)DropdownMenuItem(value:e.key,child:UmaLabel(e.value,overflow:TextOverflow.ellipsis))],onChanged:sent||busy?null:(v)=>setState((){category=v??category;values.remove('service_kind');})),gap(8),

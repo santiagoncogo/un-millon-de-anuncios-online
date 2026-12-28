@@ -21,6 +21,40 @@ String? accountDisplayName(String value){
  if(s.runes.length<2||s.runes.length>80||RegExp(r'[<>\x00-\x1F]').hasMatch(s))return 'Escribe un nombre de entre 2 y 80 caracteres.';
  return null;
 }
+// Keep thumbnails private to the authenticated profile, never make a public
+// media upload or put the photograph into the shared offline catalogue.
+MemoryImage? profilePhoto159(Object? value){
+ if(value is! String||value.isEmpty||value.length>480000)return null;
+ try{
+  final bytes=base64Decode(value);
+  if(bytes.length<8)return null;
+  if(!(bytes[0]==0xff&&bytes[1]==0xd8||bytes[0]==0x89&&bytes[1]==0x50&&bytes[2]==0x4e&&bytes[3]==0x47))return null;
+  return MemoryImage(bytes);
+ }catch(_){return null;}
+}
+Future<String> accountThumbnail159(PlatformFile file)async{
+ final bytes=file.bytes;
+ if(bytes==null||bytes.isEmpty||bytes.length>8*1024*1024||file.size!=bytes.length)throw const FormatException();
+ final buffer=await ui.ImmutableBuffer.fromUint8List(bytes);
+ try{
+  final descriptor=await ui.ImageDescriptor.encoded(buffer);
+  try{
+   if(descriptor.width*descriptor.height>32000000||descriptor.width>12000||descriptor.height>12000)throw const FormatException();
+   final scale=256/(descriptor.width>descriptor.height?descriptor.width:descriptor.height);
+   int fit(int n)=>scale>=1?n:(n*scale).round().clamp(1,256).toInt();
+   final codec=await descriptor.instantiateCodec(targetWidth:fit(descriptor.width),targetHeight:fit(descriptor.height));
+   try{
+    if(codec.frameCount!=1)throw const FormatException();
+    final frame=await codec.getNextFrame();
+    try{
+     final data=await frame.image.toByteData(format:ui.ImageByteFormat.png);
+     if(data==null||data.lengthInBytes>360000)throw const FormatException();
+     return base64Encode(data.buffer.asUint8List(data.offsetInBytes,data.lengthInBytes));
+    }finally{frame.image.dispose();}
+   }finally{codec.dispose();}
+  }finally{descriptor.dispose();}
+ }finally{buffer.dispose();}
+}
 class Account extends StatefulWidget{
  final UmaStore s;
  final void Function(Listing) detail;
@@ -50,6 +84,15 @@ class _AccountBodyState extends State<_AccountBody>{
  String open='ads',search='';
  final anchor=GlobalKey();
  Obj self={};
+ MemoryImage? portrait;
+ void setProfile(Obj next){
+  if(next['photo']!=self['photo']){
+   portrait?.evict();
+   portrait=profilePhoto159(next['photo']);
+  }
+  self=next;
+ }
+ @override void dispose(){portrait?.evict();super.dispose();}
  bool saving=false;
  @override void initState(){
   super.initState();
@@ -60,8 +103,8 @@ class _AccountBodyState extends State<_AccountBody>{
   final n=++revision;
   try{
    final data=await a.call('GET','$_selfApi/profile');
-   if(current&&n==revision&&accountReceiptFor(data,widget.owner))setState(()=>self=data);
-  }catch(_){if(current&&n==revision)setState(()=>self={});}
+   if(current&&n==revision&&accountReceiptFor(data,widget.owner))setState(()=>setProfile(data));
+  }catch(_){if(current&&n==revision)setState(()=>setProfile({}));}
  }
  Future<void> refresh()async{
   if(saving||a.refreshing)return;
@@ -82,7 +125,7 @@ class _AccountBodyState extends State<_AccountBody>{
   final saved=await showDialog<Obj>(context:context,useRootNavigator:false,builder:(d)=>_SelfEditor(a:a,owner:widget.owner,initial:self));
   if(!mounted||saved==null||!current||!accountReceiptFor(saved,widget.owner))return;
   revision++;
-  setState(()=>self=saved);
+  setState(()=>setProfile(saved));
   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:UmaLabel('Perfil actualizado')));
   await a.refresh();
  }
@@ -105,10 +148,12 @@ class _AccountBodyState extends State<_AccountBody>{
  Widget profile(BuildContext c){
   final nickname=clean(self['name']).isNotEmpty?clean(self['name']):clean(a.profile['name']);
   final approval=switch(txt(self['approval'])){'approved'=>'Aprobado','blocked'=>'Bloqueado','pending_review'=>'Pendiente','rejected'=>'Rechazado',_=>'Sesión activa'};
-  return Container(decoration:BoxDecoration(borderRadius:BorderRadius.circular(22),gradient:const LinearGradient(colors:[Color(0xff08703e),Color(0xff00502f)])),
+  return Container(decoration:BoxDecoration(borderRadius:BorderRadius.circular(22),
+   image:portrait==null?null:DecorationImage(image:portrait!,fit:BoxFit.cover,alignment:Alignment.centerRight,opacity:0.14,onError:(_,__){}),
+   gradient:const LinearGradient(colors:[Color(0xff08703e),Color(0xff00502f)])),
    padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
     Row(children:[
-     CircleAvatar(backgroundColor:mint,foregroundColor:green,radius:26,child:nickname.isEmpty?const Icon(Icons.person_outline):Text(nickname.characters.first.toUpperCase(),style:const TextStyle(fontSize:23,fontWeight:FontWeight.bold))),
+     CircleAvatar(backgroundColor:mint,foregroundColor:green,radius:26,foregroundImage:portrait,onForegroundImageError:portrait==null?null:(_,__){},child:nickname.isEmpty?const Icon(Icons.person_outline):Text(nickname.characters.first.toUpperCase(),style:const TextStyle(fontSize:23,fontWeight:FontWeight.bold))),
      const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text(nickname.isNotEmpty?nickname:umaLocalize(c,'Mi cuenta'),maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontSize:20,fontWeight:FontWeight.w800)),
       Text([umaLocalize(c,accountTypeLabel(a.profile)),umaLocalize(c,approval),if(clean(self['city']).isNotEmpty)clean(self['city'])].join(' · '),style:const TextStyle(color:Colors.white)),
@@ -166,7 +211,7 @@ class _AccountBodyState extends State<_AccountBody>{
    ListingGrid(items:s.allListings.where((l)=>s.favorites.contains(l.id)).toList(),onTap:widget.page.detail,s:s),
  ]);
  Widget settings()=>panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-  heading('Configuración'),SwitchListTile(contentPadding:EdgeInsets.zero,title:const UmaLabel('Modo oscuro'),value:s.dark,onChanged:(_)=>s.theme()),
+  heading('Configuración'),if(isAndroid)const AndroidLockTile159(),SwitchListTile(contentPadding:EdgeInsets.zero,title:const UmaLabel('Modo oscuro'),value:s.dark,onChanged:(_)=>s.theme()),
   OutlinedButton.icon(onPressed:()=>go('/app-almacenamiento/'),icon:const Icon(Icons.storage),label:const UmaLabel('Almacenamiento')),
   gap(10),TextButton(onPressed:()=>go('/privacidad/'),child:const UmaLabel('Privacidad')),
   gap(8),const UmaLabel('Explorar todas las páginas',style:TextStyle(fontWeight:FontWeight.bold)),gap(8),
@@ -197,19 +242,23 @@ class _AccountBodyState extends State<_AccountBody>{
  }
  @override Widget build(BuildContext c)=>LayoutBuilder(builder:(c,box){
   final wide=box.maxWidth>=880;
-  final content=Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+  final content=Material(color:Theme.of(c).colorScheme.surface,borderRadius:BorderRadius.circular(18),child:Padding(
+    padding:EdgeInsets.all(wide?12:4),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     if(!member)...[SessionPanel(s:s,route:go),gap()],
     if(member&&a.pending.isNotEmpty)...[ReceiptPanel(s:s),gap()],
     KeyedSubtree(key:anchor,child:body()),
-  ]);
-  return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-   if(member)profile(c) else heading('Mi cuenta'),gap(14),
+  ])));
+  return Container(
+   decoration:BoxDecoration(color:const Color(0xff086038),borderRadius:BorderRadius.circular(22)),
+   padding:EdgeInsets.all(wide?16:8),
+   child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+   if(member)profile(c) else const Padding(padding:EdgeInsets.all(10),child:UmaLabel('Mi cuenta',style:TextStyle(color:Colors.white,fontSize:23,fontWeight:FontWeight.w800))),gap(14),
    if(member&&(self['moderate']==true||self.isEmpty&&a.profile['moderation'] is Map)&&txt(obj(a.profile['moderation'])['pending']).isNotEmpty)
-    Padding(padding:const EdgeInsets.only(bottom:12),child:Text('${umaLocalize(c,"Pendientes de moderación")} · ${txt(obj(a.profile['moderation'])['pending'])}')),
+    Padding(padding:const EdgeInsets.only(bottom:12),child:Text('${umaLocalize(c,"Pendientes de moderación")} · ${txt(obj(a.profile['moderation'])['pending'])}',style:const TextStyle(color:Colors.white))),
    if(wide)Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
     SizedBox(width:256,child:actions(c,true)),const SizedBox(width:18),Expanded(child:content),
    ])else if(member)...[actions(c,false),gap(),content]else...[content,gap(),actions(c,false)],
-  ]);
+  ]));
  });
 }
 
@@ -292,22 +341,49 @@ class _SelfEditorState extends State<_SelfEditor>{
  bool busy=false;
  String status='';
  bool get active=>widget.a.connected&&txt(widget.a.profile['id'])==widget.owner;
- @override void dispose(){name.dispose();city.dispose();super.dispose();}
+ late MemoryImage? preview=profilePhoto159(widget.initial['photo']);
+ String? updatePhoto;
+ @override void dispose(){preview?.evict();name.dispose();city.dispose();super.dispose();}
+ void changePreview(String value){
+  preview?.evict();
+  setState((){updatePhoto=value;preview=profilePhoto159(value);});
+ }
+ Future<void> pick()async{
+  if(!active||busy)return;
+  setState((){busy=true;status='';});
+  try{
+   final result=await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['jpg','jpeg','png','webp'],allowMultiple:false,withData:true);
+   if(!mounted||!active||result==null||result.files.isEmpty)return;
+   final data=await accountThumbnail159(result.files.single);
+   if(mounted&&active)changePreview(data);
+  }catch(_){if(mounted)setState(()=>status='Selecciona una imagen JPG, PNG o WebP de hasta 8 MB.');}
+  finally{if(mounted)setState(()=>busy=false);}
+ }
  Future<void> save()async{
   if(!active||busy)return;
   final issue=accountDisplayName(name.text);
   if(issue!=null){setState(()=>status=issue);return;}
   setState((){busy=true;status='';});
   try{
-   final r=await widget.a.call('POST','$_selfApi/profile',body:{'revision':widget.initial['revision'],'name':name.text.trim(),'city':city.text.trim()});
+   final r=await widget.a.call('POST','$_selfApi/profile',body:{'revision':widget.initial['revision'],'name':name.text.trim(),'city':city.text.trim(),
+    if(updatePhoto!=null)...{'photo':updatePhoto,'photo_revision':widget.initial['photo_revision']}});
    if(!mounted||!active)return;
    if(!accountReceiptFor(r,widget.owner)||r['name']!=name.text.trim()||r['city']!=city.text.trim())throw const FormatException('Datos no confirmados');
+   if(updatePhoto!=null&&(r['photo'] is! String||r['photo_revision'] is! String||
+    (updatePhoto!.isEmpty?r['photo']!='':profilePhoto159(r['photo'])==null)))throw const FormatException('Fotografía no confirmada');
    Navigator.of(context).pop(r);
   }catch(e){if(mounted)setState((){busy=false;status=e is ApiFailure&&e.status==409?'El perfil cambió. Actualiza antes de guardar.':'No se pudo actualizar el perfil.';});}
  }
  @override Widget build(BuildContext c)=>ListenableBuilder(listenable:widget.a,builder:(c,_)=>AlertDialog(
   scrollable:true,title:const UmaLabel('Editar perfil'),
   content:active?SizedBox(width:410,child:Column(mainAxisSize:MainAxisSize.min,children:[
+   if(widget.initial['photo_edit']==true||preview!=null)...[
+    CircleAvatar(radius:42,backgroundColor:mint,foregroundImage:preview,onForegroundImageError:preview==null?null:(_,__){},child:const Icon(Icons.person_outline,size:38,color:green)),
+    gap(8),Wrap(alignment:WrapAlignment.center,children:[
+     if(widget.initial['photo_edit']==true)OutlinedButton.icon(key:const ValueKey('select-profile-photo'),onPressed:busy?null:pick,icon:const Icon(Icons.add_a_photo_outlined),label:const UmaLabel('Fotografía')),
+     if(preview!=null)IconButton(key:const ValueKey('remove-profile-photo'),onPressed:busy?null:()=>changePreview(''),icon:const Icon(Icons.delete_outline),tooltip:umaLocalize(c,'Quitar imagen')),
+    ]),gap(8),
+   ],
    const UmaLabel('Las modificaciones afectan a tu perfil público.'),gap(),
    TextField(controller:name,enabled:!busy,maxLength:80,decoration:const InputDecoration(label:UmaLabel('Nombre público'))),
    TextField(controller:city,enabled:!busy,maxLength:80,decoration:const InputDecoration(label:UmaLabel('Ciudad'))),
@@ -315,7 +391,7 @@ class _SelfEditorState extends State<_SelfEditor>{
    if(status.isNotEmpty)UmaLabel(status),
   ])):const UmaLabel('Sesión cerrada'),
   actions:[
-   TextButton(onPressed:()=>Navigator.pop(c),child:const UmaLabel('Cancelar')),
+   TextButton(onPressed:busy?null:()=>Navigator.pop(c),child:const UmaLabel('Cancelar')),
    if(active)FilledButton(onPressed:busy?null:save,child:const UmaLabel('Guardar cambios')),
   ],
  ));

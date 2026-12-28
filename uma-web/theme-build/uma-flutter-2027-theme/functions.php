@@ -1,5 +1,6 @@
 <?php
 defined('ABSPATH') || exit;
+require_once __DIR__.'/profile159.php';
 // Presentation only. The existing UMA Flutter plugin remains active for API,
 // Google login, permissions, forms, synchronization and notification logic.
 function uma158_theme_ready(): bool {
@@ -48,3 +49,5 @@ add_action('template_redirect',static function(){
  echo str_replace('</head>','<meta name="uma-route" content="'.esc_attr($route).'"><meta name="uma-rest-nonce" content="'.esc_attr($nonce).'"><meta name="uma-google-start" content="'.esc_attr($google).'"><meta name="uma-visual-owner" content="theme-159"></head>',$html);
  exit;
 },-2);
+
+require_once __DIR__.'/link159.php';

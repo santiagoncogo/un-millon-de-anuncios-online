@@ -48,8 +48,8 @@ void main(){
   await tester.pump();
   Future<void> capture(String name)async{
    await tester.pumpAndSettle();
-   expect(find.byKey(const ValueKey('status-ribbon')),findsOneWidget);
-   expect(find.byKey(const ValueKey('static-ad-slot')),findsOneWidget);
+   if(name!='avisos-ensayo'&&!name.startsWith('pie-'))expect(find.byKey(const ValueKey('status-ribbon')),findsOneWidget);
+   if(name!='avisos-ensayo'&&!name.startsWith('pie-'))expect(find.byKey(const ValueKey('static-ad-slot')),findsOneWidget);
    expect(tester.takeException(),isNull);
    final render=boundary.currentContext!.findRenderObject() as RenderRepaintBoundary;
    final result=await tester.runAsync(()async{
@@ -57,7 +57,7 @@ void main(){
     final png=await image.toByteData(format:ui.ImageByteFormat.png);
     image.dispose();
     Directory('visual').createSync(recursive:true);
-    return File('visual/UMA-c158-$name.png').writeAsBytesSyncAndCount(png!);
+    return File('visual/UMA-c159-$name.png').writeAsBytesSyncAndCount(png!);
    });
    expect(result,greaterThan(3500));
   }
@@ -76,6 +76,12 @@ void main(){
   }
   await tester.tap(find.byTooltip('Notificaciones'));
   await capture('avisos-ensayo');
+  await tester.pumpWidget(const SizedBox.shrink());
+  for(final width in [390.0,1366.0]){
+    tester.view.physicalSize=Size(width,875);
+    await tester.pumpWidget(MaterialApp(home:RepaintBoundary(key:boundary,child:Scaffold(body:SingleChildScrollView(child:UmaFooter(route:(_){}))))));
+    await capture('pie-${width.toInt()}');
+  }
   await tester.pumpWidget(const SizedBox.shrink());store.dispose();debugDefaultTargetPlatformOverride=null;
  });
 }

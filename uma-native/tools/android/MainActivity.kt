@@ -19,14 +19,32 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterFragmentActivity() {
+    private val mobile159 by lazy { UmaAndroid159(this) }
+    override fun onStart() {
+        super.onStart()
+        mobile159.foreground()
+    }
+    override fun onStop() {
+        mobile159.background()
+        super.onStop()
+    }
+    override fun onDestroy() {
+        mobile159.close()
+        super.onDestroy()
+    }
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (mobile159.covered && event.keyCode != android.view.KeyEvent.KEYCODE_BACK &&
+            event.keyCode !in listOf(android.view.KeyEvent.KEYCODE_VOLUME_UP, android.view.KeyEvent.KEYCODE_VOLUME_DOWN)) return true
+        return super.dispatchKeyEvent(event)
+    }
     private var inFlight = false
     private var openedNotice: String? = null
     private fun rememberNotice(source: Intent?) {
@@ -40,6 +58,7 @@ class MainActivity : FlutterActivity() {
     }
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (mobile159.remember(intent)) return
         rememberNotice(intent)
         if (openedNotice != null) flutterEngine?.let {
             MethodChannel(it.dartExecutor.binaryMessenger, "uma/push").invokeMethod("noticeOpened", null)
@@ -55,7 +74,8 @@ class MainActivity : FlutterActivity() {
     }
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        rememberNotice(intent)
+        mobile159.bind(flutterEngine)
+        if (!mobile159.remember(intent)) rememberNotice(intent)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "uma/permissions").setMethodCallHandler { call, result ->
             if (call.method == "newNotice") {
                 val manager = getSystemService(NotificationManager::class.java)

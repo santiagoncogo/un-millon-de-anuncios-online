@@ -962,6 +962,7 @@ class LatestCarousel extends StatefulWidget{
 }
 class _LatestCarouselState extends State<LatestCarousel>{
  final pages=PageController(keepPage:false);
+ late final _webPhotos=kIsWeb?BrowserListingPhotos(pages):null;
  final _buffer=CarouselBuffer159();
  int current=0;
  Timer? timer;
@@ -973,6 +974,7 @@ class _LatestCarouselState extends State<LatestCarousel>{
  Future<bool> _prepare(int index){
    final source=_source(widget.items[index]);
    if(source.isEmpty)return Future.value(true);
+   if(kIsWeb)return _webPhotos!.prepare(index,source);
    return _stagePicture(context,source,_SlideKind.listing);
  }
  void _warm(int index){
@@ -992,7 +994,7 @@ class _LatestCarouselState extends State<LatestCarousel>{
      if(next!=null)go(next);
    });
  }
- @override void dispose(){timer?.cancel();_buffer.clear();pages.dispose();super.dispose();}
+ @override void dispose(){timer?.cancel();_buffer.clear();_webPhotos?.dispose();pages.dispose();super.dispose();}
  @override void didUpdateWidget(covariant LatestCarousel old){
    super.didUpdateWidget(old);
    if(!listEquals(old.items.map((x)=>x.id).toList(),widget.items.map((x)=>x.id).toList())){
@@ -1016,10 +1018,11 @@ class _LatestCarouselState extends State<LatestCarousel>{
    final wide=co.maxWidth>=550;
    final index=current%items.length;
    return SizedBox(height:co.hasBoundedHeight?co.maxHeight:(co.maxWidth*.95).clamp(344.0,460.0).toDouble(),child:MouseRegion(onEnter:(_)=>hover=true,onExit:(_)=>hover=false,child:Listener(onPointerDown:(_)=>held=true,onPointerUp:(_)=>held=false,onPointerCancel:(_)=>held=false,child:Card(margin:EdgeInsets.zero,elevation:0,clipBehavior:Clip.antiAlias,child:Stack(fit:StackFit.expand,children:[
+    if(kIsWeb)IgnorePointer(child:_webPhotos!.build(items.map(_source).toList(),Directionality.of(c)==TextDirection.rtl)),
     PageView.builder(controller:pages,itemCount:items.length,onPageChanged:(i){setState(()=>current=i);_warm(i);},itemBuilder:(c,i){
      final x=items[i];final loc=[x.city,x.country].where((n)=>n.isNotEmpty).join(' · ');
      return InkWell(key:ValueKey(x.id),onTap:()=>widget.detail(x),child:Stack(fit:StackFit.expand,children:[
-      IgnorePointer(child:_slidePicture(_source(x),_SlideKind.listing,label:x.title)),
+      if(!kIsWeb||_source(x).isEmpty)IgnorePointer(child:_slidePicture(_source(x),_SlideKind.listing,label:x.title)),
       const DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Color(0x66001c31),Colors.transparent,Color(0xcb00192b),Color(0xfa00192b)],stops:[0,.28,.77,1]))),
       Positioned(left:16,right:16,bottom:46,top:52,child:Align(alignment:Alignment.bottomLeft,child:FittedBox(fit:BoxFit.scaleDown,child:SizedBox(width:co.maxWidth-32,child:DefaultTextStyle(style:const TextStyle(color:Colors.white,fontSize:14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
        Container(padding:const EdgeInsets.symmetric(vertical:4,horizontal:10),decoration:BoxDecoration(color:green,borderRadius:BorderRadius.circular(7)),child:UmaLabel(x.price,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:16))),

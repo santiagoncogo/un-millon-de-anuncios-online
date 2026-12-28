@@ -1,0 +1,86 @@
+name: UMA 161 - comprobar navegación en emulador
+on:
+  push:
+    branches: ['uma2027/native-161-hibrida']
+    paths: ['.github/workflows/uma-emulator161.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  android_screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: UMA-native-c161-LAB-APK-split
+          path: lab
+          github-token: ${{ github.token }}
+          run-id: 52247190098
+      - name: Start a clean API 35 emulator and exercise public navigation
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir screens
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          SYS='system-images;android-35;google_apis;x86_64'
+          sdkmanager "platform-tools" "emulator" "$SYS" >/dev/null
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          export ANDROID_USER_HOME="$HOME/.android"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --name uma161 -k "$SYS" -d pixel_6 --force
+          INI=$(find "$HOME" -type f -name 'uma161.ini' -print -quit 2>/dev/null || true)
+          if test -n "$INI"; then export ANDROID_AVD_HOME="$(dirname "$INI")"; fi
+          emulator -list-avds | grep -F uma161
+          if test -e /dev/kvm; then sudo setfacl -m u:$(id -u):rw /dev/kvm; fi
+          emulator -avd uma161 -memory 3072 -cores 2 -no-window -no-snapshot -no-boot-anim -no-audio -no-metrics -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/uma-avd.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          timeout 220 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 3; done' || { tail -20 /tmp/uma-avd.log; exit 1; }
+          sleep 20
+          adb shell input keyevent 82
+          adb shell wm size 1080x1920
+          adb shell wm density 420
+          adb shell settings put system accelerometer_rotation 0
+          sleep 8
+          adb install "$(find lab -name '*x86_64*.apk' | head -1)"
+          adb shell am start -W -n com.unmillondeanuncios.app.lab/com.unmillondeanuncios.app.MainActivity
+          sleep 14
+          snap() {
+            for attempt in 1 2 3; do
+              focus=$(adb shell dumpsys window | grep -m1 'mCurrentFocus=' || true)
+              echo "$focus"
+              if [[ "$focus" == *"Application Not Responding"*Launcher* || "$focus" == *"Application Not Responding"*nexuslauncher* ]]; then
+                adb shell input tap 280 1110
+                sleep 5
+              else
+                break
+              fi
+            done
+            adb exec-out screencap -p > "screens/$1.png"
+            [[ "$focus" == *"com.unmillondeanuncios.app.lab/"* ]]
+            adb shell pidof com.unmillondeanuncios.app.lab > /dev/null
+          }
+          snap 00-apertura
+          adb shell input keyevent 4
+          sleep 7
+          snap 01-inicio
+          for item in 02-categorias:202 03-directorios:337 04-comunidad:472 06-transporte:742 07-empleos:877 08-cuenta:1012; do
+            adb shell input tap "${item#*:}" 1758
+            sleep 4
+            snap "${item%:*}"
+          done
+          python3 - <<'PYTEST'
+          from pathlib import Path
+          import hashlib
+          snaps=list(Path('screens').glob('*.png'))
+          assert len({hashlib.sha256(p.read_bytes()).digest() for p in snaps})>=6
+          PYTEST
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: UMA-c161-Android-emulador
+          path: screens/*.png
+          retention-days: 7
+          if-no-files-found: warn

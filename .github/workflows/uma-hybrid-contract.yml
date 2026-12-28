@@ -22,6 +22,8 @@ jobs:
       - run: |
           php checks161/fixtures.php > uma-native/hybrid-test.json
           cp checks161/wordpress_test.dart uma-native/test/contract161_test.dart
+          cp checks161/public_read.dart uma-native/test/live161_test.dart
           cd uma-native
           flutter pub get
           flutter test --reporter expanded test/contract161_test.dart test/hybrid161_test.dart
+          flutter test --reporter expanded test/live161_test.dart

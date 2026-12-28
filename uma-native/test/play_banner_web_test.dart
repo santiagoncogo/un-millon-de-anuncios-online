@@ -18,6 +18,9 @@ const _public = 'UMA 2.0.23 para Android ya está en Google Play. '
     'Abre la tienda y pulsa «Actualizar» si aparece.';
 
 class _Links extends UrlLauncherPlatform {
+  @override
+  Null get linkDelegate => null;
+
   final calls = <String>[];
 
   @override

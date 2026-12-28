@@ -63,6 +63,7 @@ List<Listing> unseen157(UmaStore s){
 }
 
 String noticeTarget157(Obj n,List<Listing> items){
+ if(const {'uma_play_alpha','uma_play_production'}.contains(txt(n['context'])))return '/aplicacion/';
  if(const {'plan','plans','plan_request','mv_plan_request'}.contains(txt(n['context']).toLowerCase()))return '/mis-solicitudes-planes/';
  if(n['moderation']==true)return '/panel-admin-publicaciones/';
  final id=txt(n['post_id']);

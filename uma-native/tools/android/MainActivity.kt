@@ -32,6 +32,17 @@ class MainActivity : FlutterFragmentActivity() {
         super.onStart()
         mobile159.foreground()
     }
+    private val playUpdate by lazy {
+        UmaPlayUpdate(this) { !mobile159.covered && !inFlight && permissionResult == null }
+    }
+    override fun onResume() {
+        super.onResume()
+        playUpdate.resume()
+    }
+    override fun onPause() {
+        playUpdate.pause()
+        super.onPause()
+    }
     override fun onStop() {
         mobile159.background()
         super.onStop()

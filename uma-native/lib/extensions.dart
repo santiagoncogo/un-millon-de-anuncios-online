@@ -41,10 +41,35 @@ class _CommunityStartState extends State<CommunityStart>{
   });
  }
 }
+// Match the photographic headers of the main sections without clipping
+// labels on compact windows. Keep the cover inside the scrollable content.
+Widget _cover163(String label,IconData icon,String scene)=>LayoutBuilder(builder:(c,b){
+ final h=(b.maxWidth*.285).clamp(86.0,MediaQuery.sizeOf(c).height<640?105.0:164.0).toDouble();
+ return Padding(padding:const EdgeInsets.only(bottom:12),
+  child:Semantics(header:true,child:PromoTile158(key:ValueKey('cover163-$scene'),
+    label:label,icon:icon,scene:scene,height:h)));
+});
+Widget _infoCover163(String path,String title){
+ final (icon,scene)=switch(path){
+  '/publicidad/'=>(Icons.campaign_outlined,'marketing'),
+  '/publicacion/'=>(Icons.article_outlined,'publish'),
+  '/ayuda-transporte/'||'/transporte-legal/'=>(Icons.directions_car_outlined,'header-transport'),
+  '/privacidad/'||'/cookies/'||'/seguridad/'||'/roles-permisos/'=>(Icons.shield_outlined,'insurance'),
+  '/contacto/'||'/contacto-legal/'=>(Icons.contact_support_outlined,'header-community'),
+  '/aplicacion/'=>(Icons.phone_android_outlined,'phones'),
+  '/metodos-de-pago/'=>(Icons.account_balance_outlined,'bank'),
+  '/terminos/'||'/aviso-legal/'=>(Icons.description_outlined,'header-jobs'),
+  '/sobre-nosotros/'=>(Icons.groups_outlined,'header-community'),
+  '/servicios-digitales/'||'/nuestros-servicios/'=>(Icons.business_center_outlined,'services'),
+  _=>(Icons.help_outline,'header-categories'),
+ };
+ return _cover163(title,icon,scene);
+}
 class StorageView extends StatelessWidget{
  final UmaStore s;const StorageView({super.key,required this.s});
  @override Widget build(BuildContext c)=>Scaffold(appBar:AppBar(title:const UmaLabel('Almacenamiento')),body:ListenableBuilder(listenable:s,builder:(c,_)=>ListView(padding:const EdgeInsets.all(18),children:[
-  panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[heading('Contenido disponible'),gap(),UmaLabel('Anuncios: ${s.listings.length}'),UmaLabel('Transportes: ${s.transportListings.length}'),if(s.lastSync!=null)UmaLabel('Última actualización: ${s.lastSync!.toLocal().toString().split(".").first}'),gap(),FilledButton.icon(onPressed:s.loading?null:()=>s.refresh(force:true),icon:const Icon(Icons.refresh),label:const UmaLabel('Actualizar contenidos'))]))
+  _cover163('Contenido disponible',Icons.storage_outlined,'phones'),
+  panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[gap(),UmaLabel('Anuncios: ${s.listings.length}'),UmaLabel('Transportes: ${s.transportListings.length}'),if(s.lastSync!=null)UmaLabel('Última actualización: ${s.lastSync!.toLocal().toString().split(".").first}'),gap(),FilledButton.icon(onPressed:s.loading?null:()=>s.refresh(force:true),icon:const Icon(Icons.refresh),label:const UmaLabel('Actualizar contenidos'))]))
  ])));
 }
 class RouteScreen extends StatefulWidget{
@@ -67,7 +92,8 @@ class _RouteScreenState extends State<RouteScreen>{
    final live=pageBody162(snap.data?['paragraphs']);
    final body=live.isNotEmpty?live:pageBody162(local);
    final name=clean(snap.data?['title']);
-   return ListView(padding:EdgeInsets.zero,children:[Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[heading(name.isNotEmpty?name:officialPages162[path]??(title.isNotEmpty?title:'Un Millón de Anuncios')),gap(),
+   return ListView(padding:EdgeInsets.zero,children:[Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    _infoCover163(path,name.isNotEmpty?name:officialPages162[path]??(title.isNotEmpty?title:'Un Millón de Anuncios')),
     if(snap.connectionState!=ConnectionState.done)const LinearProgressIndicator(),
     if(path=='/aplicacion/')...[
      FilledButton(onPressed:()=>openLink(c,Uri.parse('https://play.google.com/apps/testing/com.unmillondeanuncios.app')),child:const UmaLabel('Participar en la prueba')),
@@ -123,6 +149,7 @@ class _ListingEditorState extends State<ListingEditor>{
  @override Widget build(BuildContext c)=>ListenableBuilder(listenable:widget.s,builder:(c,_){
   if(!widget.s.account.connected||(entry!=null&&txt(entry!['actor'])!=txt(widget.s.account.profile['id'])))return Center(child:FilledButton(onPressed:()=>openSite(c,'/perfil/'),child:const UmaLabel('Conectar mi cuenta')));
   return Scaffold(appBar:AppBar(title:const UmaLabel('Editar anuncio')),body:ListView(padding:const EdgeInsets.all(18),children:[
+   _cover163('Mis anuncios',Icons.edit_outlined,'publish'),
    if(busy)const LinearProgressIndicator(),
    if(entry!=null)...[
     if(txt(entry!['last_editor']).isNotEmpty)UmaLabel('Última edición: ${txt(entry!['last_editor'])}'),
@@ -150,6 +177,7 @@ class _ModerationQueueState extends State<ModerationQueue>{
   if(!snap.hasData||!widget.s.account.connected||txt(snap.data?['actor'])!=txt(widget.s.account.profile['id']))return Center(child:OutlinedButton(onPressed:()=>reload(),child:const UmaLabel('Comprueba tu cuenta y vuelve a intentar')));
   final rows=objs(snap.data?['items']);
   return ListView(padding:const EdgeInsets.all(16),children:[
+   _cover163('Anuncios pendientes',Icons.pending_actions_outlined,'header-categories'),
    if(rows.isEmpty)empty('No hay anuncios pendientes.'),
    for(final r in rows)ListTile(title:Text(clean(r['title'])),subtitle:Text(clean(r['author'])),trailing:const Icon(Icons.edit_outlined),onTap:()async{
     await Navigator.of(c).push(MaterialPageRoute(builder:(_)=>ListingEditor(s:widget.s,id:txt(r['id']))));if(mounted)reload();

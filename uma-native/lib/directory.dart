@@ -147,7 +147,7 @@ class _DirectoryEditorState extends State<_DirectoryEditor>{
     DropdownButtonFormField<String>(key:ValueKey('$name-$type-$selected'),isExpanded:true,
       initialValue:opts.containsKey(selected)?selected:null,decoration:InputDecoration(label:UmaLabel(label)),
       items:[if(optional)const DropdownMenuItem(value:'',child:UmaLabel('Sin indicar')),
-        for(final e in opts.entries)DropdownMenuItem(value:e.key,child:Text(txt(e.value),maxLines:1,overflow:TextOverflow.ellipsis))],
+        for(final e in opts.entries)DropdownMenuItem(value:e.key,child:name=='country'?countryLabel163(e.key,txt(e.value)):Text(txt(e.value),maxLines:1,overflow:TextOverflow.ellipsis))],
       onChanged:(v){if(v!=null)apply(v);});
   Widget specific(Obj f){
     final key=txt(f['name']),label=txt(f['label']),kind=txt(f['kind']),opts=obj(f['options']);

@@ -124,6 +124,7 @@ void main() {
       JobsHub(s:s,talent:true,initial:const {'ubicacion':'Bata'},route:(p)=>destination=p,detail:(_)=>fail('Unexpected ad')),
     ]))));
     for(int frame=0;frame<6;frame++){await tester.pump(const Duration(milliseconds:100));}
+    expect(find.byKey(const ValueKey('cover163-header-jobs')),findsOneWidget);
     expect(requests.single.path,'$jobsEndpoint/talent');
     expect(requests.single.queryParameters,{'page':'1','ubicacion':'Bata'});
     expect(find.text('Perfil de ensayo'),findsOneWidget);

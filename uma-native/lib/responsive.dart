@@ -60,33 +60,14 @@ String? nearestTown157(double lat,double lon,double accuracy){
 }
 class LanguageBadge extends StatelessWidget{
  final String code;const LanguageBadge(this.code,{super.key});
- @override Widget build(BuildContext c)=>Semantics(label:code.toUpperCase(),child:ClipRRect(borderRadius:BorderRadius.circular(3),child:CustomPaint(size:const Size(27,18),painter:_Flag(code))));
+ @override Widget build(BuildContext c)=>Semantics(label:code.toUpperCase(),child:countryFlag163(const {'es':'ES','fr':'FR','en':'GB','pt':'PT','zh':'CN','ar':'SA'}[code]??'ES',width:26));
 }
-class _Flag extends CustomPainter{
- final String code;_Flag(this.code);
- @override void paint(Canvas canvas,Size size){
- final p=Paint();void rect(int color,num x,num y,num w,num h)=>canvas.drawRect(Rect.fromLTWH(x.toDouble(),y.toDouble(),w.toDouble(),h.toDouble()),p..color=Color(color));
- canvas.scale(size.width/27,size.height/18);
- const red=0xffce1126,white=0xffffffff,yellow=0xffffcd00,blue=0xff123880;
- rect(red,0,0,27,18);
- switch(code){
- case 'fr':rect(blue,0,0,9,18);rect(white,9,0,9,18);break;
- case 'en':for(int i=1;i<13;i+=2){rect(white,0,i*18/13,27,18/13);}rect(blue,0,0,12,10);for(int i=1;i<=5;i++){for(int j=1;j<=4;j++){rect(white,i*2-0.4,j*2-0.4,.85,.85);}}break;
- case 'pt':rect(0xff006b37,0,0,11,18);canvas.drawCircle(const Offset(11,9),3,p..color=const Color(yellow));rect(white,9.5,7,3,3);break;
- case 'ar':rect(white,0,6,27,6);rect(0xff161616,0,12,27,6);rect(0xffd8a718,12,7,3,4);break;
- case 'zh':canvas.drawCircle(const Offset(5,5),2,p..color=const Color(yellow));for(final a in const [Offset(9,2),Offset(11,4),Offset(11,7),Offset(9,9)]){canvas.drawCircle(a,.65,p);}break;
- default:rect(yellow,0,4.5,27,9);rect(red,6,7,2.7,4);
- }
- }
- @override bool shouldRepaint(_Flag old)=>old.code!=code;
-}
-
 class DesktopNav extends StatelessWidget{
  final int active;final void Function(int) select;final UmaStore s;const DesktopNav({super.key,required this.active,required this.select,required this.s});
  @override Widget build(BuildContext c)=>Row(children:[
  for(final i in const [0,1,2,5,3,6,4,7])Expanded(flex:i==3?22:i==0?9:12,child:Semantics(selected:i==active,button:true,child:InkWell(key:ValueKey('desktop-nav-'+primaryKeys[i]),onTap:()=>select(i),child:Container(
- height:54,alignment:Alignment.center,padding:const EdgeInsets.symmetric(horizontal:4),decoration:BoxDecoration(color:i==0?_blue:i==4?green:i==7?mint:i==active?const Color(0xfff1f7fb):Colors.white,border:Border(bottom:BorderSide(color:i==active?green:Colors.transparent,width:3))),
- child:FittedBox(fit:BoxFit.scaleDown,child:Row(mainAxisSize:MainAxisSize.min,children:[if(i==3)const WhatsAppMark() else Icon(primary[i].icon,color:i==0||i==4?Colors.white:green,size:19),const SizedBox(width:5),UmaLabel(i==3?'Comunidad de WhatsApp':primary[i].label,style:TextStyle(color:i==0||i==4?Colors.white:navy,fontSize:14,fontWeight:FontWeight.bold))]))))))
+ height:54,alignment:Alignment.center,padding:const EdgeInsets.symmetric(horizontal:4),decoration:BoxDecoration(color:(i==0||i==7)?_blue:i==4?green:i==active?const Color(0xfff1f7fb):Colors.white,border:Border(bottom:BorderSide(color:i==active?green:Colors.transparent,width:3))),
+ child:FittedBox(fit:BoxFit.scaleDown,child:Row(mainAxisSize:MainAxisSize.min,children:[if(i==3)const WhatsAppMark() else Icon(primary[i].icon,color:i==0||i==4||i==7?Colors.white:green,size:19),const SizedBox(width:5),UmaLabel(i==3?'Comunidad de WhatsApp':primary[i].label,style:TextStyle(color:i==0||i==4||i==7?Colors.white:navy,fontSize:14,fontWeight:FontWeight.bold))]))))))
  ]);
 }
 

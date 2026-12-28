@@ -22,6 +22,13 @@ class Feed161 extends PublicApi{
 }
 void main(){
  TestWidgetsFlutterBinding.ensureInitialized();
+ test('Only allowlisted visuals and bounded notices can sync',(){
+  final a=HybridHome.parse(payload({'accent':'blue','radius':22,'invitations':false,'securityBuild':170}));
+  expect(a.accent,'blue');expect(a.invitations,false);expect(a.radius,22);
+  expect(HybridHome.parse(a.toJson()).securityBuild,170);
+  final b=HybridHome.parse(payload({'accent':'javascript:invalid','radius':999,'securityBuild':'fake'}));
+  expect(b.accent,'green');expect(b.securityBuild,0);expect(b.radius,14);
+ });
  test('Only bounded public data and numeric page IDs',(){
   expect(HybridHome.parse(payload()).pages.first.id,10);
   for(final patch in <Obj>[{'services':['jobs','jobs']},{'services':['admin']},{'pages':[{'id':1,'title':'A','url':'https://other.test'}]},{'recent':-1},{'notice':'<iframe>'}]){

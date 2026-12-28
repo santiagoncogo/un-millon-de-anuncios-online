@@ -65,8 +65,10 @@ void main(){
   await t.pumpWidget(MaterialApp(home:Plans162(s:store,path:'/planes-publicacion/',route:(_){})));
   await t.pumpAndSettle();
   expect(find.text('Ficha de prueba'),findsOneWidget);
+  expect(find.byKey(const ValueKey('cover163-publish')),findsOneWidget);
   await t.tap(find.text('Planes de publicidad'));await t.pumpAndSettle();
   expect(find.text('Campaña de prueba'),findsOneWidget);
+  expect(find.byKey(const ValueKey('cover163-marketing')),findsOneWidget);
   await t.tap(find.byKey(const ValueKey('apply-publicidad:3')));await t.pumpAndSettle();
   final send=find.byKey(const ValueKey('submit-plan'));
   await t.ensureVisible(send);await t.tap(send);await t.pumpAndSettle();
@@ -79,6 +81,7 @@ void main(){
   expect(account.sent?['price'],isNull);
   expect(find.text('Revisar solicitudes'),findsNothing);
   expect(find.text('Pendiente'),findsOneWidget);
+  expect(find.byKey(const ValueKey('cover163-insurance')),findsOneWidget);
   await t.tap(find.text('Retirar solicitud'));await t.pumpAndSettle();
   await t.tap(find.widgetWithText(FilledButton,'Retirar solicitud'));await t.pumpAndSettle();
   expect(account.sent?['action'],'cancel');expect(find.text('Cancelada'),findsOneWidget);
@@ -93,6 +96,8 @@ void main(){
   expect(find.text('Activar plan'),findsNothing);
   account.row['own']=false;
   await t.tap(find.byIcon(Icons.refresh));await t.pumpAndSettle();
+  expect(find.byKey(const ValueKey('cover163-bank')),findsOneWidget);
+  await t.ensureVisible(find.text('Activar plan'));await t.pumpAndSettle();
   await t.tap(find.text('Activar plan'));await t.pumpAndSettle();
   final dialog=find.descendant(of:find.byType(AlertDialog),matching:find.byType(FilledButton));
   expect(t.widget<FilledButton>(dialog).onPressed,isNull);

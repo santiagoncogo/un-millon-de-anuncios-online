@@ -1,7 +1,7 @@
 name: uma_native
 description: Nueva interfaz propia para Un Millón de Anuncios
 publish_to: none
-version: 2.0.19+162
+version: 2.0.20+163
 environment:
   sdk: '>=3.5.0 <4.0.0'
 dependencies:
@@ -20,6 +20,7 @@ dependencies:
   connectivity_plus: ^6.1.4
   share_plus: ^10.1.4
   video_player: 2.10.0
+  country_flags: 3.2.0
   font_awesome_flutter: ^10.8.0
 dev_dependencies:
   flutter_test:

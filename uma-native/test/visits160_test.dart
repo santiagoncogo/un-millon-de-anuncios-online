@@ -1,3 +1,4 @@
+import 'package:country_flags/country_flags.dart' as flags163;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:uma_native/main.dart' hide main;
@@ -8,9 +9,9 @@ const Obj sample={
   'total':50,'last24':7,'unknown':10,'unknown24':2,
   'sessions':19,'sessions24':4,'devices24':{'mobile':4,'desktop':2,'tablet':1},
   'countries':[
-   {'code':'GQ','name':'Guinea Ecuatorial','total':23,'last24':1,'sessions':12,'sessions24':1},
-   {'code':'ES','name':'España','total':15,'last24':4,'sessions':7,'sessions24':3},
-   {'code':'FR','name':'Francia','total':2,'last24':0,'sessions':1,'sessions24':0},
+   {'code':'GQ','lat':1.5,'lon':10.2,'name':'Guinea Ecuatorial','total':23,'last24':1,'sessions':12,'sessions24':1},
+   {'code':'ES','lat':40.4,'lon':-3.7,'name':'España','total':15,'last24':4,'sessions':7,'sessions24':3},
+   {'code':'FR','lat':46.5,'lon':2.3,'name':'Francia','total':2,'last24':0,'sessions':1,'sessions24':0},
   ]
  }
 };
@@ -31,8 +32,8 @@ void main(){
    expect(report.unknown24,2);
    expect(report.ranked(true,'').map((r)=>r.code),['ES','GQ']);
    expect(report.ranked(false,'').map((r)=>r.code),['GQ','ES','FR']);
-   expect(report.ranked(false,'espana').single.flag,'🇪🇸');
-   expect(report.ranked(false,'gq').single.flag,'🇬🇶');
+   expect(report.ranked(false,'espana').single.code,'ES');
+   expect(report.ranked(false,'gq').single.code,'GQ');
    expect(report.ranked(true,'Francia'),isEmpty);
    expect(()=>VisitReport160.parse({'success':false}),throwsFormatException);
    expect(()=>VisitReport160.parse({'success':true,'data':{'total':-1,'last24':0,'countries':[]}}),throwsFormatException);
@@ -59,9 +60,24 @@ void main(){
      await t.tap(find.byKey(const ValueKey('visits-period-false')));
      await t.pumpAndSettle();
      expect(find.text('Francia'),findsOneWidget);
+     final flag=find.byType(flags163.CountryFlag);
+     expect(flag,findsNWidgets(6));
+     final pin=find.byKey(const ValueKey('visits-pin-GQ'));
+     expect(find.descendant(of:pin,matching:flag),findsOneWidget);
+     expect(t.getRect(find.byKey(const ValueKey('visits-pin-ES'))).overlaps(
+        t.getRect(find.byKey(const ValueKey('visits-pin-FR')))),isFalse);
+     await t.tap(pin);
+     await t.pumpAndSettle();
+     expect(find.descendant(of:find.byKey(const ValueKey('visits-selected-flag')),matching:flag),findsOneWidget);
+     expect(flag,findsNWidgets(3));
+     expect(find.byKey(const ValueKey('visits-row-GQ')),findsOneWidget);
+     expect(find.byKey(const ValueKey('visits-pin-FR')),findsNothing);
+     await t.tap(find.text('Todos los países'));
+     await t.pumpAndSettle();
      await t.tap(find.byKey(const ValueKey('visits-row-FR')));
      await t.pumpAndSettle();
      expect(find.text('Todos los países'),findsOneWidget);
+     expect(find.descendant(of:find.byKey(const ValueKey('visits-row-FR')),matching:flag),findsOneWidget);
      expect(find.text('España'),findsNothing);
      await t.tap(find.text('Todos los países'));
      await t.pumpAndSettle();

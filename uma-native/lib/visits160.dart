@@ -13,7 +13,59 @@ class VisitCountry160 {
       this.sessions,this.sessions24,this.position);
   int count(bool day) => day ? last24 : total;
   int? sessionCount(bool day) => day ? sessions24 : sessions;
-  String get flag => String.fromCharCodes(code.codeUnits.map((c) => c+0x1f1e6-65));
+}
+
+// The SVG artwork is bundled for every platform. Regional-indicator glyphs
+// depend on the host font and commonly show as letters on Windows.
+final _isoFlags163=(
+    'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI '
+    'BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN '
+    'CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK '
+    'FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM '
+    'HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN '
+    'KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK '
+    'ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP '
+    'NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW '
+    'SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF '
+    'TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI '
+    'VN VU WF WS YE YT ZA ZM ZW'
+).split(' ').toSet();
+
+Widget countryFlag163(String code,{double width=32}){
+  final iso=code.toUpperCase();
+  final height=width*.75;
+  final country=iso=='UK'?'GB':iso;
+  return ExcludeSemantics(child:SizedBox(width:width,height:height,child:
+    _isoFlags163.contains(country)
+      ?flags163.CountryFlag.fromCountryCode(country,width:width,height:height)
+      :FittedBox(fit:BoxFit.scaleDown,child:Text(iso,style:const TextStyle(fontWeight:FontWeight.bold)))));
+}
+
+Widget countryLabel163(String code,String label)=>Row(children:[
+  countryFlag163(code,width:26),const SizedBox(width:9),
+  Expanded(child:Text(label,maxLines:1,overflow:TextOverflow.ellipsis)),
+]);
+
+// Shift neighbouring markers slightly so that a cluster of countries remains
+// selectable. A country selected in the list is always centred on its actual
+// coordinates. On a densely populated map the list remains fully accessible.
+Rect _placeFlag163(Offset center,Size bounds,Size marker,List<Rect> used){
+  Rect at(double x,double y)=>Rect.fromLTWH(
+    (x-marker.width/2).clamp(0.0,(bounds.width-marker.width).clamp(0.0,double.infinity)).toDouble(),
+    (y-marker.height/2).clamp(0.0,(bounds.height-marker.height).clamp(0.0,double.infinity)).toDouble(),
+    marker.width,marker.height);
+  final origin=at(center.dx,center.dy);
+  if(!used.any(origin.overlaps))return origin;
+  Rect? closest;
+  double distance=double.infinity;
+  for(final dx in [-1,0,1]){
+    for(final dy in [-1,0,1]){
+      final r=at(center.dx+dx*(marker.width+1),center.dy+dy*(marker.height+1));
+      final d=(r.center-center).distanceSquared;
+      if(d<distance&&!used.any(r.overlaps)){closest=r;distance=d;}
+    }
+  }
+  return closest??origin;
 }
 
 class VisitReport160 {
@@ -163,18 +215,30 @@ class _CountryVisits160State extends State<CountryVisits160> {
     if(pins.isEmpty)return const SizedBox.shrink();
     return ClipRRect(borderRadius:BorderRadius.circular(14),child:AspectRatio(
       aspectRatio:864/348,child:LayoutBuilder(builder:(c,b){
-        final size=b.maxWidth>=520?20.0:14.0;
+        final width=chosen!=null?36.0:b.maxWidth>=520?24.0:16.0;
+        final size=Size(width+4,width*.75+4);
+        final used=<Rect>[];
+        final flags=<Widget>[];
+        for(final country in pins){
+          final location=country.position!;
+          final rect=_placeFlag163(Offset(location.dx*b.maxWidth,location.dy*b.maxHeight),
+              b.biggest,size,used);
+          used.add(rect);
+          flags.add(Positioned.fromRect(rect:rect,child:Semantics(
+            button:true,selected:chosen==country,label:country.name,
+            child:Tooltip(message:country.name,excludeFromSemantics:true,
+              child:GestureDetector(key:ValueKey('visits-pin-${country.code}'),
+                onTap:()=>_choose(chosen==country?null:country.code),
+                behavior:HitTestBehavior.opaque,child:Container(
+                  padding:const EdgeInsets.all(2),
+                  decoration:BoxDecoration(color:chosen==country?navy:Colors.white,
+                    borderRadius:BorderRadius.circular(3),
+                    boxShadow:const [BoxShadow(color:Color(0x52000000),blurRadius:3,offset:Offset(0,1))]),
+                  child:countryFlag163(country.code,width:width)))))));
+        }
         return Stack(fit:StackFit.expand,children:[
           IgnorePointer(child:assetPicture('assets/visits-world.webp',fit:BoxFit.fill)),
-          for(final country in pins.reversed)
-            Positioned(left:country.position!.dx*b.maxWidth-size/2,
-              top:country.position!.dy*b.maxHeight-size/2,
-              width:size,height:size,child:Tooltip(message:country.name,
-                child:GestureDetector(onTap:()=>_choose(country.code),
-                  behavior:HitTestBehavior.opaque,child:Center(child:Container(
-                    width:chosen==country?size:size*.68,height:chosen==country?size:size*.68,
-                    decoration:BoxDecoration(shape:BoxShape.circle,color:chosen==country?navy:green,
-                      border:Border.all(color:Colors.white,width:1.4))))))),
+          ...flags.reversed,
         ]);
       })));
   }
@@ -193,7 +257,7 @@ class _CountryVisits160State extends State<CountryVisits160> {
       onTap:()=>_choose(selected==null?row.code:null),child:Padding(
         padding:const EdgeInsets.symmetric(vertical:10,horizontal:5),
         child:Row(children:[
-          ExcludeSemantics(child:Text(row.flag,style:const TextStyle(fontSize:21))),
+          countryFlag163(row.code),
           const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,
             children:[
               Text(row.name,style:TextStyle(fontWeight:FontWeight.bold,color:selected==row.code?navy:null)),
@@ -220,7 +284,10 @@ class _CountryVisits160State extends State<CountryVisits160> {
     final updated=data.generated??cache.fetched;
     final summary=Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       if(chosen!=null)...[
-        Text('${chosen.flag}  ${chosen.name}',style:const TextStyle(fontSize:19,fontWeight:FontWeight.w700)),gap(10)],
+        Row(key:const ValueKey('visits-selected-flag'),children:[
+          countryFlag163(chosen.code,width:40),const SizedBox(width:10),
+          Expanded(child:Text(chosen.name,style:const TextStyle(fontSize:19,fontWeight:FontWeight.w700))),
+        ]),gap(10)],
       Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Expanded(child:_period(false,chosen?.total??data.total)),const SizedBox(width:8),
         Expanded(child:_period(true,chosen?.last24??data.last24))]),

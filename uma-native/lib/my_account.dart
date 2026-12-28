@@ -91,9 +91,10 @@ class _AccountBodyState extends State<_AccountBody>{
    portrait=profilePhoto159(next['photo']);
   }
   self=next;
+  if(self['studio']!=true)studioExpanded=false;
  }
  @override void dispose(){portrait?.evict();super.dispose();}
- bool saving=false;
+ bool saving=false,studioExpanded=false;
  @override void initState(){
   super.initState();
   if(member)unawaited(loadProfile());
@@ -167,10 +168,24 @@ class _AccountBodyState extends State<_AccountBody>{
     if(a.refreshing||a.busy||saving)const LinearProgressIndicator(),
    ]));
  }
+ Future<void> openStudio163(BuildContext c,String path)async{
+  if(!current||self['studio']!=true)return;
+  if(path=='app'&&defaultTargetPlatform==TargetPlatform.android){
+   try{
+    if(await launchUrl(Uri.parse('umaestudio://abrir'),mode:LaunchMode.externalApplication))return;
+   }catch(_){/* Continue to the authenticated installation page. */}
+   if(!c.mounted||!current||self['studio']!=true)return;
+  }
+  final target=path=='web'?Uri.https(host,'/uma-estudio/'):
+   Uri.https(host,'/uma-estudio/descargas/',path=='app'?{'abrir':'1'}:null);
+  await openLink(c,target);
+ }
  Widget actions(BuildContext c,bool wide){
   final canModerate=member&&(self.isNotEmpty?self['moderate']==true:a.profile['moderation'] is Map);
   final entries=<(String,String,IconData,VoidCallback?)>[
    if(member)('ads','Mis anuncios',Icons.view_list_outlined,()=>showPanel('ads')),
+   if(member&&self['studio']==true)('studio','UMA Estudio',Icons.dashboard_outlined,
+    ()=>setState(()=>studioExpanded=!studioExpanded)),
    ('publish','Publicar anuncio',Icons.add_circle_outline,()=>go('/publicar/')),
    ('favorites','Favoritos',Icons.favorite_border,()=>showPanel('favorites')),
    if(member)...[
@@ -184,7 +199,6 @@ class _AccountBodyState extends State<_AccountBody>{
    ('notices','Notificaciones',Icons.notifications_none,()=>go('/notificaciones/')),
    ('plans','Planes y suscripciones',Icons.workspace_premium_outlined,()=>showPanel('plans')),
    if(member)('plan_history','Mis solicitudes de planes',Icons.pending_actions_outlined,()=>go('/mis-solicitudes-planes/')),
-   if(member&&self['studio']==true)('studio','UMA Estudio',Icons.dashboard_outlined,()=>openLink(c,Uri.https(host,'/uma-estudio/'))),
    if(canModerate)('admin','Gestionar moderación',Icons.admin_panel_settings_outlined,()=>go('/panel-admin-publicaciones/')),
    ('settings','Configuración',Icons.tune,()=>showPanel('settings')),
    ('security','Seguridad',Icons.shield_outlined,()=>go('/seguridad/')),
@@ -195,15 +209,26 @@ class _AccountBodyState extends State<_AccountBody>{
    final columns=wide||box.maxWidth<292?1:box.maxWidth>=630?3:2;
    return Wrap(spacing:8,runSpacing:8,children:[for(final entry in entries)
     SizedBox(width:(box.maxWidth-(columns-1)*8)/columns,child:Material(
-     color:entry.$1==open?green:Theme.of(c).colorScheme.surface,
+     color:entry.$1=='studio'?_blue:entry.$1==open?green:Theme.of(c).colorScheme.surface,
      shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12),side:const BorderSide(color:Color(0x2908703e))),
-     clipBehavior:Clip.antiAlias,child:InkWell(key:ValueKey('account-action-${entry.$1}'),onTap:entry.$4,
+     clipBehavior:Clip.antiAlias,child:Column(mainAxisSize:MainAxisSize.min,children:[
+      InkWell(key:ValueKey('account-action-${entry.$1}'),onTap:entry.$4,
       child:Container(constraints:const BoxConstraints(minHeight:49),padding:const EdgeInsets.symmetric(horizontal:10,vertical:8),child:Row(children:[
-       Icon(entry.$3,color:entry.$1==open?Colors.white:entry.$1=='logout'?Theme.of(c).colorScheme.error:green,size:21),const SizedBox(width:8),
-       Expanded(child:UmaLabel(entry.$2,style:TextStyle(fontWeight:FontWeight.w600,fontSize:13,color:entry.$1==open?Colors.white:null))),
+       Icon(entry.$3,color:entry.$1=='studio'||entry.$1==open?Colors.white:entry.$1=='logout'?Theme.of(c).colorScheme.error:green,size:21),const SizedBox(width:8),
+       Expanded(child:UmaLabel(entry.$2,style:TextStyle(fontWeight:FontWeight.w600,fontSize:13,color:entry.$1=='studio'||entry.$1==open?Colors.white:null))),
        if(entry.$1=='notices'&&a.notices.any((n)=>n['read']!=true))const Icon(Icons.circle,size:9,color:Colors.orange),
-      ])),
-     ))),
+       if(entry.$1=='studio')Icon(studioExpanded?Icons.expand_less:Icons.expand_more,size:17,color:Colors.white),
+      ]))),
+      if(entry.$1=='studio'&&studioExpanded)
+       for(final option in [
+         if(defaultTargetPlatform==TargetPlatform.android)('app','Abrir aplicación',Icons.phone_android),
+         ('web','Usar versión web',Icons.open_in_new),
+         ('downloads','Instalar aplicación',Icons.download_outlined),
+       ])Material(color:Theme.of(c).colorScheme.surface,child:InkWell(
+         key:ValueKey('studio-${option.$1}'),onTap:()=>openStudio163(c,option.$1),
+         child:Container(constraints:const BoxConstraints(minHeight:46),padding:const EdgeInsets.symmetric(horizontal:10,vertical:6),
+           child:Row(children:[Icon(option.$3,size:19,color:green),const SizedBox(width:8),Expanded(child:UmaLabel(option.$2,style:const TextStyle(fontSize:13)))])))),
+     ]))),
    ]);
   });
  }
@@ -224,8 +249,8 @@ class _AccountBodyState extends State<_AccountBody>{
  Widget body(){
   if(open=='favorites'||!member&&open=='ads')return favorites();
   if(open=='settings')return settings();
-  if(open=='plans')return panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-    heading('Planes y suscripciones'),gap(10),
+  if(open=='plans')return panel(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    _cover163('Planes y suscripciones',Icons.workspace_premium_outlined,'marketing'),
     if(clean(self['plan']).isNotEmpty)...[Text(clean(self['plan'])),UmaLabel(switch(txt(self['plan_state'])){'active'=>'Activo','selected_pending_payment'=>'Pendiente',_=>clean(self['plan_state'])}),gap(8)],
     for(final a in _commercial162)Padding(padding:const EdgeInsets.only(bottom:7),child:FilledButton.icon(onPressed:()=>go(a.$3),icon:Icon(a.$1),label:UmaLabel(a.$2)))]));
   if(!member)return const SizedBox.shrink();

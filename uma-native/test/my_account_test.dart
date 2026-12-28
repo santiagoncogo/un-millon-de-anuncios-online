@@ -5,10 +5,11 @@ import 'package:uma_native/account.dart';
 import 'package:uma_native/model.dart';
 
 class _Member extends AccountSession{
+ bool studio=false;
  @override bool get connected=>true;
  @override Future<Json> call(String method,String path,{Json? body,Map<String,String>? query,Map<String,List<MediaAttachment>>? files})async{
   expect(method,'GET');
-  if(path.endsWith('/profile'))return {'owner':13,'name':'Eva','city':'Bata','moderate':false,'edit':true};
+  if(path.endsWith('/profile'))return {'owner':13,'name':'Eva','city':'Bata','moderate':false,'studio':studio,'edit':true};
   return {'owner':13,'kind':'ads','page':1,'more':false,'items':[{'id':7,'title':'Prueba privada','state':'draft','edit':true,'trash':false}]};
  }
 }
@@ -46,6 +47,31 @@ void main(){
   expect(accountDisplayName('<h1>'),isNotNull);
   expect(accountDisplayName('María'),isNull);
  });
+ testWidgets('Studio appears in the action grid only after the server allows it', (tester)async{
+  final member=_Member()..profile={'id':13}..studio=true;
+  final s=UmaStore(account:member);
+  addTearDown(s.dispose);
+  addTearDown(()=>tester.binding.setSurfaceSize(null));
+  for(final width in [360.0,1366.0]){
+   await tester.binding.setSurfaceSize(Size(width,900));
+   await tester.pumpWidget(MaterialApp(home:Scaffold(body:SingleChildScrollView(child:Account(s:s,detail:(_){},route:(_){})))));
+   await tester.pumpAndSettle();
+   final button=find.byKey(const ValueKey('account-action-studio'));
+   expect(button,findsOneWidget);
+   final material=tester.element(button).findAncestorWidgetOfExactType<Material>();
+   expect(material?.color,const Color(0xff083f78));
+   expect(find.byKey(const ValueKey('studio-web')),findsNothing);
+   await tester.ensureVisible(button);await tester.pumpAndSettle();
+   await tester.tap(button);await tester.pumpAndSettle();
+   expect(find.byKey(const ValueKey('studio-web')),findsOneWidget);
+   expect(find.byKey(const ValueKey('studio-downloads')),findsOneWidget);
+   expect(find.byType(Dialog),findsNothing);
+   await tester.tap(button);await tester.pumpAndSettle();
+   expect(find.byKey(const ValueKey('studio-web')),findsNothing);
+   expect(tester.takeException(),isNull);
+  }
+  await tester.pumpWidget(const SizedBox());
+ });
  testWidgets('Mobile and desktop do not grant moderation from a role string', (tester)async{
   final member=_Member()..profile={'id':13,'roles':['administrator']};
   final s=UmaStore(account:member);
@@ -57,6 +83,7 @@ void main(){
    await tester.pumpAndSettle();
    expect(find.text('Prueba privada'),findsOneWidget);
    expect(find.byKey(const ValueKey('account-action-admin')),findsNothing);
+   expect(find.byKey(const ValueKey('account-action-studio')),findsNothing);
    expect(find.text('Editar perfil'),findsOneWidget);
    expect(find.byTooltip('Eliminar mi anuncio'),findsNothing);
    expect(tester.takeException(),isNull);

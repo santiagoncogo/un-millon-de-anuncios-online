@@ -127,6 +127,7 @@ class JobRoute extends StatelessWidget {
     return Scaffold(body:SafeArea(top:false,child:ListView(
       padding:EdgeInsets.zero,children:[
         Padding(padding:const EdgeInsets.fromLTRB(14,14,14,24),child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:1340),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          if (private) _cover163('Empleos',profile?Icons.badge_outlined:Icons.post_add,'header-jobs'),
           if (private)
             ListenableBuilder(listenable:s,builder:(c,_) {
               if (!s.account.connected) return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
@@ -275,7 +276,8 @@ class _JobsHubState extends State<JobsHub> {
         ? catalog.values.where((v)=>matchesCachedJob(v,applied)).toList()
         : talent ? <Listing>[] : items.map((r)=>Listing({...r,...?catalog[txt(r['id'])]?.raw,'job':obj(r['job'])})).where((v)=>v.live).toList();
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      if(!talent)...[SectionPromo(online:widget.s.online,kind:'jobs',route:widget.route),gap(10)],
+      if(talent)_cover163('Empleos',Icons.people_outline,'header-jobs')
+      else ...[SectionPromo(online:widget.s.online,kind:'jobs',route:widget.route),gap(10)],
       heading(person?'Perfil profesional':talent?'Buscar talento':'Empleos',
         subtitle:talent ? null : 'Encuentra tu próxima oportunidad.',
         trailing:IconButton(tooltip:umaLocalize(c,'Actualizar'),onPressed:loading?null:()=>load(),icon:const Icon(Icons.refresh))),

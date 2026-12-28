@@ -156,24 +156,28 @@ Widget artCard159(Obj x,{bool square=true}){
  });
 }
 
-bool inviteDue159({required bool disabled,required bool fromPlay,required int seconds,required int now,required int next}) =>
-  !disabled&&!fromPlay&&seconds>=300&&now>=next;
+const joinUrl163='https://play.google.com/apps/testing/com.unmillondeanuncios.app';
+const installUrl163='https://play.google.com/store/apps/details?id=com.unmillondeanuncios.app';
+bool inviteDue159({required bool disabled,required bool fromPlay,required int seconds,required int now,required int next,bool web=false}) =>
+  !disabled&&!fromPlay&&seconds>=(web?20:300)&&now>=next;
 Future<void> inviteDialog159(BuildContext context,UmaStore s) async {
  final answer=await showDialog<String>(context:context,builder:(c)=>AlertDialog(
-  icon:const Icon(Icons.science_outlined,color:green),title:const UmaLabel('¿Quieres probar UMA en Android?'),
-  content:const SingleChildScrollView(child:UmaLabel('Usa tu cuenta de Google para participar. Si la prueba requiere invitación, necesitarás una cuenta autorizada. Después podrás instalar o actualizar UMA en Google Play.')),
+  icon:const Icon(Icons.science_outlined,color:green),title:const UmaLabel('Prueba UMA en Android'),
+  content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+   const UmaLabel('Usa la misma cuenta de Google en ambos pasos. La prueba cerrada requiere una invitación.'),gap(14),
+   FilledButton(onPressed:()=>openLink(c,Uri.parse(joinUrl163)),child:const UmaLabel('1. Unirme como tester')),gap(8),
+   OutlinedButton(onPressed:(){unawaited(openLink(c,Uri.parse(installUrl163)));Navigator.pop(c,'play');},child:const UmaLabel('2. Instalar o actualizar UMA')),gap(8),
+   const UmaLabel('Si ya tienes UMA, elige Actualizar. Si tu cuenta no tiene acceso, solicita la invitación antes de desinstalar nada.'),
+   TextButton(onPressed:()=>openLink(c,Uri(scheme:'mailto',path:'info@unmillondeanuncios.online',query:'subject='+Uri.encodeComponent('Solicitud de acceso a la prueba de UMA')+'&body='+Uri.encodeComponent('Quiero probar UMA. Mi cuenta de Google Play es '))),child:const UmaLabel('Solicitar invitación')),
+  ])),
   actions:[
    TextButton(onPressed:()=>Navigator.pop(c,'later'),child:const UmaLabel('Más tarde')),
-   TextButton(onPressed:()=>Navigator.pop(c,'skip'),child:const UmaLabel('No volver a mostrar')),
-   TextButton(onPressed:()=>Navigator.pop(c,'play'),child:const UmaLabel('Ya participo')),
-   FilledButton(onPressed:()=>Navigator.pop(c,'join'),child:const UmaLabel('Participar en la prueba'))
+   TextButton(onPressed:()=>Navigator.pop(c,'skip'),child:const UmaLabel('Ya participo o no volver a mostrar'))
   ]));
  try{
-  await s.prefs.setInt('uma.play.after.159',DateTime.now().add(const Duration(minutes:30)).millisecondsSinceEpoch);
+  await s.prefs.setInt('uma.play.after.159',DateTime.now().add(const Duration(days:1)).millisecondsSinceEpoch);
   if(answer=='skip'||answer=='play')await s.prefs.setBool('uma.play.skip.159',true);
  }catch(_){}
- if(!context.mounted||!{'join','play'}.contains(answer))return;
- await openLink(context,Uri.parse(answer=='join'?'https://play.google.com/apps/testing/com.unmillondeanuncios.app':'https://play.google.com/store/apps/details?id=com.unmillondeanuncios.app'));
 }
 class InviteClock159 {
  final _ShellState view;
@@ -182,7 +186,7 @@ class InviteClock159 {
  int seconds=0;
  InviteClock159(this.view);
  Future<void> start()async{
-  if(defaultTargetPlatform!=TargetPlatform.android)return;
+  if(!kIsWeb&&defaultTargetPlatform!=TargetPlatform.android)return;
   if(isAndroid){
    try{
     final origin=await const MethodChannel('uma/android159').invokeMethod<String>('getInstaller');
@@ -193,14 +197,14 @@ class InviteClock159 {
   timer=Timer.periodic(const Duration(seconds:10),(_)async{
    if(disposed||showing||!view.mounted||!view.s.ready||view.s.background)return;
    seconds+=10;
-   if(seconds<300||view.active!=0||view.contentNav.currentState?.canPop()==true||
+   if(!view.s.home.invitations||!view.s.online||seconds<(kIsWeb?20:300)||view.active!=0||view.contentNav.currentState?.canPop()==true||
       ModalRoute.of(view.context)?.isCurrent!=true||view.key.currentState?.isDrawerOpen==true||
       view.key.currentState?.isEndDrawerOpen==true||view.ctrl.text.isNotEmpty||
       MediaQuery.viewInsetsOf(view.context).bottom>0)return;
    try{
     final prefs=view.s.prefs;
     if(prefs.getBool('uma.play.skip.159')==true){dispose();return;}
-    if(!inviteDue159(disabled:false,fromPlay:false,seconds:seconds,now:DateTime.now().millisecondsSinceEpoch,next:prefs.getInt('uma.play.after.159')??0))return;
+    if(!inviteDue159(web:kIsWeb,disabled:false,fromPlay:false,seconds:seconds,now:DateTime.now().millisecondsSinceEpoch,next:prefs.getInt('uma.play.after.159')??0))return;
     showing=true;seconds=0;
     await inviteDialog159(view.context,view.s);
    }catch(_){dispose();}finally{showing=false;}

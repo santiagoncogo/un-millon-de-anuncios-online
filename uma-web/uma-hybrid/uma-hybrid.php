@@ -2,7 +2,7 @@
 /**
  * Plugin Name: UMA · Portada de las aplicaciones
  * Description: Portada, documentos públicos y gestión de solicitudes de planes en UMA para la web, Android y Windows.
- * Version: 1.1.0
+ * Version: 1.2.0
  * Requires PHP: 8.0
  */
 defined('ABSPATH') || exit;
@@ -28,6 +28,12 @@ function uma161_settings($input){
         if(is_scalar($id)&&preg_match('/^[1-9][0-9]{0,11}$/D',(string)$id))$pages[(int)$id]=(int)$id;
     }
     $out=['order'=>$services,'notice'=>uma161_plain($a['notice']??'',180),'pages'=>array_values($pages)];
+    // Only presentation choices. The app never accepts code, permissions or a download URL.
+    $out['accent']=in_array($a['accent']??null,['blue','green','teal'],true)?$a['accent']:'green';
+    $out['radius']=in_array($a['radius']??null,[8,14,22,'8','14','22'],true)?(int)$a['radius']:14;
+    $out['invitations']=!in_array($a['invitations']??true,['0',false,0],true);
+    $v=$a['securityBuild']??0;
+    $out['securityBuild']=is_scalar($v)&&preg_match('/^[0-9]{1,6}$/D',(string)$v)?(int)$v:0;
     foreach(UMA161_COUNTS as $key=>$default){
         $n=$a[$key]??null;
         $out[$key]=is_numeric($n)&&$n>=1&&$n<=24?(int)$n:$default;
@@ -41,6 +47,7 @@ function uma161_public_page($p){
 function uma161_feed(){
     $a=uma161_read();
     $data=['services'=>array_keys($a['order']),'notice'=>$a['notice'],'pages'=>[]];
+    foreach(['accent','radius','invitations','securityBuild'] as $field)$data[$field]=$a[$field];
     foreach(UMA161_COUNTS as $key=>$default)$data[$key]=$a[$key];
     foreach($a['pages'] as $id){
         $page=get_post($id);
@@ -85,6 +92,22 @@ function uma161_admin(){
     <p>Los cambios se aplican desde la versión 2.0.18 al sincronizar. Las páginas se abren con el diseño de WordPress.</p>
     <form action="options.php" method="post">
     <?php settings_fields('uma161_group'); ?>
+    <h2>Apariencia y pruebas</h2>
+    <p>Desde la versión 2.0.20, la web y las aplicaciones sincronizan estos ajustes. Se mantienen la franja verde y la navegación azul.</p>
+    <p><label>Color de los botones principales <select name="uma161_home[accent]">
+    <?php foreach(['green'=>'Verde UMA','blue'=>'Azul UMA','teal'=>'Verde azulado'] as $key=>$label): ?>
+    <option value="<?php echo esc_attr($key); ?>" <?php selected($a['accent'],$key); ?>><?php echo esc_html($label); ?></option>
+    <?php endforeach; ?></select></label></p>
+    <p><label>Esquinas de botones <select name="uma161_home[radius]">
+    <?php foreach([8=>'Suaves',14=>'Clásicas',22=>'Redondeadas'] as $key=>$label): ?>
+    <option value="<?php echo (int)$key; ?>" <?php selected($a['radius'],$key); ?>><?php echo esc_html($label); ?></option>
+    <?php endforeach; ?></select></label></p>
+    <p><label>Invitación para probar Android <select name="uma161_home[invitations]">
+    <option value="1" <?php selected($a['invitations'],true); ?>>Activada</option>
+    <option value="0" <?php selected($a['invitations'],false); ?>>Desactivada</option></select></label></p>
+    <h2>Actualizaciones de seguridad</h2>
+    <p><label>Compilación recomendada <input type="number" required min="0" max="999999" name="uma161_home[securityBuild]" value="<?php echo (int)$a['securityBuild']; ?>"></label></p>
+    <p>El valor 0 desactiva el aviso. Introduce únicamente el código de una versión publicada y disponible para los usuarios. Se mostrará un aviso en las aplicaciones compatibles anteriores a ese código. Los parches nativos requieren instalar la actualización.</p>
     <h2>Aviso público</h2>
     <input aria-label="Aviso público" type="text" class="large-text" maxlength="180" name="uma161_home[notice]" value="<?php echo esc_attr($a['notice']); ?>">
     <h2>Accesos a páginas públicas</h2>

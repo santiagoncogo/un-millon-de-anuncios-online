@@ -5,6 +5,9 @@ import 'dart:io';
 void main(){
  test('Five active minutes, cooldown, Play install and opt out',(){
   bool due(int seconds,{bool disabled=false,bool play=false,int next=0})=>inviteDue159(disabled:disabled,fromPlay:play,seconds:seconds,now:500,next:next);
+  expect(inviteDue159(web:true,disabled:false,fromPlay:false,seconds:19,now:1,next:0),false);
+  expect(inviteDue159(web:true,disabled:false,fromPlay:false,seconds:20,now:1,next:0),true);
+  expect(inviteDue159(web:true,disabled:true,fromPlay:false,seconds:30,now:1,next:0),false);
   expect(due(299),false);expect(due(300),true);expect(due(500,next:501),false);expect(due(500,play:true),false);expect(due(500,disabled:true),false);
  });
  test('Live creatives keep their destinations and all local alternatives exist',(){

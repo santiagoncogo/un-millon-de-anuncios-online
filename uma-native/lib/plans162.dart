@@ -57,6 +57,13 @@ String _planError162(Object error,{bool write=false}){
 }
 String _plansIdentity162(AccountSession a)=>a.connected&&validRecordId(txt(a.profile['id']))?'${a.sessionRevision}:${a.profile['id']}':'';
 
+Widget _planCover163(String kind)=>switch(kind){
+ 'advertising'=>_cover163('Publicidad en UMA',Icons.campaign_outlined,'marketing'),
+ 'mine'=>_cover163('Mis solicitudes de planes',Icons.pending_actions_outlined,'insurance'),
+ 'review'=>_cover163('Solicitudes de planes',Icons.fact_check_outlined,'bank'),
+ _=>_cover163('Publicar anuncios',Icons.article_outlined,'publish'),
+};
+
 class Plans162 extends StatefulWidget{
  final UmaStore s;
  final String path;
@@ -218,7 +225,7 @@ class _Plans162State extends State<Plans162>{
   return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
    if(groups.length>1)...[
     DropdownButtonFormField<String>(
-     key:ValueKey('family-$tab-$family'),value:family,isExpanded:true,
+     key:ValueKey('family-$tab-$family'),initialValue:family,isExpanded:true,
      decoration:const InputDecoration(label:UmaLabel('Tipo de plan')),
      items:[const DropdownMenuItem(value:'',child:UmaLabel('Todos')),
       for(final e in groups.entries)DropdownMenuItem(value:e.key,child:Text(e.value,overflow:TextOverflow.ellipsis))],
@@ -245,6 +252,7 @@ class _Plans162State extends State<Plans162>{
     constraints:const BoxConstraints(maxWidth:1180),child:RefreshIndicator(onRefresh:load,child:ListView(
      controller:scroll,physics:const AlwaysScrollableScrollPhysics(),padding:const EdgeInsets.all(14),
      children:[
+      _planCover163(tab),
       Wrap(spacing:8,runSpacing:4,children:[
        for(final e in tabs.entries)ChoiceChip(label:UmaLabel(e.value),selected:e.key==tab,
         showCheckmark:false,onSelected:writing?null:(_)=>select(e.key)),
@@ -291,6 +299,7 @@ class _PlanRequest162 extends StatelessWidget{
    child:ListenableBuilder(listenable:s.account,builder:(c,_){
     final user=_plansIdentity162(s.account);
     if(user.isEmpty)return ListView(padding:const EdgeInsets.all(16),children:[
+     _planCover163(txt(plan['type'])),
      heading(clean(plan['name'])),gap(8),Text(_planPrice162(plan)),gap(),
      const UmaLabel('Inicia sesión para solicitar el plan.'),gap(),SessionPanel(s:s,route:route),
     ]);
@@ -352,6 +361,7 @@ class _PlanForm162State extends State<_PlanForm162>{
   final p=widget.plan,phone=txt(widget.s.account.profile['phone']);
   return Form(key:form,child:SingleChildScrollView(padding:const EdgeInsets.all(16),child:Column(
    crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    _planCover163(txt(p['type'])),
     heading(clean(p['name'])),gap(4),
     Text([_planPrice162(p),if(_planTime162(p).isNotEmpty)_planTime162(p)].join(' · ')),
     gap(),field('phone','Teléfono de contacto',24,mandatory:true,initial:validAccountPhone(phone)?phone:''),

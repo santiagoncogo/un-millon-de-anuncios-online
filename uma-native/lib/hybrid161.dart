@@ -10,7 +10,12 @@ class HybridHome {
   final String notice;
   final List<({int id, String title})> pages;
   final int recent, featured, viewed;
-  const HybridHome._(this.services,this.notice,this.pages,this.recent,this.featured,this.viewed);
+  final String accent;
+  final int radius;
+  final bool invitations;
+  final int securityBuild;
+  const HybridHome._(this.services,this.notice,this.pages,this.recent,this.featured,this.viewed,
+      [this.accent='green',this.radius=14,this.invitations=true,this.securityBuild=0]);
   static const defaults = HybridHome._(hybridServices,'',[],20,8,8);
   static HybridHome parse(Obj envelope) {
     const bad = FormatException('Configuración de portada no compatible');
@@ -41,10 +46,14 @@ class HybridHome {
       pages.add((id:id,title:title));
     }
     return HybridHome._(List<String>.unmodifiable(raw),plain(data['notice'],180),
-        List.unmodifiable(pages),count('recent'),count('featured'),count('viewed'));
+        List.unmodifiable(pages),count('recent'),count('featured'),count('viewed'),
+        const {'green','blue','teal'}.contains(data['accent'])?data['accent'] as String:'green',
+        const {8,14,22}.contains(data['radius']) && data['radius'] is int?data['radius'] as int:14,
+        data['invitations']!=false,
+        data['securityBuild'] is int && (data['securityBuild'] as int)>=0 && (data['securityBuild'] as int)<=999999?data['securityBuild'] as int:0);
   }
   Obj toJson() => {'schema':1,'success':true,'data':{
-    'services':services,'notice':notice,'recent':recent,'featured':featured,'viewed':viewed,
+    'services':services,'notice':notice,'accent':accent,'radius':radius,'invitations':invitations,'securityBuild':securityBuild,'recent':recent,'featured':featured,'viewed':viewed,
     'pages':[for(final p in pages){'id':p.id,'title':p.title}]
   }};
 }

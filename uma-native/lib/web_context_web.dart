@@ -12,3 +12,16 @@ bool startWebGoogle(String lang,String id){
 }
 
 String initialUmaRoute()=>web.document.querySelector('meta[name="uma-route"]')?.getAttribute('content')??'/';
+
+bool browserAlertsAvailable159() =>
+    web.document.getElementById('uma159-open-device')?.getAttribute('data-ready')=='1';
+void openBrowserAlerts159(String lang) {
+  if (!browserAlertsAvailable159()) return;
+  final opener=web.document.getElementById('uma159-open-device');
+  if(opener is! web.HTMLButtonElement)return;
+  if(const ['es','en','fr','pt','zh','ar'].contains(lang)) {
+    web.document.documentElement?.setAttribute('lang',lang);
+    web.document.getElementById('umawn-settings-dialog')?.setAttribute('dir',lang=='ar'?'rtl':'ltr');
+  }
+  opener.click();
+}

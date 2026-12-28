@@ -180,6 +180,12 @@ class _NoticesState extends State<Notices>{
      ])),
      if(loading||writing)const LinearProgressIndicator(minHeight:2),
      Expanded(child:RefreshIndicator(onRefresh:reload,child:ListView(padding:const EdgeInsets.fromLTRB(10,8,10,24),physics:const AlwaysScrollableScrollPhysics(),children:[
+       if(kIsWeb && browserAlertsAvailable159()) Align(
+         alignment:AlignmentDirectional.centerStart,
+         child:OutlinedButton.icon(key:const ValueKey('browser-device-alerts'),
+           onPressed:()=>openBrowserAlerts159(Localizations.localeOf(c).languageCode),
+           icon:const Icon(Icons.notifications_active_outlined),
+           label:const UmaLabel('Avisos en el navegador'))),
        if(!a.connected)panel(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
          const UmaLabel('Conecta tu cuenta para consultar los avisos reales de tus anuncios, solicitudes y servicios.'),gap(10),
          FilledButton.icon(onPressed:()=>Navigator.pop(c,'/perfil/'),icon:const Icon(Icons.person_outline),label:const UmaLabel('Ir a Mi cuenta'))

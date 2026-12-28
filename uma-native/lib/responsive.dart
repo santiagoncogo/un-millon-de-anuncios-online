@@ -299,7 +299,7 @@ class PromoTile158 extends StatelessWidget{
  @override Widget build(BuildContext c)=>LayoutBuilder(builder:(c,b){
   final h=height??(b.maxWidth*.322).clamp(72.0,220.0).toDouble();
   return Material(color:navy,borderRadius:BorderRadius.circular(17),clipBehavior:Clip.antiAlias,child:InkWell(onTap:onTap,child:SizedBox(height:h,width:double.infinity,child:Stack(fit:StackFit.expand,children:[
-   if(scene!=null)Image.asset('assets/promo158-$scene.webp',fit:BoxFit.cover,excludeFromSemantics:true,errorBuilder:(_,__,___)=>const ColoredBox(color:navy)),
+   if(scene!=null)(kIsWeb?browserPicture('assets/promo158-$scene.webp',asset:true,fit:BoxFit.cover):Image.asset('assets/promo158-$scene.webp',fit:BoxFit.cover,excludeFromSemantics:true,errorBuilder:(_,__,___)=>const ColoredBox(color:navy))),
    const DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(colors:[Color(0xee082746),Color(0xb0082746),Color(0x16082746)],stops:[0,.46,1],begin:Alignment.centerLeft,end:Alignment.centerRight))),
    Padding(padding:EdgeInsets.symmetric(horizontal:h>=130?22:12),child:Row(children:[
     Icon(icon,color:Colors.white,size:h>=130?28:22),const SizedBox(width:10),Expanded(child:UmaLabel(label,maxLines:2,overflow:TextOverflow.ellipsis,style:TextStyle(color:Colors.white,fontSize:h>=130?24:15,fontWeight:FontWeight.w800)))

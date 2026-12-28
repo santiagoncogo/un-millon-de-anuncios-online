@@ -29,6 +29,7 @@ part 'android159.dart';
 part 'campaign159.dart';
 part 'carousel159.dart';
 part 'visits160.dart';
+part 'home161.dart';
 
 const green=Color(0xff08703e), navy=Color(0xff102e4c), bg=Color(0xfff1f6f2);
 const mint=Color(0xffe4f3e8);
@@ -162,6 +163,7 @@ class Home extends StatelessWidget{
  const Home({super.key,required this.s,required this.route,required this.category,required this.detail,required this.query});
  @override Widget build(BuildContext c)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
 
+  HybridPages(home:s.home),
   LayoutBuilder(builder:(c,co){
    final art=homeArt159(s.squareAds);final desktop=co.maxWidth>=870;
    final carousel=LatestCarousel(items:s.listings.take(20).toList(),detail:detail);
@@ -199,13 +201,14 @@ class Home extends StatelessWidget{
   heading('Servicios principales'),gap(8),
   LayoutBuilder(builder:(c,co){
    final n=co.maxWidth>=860?4:co.maxWidth>=590?3:2;
-   final links=[(Icons.directions_car_outlined,'Transporte','/transporte/','transport'),(Icons.storefront_outlined,'Directorios','/directorios/','directories'),(Icons.work_outline,'Empleos','/empleos/','jobs'),(Icons.chat_bubble_outline,'Canales y grupos','/comunidad-whatsapp/','community'),(Icons.local_shipping_outlined,'Importación','/importadores/','fleet'),(Icons.video_library_outlined,'Video Stock','/video-stock/','publish'),(Icons.campaign_outlined,'Planes','/planes/','marketing'),(Icons.school_outlined,'Educación','/educacion/','education')];
+   final options=[(Icons.directions_car_outlined,'Transporte','/transporte/','transport'),(Icons.storefront_outlined,'Directorios','/directorios/','directories'),(Icons.work_outline,'Empleos','/empleos/','jobs'),(Icons.chat_bubble_outline,'Canales y grupos','/comunidad-whatsapp/','community'),(Icons.local_shipping_outlined,'Importación','/importadores/','fleet'),(Icons.video_library_outlined,'Video Stock','/video-stock/','publish'),(Icons.campaign_outlined,'Planes','/planes/','marketing'),(Icons.school_outlined,'Educación','/educacion/','education')];
+   final links=[for(final id in s.home.services)options.firstWhere((item)=>item.$4==id)];
    final h=(co.maxWidth/n*.43).clamp(96.0,122.0).toDouble();
    return GridView.builder(gridDelegate:SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:n,mainAxisExtent:h,crossAxisSpacing:8,mainAxisSpacing:8),shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),itemCount:links.length,itemBuilder:(c,i){
     final a=links[i];return PromoTile158(label:a.$2,icon:a.$1,scene:a.$4,height:h,onTap:()=>route(a.$3));
    });
-  }),gap(),heading('Anuncios recientes',trailing:TextButton(onPressed:()=>query(''),child:const UmaLabel('Ver todos'))),gap(8),ListingGrid(items:s.listings.take(20).toList(),onTap:detail,s:s),
-  gap(),heading('Destacados'),gap(8),ListingGrid(items:s.listings.where((x)=>x.raw['featured']==true||x.raw['featured']==1).take(8).toList(),onTap:detail,s:s),gap(),heading('Más vistos'),gap(8),ListingGrid(items:(s.listings.where((x)=>(num.tryParse(txt(x.raw['views']))??0)>0).toList()..sort((a,b)=>(num.tryParse(txt(b.raw['views']))??0).compareTo(num.tryParse(txt(a.raw['views']))??0))).take(8).toList(),onTap:detail,s:s),
+  }),gap(),heading('Anuncios recientes',trailing:TextButton(onPressed:()=>query(''),child:const UmaLabel('Ver todos'))),gap(8),ListingGrid(items:s.listings.take(s.home.recent).toList(),onTap:detail,s:s),
+  gap(),heading('Destacados'),gap(8),ListingGrid(items:s.listings.where((x)=>x.raw['featured']==true||x.raw['featured']==1).take(s.home.featured).toList(),onTap:detail,s:s),gap(),heading('Más vistos'),gap(8),ListingGrid(items:(s.listings.where((x)=>(num.tryParse(txt(x.raw['views']))??0)>0).toList()..sort((a,b)=>(num.tryParse(txt(b.raw['views']))??0).compareTo(num.tryParse(txt(a.raw['views']))??0))).take(s.home.viewed).toList(),onTap:detail,s:s),
   gap(),heading('Explora por categoría',trailing:TextButton(onPressed:()=>category(''),child:const UmaLabel('Ver todas'))),gap(8),CategoryTiles(online:s.online,items:s.categories.toList(),onTap:category),
   gap(),heading('Explorar anuncios por sector'),gap(8),
   for(final a in [('Empresas','empresas'),('Pymes','pymes'),('Vehículos','vehiculos'),('Inmobiliaria','inmobiliaria'),('Deporte y ocio','deporte y ocio'),('Servicios','servicios'),('Educación','educacion')])...[

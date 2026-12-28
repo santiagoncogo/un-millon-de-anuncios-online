@@ -9,6 +9,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'account.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 
+part 'hybrid161.dart';
+
 const host = 'unmillondeanuncios.online';
 const root = 'https://$host';
 typedef Obj = Map<String, dynamic>;
@@ -97,11 +99,11 @@ class PublicApi {
  final http.Client client;
  PublicApi([http.Client? client]):client=client??http.Client();
  Future<Obj> get(String path,{Map<String,String>? query}) async {
-  if(!RegExp(r'^/wp-json/uma/v1/(listings(?:/\d+)?|directories|categories|plans|featured|public-metrics|visits|advertising|reviews|comments|reactions/\d+|app/config|transport/live|transport/gps/nearby)$|^/wp-json/uma-flutter/v1/(?:transport/services(?:/\d+)?|transport/options|community|campaigns|revisions|jobs(?:/talent)?|publication/categories|page)$|^/wp-json/uma/v2/transport/routes$|^/wp-json/uma-offline/v[12]/(catalog|version|capabilities)$').hasMatch(path))throw StateError('Recurso no permitido');
+  if(path!=hybridPath&&!RegExp(r'^/wp-json/uma/v1/(listings(?:/\d+)?|directories|categories|plans|featured|public-metrics|visits|advertising|reviews|comments|reactions/\d+|app/config|transport/live|transport/gps/nearby)$|^/wp-json/uma-flutter/v1/(?:transport/services(?:/\d+)?|transport/options|community|campaigns|revisions|jobs(?:/talent)?|publication/categories|page)$|^/wp-json/uma/v2/transport/routes$|^/wp-json/uma-offline/v[12]/(catalog|version|capabilities)$').hasMatch(path))throw StateError('Recurso no permitido');
   final uri=Uri.https(host,path,query);final request=http.Request('GET',uri)..followRedirects=false..headers['Accept']='application/json';
   if(path!=publicRevisionPath)request.headers['Cache-Control']='no-cache';
   final res=await client.send(request).timeout(Duration(seconds:path==publicRevisionPath?5:15));if(res.statusCode!=200){await res.stream.drain<void>().timeout(const Duration(seconds:5));throw StateError('HTTP ${res.statusCode}');}
-  final chunks=<int>[];await for(final c in res.stream.timeout(Duration(seconds:path==publicRevisionPath?5:15))){if(chunks.length+c.length>(path==publicRevisionPath?1024:2500000))throw const FormatException('Respuesta demasiado grande');chunks.addAll(c);}
+  final chunks=<int>[];await for(final c in res.stream.timeout(Duration(seconds:path==publicRevisionPath?5:15))){if(chunks.length+c.length>(path==publicRevisionPath?1024:path==hybridPath?16384:2500000))throw const FormatException('Respuesta demasiado grande');chunks.addAll(c);}
   final decoded=jsonDecode(utf8.decode(chunks));if(path=='/wp-json/uma/v2/transport/routes'&&decoded is List){if(decoded.any((x)=>x is! Map))throw const FormatException('Rutas no válidas');return {'items':objs(decoded)};}final json=obj(decoded);if(json.isEmpty||json['success']==false)throw const FormatException('Respuesta no válida');return json;
  }
  Future<List<Listing>> listings({bool transport=false,bool Function()? canContinue}) async {
@@ -122,6 +124,18 @@ class UmaStore extends ChangeNotifier {
  final PublicApi api;
  final AccountSession account;
  UmaStore({PublicApi? api,AccountSession? account}):api=api??PublicApi(),account=account??AccountSession(){this.account.addListener(_accountChanged);}
+ final _hybrid=HybridCache();
+ HybridHome get home=>_hybrid.current;
+ Future<void> _refreshHome(String? marker)async{
+  try{
+   final candidate=HybridHome.parse(await api.get(hybridPath));
+   if(!_foreground)return;
+   final encoded=_hybrid.accept(candidate);
+   _record('home',marker,true);
+   notifyListeners();
+   try{await prefs.setString(hybridCacheKey,encoded);}catch(_){}
+  }catch(_){_record('home',marker,false);}
+ }
  String _draftScope='guest';
  void _accountChanged(){final next=account.connected&&account.profile['id']!=null?'user.${account.profile['id']}':'guest';if(next!=_draftScope){_draftScope=next;draft={};unawaited(_loadDraft(next));}notifyListeners();}
  Future<void> _loadDraft(String scope)async{try{String? stored=await secure.read(key:'uma.native.private.draft.$scope');if(stored==null&&scope=='guest'){stored=await secure.read(key:'uma.native.private.draft');if(stored!=null)await secure.write(key:'uma.native.private.draft.guest',value:stored);}final result=obj(jsonDecode(stored??'{}'));if(!_disposed&&_draftScope==scope){draft=result;notifyListeners();}}catch(_){}}
@@ -170,6 +184,7 @@ class UmaStore extends ChangeNotifier {
  Future<void> init({bool synchronize=true}) async {
   catalog=obj(jsonDecode(await rootBundle.loadString('assets/catalog.json')));
   prefs=await SharedPreferences.getInstance();
+  _hybrid.restore(prefs);
   _guestFavorites=(prefs.getStringList('uma.native.favorites.guest')??[]).where(FavoriteLedger.validId).toSet();lang=prefs.getString('uma.native.lang')??'es';dark=prefs.getBool('uma.native.dark')??false;
   try{final c=obj(jsonDecode(prefs.getString('uma.native.public.v1')??'{}'));lastSync=DateTime.tryParse(txt(c['at']));revision=txt(c['revision']);if(lastSync!=null&&DateTime.now().difference(lastSync!)<const Duration(days:2)){listings=objs(c['items']).map(Listing.new).where((l)=>l.live).toList();}}catch(_){}
   try{final c=obj(jsonDecode(prefs.getString('uma.native.transport.v1')??'{}'));final at=DateTime.tryParse(txt(c['at']));if(at!=null&&DateTime.now().difference(at)<const Duration(days:2))transportListings=objs(c['items']).map(Listing.new).where((x)=>x.live&&x.transportService).toList();}catch(_){}
@@ -210,11 +225,26 @@ class UmaStore extends ChangeNotifier {
   var changed=false;
   try{
    Map<String,String>? marks;
-   try{marks=publicRevisions(await api.get(publicRevisionPath));}catch(_){}
+   String? homeMarker;
+   try{
+    final probe=await api.get(publicRevisionPath);
+    marks=publicRevisions(probe);
+    final marker=obj(probe['data'])['home'];
+    if(marker is String && RegExp(r'^[a-f0-9]{32}$').hasMatch(marker))homeMarker=marker;
+   }catch(_){}
    if(!_foreground)return;
    if(marks==null){if(_failures<4)_failures++;}else{_failures=0;}
    if((account.connected||account.webRenewalPending)&&_due('account',null,const Duration(seconds:45),!automatic)){
     _record('account',null,true);unawaited(account.refresh());
+   }
+   // Old servers don't advertise the extra section. Only probe it on legacy fallback.
+   if(homeMarker!=null||marks==null){
+    if(_due('home',homeMarker,const Duration(minutes:10),force)){
+     jobs.add(_refreshHome(homeMarker));
+    }
+   }else if(!identical(home,HybridHome.defaults)){
+    _hybrid.clear();_seen.remove('home');_checked.remove('home');changed=true;
+    try{await prefs.remove(hybridCacheKey);}catch(_){}
    }
    final promo=marks?['campaigns'];
    if(_due('campaigns',promo,const Duration(minutes:1),force)){

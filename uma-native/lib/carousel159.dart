@@ -3,6 +3,7 @@ part of 'main.dart';
 // One look-ahead page per carousel. A late result must never advance a newer
 // catalogue, a manually selected page or a disposed widget.
 class CarouselBuffer159 {
+  Timer? _deadline;
   int _generation = 0;
   int? _ready;
   int? _failed;
@@ -10,6 +11,8 @@ class CarouselBuffer159 {
   int _pages = 0;
 
   void clear() {
+    _deadline?.cancel();
+    _deadline = null;
     _generation++;
     _ready = null;
     _failed = null;
@@ -24,14 +27,22 @@ class CarouselBuffer159 {
     _pages = pages;
     final generation = _generation;
     final next = target ?? (from + 1) % pages;
+    _deadline = Timer(const Duration(seconds: 15), () {
+      if (generation != _generation) return;
+      _deadline = null;
+      _generation++;
+      _failed = next;
+    });
     Future<void> run() async {
       bool loaded;
       try {
-        loaded = await prepare(next).timeout(const Duration(seconds: 15));
+        loaded = await prepare(next);
       } catch (_) {
         loaded = false;
       }
       if (_generation != generation) return;
+      _deadline?.cancel();
+      _deadline = null;
       if (loaded) {
         _ready = next;
       } else {

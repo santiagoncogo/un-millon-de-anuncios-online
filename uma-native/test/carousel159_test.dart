@@ -50,6 +50,22 @@ void main() {
     expect(buffer.advance(0, 3, load), 2);
   });
 
+  testWidgets('Timeout ignores a late frame and teardown cancels the pending deadline', (tester) async {
+    final buffer = CarouselBuffer159();
+    final slow = Completer<bool>();
+    final attempts = <int>[];
+    Future<bool> next(int i) { attempts.add(i); return slow.future; }
+    buffer.stage(0, 3, next);
+    await tester.pump(const Duration(seconds: 16));
+    slow.complete(true);
+    await tester.pump();
+    expect(buffer.advance(0, 3, next), isNull);
+    expect(attempts, [1, 2]);
+    buffer.stage(1, 3, (_) => Completer<bool>().future);
+    buffer.clear();
+    await tester.pump();
+  });
+
   testWidgets('Pause and reduced motion keep the visible listing clickable', (tester) async {
     String selected = '';
     Widget page(bool reduced) => MaterialApp(home: Scaffold(body: MediaQuery(

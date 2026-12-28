@@ -1,4 +1,4 @@
-name: UMA 159 R3 - Windows installer QA
+name: UMA 159 R4 - Windows installer QA
 on:
   push:
     branches: ['uma2027/native-159-ui']
@@ -34,18 +34,18 @@ jobs:
           mkdir -p "$RUNNER_TEMP/uma159"
           cp windows-installer/main.go "$RUNNER_TEMP/uma159/main.go"
           cd "$RUNNER_TEMP/uma159"
-          sha=47c4321b63122b1a2e106c4f706b398b118184d485073473f550804785f1dd0a
-          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/52224527554/artifacts?per_page=100" --jq '.artifacts[] | select(.size_in_bytes == 15372875 and .expired == false) | .id')
+          sha=6f8924ae3ac4191999af9feba26cc6342da7cc38ccd47c581f45f4b477766204
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/52232914070/artifacts?per_page=100" --jq '.artifacts[] | select(.size_in_bytes == 15384820 and .expired == false) | .id')
           [[ "$id" =~ ^[0-9]+$ ]]
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > payload.zip
           echo "$sha  payload.zip" | sha256sum --check
           echo "30e1bd9af750a9e85d5c62b3c32b281c8fe1d46ecaf6eebfcba83351c826cf8b  main.go" | sha256sum --check
-          go build -trimpath -ldflags "-s -w -H=windowsgui -X main.expectedSHA=$sha" -o UMA-159-R3-Windows-Setup.exe main.go
-          echo "fc5559b87461c0968e688f4117c444c4efa5d8e563431c7838ebe82238a467b1  UMA-159-R3-Windows-Setup.exe" | sha256sum --check
+          go build -trimpath -ldflags "-s -w -H=windowsgui -X main.expectedSHA=$sha" -o UMA-159-R4-Windows-Setup.exe main.go
+          echo "2dfd07dafb35ce90f738646258129cf659a3310f0d1a7761109f343ff08962a5  UMA-159-R4-Windows-Setup.exe" | sha256sum --check
       - uses: actions/upload-artifact@v4
         with:
           name: uma159qa-setup
-          path: ${{ runner.temp }}/uma159/UMA-159-R3-Windows-Setup.exe
+          path: ${{ runner.temp }}/uma159/UMA-159-R4-Windows-Setup.exe
           retention-days: 1
           if-no-files-found: error
   isolated-test:
@@ -67,4 +67,4 @@ jobs:
           UMA_RUNNER_TYPE: ${{ runner.environment }}
         run: |
           $env:RUNNER_ENVIRONMENT = $env:UMA_RUNNER_TYPE
-          ./windows159qa/Test-Uma159.ps1 -Installer (Join-Path $env:RUNNER_TEMP 'uma159-deploy/UMA-159-R3-Windows-Setup.exe')
+          ./windows159qa/Test-Uma159.ps1 -Installer (Join-Path $env:RUNNER_TEMP 'uma159-deploy/UMA-159-R4-Windows-Setup.exe')

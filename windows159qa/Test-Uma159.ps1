@@ -7,7 +7,7 @@ if (-not $IsWindows -or $env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONME
     throw 'This QA script requires a disposable GitHub-hosted Windows runner.'
 }
 $Installer = (Resolve-Path -LiteralPath $Installer).Path
-$expected = 'fc5559b87461c0968e688f4117c444c4efa5d8e563431c7838ebe82238a467b1'
+$expected = '2dfd07dafb35ce90f738646258129cf659a3310f0d1a7761109f343ff08962a5'
 if ((Get-FileHash -LiteralPath $Installer -Algorithm SHA256).Hash -ne $expected) { throw 'Unexpected installer SHA256' }
 Write-Output "Installer SHA256 verified: $expected"
 Write-Output "Authenticode (before signing): $((Get-AuthenticodeSignature -LiteralPath $Installer).Status)"
@@ -130,8 +130,8 @@ function Test-UmaFiles([string]$Dir) {
     $files = @(Get-ChildItem -LiteralPath $Dir -Recurse -File -Force)
     if ($files.Count -ne 74) {throw "Unexpected payload file count $($files.Count)"}
     $checks=@{
-      'app.exe'='b8bdf1c12465d94726e1f11bd132348a90700223ea9d220901bbf78b81c4697c'
-      'data/app.so'='54733a3615ab8dcf9c5aa11e6fa96982fb5082a55a29852bc32249c752596839'
+      'app.exe'='fbb6477053f82d97e9366325ced169ca7f1281c8dbc88977eef86d0d45a464b7'
+      'data/app.so'='2a771f469f43ea3729e8ae2bfff44b80f7e9ba13ab2b84f73e4fc9c80a7e30d6'
       'flutter_windows.dll'='f305282174da15723cee0913d805db06accb0b0de513fbd313affc9b173353ca'
     }
     foreach ($k in $checks.Keys) {

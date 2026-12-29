@@ -22,12 +22,11 @@ jobs:
           set -eu
           node simulacion.js
           php -v
-          if [ ! -e uma-moderacion/uma-moderacion.php ]; then
-            echo 'Solo simulacion inicial, falta el paquete PHP'
-            exit 0
-          fi
           php -n -l uma-moderacion/uma-moderacion.php
           php -n -l pruebas.php
           php -n pruebas.php
           php -n integracion.php
           python3 -B revisar.py
+      - name: WordPress y MySQL en un entorno temporal aislado
+        working-directory: uma-web/moderacion-2027
+        run: bash laboratorio.sh

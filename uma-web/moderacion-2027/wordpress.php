@@ -1,0 +1,158 @@
+<?php
+// Base desechable, sin claves del sitio, sin correo, sin red y sin acceso a WordPress de producción.
+if(PHP_SAPI!=='cli'||!is_file(__DIR__.'/solo-uma-qa')||!is_file(__DIR__.'/wordpress/wp-settings.php')
+   || is_file(__DIR__.'/wordpress/wp-config.php') || function_exists('mail') || ini_get('allow_url_fopen')
+   || !preg_match('~^/tmp/uma-wp\.[A-Za-z0-9]{8}$~D',__DIR__))exit(11);
+$phase=$argv[1]??'';
+if(!in_array($phase,['preparar','normal','probar','restaurar'],true))exit(12);
+define('ABSPATH',__DIR__.'/wordpress/');
+define('DB_NAME','qa_uma');
+define('DB_USER','root');
+define('DB_PASSWORD','');
+define('DB_HOST','localhost:'.__DIR__.'/db.sock');
+define('DB_CHARSET','utf8mb4');
+define('DB_COLLATE','');
+define('WP_HOME','https://uma.invalid');
+define('WP_SITEURL',WP_HOME);
+define('WP_ENVIRONMENT_TYPE','local');
+define('DISABLE_WP_CRON',true);
+define('DISALLOW_FILE_MODS',true);
+define('WP_HTTP_BLOCK_EXTERNAL',true);
+define('AUTOMATIC_UPDATER_DISABLED',true);
+define('WP_DISABLE_FATAL_ERROR_HANDLER',true);
+define('WP_DEBUG',true);
+define('WP_DEBUG_DISPLAY',true);
+define('WP_USE_THEMES',false);
+if($phase==='preparar')define('WP_INSTALLING',true);
+$table_prefix='local_';
+$_SERVER+=['SERVER_NAME'=>'uma.invalid','SERVER_PORT'=>443,'HTTP_HOST'=>'uma.invalid','HTTPS'=>'on',
+  'REQUEST_URI'=>'/','REMOTE_ADDR'=>'127.0.0.1','SERVER_PROTOCOL'=>'HTTP/1.1','REQUEST_METHOD'=>'GET'];
+$_COOKIE=$_POST=$_GET=$_REQUEST=[];
+$n=0;$correo=0;$externo=0;
+function exigir($b,$k){if(!$b)throw new RuntimeException('FALLO en '.$GLOBALS['phase'].' · '.$k);++$GLOBALS['n'];}
+function wp_mail(...$none){$GLOBALS['correo']++;return false;}
+function wp_salt(...$none){return '';}
+function wp_generate_password(...$none){return '';}
+function wp_hash_password(...$none){throw new RuntimeException('No se admiten contraseñas');}
+function wp_set_auth_cookie(...$none){throw new RuntimeException('No se admiten sesiones');}
+// Solo se simula la autenticación del puente. Roles, capacidades y persistencia son de WordPress.
+function uma_windows_bearer_permission($r){return get_current_user_id()?true:new WP_Error('denied','',['status'=>401]);}
+function uma_windows_as_user($r,$fn){return $fn();}
+require ABSPATH.'wp-includes/plugin.php';
+add_filter('pre_http_request',static function(){++$GLOBALS['externo'];return new WP_Error('offline','');},PHP_INT_MAX);
+add_filter('pre_schedule_event','__return_false');
+add_filter('pre_reschedule_event','__return_false');
+add_action('init',static function(){
+    register_post_type('mv_listing',['public'=>true,'capability_type'=>'post','map_meta_cap'=>true]);
+});
+require ABSPATH.'wp-settings.php';
+require_once ABSPATH.'wp-admin/includes/plugin.php';
+$original='uma-flutter-2027/uma-flutter-2027.php';
+$addon='uma-moderacion/uma-moderacion.php';
+function api($method,$path,$data=[]){
+    $r=new WP_REST_Request($method,'/uma-flutter/v1/'.$path);
+    foreach($data as $k=>$v)$r->set_param($k,$v);
+    return rest_do_request($r);
+}
+function cola($page=1){
+    $r=api('GET','moderation',['page'=>$page]);
+    exigir($r->get_status()===200,'Cola accesible');
+    return array_column($r->get_data()['items'],'id');
+}
+function editar($id,$intent='approve',$revision=null){
+    $p=get_post($id);
+    return api('POST','listings/'.$id.'/edit',['intent'=>$intent,'revision'=>$revision??uma156_revision($p),
+        'title'=>$p->post_title,'content'=>$p->post_content]);
+}
+function anuncio_qa($kind,$state='pending',$isAd=true){
+    $id=wp_insert_post(['post_type'=>$kind,'post_content'=>'Ejemplo ficticio','post_title'=>'Caso de prueba',
+      'post_status'=>$state,'post_author'=>33],true);
+    if(is_wp_error($id)||!$id)throw new RuntimeException('No se pudo preparar el anuncio ficticio');
+    if($kind==='post'&&$isAd)update_post_meta($id,'mv_is_marketplace','1');
+    return $id;
+}
+if($phase==='preparar'){
+    require_once ABSPATH.'wp-admin/includes/upgrade.php';
+    make_db_current_silent();populate_options();populate_roles();
+    update_option('blog_public','0');update_option('default_pingback_flag',0);
+    update_option('siteurl',WP_HOME);update_option('home',WP_HOME);
+    wp_installing(false);
+    foreach([31=>'administrator',32=>'editor',33=>'subscriber'] as $id=>$role){
+        exigir($wpdb->insert($wpdb->users,['ID'=>$id,'user_login'=>'qa'.$id,'user_pass'=>'','display_name'=>$role,
+         'user_nicename'=>'qa'.$id,'user_registered'=>'2026-01-01 00:00:00'])===1,'Identidad ficticia');
+        update_user_meta($id,$wpdb->prefix.'capabilities',[$role=>true]);
+    }
+    wp_set_current_user(31);
+    exigir(current_user_can('activate_plugins'),'Administrador de pruebas');
+    exigir(!is_wp_error(activate_plugin($original)),'UMA Flutter original');
+}elseif($phase==='normal'){
+    wp_set_current_user(31);
+    exigir(is_plugin_active($original) && !is_plugin_active($addon),'Estado de partida');
+    $ids=[];
+    foreach(['post','mv_listing'] as $tipo)$ids[$tipo]=anuncio_qa($tipo);
+    $ids['normal']=anuncio_qa('post','pending',false);
+    $ids['draft']=anuncio_qa('post','draft');
+    $ids['blocked']=anuncio_qa('post','draft');
+    update_post_meta($ids['blocked'],'mv_expired','1');
+    update_option('prueba_uma',$ids);
+    exigir(cola()===[$ids['mv_listing']],'Reproducir la omisión de post con el original');
+    exigir(!is_wp_error(activate_plugin($addon)),'Activación del complemento adicional');
+    $src=file_get_contents(WP_PLUGIN_DIR.'/uma-flutter-2027/extensions.php');
+    $key='uma27_copia_moderacion_'.hash('sha256',$src);
+    $raw=$wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name=%s",$key));
+    exigir(maybe_unserialize($raw)['archivo']===$src,'Respaldo de la fuente idéntico en MySQL');
+    exigir(get_post_status($ids['draft'])==='draft' && get_post_status($ids['post'])==='pending','Instalar no cambia anuncios');
+}elseif($phase==='probar'){
+    $ids=get_option('prueba_uma');
+    exigir(is_plugin_active($original) && is_plugin_active($addon),'Ambos activos');
+    wp_set_current_user(0);
+    exigir(api('GET','moderation',['page'=>1])->get_status()===401,'Sin sesión');
+    wp_set_current_user(33);
+    exigir(api('GET','moderation',['page'=>1])->get_status()===403,'Sin rol');
+    exigir(editar($ids['post'])->get_status()===403,'Suscriptor no aprueba');
+    wp_set_current_user(32);
+    exigir(cola()===[$ids['post'],$ids['mv_listing']],'Cola de editor');
+    exigir(editar($ids['draft'])->get_status()===403,'No aprobar un borrador');
+    foreach(['blocked','draft'] as $k){
+        $id=$ids[$k];$out=\UMA\Revision2027\tramitar($id,uma156_revision(get_post($id)));
+        exigir($k==='draft'?($out===true&&get_post_status($id)==='pending'):(is_wp_error($out)&&get_post_status($id)==='draft'),'Envío a revisión '.$k);
+    }
+    foreach([31,32] as $uid)foreach(['post','mv_listing'] as $kind){
+        wp_set_current_user($uid);
+        $id=anuncio_qa($kind);
+        exigir(in_array($id,cola(),true),'Entrada visible');
+        exigir(editar($id,'approve','desfasada')->get_status()===409,'Revisión antigua rechazada');
+        exigir(editar($id,'save')->get_status()===200 && get_post_status($id)==='pending','Guardar no publica');
+        $answer=editar($id);
+        exigir($answer->get_status()===200 && $answer->get_data()['state']==='publish','Aprobación explícita');
+        exigir($wpdb->get_var($wpdb->prepare("SELECT post_status FROM {$wpdb->posts} WHERE ID=%d",$id))==='publish','Confirmar MySQL');
+        exigir(!in_array($id,cola(),true),'Desaparece de pendientes');
+        wp_set_current_user(0);
+        exigir(is_post_publicly_viewable(get_post($id)) && in_array($id,get_posts(['post_type'=>$kind,'post_status'=>'publish','fields'=>'ids','post__in'=>[$id]]),true),'Visible en la consulta pública');
+    }
+    wp_set_current_user(32);
+    $id=anuncio_qa('post');update_post_meta($id,'mv_suspended','1');
+    exigir(editar($id)->get_status()===412 && get_post_status($id)==='pending','Bloqueo previo de suspensión');
+    $id=anuncio_qa('post');
+    $cambio=static function($data,$args)use($id){
+      if((int)($args['ID']??0)===$id && $data['post_status']==='publish')$data['post_status']='draft';
+      return $data;
+    };
+    add_filter('wp_insert_post_data',$cambio,90,2);
+    exigir(editar($id)->get_status()===412 && get_post_status($id)==='draft','Sin falso positivo');
+    remove_filter('wp_insert_post_data',$cambio,90);
+    exigir(get_post_status($ids['normal'])==='pending','Entrada ordinaria sin cambios');
+    for($i=0;$i<22;$i++)anuncio_qa('post');
+    $uno=cola(1);$dos=cola(2);
+    exigir(count($uno)===20 && count($dos)>0 && !array_intersect($uno,$dos),'Páginas disjuntas');
+    wp_set_current_user(31);
+    deactivate_plugins($addon,true);
+    exigir(!is_plugin_active($addon) && is_plugin_active($original),'Solo se retira la extensión');
+}else{
+    wp_set_current_user(31);$ids=get_option('prueba_uma');
+    exigir(!is_plugin_active($addon)&&is_plugin_active($original),'Retorno al estado inicial');
+    exigir(cola()===[$ids['mv_listing']],'Cola inicial tras retirar la corrección');
+    exigir(!function_exists('UMA\\Revision2027\\iniciar'),'Sin filtros residuales');
+}
+exigir($correo===0,'Sin correos');
+echo "WordPress $wp_version · $phase · $n comprobaciones superadas · correo $correo · HTTP interceptado $externo\n";

@@ -59,6 +59,62 @@ function cola($page=1){
     exigir($r->get_status()===200,'Cola accesible');
     return array_column($r->get_data()['items'],'id');
 }
+// Peticiones de los tres clientes. El transporte no crea sesiones ni usa credenciales.
+function cliente_uma($canal,$method,$ruta,$data=[]){
+    $r=new WP_REST_Request($method,'/uma-flutter/v1/'.$ruta);
+    $r->set_header('X-UMA-Client',$canal);
+    $r->set_header('Accept','application/json');
+    $r->set_header('Cache-Control','no-store');
+    if($method==='GET')$r->set_query_params($data);
+    else{
+        $r->set_header('Content-Type','application/json');
+        $r->set_body(wp_json_encode($data));
+    }
+    return rest_do_request($r);
+}
+function probar_cliente($canal,$uid,$tipo){
+    global $wpdb;
+    $antes=$GLOBALS['n'];
+    $rol=$uid===31?'administrador':'editor';
+    $caso="$canal · $rol · $tipo";
+    wp_set_current_user($uid);
+    $id=anuncio_qa($tipo);
+    $original='<p>Evento de prueba con <strong>formato</strong> y acentos.</p>';
+    exigir(wp_update_post(['ID'=>$id,'post_content'=>$original])===$id,$caso.' preparar');
+    $ruta='listings/'.$id.'/edit';
+    $q=cliente_uma($canal,'GET','moderation',['page'=>'1']);
+    exigir($q->get_status()===200 && $q->get_data()['actor']===$uid &&
+        in_array($id,array_column($q->get_data()['items'],'id'),true),$caso.' pendiente para el actor');
+    $r=cliente_uma($canal,'GET',$ruta);
+    $v=$r->get_data();
+    exigir($r->get_status()===200 && $v['actor']===$uid && $v['id']===$id,$caso.' actor de la ficha');
+    exigir($v['state']==='pending' && $v['can_publish']===true && !empty($v['revision']),$caso.' botón habilitado');
+    exigir($v['rich']===true && $v['content']===wp_strip_all_tags($original),$caso.' descripción legible');
+    $json=['revision'=>$v['revision'],'title'=>$v['title'],'content'=>$v['content'],'intent'=>'approve'];
+    $eventos=0;
+    $contar=static function($nuevo,$viejo,$post)use($id,&$eventos){
+        if($post->ID===$id && $viejo==='pending' && $nuevo==='publish')++$eventos;
+    };
+    add_action('transition_post_status',$contar,10,3);
+    $ok=cliente_uma($canal,'POST',$ruta,$json);
+    $out=$ok->get_data();
+    exigir($ok->get_status()===200 && $out['saved']===true && $out['id']===$id && $out['actor']===$uid,$caso.' respuesta confirmada');
+    exigir($out['state']==='publish' && $out['can_publish']===false && $out['revision']!==$v['revision'],$caso.' estado y revisión nuevos');
+    $repeticion=cliente_uma($canal,'POST',$ruta,$json);
+    remove_action('transition_post_status',$contar,10);
+    exigir($repeticion->get_status()===409 && $eventos===1,$caso.' un solo cambio al pulsar dos veces');
+    $fila=$wpdb->get_row($wpdb->prepare("SELECT post_status,post_content FROM {$wpdb->posts} WHERE ID=%d",$id));
+    exigir($fila->post_status==='publish' && $fila->post_content===$original,$caso.' persistencia y formato');
+    $q=cliente_uma($canal,'GET','moderation',['page'=>'1']);
+    exigir($q->get_status()===200 && !in_array($id,array_column($q->get_data()['items'],'id'),true),$caso.' fuera de la cola');
+    $otro=wp_set_current_user($uid===31?32:31);
+    $segunda=cliente_uma($canal==='web'?'windows':'web','GET',$ruta)->get_data();
+    exigir($segunda['state']==='publish' && $segunda['can_publish']===false && $segunda['actor']===$otro->ID,$caso.' otro moderador ve el cambio');
+    wp_set_current_user(0);
+    exigir(is_post_publicly_viewable(get_post($id)) && get_posts(['post_type'=>$tipo,'post_status'=>'publish','fields'=>'ids','post__in'=>[$id]])===[$id],$caso.' consulta pública');
+    exigir(cliente_uma($canal,'GET',$ruta)->get_status()===401,$caso.' edición cerrada sin sesión');
+    echo 'REST · '.$caso.' · '.($GLOBALS['n']-$antes)." comprobaciones superadas\n";
+}
 function editar($id,$intent='approve',$revision=null){
     $p=get_post($id);
     return api('POST','listings/'.$id.'/edit',['intent'=>$intent,'revision'=>$revision??uma156_revision($p),
@@ -129,6 +185,9 @@ if($phase==='preparar'){
         exigir(!in_array($id,cola(),true),'Desaparece de pendientes');
         wp_set_current_user(0);
         exigir(is_post_publicly_viewable(get_post($id)) && in_array($id,get_posts(['post_type'=>$kind,'post_status'=>'publish','fields'=>'ids','post__in'=>[$id]]),true),'Visible en la consulta pública');
+    }
+    foreach(['web','android','windows'] as $canal){
+        foreach([31,32] as $uid)foreach(['post','mv_listing'] as $tipo)probar_cliente($canal,$uid,$tipo);
     }
     wp_set_current_user(32);
     $id=anuncio_qa('post');update_post_meta($id,'mv_suspended','1');

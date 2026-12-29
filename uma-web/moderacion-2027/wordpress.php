@@ -75,7 +75,7 @@ function cliente_uma($canal,$method,$ruta,$data=[]){
 function probar_cliente($canal,$uid,$tipo){
     global $wpdb;
     $antes=$GLOBALS['n'];
-    $rol=$uid===31?'administrador':'editor';
+    $rol=$uid===32?'editor':'administrador '.array_search($uid,[0,31,34,35,36,37,38],true);
     $caso="$canal · $rol · $tipo";
     wp_set_current_user($uid);
     $id=anuncio_qa($tipo);
@@ -159,6 +159,55 @@ function comprobar_permisos_uma($ids){
     exigir(current_user_can('publish_posts') && api('GET',$ruta)->get_data()['can_publish']===true,'Recuperación del permiso original del editor de pruebas');
     echo 'Permisos efectivos y revisión en el escritorio · '.($GLOBALS['n']-$inicio)." comprobaciones superadas\n";
 }
+function casos_de_estado(){
+    $inicio=$GLOBALS['n'];
+    wp_set_current_user(31);
+    $id=anuncio_qa('post');
+    $key=\UMA\DiagnosticoModeracion\KEY;
+    $resumen=\UMA\DiagnosticoModeracion\resumen($id);
+    exigir($resumen['filtros'] && $resumen['reconocido'] && !$resumen['vencido'],'Código de moderación y vigencia');
+    exigir(count($resumen['filas'])===6,'Seis administradores ficticios');
+    foreach($resumen['filas'] as $checks)exigir($checks===[true,true,true],'Permisos sobre el registro');
+    exigir(\UMA\DiagnosticoModeracion\comenzar($id),'Activar observación para un solo ID');
+    wp_set_current_user(32);
+    exigir(\UMA\DiagnosticoModeracion\resumen($id)===[] && !\UMA\DiagnosticoModeracion\comenzar($id),'El editor no tiene acceso al diagnóstico');
+    wp_set_current_user(31);
+    $_GET['anuncio']=(string)$id;
+    ob_start();
+    try{\UMA\DiagnosticoModeracion\pantalla();}finally{$html=ob_get_clean();unset($_GET['anuncio']);}
+    exigir(strpos($html,'Publicar este tipo')!==false && strpos($html,'Ejemplo ficticio')===false,'Pantalla sin contenido del anuncio');
+    $otro=anuncio_qa('post');
+    exigir(get_transient($key)['eventos']===[],'Sin datos de otro anuncio');
+    $veto=static function($data,$args)use($id){
+        if((int)($args['ID']??0)===$id && $data['post_status']==='publish')$data['post_status']='draft';
+        return $data;
+    };
+    add_filter('wp_insert_post_data',$veto,90,2);
+    try{$r=editar($id);}finally{remove_filter('wp_insert_post_data',$veto,90);}
+    exigir($r->get_status()===412 && get_post_status($id)==='draft','Cambio inmediato señalado');
+    $events=get_transient($key)['eventos'];
+    exigir(!empty(array_filter($events,static function($row){return $row[3]==='publish' && $row[4]==='draft';})),'El filtro cambió el estado solicitado');
+    exigir(!empty(array_filter($events,static function($row){return $row[3]==='pending' && $row[4]==='draft';})),'Transición real a borrador');
+    exigir(strpos(wp_json_encode($events),'Ejemplo ficticio')===false,'Sin textos de anuncios en el registro');
+    \UMA\DiagnosticoModeracion\borrar();
+    exigir(!get_transient($key),'Registro temporal eliminado');
+    exigir(\UMA\DiagnosticoModeracion\comenzar($otro),'Observar una segunda operación');
+    exigir(editar($otro)->get_status()===200 && get_post_status($otro)==='publish','Publicación confirmada antes del vencimiento simulado');
+    // Representa un cambio posterior. No se incorpora el motor Marketplace al laboratorio.
+    update_post_meta($otro,'mv_expired','1');
+    wp_update_post(['ID'=>$otro,'post_status'=>'draft']);
+    $pairs=[];
+    foreach(get_transient($key)['eventos'] as $e)if($e[2]==='Transición en WordPress')$pairs[]=[$e[3],$e[4]];
+    exigir($pairs===[['pending','publish'],['publish','draft']],'Se distingue un cambio posterior de un veto inmediato');
+    exigir(in_array('mv_expired',\UMA\DiagnosticoModeracion\resumen($otro)['marcas'],true),'Marca de caducidad visible');
+    \UMA\DiagnosticoModeracion\borrar();
+    $restaurado=anuncio_qa('post');
+    exigir(editar($restaurado)->get_status()===200 && get_post_status($restaurado)==='publish','Publicar antes de la papelera');
+    exigir((bool)wp_trash_post($restaurado) && get_post_status($restaurado)==='trash','Papelera en laboratorio');
+    exigir((bool)wp_untrash_post($restaurado) && get_post_status($restaurado)==='draft','Restaurar en WordPress devuelve el registro a borrador');
+    exigir(!get_transient($key),'La observación no se reanuda sola');
+    echo 'Diagnóstico, permisos, guardado, caducidad simulada y papelera · '.($GLOBALS['n']-$inicio)." comprobaciones superadas\n";
+}
 function editar($id,$intent='approve',$revision=null){
     $p=get_post($id);
     return api('POST','listings/'.$id.'/edit',['intent'=>$intent,'revision'=>$revision??uma156_revision($p),
@@ -177,7 +226,7 @@ if($phase==='preparar'){
     update_option('blog_public','0');update_option('default_pingback_flag',0);
     update_option('siteurl',WP_HOME);update_option('home',WP_HOME);
     wp_installing(false);
-    foreach([31=>'administrator',32=>'editor',33=>'subscriber'] as $id=>$role){
+    foreach([31=>'administrator',32=>'editor',33=>'subscriber',34=>'administrator',35=>'administrator',36=>'administrator',37=>'administrator',38=>'administrator'] as $id=>$role){
         exigir($wpdb->insert($wpdb->users,['ID'=>$id,'user_login'=>'qa'.$id,'user_pass'=>'','display_name'=>$role,
          'user_nicename'=>'qa'.$id,'user_registered'=>'2026-01-01 00:00:00'])===1,'Identidad ficticia');
         update_user_meta($id,$wpdb->prefix.'capabilities',[$role=>true]);
@@ -197,6 +246,8 @@ if($phase==='preparar'){
     update_option('prueba_uma',$ids);
     exigir(cola()===[$ids['mv_listing']],'Reproducir la omisión de post con el original');
     exigir(!is_wp_error(activate_plugin($addon)),'Activación del complemento adicional');
+    exigir(!is_wp_error(activate_plugin('uma-diagnostico-moderacion/uma-diagnostico-moderacion.php')),'Activación opcional del diagnóstico');
+    exigir(\UMA\DiagnosticoModeracion\comenzar($ids['post']),'Preparar el observador para la siguiente petición');
     $src=file_get_contents(WP_PLUGIN_DIR.'/uma-flutter-2027/extensions.php');
     $key='uma27_copia_moderacion_'.hash('sha256',$src);
     $raw=$wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name=%s",$key));
@@ -232,7 +283,7 @@ if($phase==='preparar'){
         exigir(is_post_publicly_viewable(get_post($id)) && in_array($id,get_posts(['post_type'=>$kind,'post_status'=>'publish','fields'=>'ids','post__in'=>[$id]]),true),'Visible en la consulta pública');
     }
     foreach(['web','android','windows'] as $canal){
-        foreach([31,32] as $uid)foreach(['post','mv_listing'] as $tipo)probar_cliente($canal,$uid,$tipo);
+        foreach([31,34,35,36,37,38,32] as $uid)foreach(['post','mv_listing'] as $tipo)probar_cliente($canal,$uid,$tipo);
     }
     wp_set_current_user(32);
     $id=anuncio_qa('post');update_post_meta($id,'mv_suspended','1');
@@ -245,11 +296,13 @@ if($phase==='preparar'){
     add_filter('wp_insert_post_data',$cambio,90,2);
     exigir(editar($id)->get_status()===412 && get_post_status($id)==='draft','Sin falso positivo');
     remove_filter('wp_insert_post_data',$cambio,90);
+    casos_de_estado();
     exigir(get_post_status($ids['normal'])==='pending','Entrada ordinaria sin cambios');
     for($i=0;$i<22;$i++)anuncio_qa('post');
     $uno=cola(1);$dos=cola(2);
     exigir(count($uno)===20 && count($dos)>0 && !array_intersect($uno,$dos),'Páginas disjuntas');
     wp_set_current_user(31);
+    deactivate_plugins('uma-diagnostico-moderacion/uma-diagnostico-moderacion.php');
     deactivate_plugins($addon,true);
     exigir(!is_plugin_active($addon) && is_plugin_active($original),'Solo se retira la extensión');
 }else{

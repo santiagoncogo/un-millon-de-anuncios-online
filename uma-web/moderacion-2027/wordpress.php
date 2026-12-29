@@ -115,6 +115,50 @@ function probar_cliente($canal,$uid,$tipo){
     exigir(cliente_uma($canal,'GET',$ruta)->get_status()===401,$caso.' edición cerrada sin sesión');
     echo 'REST · '.$caso.' · '.($GLOBALS['n']-$antes)." comprobaciones superadas\n";
 }
+// Comprobar los permisos efectivos, además del nombre del rol.
+// Los cambios de capacidades solo afectan al usuario ficticio en la base desechable.
+function comprobar_permisos_uma($ids){
+    $inicio=$GLOBALS['n'];
+    exigir(has_action('admin_menu','UMA\\Revision2027\\menu')!==false,'Menú de revisión registrado');
+    foreach([31,32] as $uid){
+        wp_set_current_user($uid);
+        exigir(current_user_can('edit_others_posts') && current_user_can('publish_posts'),'Moderador con permisos de publicación');
+        $acciones=\UMA\Revision2027\acciones([],get_post($ids['draft']));
+        exigir(isset($acciones['uma_revision']) && strpos($acciones['uma_revision'],'uma-revision-2027')!==false,'Acceso a la revisión de un borrador válido');
+        exigir(!\UMA\Revision2027\acciones([],get_post($ids['blocked'])),'Sin acceso rápido a borradores caducados');
+        $_GET['anuncio']=(string)$ids['post'];
+        ob_start();
+        try{\UMA\Revision2027\pantalla();}finally{$html=ob_get_clean();unset($_GET['anuncio']);}
+        exigir(strpos($html,'Pendiente de revisión')!==false && strpos($html,'Enviar a pendientes')===false,'Consulta de pendiente desde Herramientas');
+        exigir(get_post_status($ids['draft'])==='draft' && get_post_status($ids['post'])==='pending','Consultar no altera estados');
+    }
+    $autor=wp_set_current_user(33);
+    $autor->add_cap('edit_posts');$autor->add_cap('edit_listings');
+    $id=$ids['post'];$ruta='listings/'.$id.'/edit';
+    try{
+        exigir(current_user_can('edit_post',$id) && !current_user_can('edit_others_posts'),'Puede editar su anuncio sin ser moderador');
+        foreach(['web','android','windows'] as $canal){
+            $cola=cliente_uma($canal,'GET','moderation',['page'=>'1']);
+            exigir($cola->get_status()===403,$canal.' cola reservada a moderadores');
+            $ficha=cliente_uma($canal,'GET',$ruta);
+            $p=$ficha->get_data();
+            exigir($ficha->get_status()===200 && $p['can_publish']===false,$canal.' autor sin botón de aprobación');
+            $json=['revision'=>$p['revision'],'title'=>$p['title'],'content'=>$p['content'],'intent'=>'approve'];
+            exigir(cliente_uma($canal,'POST',$ruta,$json)->get_status()===403 && get_post_status($id)==='pending',$canal.' se rechaza la autoaprobación');
+        }
+    }finally{$autor->remove_cap('edit_posts');$autor->remove_cap('edit_listings');}
+    $editor=wp_set_current_user(32);
+    $editor->add_cap('publish_posts',false);
+    try{
+        exigir(current_user_can('edit_others_posts') && !current_user_can('publish_posts'),'Editor con publicación restringida');
+        exigir(in_array($id,cola(),true),'Puede revisar sin publicar');
+        $r=api('GET',$ruta);
+        exigir($r->get_status()===200 && $r->get_data()['can_publish']===false,'La ficha refleja la restricción');
+        exigir(editar($id)->get_status()===403 && get_post_status($id)==='pending','El servidor aplica la restricción');
+    }finally{$editor->remove_cap('publish_posts');}
+    exigir(current_user_can('publish_posts') && api('GET',$ruta)->get_data()['can_publish']===true,'Recuperación del permiso original del editor de pruebas');
+    echo 'Permisos efectivos y revisión en el escritorio · '.($GLOBALS['n']-$inicio)." comprobaciones superadas\n";
+}
 function editar($id,$intent='approve',$revision=null){
     $p=get_post($id);
     return api('POST','listings/'.$id.'/edit',['intent'=>$intent,'revision'=>$revision??uma156_revision($p),
@@ -161,6 +205,7 @@ if($phase==='preparar'){
 }elseif($phase==='probar'){
     $ids=get_option('prueba_uma');
     exigir(is_plugin_active($original) && is_plugin_active($addon),'Ambos activos');
+    comprobar_permisos_uma($ids);
     wp_set_current_user(0);
     exigir(api('GET','moderation',['page'=>1])->get_status()===401,'Sin sesión');
     wp_set_current_user(33);

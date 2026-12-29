@@ -166,6 +166,9 @@ function casos_de_estado(){
     $key=\UMA\DiagnosticoModeracion\KEY;
     $resumen=\UMA\DiagnosticoModeracion\resumen($id);
     exigir($resumen['filtros'] && $resumen['reconocido'] && !$resumen['vencido'],'Código de moderación y vigencia');
+    update_user_meta(33,'mv_marketplace_manual_blocked','1');
+    exigir(in_array('Bloqueo manual del autor',\UMA\DiagnosticoModeracion\resumen($id)['marcas'],true),'Marca del autor consultada en su cuenta');
+    delete_user_meta(33,'mv_marketplace_manual_blocked');
     exigir(count($resumen['filas'])===6,'Seis administradores ficticios');
     foreach($resumen['filas'] as $checks)exigir($checks===[true,true,true],'Permisos sobre el registro');
     exigir(\UMA\DiagnosticoModeracion\comenzar($id),'Activar observación para un solo ID');

@@ -31,9 +31,10 @@ function resumen($id) {
             user_can($uid,$tipo->cap->publish_posts)];
     }
     $flags=[];
-    foreach (['mv_suspended','mv_archived','mv_expired','mv_rejected_at','mv_marketplace_manual_blocked'] as $key) {
+    foreach (['mv_suspended','mv_archived','mv_expired','mv_rejected_at'] as $key) {
         if (get_post_meta($id,$key,true)) $flags[]=$key;
     }
+    if ('1'===(string)get_user_meta((int)$p->post_author,'mv_marketplace_manual_blocked',true)) $flags[]='Bloqueo manual del autor';
     $trial=get_option('uma_android_private_trial',[]);
     if (!empty($trial['owner']) && (int)$trial['owner']===(int)$p->post_author
         && (int)($trial['until']??0)>=time()) $flags[]='Ensayo privado activo para el autor';
@@ -116,7 +117,7 @@ function formulario($id,$modo){
     wp_nonce_field('uma_diag_panel');
     echo '<input type="hidden" name="action" value="uma_diag_gestion"><input type="hidden" name="anuncio" value="'.(int)$id.'">';
     echo '<input type="hidden" name="modo" value="'.esc_attr($modo).'">';
-    submit_button($modo==='iniciar'?'Observar este ID durante 15 minutos':'Detener y borrar registro','secondary');
+    echo '<p><button type="submit" class="button">'.($modo==='iniciar'?'Observar este ID durante 15 minutos':'Detener y borrar registro').'</button></p>';
     echo '</form>';
 }
 function si($v) { return $v===null?'Sin dato':($v?'Sí':'No'); }

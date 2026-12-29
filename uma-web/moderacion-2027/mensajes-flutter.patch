@@ -1,0 +1,17 @@
+--- a/uma-native/lib/extensions.dart
++++ b/uma-native/lib/extensions.dart
+@@ -138,11 +138,11 @@
+   setState(()=>busy=true);
+   try{
+    final r=await widget.s.account.call('POST',path,body:{'revision':entry!['revision'],'title':title.text,'content':body.text,'intent':action});
+-   if(txt(r['id'])!=widget.id||r['saved']!=true)throw const FormatException();
++   if(txt(r['id'])!=widget.id||r['saved']!=true||(action=='approve'&&r['state']!='publish'))throw const FormatException();
+    if(!mounted)return;
+-   title.text=txt(r['title']);body.text=txt(r['content']);setState((){changed=false;entry=r;feedback=r['state']=='pending'?'Cambios enviados a revisión.':'Cambios guardados.';});
++   title.text=txt(r['title']);body.text=txt(r['content']);setState((){changed=false;entry=r;feedback=action=='approve'?'Publicación confirmada.':r['state']=='pending'?'Cambios enviados a revisión.':r['state']=='draft'?'Guardado como borrador.':'Cambios guardados.';});
+    await Future.wait([widget.s.account.refresh(),widget.s.refresh(force:true)]);
+-  }on ApiFailure catch(e){if(mounted)setState(()=>feedback=e.status==409?'Otra persona modificó el anuncio. Copia tu texto antes de volver a abrirlo.':'No se confirmó la edición. Revisa tu cuenta y permisos.');}
++  }on ApiFailure catch(e){if(mounted)setState(()=>feedback=e.status==412?'No se confirmó la publicación. Actualiza la lista y revisa el estado.':e.status==409?'Otra persona modificó el anuncio. Copia tu texto antes de volver a abrirlo.':'No se confirmó la edición. Revisa tu cuenta y permisos.');}
+   catch(_){if(mounted)setState(()=>feedback='Verifica el estado antes de repetir la operación.');}
+   finally{if(mounted)setState(()=>busy=false);}
+  }

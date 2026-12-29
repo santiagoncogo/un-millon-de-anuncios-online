@@ -1,0 +1,270 @@
+<?php
+/**
+ * Plugin Name: UMA · Moderación de anuncios
+ * Description: Corrige la cola de Flutter y verifica la aprobación. Permite remitir un borrador individual a revisión.
+ * Version: 1.0.0
+ * Requires PHP: 7.4
+ */
+namespace UMA\Revision2027;
+defined('ABSPATH') || exit;
+
+// Solo se admite la interfaz revisada. El respaldo permanece en WordPress,
+// en una opción privada sin autocarga. El complemento de origen se conserva.
+function fuente() {
+    if (!defined('WP_PLUGIN_DIR') || !function_exists('uma156_listing')) return false;
+    $dir = WP_PLUGIN_DIR . '/uma-flutter-2027/';
+    $path = $dir . 'extensions.php';
+    if (!is_readable($path) || !is_readable($dir . 'uma-flutter-2027.php')) return false;
+    $ver = get_file_data($dir . 'uma-flutter-2027.php', ['version'=>'Version']);
+    if (!in_array($ver['version'], ['2.0.14.1','2.0.14.2'], true)) return false;
+    $s = file_get_contents($path);
+    if (!is_string($s) || $s === '') return false;
+    $lf = str_replace("\r\n", "\n", $s);
+    if (sha1("blob " . strlen($lf) . "\0" . $lf) !== '37cf224b46986486677e36341b100f8f898ab6a6') return false;
+    return ['version'=>$ver['version'], 'sha256'=>hash('sha256', $s), 'archivo'=>$s];
+}
+
+function respaldo() {
+    $data = fuente();
+    if (!$data) return false;
+    $key = 'uma27_copia_moderacion_' . $data['sha256'];
+    if (get_option($key, false) === false) add_option($key, $data, '', false);
+    $saved = get_option($key, false);
+    return is_array($saved) && ($saved['archivo'] ?? null) === $data['archivo']
+        && ($saved['sha256'] ?? null) === $data['sha256'];
+}
+
+function activar() {
+    if (!respaldo()) wp_die('No se pudo verificar UMA Flutter o respaldar el módulo de anuncios. No se activó la corrección.');
+}
+register_activation_hook(__FILE__, __NAMESPACE__ . '\\activar');
+
+function anuncio($p) {
+    if (!$p || $p->post_password !== '' || !in_array($p->post_type, ['post','mv_listing'], true)) return false;
+    return function_exists('uma156_listing') && uma156_listing($p->ID);
+}
+
+function editable($p) {
+    return anuncio($p) && current_user_can('edit_others_posts') && current_user_can('edit_post', $p->ID);
+}
+
+function bloqueado($p) {
+    foreach (['mv_suspended','mv_archived','mv_expired'] as $key) {
+        if (get_post_meta($p->ID, $key, true)) return true;
+    }
+    if ($p->post_status === 'draft' && get_post_meta($p->ID, 'mv_rejected_at', true)) return true;
+    $trial = get_option('uma_android_private_trial', []);
+    if (!empty($trial['owner']) && (int)$trial['owner'] === (int)$p->post_author && (int)($trial['until'] ?? 0) >= time()) return true;
+    return !function_exists('uma156_expired') || uma156_expired($p->ID);
+}
+
+function a_revision($p) {
+    return $p && $p->post_status === 'draft' && editable($p) && !bloqueado($p)
+        && trim($p->post_title) !== '' && trim(wp_strip_all_tags($p->post_content)) !== '';
+}
+
+function fallo($msg, $code = 409) {
+    return new \WP_Error('uma_revision', $msg, ['status' => $code]);
+}
+
+// Mantener los permisos, la sesión y la comprobación de revisión del puente.
+// Solo cambia la consulta que el propio puente ejecuta dentro de su GET autenticado.
+function envolver($routes) {
+    $route = '/uma-flutter/v1/moderation';
+    // El puente original mantiene autenticación, permisos, revisión y bloqueo GET_LOCK.
+    // Este filtro solo puede vetar la escritura concreta, dentro del bloqueo.
+    $edit = '/uma-flutter/v1/listings/(?P<id>[1-9][0-9]{0,14})/edit';
+    foreach (($routes[$edit] ?? []) as $i => $entry) {
+        if (!is_array($entry) || !is_callable($entry['callback'] ?? null)
+            || !is_callable($entry['permission_callback'] ?? null)) continue;
+        $call = $entry['callback'];
+        $routes[$edit][$i]['callback'] = static function($r) use ($call) {
+            if ($r->get_method() !== 'POST' || $r->get_param('intent') !== 'approve') return call_user_func($call, $r);
+            $id = (int)($r->get_url_params()['id'] ?? 0);
+            $denied = false;
+            $check = static function($empty, $post) use ($id, &$denied) {
+                if (!$id || (int)($post['ID'] ?? 0) !== $id || ($post['post_status'] ?? '') !== 'publish') return $empty;
+                $before = get_post($id);
+                if (!editable($before) || $before->post_status !== 'pending' || bloqueado($before)) {
+                    $denied = true;
+                    return true;
+                }
+                return $empty;
+            };
+            add_filter('wp_insert_post_empty_content', $check, PHP_INT_MAX, 2);
+            try {
+                $out = call_user_func($call, $r);
+                return $denied ? fallo('El anuncio requiere revisión antes de aprobarse.', 412) : $out;
+            } finally {
+                remove_filter('wp_insert_post_empty_content', $check, PHP_INT_MAX);
+            }
+        };
+    }
+    if (empty($routes[$route])) return $routes;
+    foreach ($routes[$route] as $index => $handler) {
+        if (!is_array($handler) || empty($handler['methods']) ||
+            !is_callable($handler['callback'] ?? null) || !is_callable($handler['permission_callback'] ?? null)) continue;
+        $original = $handler['callback'];
+        $routes[$route][$index]['callback'] = static function($request) use ($original) {
+            if ($request->get_method() !== 'GET') return call_user_func($original, $request);
+            $target = null;
+            $ajustar = static function($q) use (&$target) {
+                if ($target || !current_user_can('edit_others_posts')) return;
+                $args = $q->query;
+                if (($args['post_type'] ?? '') !== 'mv_listing' || ($args['post_status'] ?? '') !== 'pending'
+                    || ($args['has_password'] ?? null) !== false || ($args['orderby'] ?? '') !== 'ID'
+                    || (int)($args['posts_per_page'] ?? 0) !== 20) return;
+                $target = $q;
+                // Aplicar el mismo clasificador y las capacidades individuales antes de paginar.
+                $ids = [];
+                $limit = 20 * max(1, min(1000, (int)($args['paged'] ?? 1))) + 1;
+                $prev = [];
+                for ($page = 1; ; ++$page) {
+                    $batch = new \WP_Query([
+                        'post_type'=>['mv_listing','post'], 'post_status'=>'pending', 'has_password'=>false,
+                        'posts_per_page'=>100, 'paged'=>$page, 'orderby'=>'ID','order'=>'ASC',
+                        'mv_skip_rewrite'=>true, 'ignore_sticky_posts'=>true, 'no_found_rows'=>true,
+                        'update_post_term_cache'=>false,
+                    ]);
+                    $chunk = [];
+                    foreach ($batch->posts as $p) {
+                        $chunk[] = (int)$p->ID;
+                        if ($p->post_status !== 'pending' || !editable($p)) continue;
+                        $ids[(int)$p->ID] = (int)$p->ID;
+                        if (count($ids) >= $limit) break 2;
+                    }
+                    if (count($chunk) < 100 || $prev === $chunk) break;
+                    $prev = $chunk;
+                }
+                $q->set('post_type', ['mv_listing','post']);
+                $q->set('post__in', $ids ? array_values($ids) : [0]);
+                $q->set('mv_skip_rewrite', true);
+                $q->set('ignore_sticky_posts', true);
+            };
+            add_action('pre_get_posts', $ajustar, -10000);
+            try {
+                return call_user_func($original, $request);
+            } finally {
+                remove_action('pre_get_posts', $ajustar, -10000);
+            }
+        };
+    }
+    return $routes;
+}
+
+// Nunca convertir un error, una edición ordinaria o una sesión denegada en éxito.
+function comprobar($respuesta, $handler, $r) {
+    if ($r->get_method() !== 'POST' || $r->get_param('intent') !== 'approve'
+        || !preg_match('~^/uma-flutter/v1/listings/([1-9][0-9]{0,14})/edit/?$~D', $r->get_route(), $m)
+        || is_wp_error($respuesta) || !($respuesta instanceof \WP_REST_Response)
+        || $respuesta->get_status() !== 200) return $respuesta;
+    $datos = $respuesta->get_data();
+    if (!is_array($datos) || ($datos['saved'] ?? false) !== true) return $respuesta;
+    $id = (int)$m[1];
+    if ((int)($datos['id'] ?? 0) !== $id || ($datos['state'] ?? '') !== 'publish') {
+        return fallo('WordPress no confirmó la publicación. Actualiza la cola antes de reintentar.', 412);
+    }
+    clean_post_cache($id);
+    $p = get_post($id);
+    if (!$p || $p->post_status !== 'publish' || !anuncio($p) || bloqueado($p)) {
+        return fallo('El anuncio no figura como publicación activa. Revisa su estado antes de repetir.', 412);
+    }
+    $respuesta->header('Cache-Control', 'private, no-store');
+    return $respuesta;
+}
+
+// Acción individual para el escritorio de WordPress. No se recorren los borradores.
+// Se muestra un formulario independiente del editor para no guardar ediciones parciales.
+function menu() {
+    add_management_page('Revisión de anuncios UMA', 'Revisión UMA', 'edit_others_posts',
+        'uma-revision-2027', __NAMESPACE__ . '\\pantalla');
+}
+
+function acciones($acciones, $p) {
+    if (a_revision($p)) {
+        $url = add_query_arg(['page'=>'uma-revision-2027','anuncio'=>(int)$p->ID], admin_url('tools.php'));
+        $acciones['uma_revision'] = '<a href="' . esc_url($url) . '">Revisar para enviar a pendientes</a>';
+    }
+    return $acciones;
+}
+
+function pantalla() {
+    if (!current_user_can('edit_others_posts')) wp_die('Sin permiso.', '', ['response'=>403]);
+    echo '<div class="wrap"><h1>Revisión de anuncios UMA</h1>';
+    if (!empty($_GET['listo'])) echo '<p>Solicitud procesada. Comprueba el estado que figura abajo.</p>';
+    echo '<form method="get" action="' . esc_url(admin_url('tools.php')) . '"><input type="hidden" name="page" value="uma-revision-2027">';
+    echo '<label>Número del anuncio <input name="anuncio" type="number" min="1" required></label> <button class="button">Consultar</button></form>';
+    $id = isset($_GET['anuncio']) && is_string($_GET['anuncio']) ? absint($_GET['anuncio']) : 0;
+    if ($id) {
+        $p = get_post($id);
+        if (!editable($p) || !in_array($p->post_status, ['draft','pending','publish'], true)) {
+            echo '<p>Anuncio no disponible para esta cuenta.</p>';
+        } else {
+            $estado = ['draft'=>'Borrador','pending'=>'Pendiente de revisión','publish'=>'Publicado'];
+            echo '<h2>' . esc_html($p->post_title) . '</h2><p>' . esc_html($estado[$p->post_status]) . '</p>';
+            if (a_revision($p) && function_exists('uma156_revision')) {
+                echo '<p>La revisión es individual. No publica el anuncio.</p>';
+                echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+                wp_nonce_field('uma27_revisar_' . $id);
+                echo '<input type="hidden" name="action" value="uma27_revisar"><input type="hidden" name="anuncio" value="' . $id . '">';
+                echo '<input type="hidden" name="revision" value="' . esc_attr(uma156_revision($p)) . '">';
+                submit_button('Enviar a pendientes');
+                echo '</form>';
+            } elseif ($p->post_status === 'draft') {
+                echo '<p>Comprueba la vigencia, las restricciones de moderación y el contenido antes de tramitar este borrador.</p>';
+            }
+        }
+    }
+    echo '</div>';
+}
+
+function tramitar($id, $revision) {
+    global $wpdb;
+    if (!$id || !function_exists('uma156_revision') || !a_revision(get_post($id))) {
+        return fallo('Borrador no disponible para revisión.', 403);
+    }
+    $lock = 'uma-edit-' . get_current_blog_id() . '-' . $id;
+    if ((int)$wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 2)', $lock)) !== 1) {
+        return fallo('No se pudo reservar el anuncio. Inténtalo más tarde.');
+    }
+    try {
+        clean_post_cache($id);
+        $p = get_post($id);
+        if (!a_revision($p) || !hash_equals(uma156_revision($p), $revision)) {
+            return fallo('Cambió el anuncio. Vuelve a consultarlo.');
+        }
+        $ok = wp_update_post(['ID'=>$id, 'post_status'=>'pending'], true);
+        if (is_wp_error($ok) || !$ok) return fallo('No se pudo guardar el anuncio.', 503);
+        clean_post_cache($id);
+        if (get_post_status($id) !== 'pending') return fallo('No se confirmó el paso a pendientes.');
+        return true;
+    } finally {
+        $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $lock));
+    }
+}
+
+function enviar() {
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !current_user_can('edit_others_posts')) {
+        wp_die('Operación no autorizada.', '', ['response'=>403]);
+    }
+    $id = isset($_POST['anuncio']) && is_string($_POST['anuncio']) ? absint($_POST['anuncio']) : 0;
+    check_admin_referer('uma27_revisar_' . $id);
+    $revision = isset($_POST['revision']) && is_string($_POST['revision']) ? wp_unslash($_POST['revision']) : '';
+    $ok = tramitar($id, $revision);
+    if (is_wp_error($ok)) wp_die(esc_html($ok->get_error_message()), '', ['response'=>$ok->get_error_data()['status']]);
+    wp_safe_redirect(add_query_arg(['page'=>'uma-revision-2027', 'anuncio'=>$id, 'listo'=>1], admin_url('tools.php')));
+    exit;
+}
+
+function iniciar() {
+    $src = fuente();
+    if (!$src) return;
+    $saved = get_option('uma27_copia_moderacion_' . $src['sha256'], false);
+    if (!is_array($saved) || ($saved['archivo'] ?? null) !== $src['archivo']) return;
+    add_filter('rest_endpoints', __NAMESPACE__ . '\\envolver', 100);
+    add_filter('rest_request_after_callbacks', __NAMESPACE__ . '\\comprobar', 100, 3);
+    add_action('admin_menu', __NAMESPACE__ . '\\menu');
+    add_filter('post_row_actions', __NAMESPACE__ . '\\acciones', 20, 2);
+    add_action('admin_post_uma27_revisar', __NAMESPACE__ . '\\enviar');
+}
+add_action('wp_loaded', __NAMESPACE__ . '\\iniciar', 1);

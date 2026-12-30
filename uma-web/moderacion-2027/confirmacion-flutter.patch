@@ -1,6 +1,6 @@
 --- a/uma-native/lib/extensions.dart
 +++ b/uma-native/lib/extensions.dart
-@@ -78,50 +78,103 @@
+@@ -78,50 +78,109 @@
  }
  class _ListingEditorState extends State<ListingEditor>{
   final title=TextEditingController(),body=TextEditingController();
@@ -109,7 +109,13 @@
 +   if(!sameActor(r)||r['saved']!=true||txt(r['revision']).isEmpty||(approve&&r['state']!='publish')){
 +    await unconfirmed('No se confirmó el cambio.',check:true);return;
 +   }
-+   final current=approve?await readCurrent():r;
++   Obj current=r;
++   if(approve){
++    try{current=await readCurrent();}
++    catch(_){
++     await unconfirmed('Se envió la aprobación, pero no se pudo verificar el estado. Vuelve a abrir la ficha antes de repetir.');return;
++    }
++   }
 +   if(!mounted)return;
 +   if(approve&&(current['state']!='publish'||current['revision']!=r['revision']||current['actor']!=r['actor'])){
 +    await unconfirmed('Cambió la ficha. Estado en WordPress · ${stateLabel(current)}.');return;

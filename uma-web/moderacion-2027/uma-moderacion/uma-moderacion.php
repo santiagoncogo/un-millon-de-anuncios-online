@@ -156,7 +156,9 @@ function envolver($routes) {
 function comprobar($respuesta, $handler, $r) {
     // Una ficha autenticada no puede ofrecer acciones que la propia escritura denegaría.
     // El puente ha comprobado al actor dentro de su sesión. Nunca se concede un permiso.
-    if ($r->get_method()==='GET' &&
+    $lectura=$r->get_method()==='GET';
+    $guardado=$r->get_method()==='POST' && $r->get_param('intent')==='save';
+    if (($lectura || $guardado) &&
         preg_match('~^/uma-flutter/v1/listings/([1-9][0-9]{0,14})/edit/?$~D',$r->get_route(),$m)
         && $respuesta instanceof \WP_REST_Response && $respuesta->get_status()===200) {
         $d=$respuesta->get_data();

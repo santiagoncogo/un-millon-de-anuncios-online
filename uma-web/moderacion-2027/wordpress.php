@@ -184,6 +184,13 @@ function comprobar_decision_lectura(){
             exigir($read->get_status()===200 && $data['can_publish']===false && $data['publication_hold']==='review','No ofrecer aprobación bloqueada');
             $write=cliente_uma($canal,'POST',$ruta,$datos);
             exigir($write->get_status()===412 && get_post_status($id)==='pending','El envío anterior tampoco permite publicar');
+            $save=$datos;$save['intent']='save';
+            $guardada=cliente_uma($canal,'POST',$ruta,$save);
+            $estado=$guardada->get_data();
+            exigir($guardada->get_status()===200 && $estado['saved']===true && $estado['state']==='pending'
+                && $estado['can_publish']===false && $estado['publication_hold']==='review',
+                'Guardar un cambio tampoco habilita aprobar una ficha bloqueada');
+            $datos['revision']=$estado['revision'];
             delete_post_meta($id,$flag);
         }
         $past=(string)(time()-3600);

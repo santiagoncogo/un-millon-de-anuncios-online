@@ -288,6 +288,65 @@ function prueba_pendiente($cat){
     wp_set_post_terms($id,[$cat],'category');
     return $id;
 }
+// Caso mínimo. Una consulta de categorías por slug vuelve al filtro que la originó.
+// Se limita la profundidad para reproducir el fallo sin agotar memoria.
+function probar_categorias_uma(){
+    global $wp_filter;
+    $inicio=$GLOBALS['n'];
+    $fake=__DIR__.'/fixture';
+    if (!mkdir($fake.'/inc',0700,true)) throw new RuntimeException('Fallo al crear tema sintético');
+    $php=<<<'TEMA'
+<?php
+function mv_v1060_category_tree(){
+    $term=get_term_by('slug','categoria-publica','category');
+    return $term?[(int)$term->term_id]:[];
+}
+function mv_v1061_public_category_ids(){
+    if(++$GLOBALS['nivel']>4)throw new RuntimeException('bucle de categorías');
+    try{return mv_v1060_category_tree();}finally{--$GLOBALS['nivel'];}
+}
+add_filter('get_terms_args',static function($args,$tax){
+    if (is_admin()&&($_GET['page']??null)==='gestion-anuncios'&&in_array('category',(array)$tax,true)){
+        $args['include']=mv_v1061_public_category_ids();
+    }
+    return $args;
+},999,2);
+TEMA;
+    $cat=wp_insert_term('Categoría pública','category',['slug'=>'categoria-publica']);
+    $priv=wp_insert_term('Categoría interna','category',['slug'=>'categoria-interna']);
+    exigir(is_array($cat)&&is_array($priv),'Dos categorías sintéticas');
+    $f=$fake.'/inc/mv-v1061-final-integrity.php';
+    file_put_contents($f,$php);
+    define('MV_THEME_PATH',$fake);
+    require $f;
+    $GLOBALS['nivel']=0;
+    $prev=$GLOBALS['current_screen']??null;
+    $GLOBALS['current_screen']=new class {public function in_admin(){return true;}};
+    $antes=clone $wp_filter['get_terms_args'];
+    $args=['taxonomy'=>'category','hide_empty'=>false,'fields'=>'ids'];
+    $_GET['page']='gestion-anuncios';
+    $bucle=false;
+    try{get_terms($args);}catch(RuntimeException $e){$bucle=$e->getMessage()==='bucle de categorías';}
+    exigir($bucle,'El caso original vuelve a entrar al consultar por slug');
+    $GLOBALS['nivel']=0;
+    $otro=static function($v,$tax){++$GLOBALS['llamadas_ajenas'];return $v;};
+    $GLOBALS['llamadas_ajenas']=0;
+    add_filter('get_terms_args',$otro,999,2);
+    exigir(has_action('after_setup_theme','UMA\\Revision2027\\proteger_categorias')===100,'Protección registrada antes de init');
+    \UMA\Revision2027\proteger_categorias();
+    $visibles=get_terms($args);
+    exigir($visibles===[(int)$cat['term_id']],'La categoría interna sigue excluida');
+    exigir($GLOBALS['nivel']===0&&$GLOBALS['llamadas_ajenas']>=2,'Sin bucle y con los otros filtros');
+    exigir(get_term_by('slug','categoria-publica','category')->term_id==$cat['term_id'],'El selector encuentra por slug');
+    exigir(!is_wp_error(get_terms(['taxonomy'=>'post_tag','hide_empty'=>false])),'Otras taxonomías intactas');
+    $_GET['page']='otra-pantalla';
+    exigir(in_array($priv['term_id'],get_terms($args)),'No hay restricción adicional en otra pantalla');
+    unset($_GET['page']);
+    $wp_filter['get_terms_args']=$antes;
+    $GLOBALS['current_screen']=$prev;
+    echo 'Reentrada de categorías en el gestor · '.($GLOBALS['n']-$inicio)." comprobaciones superadas\n";
+}
+
 function probar_panel(){
     global $wpdb;
     $inicial=$GLOBALS['n'];
@@ -492,6 +551,7 @@ if($phase==='preparar'){
     $uno=cola(1);$dos=cola(2);
     exigir(count($uno)===20 && count($dos)>0 && !array_intersect($uno,$dos),'Páginas disjuntas');
     probar_panel();
+    probar_categorias_uma();
     wp_set_current_user(31);
     deactivate_plugins('uma-diagnostico-moderacion/uma-diagnostico-moderacion.php');
     deactivate_plugins($addon,true);

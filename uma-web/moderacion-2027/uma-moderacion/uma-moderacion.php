@@ -2,11 +2,43 @@
 /**
  * Plugin Name: UMA · Moderación de anuncios
  * Description: Corrige la cola de Flutter y verifica la aprobación. Permite remitir un borrador individual a revisión.
- * Version: 1.0.2
+ * Version: 1.0.3
  * Requires PHP: 7.4
  */
 namespace UMA\Revision2027;
 defined('ABSPATH') || exit;
+
+// El padre consultaba las categorías públicas desde su propio get_terms_args.
+// La sincronización empieza en init, antes de la carga del puente de moderación.
+function proteger_categorias() {
+    global $wp_filter;
+    if (!is_admin() || ($_GET['page']??null)!=='gestion-anuncios'
+        || !defined('MV_THEME_PATH') || !function_exists('mv_v1061_public_category_ids')
+        || !function_exists('mv_v1060_category_tree')) return;
+    $archivo=realpath(MV_THEME_PATH.'/inc/mv-v1061-final-integrity.php');
+    if (!$archivo || !isset($wp_filter['get_terms_args']->callbacks[999])) return;
+    $original=null;
+    foreach ($wp_filter['get_terms_args']->callbacks[999] as $entry) {
+        $cb=$entry['function']??null;
+        if (!($cb instanceof \Closure) || ($entry['accepted_args']??0)!==2) continue;
+        $info=new \ReflectionFunction($cb);
+        if ($info->getFileName()!==$archivo) continue;
+        if ($original!==null) return;
+        $original=$cb;
+    }
+    if (!$original || !remove_filter('get_terms_args',$original,999)) return;
+    $dentro=false;
+    add_filter('get_terms_args',static function($args,$taxonomias)use($original,&$dentro) {
+        if ($dentro || !in_array('category',(array)$taxonomias,true)) return $args;
+        $dentro=true;
+        try {
+            return $original($args,$taxonomias);
+        } finally {
+            $dentro=false;
+        }
+    },999,2);
+}
+add_action('after_setup_theme',__NAMESPACE__.'\\proteger_categorias',100);
 
 // Solo se admite la interfaz revisada. El respaldo permanece en WordPress,
 // en una opción privada sin autocarga. El complemento de origen se conserva.

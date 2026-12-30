@@ -3,7 +3,7 @@ from zipfile import ZipFile
 from hashlib import sha256
 root=Path(__file__).parent
 source='uma-moderacion/uma-moderacion.php'
-p=root/'UMA-Moderacion-1.0.2.zip'
+p=root/'UMA-Moderacion-1.0.3.zip'
 with ZipFile(p) as z:
     assert z.testzip() is None and z.namelist()==[source]
     assert z.read(source)==(root/source).read_bytes()

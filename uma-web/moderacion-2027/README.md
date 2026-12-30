@@ -1,12 +1,21 @@
-# UMA · Moderación de anuncios 1.0.1 · Candidata de prueba
+# UMA · Moderación de anuncios 1.0.3 · Candidata de prueba
 
 Esta extensión se instala aparte de UMA Flutter 2027. Conserva el complemento original y las decisiones de los moderadores.
+
+## Qué resuelve la versión 1.0.3
+
+- El gestor de anuncios consulta las categorías al abrirse. En la pantalla `gestion-anuncios`, el filtro de categorías del tema puede volver a llamar a ese mismo filtro al buscar un término por su nombre corto. La corrección protege esa llamada antes de que se inicie la sincronización. Conserva la lista pública resultante y los demás filtros.
+- En el formulario editorial nativo de 30 días para una entrada de tipo `post`, se comprueban la sesión, los permisos, el estado pendiente y las restricciones comerciales. Se lee el estado guardado antes de confirmar. El motor del sitio sigue asignando la caducidad en la transición a publicado. Si ya hay fecha, la extensión no la renueva. Un segundo clic sobre una publicación confirmada no debe extender su vigencia.
+- La aprobación AJAX mantiene su controlador y comprueba el estado después del guardado. La ruta antigua de edición de Marketplace indica el estado real y devuelve un conflicto cuando se le pide publicar y el registro sigue pendiente o en borrador. Para aprobar, utiliza **Gestionar moderación → Aprobar y publicar**.
+- Los anuncios con pago o bloqueo requieren su canal de revisión. No se aprueban pagos desde esta extensión.
+
+El laboratorio reproduce los contratos de los formularios y el bucle mediante funciones sintéticas. Usa WordPress real con datos ficticios. El resultado deberá verificarse en el sitio con el tema y los complementos activos. Las pruebas del puente no certifican los binarios ni la ruta independiente de UMA Estudio.
 
 ## Cambio de confirmación
 
 La ficha autenticada y la respuesta al guardar cambios indican cuándo la comprobación del complemento impediría aprobar. Solo puede retirar una acción previamente autorizada. En una aprobación, el servidor rechaza respuestas incompletas y comprueba el estado guardado. Se mantienen los filtros del motor, los permisos, los estados de rechazo y las fechas de vencimiento. La extensión no vuelve a publicar ni renueva anuncios.
 
-[UMA-Moderacion-1.0.1.zip](https://raw.githubusercontent.com/santiagoncogo/un-millon-de-anuncios-online/46e1ee5ff565e4f20562b37a890d3adb8a9a5851/uma-web/moderacion-2027/UMA-Moderacion-1.0.1.zip) es para validación en un sitio de prueba. Su SHA-256 es `b08b6f8ca9e40073292821cb45c2f3449438c17a0aed161695b60da83847555d`. Sustituye el directorio `uma-moderacion` en ese entorno de prueba. No debe instalarse sobre el puente original ni sobre el diagnóstico. La versión 1.0.0 queda disponible para volver al comportamiento anterior.
+[UMA-Moderacion-1.0.3.zip](https://raw.githubusercontent.com/santiagoncogo/un-millon-de-anuncios-online/810e3cbbb03db708c7d3dc4a6a5508155886655b/uma-web/moderacion-2027/UMA-Moderacion-1.0.3.zip) es para validación en un sitio de prueba. Su SHA-256 es `192dfa33e7beaff82ca6f0fb0739dd65cd817b2a14b142493584e64e6110ffa1`. Sustituye el directorio `uma-moderacion` en ese entorno de prueba. No debe instalarse sobre el puente original ni sobre el diagnóstico. La versión 1.0.0 queda disponible para volver al comportamiento anterior.
 
 ## Funciones que se conservan
 
@@ -18,14 +27,14 @@ La ficha autenticada y la respuesta al guardar cambios indican cuándo la compro
 
 1. Antes de instalar, guarda el respaldo del sitio, incluidos los archivos y la base de datos, y verifica la compatibilidad en una copia de prueba. Esta entrega se ha probado sobre UMA Flutter 2027 2.0.14.1. El código admite también 2.0.14.2 únicamente si su módulo de edición es idéntico.
 2. Descarga [UMA-Moderacion-1.0.0.zip](https://raw.githubusercontent.com/santiagoncogo/un-millon-de-anuncios-online/9c1be2a099a1cfa7c217de61ecf660221e84a201/uma-web/moderacion-2027/UMA-Moderacion-1.0.0.zip) y verifica su SHA-256 con `Get-FileHash .\UMA-Moderacion-1.0.0.zip -Algorithm SHA256`. El valor esperado es `68f189ea5a3572151b664886827f0ff5f658c16fe8786b6424df393646c28d15`.
-3. En **Plugins → Añadir plugin → Subir plugin** selecciona únicamente ese ZIP. Mantén activo UMA Flutter 2027. La activación comprueba la fuente de edición y guarda una copia privada sin autocarga en WordPress. Si se rechaza la versión o falla la copia, detén la instalación.
+3. En **Plugins → Añadir plugin → Subir plugin** selecciona el ZIP 1.0.3 para la prueba o el 1.0.0 para revertir después de verificar la versión de origen. Mantén activo UMA Flutter 2027. La activación comprueba la fuente de edición y guarda una copia privada sin autocarga en WordPress. Si se rechaza la versión o falla la copia, detén la instalación.
 4. Para retirar la corrección, desactiva solo **UMA · Moderación de anuncios**. Conserva la copia interna. Desactivar la extensión no cambia el estado de los anuncios que hayan gestionado los editores.
 
 ## Pruebas reproducibles
 
-La [ejecución de GitHub Actions](https://github.com/santiagoncogo/un-millon-de-anuncios-online/actions/runs/52645612227) corresponde a la revisión `46e1ee5ff565e4f20562b37a890d3adb8a9a5851`. El laboratorio carga los ZIP de la candidata 1.0.1 y del diagnóstico 1.0.0. El total de 866 comprobaciones incluye 54 simulaciones de JavaScript, 45 pruebas de PHP, 33 comprobaciones de integración con dobles y 734 con WordPress 7.2 y MySQL 8.0.46 en una base desechable.
+La [ejecución de GitHub Actions](https://github.com/santiagoncogo/un-millon-de-anuncios-online/actions/runs/52711740813) corresponde a la revisión `810e3cbbb03db708c7d3dc4a6a5508155886655b`. El laboratorio carga los ZIP de la candidata 1.0.3 y del diagnóstico 1.0.0. El total de 976 comprobaciones incluye 54 simulaciones de JavaScript, 45 pruebas de PHP, 33 comprobaciones de integración con dobles y 844 con WordPress 7.2 y MySQL 8.0.46 en una base desechable.
 
-El laboratorio usa cuentas y anuncios ficticios. Las 734 comprobaciones de WordPress incluyen 42 combinaciones de cliente (`web`, `android`, `windows`), identidad (seis administradores y un editor) y tipo de anuncio (`post`, `mv_listing`). Se envían el encabezado `X-UMA-Client` y el cuerpo JSON que utiliza Flutter. Cada caso abre la cola y la ficha, comprueba la identidad y el permiso de publicación, aprueba con la revisión recibida y repite la misma solicitud. Se valida una única transición, la conservación del formato, la salida de la cola, el estado visto por el segundo moderador y la consulta sin sesión del anuncio publicado.
+El laboratorio usa cuentas y anuncios ficticios. Las 844 comprobaciones de WordPress incluyen 42 combinaciones de cliente (`web`, `android`, `windows`), identidad (seis administradores y un editor) y tipo de anuncio (`post`, `mv_listing`). Se envían el encabezado `X-UMA-Client` y el cuerpo JSON que utiliza Flutter. Cada caso abre la cola y la ficha, comprueba la identidad y el permiso de publicación, aprueba con la revisión recibida y repite la misma solicitud. Se valida una única transición, la conservación del formato, la salida de la cola, el estado visto por el segundo moderador y la consulta sin sesión del anuncio publicado.
 
 Dentro de ese total hay 27 comprobaciones de permisos y de la pantalla de revisión de WordPress. Se valida que un administrador y un editor puedan consultar un pendiente y localizar la opción de revisión de un borrador válido. Un usuario autorizado a editar sus propios anuncios no puede autoaprobarlos. Si se retira el permiso de publicación a un editor ficticio, la ficha oculta la acción y el servidor rechaza la aprobación. Al restituir el permiso en el laboratorio, la acción vuelve a estar disponible.
 

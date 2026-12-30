@@ -1,57 +1,67 @@
+diff --git a/uma-native/lib/account.dart b/uma-native/lib/account.dart
+index b437ba3..c906160 100644
+--- a/uma-native/lib/account.dart
++++ b/uma-native/lib/account.dart
+@@ -398,6 +398,18 @@ class AccountSession extends ChangeNotifier{
+  }
+  int get sessionRevision=>_generation;
+  bool sameSession(int g,String owner)=>!_disposed&&connected&&g==_generation&&FavoriteLedger.validId(owner)&&stringOf(profile['id'])==owner;
++ int _listingRevision=0,_listingSession=-1;
++ int get listingRevision=>_listingSession==_generation?_listingRevision:0;
++ Future<Json> submitListingEdit(String id,Json body,int session,String actor)async{
++  if(!sameSession(session,actor))throw const ApiFailure(401);
++  if(!RegExp(r'^[1-9][0-9]{0,14}$').hasMatch(id))throw const FormatException();
++  try{
++   return await call('POST','/wp-json/uma-flutter/v1/listings/$id/edit',body:body);
++  }finally{
++   // Un error de transporte también puede ocurrir después de guardar.
++   if(sameSession(session,actor)){_listingSession=session;_listingRevision++;changed();}
++  }
++ }
+  Future<void> noticeRead(String id)async{final inbox=RegExp(r'^[a-f0-9]{64}$').hasMatch(id);if(!inbox&&!RegExp(r'^\d+$').hasMatch(id))return;try{await call('POST',inbox?'/wp-json/uma-flutter/v1/inbox':'$win/notice-reads',body:{'ids':[id]});await refreshNotices(afterCurrent:true);}catch(_){status='No se pudo marcar el aviso';changed();}}
+  Future<Json> submit(Json fields,Map<String,List<MediaAttachment>> files)async{
+   if(!connected||profile['id']==null)throw const ApiFailure(401);
+diff --git a/uma-native/lib/extensions.dart b/uma-native/lib/extensions.dart
+index e32b628..6651734 100644
 --- a/uma-native/lib/extensions.dart
 +++ b/uma-native/lib/extensions.dart
-@@ -78,50 +78,111 @@
+@@ -71,44 +71,120 @@ class _RouteScreenState extends State<RouteScreen>{
+   }));
+  }
  }
- class _ListingEditorState extends State<ListingEditor>{
+-class ListingEditor extends StatefulWidget{
++// Las rutas directas se abren antes de que termine de restaurarse la cuenta.
++// Esperar al actor evita conservar para siempre una primera consulta fallida.
++Widget _withListingSession(UmaStore store,String label,Widget Function(String,int) ready){
++ return ListenableBuilder(listenable:store.account,builder:(c,_){
++  final a=store.account;
++  final owner=txt(a.profile['id']);
++  if(a.connected&&validRecordId(owner))return ready(owner,a.sessionRevision);
++  return Scaffold(appBar:AppBar(title:UmaLabel(label)),body:Center(
++    child:a.busy||a.refreshing?const CircularProgressIndicator():
++      FilledButton(onPressed:()=>openSite(c,'/perfil/'),child:const UmaLabel('Conectar mi cuenta'))));
++ });
++}
++class ListingEditor extends StatelessWidget{
+  final UmaStore s;final String id;
+  const ListingEditor({super.key,required this.s,required this.id});
+- @override State<ListingEditor> createState()=>_ListingEditorState();
++ @override Widget build(BuildContext context)=>_withListingSession(s,'Editar anuncio',
++   (owner,session)=>_ListingForm(key:ValueKey('$owner/$id'),s:s,id:id));
++}
++class _ListingForm extends StatefulWidget{
++ final UmaStore s;final String id;
++ const _ListingForm({super.key,required this.s,required this.id});
++ @override State<_ListingForm> createState()=>_ListingEditorState();
+ }
+-class _ListingEditorState extends State<ListingEditor>{
++class _ListingEditorState extends State<_ListingForm>{
   final title=TextEditingController(),body=TextEditingController();
 - Obj? entry;bool busy=false,changed=false;String feedback='';
-- String get path=>'$_bridge/listings/${widget.id}/edit';
-- @override void initState(){super.initState();unawaited(load());}
-- @override void dispose(){title.dispose();body.dispose();super.dispose();}
-- Future<void> load()async{
--  if(busy)return;
--  setState(()=>busy=true);
--  try{
--   final r=await widget.s.account.call('GET',path);
--   if(!mounted||txt(r['id'])!=widget.id||txt(r['revision']).isEmpty)return;
--   title.text=txt(r['title']);body.text=r['content'].toString();
--   setState((){entry=r;feedback='';changed=false;});
--  }catch(_){if(mounted)setState(()=>feedback='No se pudo abrir el anuncio. Comprueba tu cuenta y permisos.');}
--  finally{if(mounted)setState(()=>busy=false);}
-- }
-- Future<void> save(String action)async{
--  if(busy||entry==null)return;
--  if(title.text.trim().isEmpty||body.text.trim().isEmpty){setState(()=>feedback='Completa el título y la descripción.');return;}
--  final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:UmaLabel(action=='approve'?'Aprobar y publicar':'Guardar los cambios'),content:Text(title.text),actions:[
--   TextButton(onPressed:()=>Navigator.pop(c,false),child:const UmaLabel('Cancelar')),
--   FilledButton(onPressed:()=>Navigator.pop(c,true),child:const UmaLabel('Confirmar'))]));
--  if(!mounted||ok!=true)return;
--  setState(()=>busy=true);
--  try{
--   final r=await widget.s.account.call('POST',path,body:{'revision':entry!['revision'],'title':title.text,'content':body.text,'intent':action});
--   if(txt(r['id'])!=widget.id||r['saved']!=true)throw const FormatException();
--   if(!mounted)return;
--   title.text=txt(r['title']);body.text=txt(r['content']);setState((){changed=false;entry=r;feedback=r['state']=='pending'?'Cambios enviados a revisión.':'Cambios guardados.';});
--   await Future.wait([widget.s.account.refresh(),widget.s.refresh(force:true)]);
--  }on ApiFailure catch(e){if(mounted)setState(()=>feedback=e.status==409?'Otra persona modificó el anuncio. Copia tu texto antes de volver a abrirlo.':'No se confirmó la edición. Revisa tu cuenta y permisos.');}
--  catch(_){if(mounted)setState(()=>feedback='Verifica el estado antes de repetir la operación.');}
--  finally{if(mounted)setState(()=>busy=false);}
-- }
-- @override Widget build(BuildContext c)=>ListenableBuilder(listenable:widget.s,builder:(c,_){
--  if(!widget.s.account.connected||(entry!=null&&txt(entry!['actor'])!=txt(widget.s.account.profile['id'])))return Center(child:FilledButton(onPressed:()=>openSite(c,'/perfil/'),child:const UmaLabel('Conectar mi cuenta')));
--  return Scaffold(appBar:AppBar(title:const UmaLabel('Editar anuncio')),body:ListView(padding:const EdgeInsets.all(18),children:[
--   if(busy)const LinearProgressIndicator(),
--   if(entry!=null)...[
--    if(txt(entry!['last_editor']).isNotEmpty)UmaLabel('Última edición: ${txt(entry!['last_editor'])}'),
--    gap(),TextField(controller:title,enabled:!busy,onChanged:(_)=>setState(()=>changed=true),decoration:const InputDecoration(label:UmaLabel('Título'))),
--    gap(),TextField(controller:body,readOnly:entry!['rich']==true,enabled:!busy,onChanged:(_)=>setState(()=>changed=true),minLines:5,maxLines:16,decoration:const InputDecoration(label:UmaLabel('Descripción'))),
--    if(entry!['rich']==true)const UmaLabel('El formato enriquecido se conserva. Aquí solo puedes editar el título.'),
--    gap(),FilledButton(onPressed:busy||!changed?null:()=>save('save'),child:const UmaLabel('Guardar los cambios')),
--    if(entry!['can_publish']==true)OutlinedButton(onPressed:busy?null:()=>save('approve'),child:const UmaLabel('Aprobar y publicar')),
 + Obj? entry;bool busy=false,changed=false,stale=false;String feedback='';
-+ String get path=>'$_bridge/listings/${widget.id}/edit';
-+ @override void initState(){super.initState();unawaited(load());}
-+ @override void dispose(){title.dispose();body.dispose();super.dispose();}
+  String get path=>'$_bridge/listings/${widget.id}/edit';
+  @override void initState(){super.initState();unawaited(load());}
+  @override void dispose(){title.dispose();body.dispose();super.dispose();}
 + bool sameActor(Obj value)=>widget.s.account.connected&&txt(value['id'])==widget.id&&
 +   txt(value['actor']).isNotEmpty&&txt(value['actor'])==txt(widget.s.account.profile['id']);
 + String stateLabel(Obj value)=>switch(value['state']){
@@ -65,8 +75,8 @@
 +  title.text=txt(value['title']);body.text=value['content'].toString();
 +  setState((){entry=value;feedback=message;changed=false;stale=false;});
 + }
-+ Future<void> load()async{
-+  if(busy)return;
+  Future<void> load()async{
+   if(busy)return;
 +  if(changed){
 +   final reload=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
 +    title:const UmaLabel('¿Descartar cambios y volver a abrir?'),actions:[
@@ -74,13 +84,17 @@
 +     FilledButton(onPressed:()=>Navigator.pop(c,true),child:const UmaLabel('Volver a abrir'))]));
 +   if(!mounted||reload!=true||busy)return;
 +  }
-+  setState(()=>busy=true);
-+  try{
+   setState(()=>busy=true);
+   try{
+-   final r=await widget.s.account.call('GET',path);
+-   if(!mounted||txt(r['id'])!=widget.id||txt(r['revision']).isEmpty)return;
+-   title.text=txt(r['title']);body.text=r['content'].toString();
+-   setState((){entry=r;feedback='';changed=false;});
 +   final r=await readCurrent();
 +   if(mounted)display(r,'');
-+  }catch(_){if(mounted)setState(()=>feedback='No se pudo abrir el anuncio. Comprueba tu cuenta y permisos.');}
-+  finally{if(mounted)setState(()=>busy=false);}
-+ }
+   }catch(_){if(mounted)setState(()=>feedback='No se pudo abrir el anuncio. Comprueba tu cuenta y permisos.');}
+   finally{if(mounted)setState(()=>busy=false);}
+  }
 + Future<void> unconfirmed(String message,{bool check=false})async{
 +  if(!mounted)return;
 +  setState((){stale=true;feedback=message;});
@@ -92,22 +106,32 @@
 +   setState(()=>feedback='$message Estado consultado en WordPress · ${stateLabel(latest)}.');
 +  }catch(_){/* La lectura no provoca una segunda escritura. */}
 + }
-+ Future<void> save(String action)async{
+  Future<void> save(String action)async{
+-  if(busy||entry==null)return;
 +  final previous=entry;
 +  if(busy||stale||previous==null||!sameActor(previous))return;
 +  final account=widget.s.account,actor=txt(previous['actor']);
 +  final session=account.sessionRevision;
 +  final approve=action=='approve';
 +  if(approve&&(previous['can_publish']!=true||previous['state']!='pending'))return;
-+  if(title.text.trim().isEmpty||body.text.trim().isEmpty){setState(()=>feedback='Completa el título y la descripción.');return;}
+   if(title.text.trim().isEmpty||body.text.trim().isEmpty){setState(()=>feedback='Completa el título y la descripción.');return;}
+-  final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:UmaLabel(action=='approve'?'Aprobar y publicar':'Guardar los cambios'),content:Text(title.text),actions:[
 +  final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:UmaLabel(approve?'Aprobar y publicar':'Guardar los cambios'),content:Text(title.text),actions:[
-+   TextButton(onPressed:()=>Navigator.pop(c,false),child:const UmaLabel('Cancelar')),
-+   FilledButton(onPressed:()=>Navigator.pop(c,true),child:const UmaLabel('Confirmar'))]));
+    TextButton(onPressed:()=>Navigator.pop(c,false),child:const UmaLabel('Cancelar')),
+    FilledButton(onPressed:()=>Navigator.pop(c,true),child:const UmaLabel('Confirmar'))]));
+-  if(!mounted||ok!=true)return;
+-  setState(()=>busy=true);
 +  if(!mounted||ok!=true||busy||stale||!identical(previous,entry)||!identical(account,widget.s.account)||!account.sameSession(session,actor)||!sameActor(previous))return;
 +  setState((){busy=true;feedback='';});
-+  try{
+   try{
+-   final r=await widget.s.account.call('POST',path,body:{'revision':entry!['revision'],'title':title.text,'content':body.text,'intent':action});
+-   if(txt(r['id'])!=widget.id||r['saved']!=true)throw const FormatException();
 +   final r=await account.submitListingEdit(widget.id,{'revision':previous['revision'],'title':title.text,'content':body.text,'intent':action},session,actor);
-+   if(!mounted)return;
+    if(!mounted)return;
+-   title.text=txt(r['title']);body.text=txt(r['content']);setState((){changed=false;entry=r;feedback=r['state']=='pending'?'Cambios enviados a revisión.':'Cambios guardados.';});
+-   await Future.wait([widget.s.account.refresh(),widget.s.refresh(force:true)]);
+-  }on ApiFailure catch(e){if(mounted)setState(()=>feedback=e.status==409?'Otra persona modificó el anuncio. Copia tu texto antes de volver a abrirlo.':'No se confirmó la edición. Revisa tu cuenta y permisos.');}
+-  catch(_){if(mounted)setState(()=>feedback='Verifica el estado antes de repetir la operación.');}
 +   if(!sameActor(r)||r['saved']!=true||txt(r['revision']).isEmpty||(approve&&r['state']!='publish')){
 +    await unconfirmed('No se confirmó el cambio.',check:true);return;
 +   }
@@ -137,49 +161,50 @@
 +    _=>'No se pudo confirmar la operación.'};
 +   await unconfirmed(message,check:approve&&e.status!=401&&e.status!=403);
 +  }catch(_){await unconfirmed('No se confirmó la operación. Comprueba el estado antes de repetir.',check:approve);}
-+  finally{if(mounted)setState(()=>busy=false);}
-+ }
-+ @override Widget build(BuildContext c)=>ListenableBuilder(listenable:widget.s,builder:(c,_){
-+  if(!widget.s.account.connected||(entry!=null&&txt(entry!['actor'])!=txt(widget.s.account.profile['id'])))return Center(child:FilledButton(onPressed:()=>openSite(c,'/perfil/'),child:const UmaLabel('Conectar mi cuenta')));
-+  return Scaffold(appBar:AppBar(title:const UmaLabel('Editar anuncio')),body:ListView(padding:const EdgeInsets.all(18),children:[
-+   if(busy)const LinearProgressIndicator(),
-+   if(entry!=null)...[
+   finally{if(mounted)setState(()=>busy=false);}
+  }
+  @override Widget build(BuildContext c)=>ListenableBuilder(listenable:widget.s,builder:(c,_){
+@@ -116,22 +192,30 @@ class _ListingEditorState extends State<ListingEditor>{
+   return Scaffold(appBar:AppBar(title:const UmaLabel('Editar anuncio')),body:ListView(padding:const EdgeInsets.all(18),children:[
+    if(busy)const LinearProgressIndicator(),
+    if(entry!=null)...[
 +    if(!stale)UmaLabel(stateLabel(entry!)),
 +    if(!stale&&entry!['publication_hold']=='review')const UmaLabel('Publicación restringida. Revisa la vigencia y la moderación en WordPress.'),
 +    if(stale)OutlinedButton(onPressed:busy?null:load,child:const UmaLabel('Volver a abrir')),
-+    if(txt(entry!['last_editor']).isNotEmpty)UmaLabel('Última edición: ${txt(entry!['last_editor'])}'),
-+    gap(),TextField(controller:title,enabled:!busy,onChanged:(_)=>setState(()=>changed=true),decoration:const InputDecoration(label:UmaLabel('Título'))),
-+    gap(),TextField(controller:body,readOnly:entry!['rich']==true,enabled:!busy,onChanged:(_)=>setState(()=>changed=true),minLines:5,maxLines:16,decoration:const InputDecoration(label:UmaLabel('Descripción'))),
-+    if(entry!['rich']==true)const UmaLabel('El formato enriquecido se conserva. Aquí solo puedes editar el título.'),
+     if(txt(entry!['last_editor']).isNotEmpty)UmaLabel('Última edición: ${txt(entry!['last_editor'])}'),
+     gap(),TextField(controller:title,enabled:!busy,onChanged:(_)=>setState(()=>changed=true),decoration:const InputDecoration(label:UmaLabel('Título'))),
+     gap(),TextField(controller:body,readOnly:entry!['rich']==true,enabled:!busy,onChanged:(_)=>setState(()=>changed=true),minLines:5,maxLines:16,decoration:const InputDecoration(label:UmaLabel('Descripción'))),
+     if(entry!['rich']==true)const UmaLabel('El formato enriquecido se conserva. Aquí solo puedes editar el título.'),
+-    gap(),FilledButton(onPressed:busy||!changed?null:()=>save('save'),child:const UmaLabel('Guardar los cambios')),
+-    if(entry!['can_publish']==true)OutlinedButton(onPressed:busy?null:()=>save('approve'),child:const UmaLabel('Aprobar y publicar')),
 +    gap(),FilledButton(onPressed:busy||stale||!changed?null:()=>save('save'),child:const UmaLabel('Guardar los cambios')),
 +    if(!stale&&entry!['state']=='pending'&&entry!['can_publish']==true)OutlinedButton(onPressed:busy?null:()=>save('approve'),child:const UmaLabel('Aprobar y publicar')),
     ]else if(!busy)OutlinedButton(onPressed:load,child:const UmaLabel('Reintentar')),
     if(feedback.isNotEmpty)UmaLabel(feedback),
    ]));
---- a/uma-native/lib/account.dart
-+++ b/uma-native/lib/account.dart
-@@ -398,6 +398,18 @@
-  }
-  int get sessionRevision=>_generation;
-  bool sameSession(int g,String owner)=>!_disposed&&connected&&g==_generation&&FavoriteLedger.validId(owner)&&stringOf(profile['id'])==owner;
-+ int _listingRevision=0,_listingSession=-1;
-+ int get listingRevision=>_listingSession==_generation?_listingRevision:0;
-+ Future<Json> submitListingEdit(String id,Json body,int session,String actor)async{
-+  if(!sameSession(session,actor))throw const ApiFailure(401);
-+  if(!RegExp(r'^[1-9][0-9]{0,14}$').hasMatch(id))throw const FormatException();
-+  try{
-+   return await call('POST','/wp-json/uma-flutter/v1/listings/$id/edit',body:body);
-+  }finally{
-+   // Un error de transporte también puede ocurrir después de guardar.
-+   if(sameSession(session,actor)){_listingSession=session;_listingRevision++;changed();}
-+  }
-+ }
-  Future<void> noticeRead(String id)async{final inbox=RegExp(r'^[a-f0-9]{64}$').hasMatch(id);if(!inbox&&!RegExp(r'^\d+$').hasMatch(id))return;try{await call('POST',inbox?'/wp-json/uma-flutter/v1/inbox':'$win/notice-reads',body:{'ids':[id]});await refreshNotices(afterCurrent:true);}catch(_){status='No se pudo marcar el aviso';changed();}}
-  Future<Json> submit(Json fields,Map<String,List<MediaAttachment>> files)async{
-   if(!connected||profile['id']==null)throw const ApiFailure(401);
+  });
+ }
+-class ModerationQueue extends StatefulWidget{
++class ModerationQueue extends StatelessWidget{
+  final UmaStore s;const ModerationQueue({super.key,required this.s});
+- @override State<ModerationQueue> createState()=>_ModerationQueueState();
++ @override Widget build(BuildContext context)=>_withListingSession(s,'Gestionar moderación',
++   (owner,session)=>_PendingListings(key:ValueKey('$owner/$session'),s:s));
++}
++class _PendingListings extends StatefulWidget{
++ final UmaStore s;const _PendingListings({super.key,required this.s});
++ @override State<_PendingListings> createState()=>_ModerationQueueState();
+ }
+-class _ModerationQueueState extends State<ModerationQueue>{
++class _ModerationQueueState extends State<_PendingListings>{
+  int page=1;
+  late Future<Obj> data=get();
+  Future<Obj> get()=>widget.s.account.call('GET','$_bridge/moderation',query:{'page':'$page'});
+diff --git a/uma-native/lib/my_account.dart b/uma-native/lib/my_account.dart
+index 3a12bf7..6027af9 100644
 --- a/uma-native/lib/my_account.dart
 +++ b/uma-native/lib/my_account.dart
-@@ -193,7 +193,7 @@
+@@ -193,7 +193,7 @@ class _AccountBodyState extends State<_AccountBody>{
      for(final row in rows)ListTile(title:Text(clean(row['title'])),subtitle:UmaLabel(clean(row['state'])),onTap:validSite(txt(row['url']))?()=>go(Uri.parse(txt(row['url'])).path):null),
     ]));
    }
@@ -188,19 +213,18 @@
   }
   @override Widget build(BuildContext c)=>LayoutBuilder(builder:(c,box){
    final wide=box.maxWidth>=880;
-@@ -217,8 +217,9 @@
+@@ -217,8 +217,9 @@ class _OwnedRecords extends StatefulWidget{
   final AccountSession a;
   final String owner,kind;
   final bool busy;
-- final void Function(String) route,trash;
-- const _OwnedRecords({super.key,required this.a,required this.kind,required this.owner,required this.route,required this.trash,required this.busy});
 + final int listingRevision;
-+ final void Function(String) route,trash;
+  final void Function(String) route,trash;
+- const _OwnedRecords({super.key,required this.a,required this.kind,required this.owner,required this.route,required this.trash,required this.busy});
 + const _OwnedRecords({super.key,required this.a,required this.listingRevision,required this.kind,required this.owner,required this.route,required this.trash,required this.busy});
   @override State<_OwnedRecords> createState()=>_OwnedRecordsState();
  }
  class _OwnedRecordsState extends State<_OwnedRecords>{
-@@ -226,6 +227,10 @@
+@@ -226,6 +227,10 @@ class _OwnedRecordsState extends State<_OwnedRecords>{
   int page=1,request=0;
   final history=<int>[];
   late Future<Obj> data=read();
@@ -211,7 +235,7 @@
   Future<Obj> read()async{
    final generation=++request,start=page,kind=widget.kind,owner=widget.owner,target=filter;
    // Scan bounded batches only when a sparse filter would otherwise return a false empty page.
-@@ -243,7 +248,7 @@
+@@ -243,7 +248,7 @@ class _OwnedRecordsState extends State<_OwnedRecords>{
    if(!widget.a.connected||txt(widget.a.profile['id'])!=widget.owner)return const SizedBox.shrink();
    final ads=widget.kind=='ads',jobs=widget.kind=='jobs';
    final loaded=snap.connectionState==ConnectionState.done&&snap.hasData&&snap.data?['start']==page&&snap.data?['filter']==filter;
@@ -220,9 +244,11 @@
    return panel(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     heading(ads?'Mis anuncios':jobs?'Mis publicaciones de empleo':'Mis directorios',trailing:IconButton(onPressed:()=>reload(),icon:const Icon(Icons.refresh),tooltip:umaLocalize(c,'Actualizar'))),
     if(!ads)Wrap(spacing:8,children:[
+diff --git a/uma-native/test/my_account_test.dart b/uma-native/test/my_account_test.dart
+index c99d5d2..b1a5737 100644
 --- a/uma-native/test/my_account_test.dart
 +++ b/uma-native/test/my_account_test.dart
-@@ -12,6 +12,25 @@
+@@ -12,7 +12,75 @@ class _Member extends AccountSession{
    return {'owner':13,'kind':'ads','page':1,'more':false,'items':[{'id':7,'title':'Prueba privada','state':'draft','edit':true,'trash':false}]};
   }
  }
@@ -245,10 +271,60 @@
 +  return {'id':7,'actor':13,'state':'publish','saved':true};
 + }
 +}
++class _DelayedMember extends AccountSession{
++ bool online=false;
++ int reads=0;
++ @override bool get connected=>online;
++ @override Future<Json> call(String method,String path,{Json? body,Map<String,String>? query,Map<String,List<MediaAttachment>>? files})async{
++  if(!connected||profile['id']==null||method!='GET')throw StateError('Solicitud prematura o escritura inesperada');
++  reads++;
++  final owner=profile['id'];
++  if(path.endsWith('/moderation'))return {'actor':owner,'items':[{'id':7,'title':'Pendiente de cuenta $owner','author':'Prueba'}],'more':false};
++  if(path.endsWith('/listings/7/edit'))return {'actor':owner,'id':7,'revision':'demo','state':'pending','can_publish':true,'title':'Ejemplo','content':'Descripción'};
++  throw StateError('Ruta inesperada');
++ }
++}
  void main(){
++ for(final editor in [false,true]){
++  testWidgets('Direct access waits for an authenticated account, editor=$editor',(tester)async{
++   final a=_DelayedMember();
++   final store=UmaStore(account:a);
++   addTearDown(store.dispose);
++   await tester.pumpWidget(MaterialApp(home:editor?ListingEditor(s:store,id:'7'):ModerationQueue(s:store)));
++   await tester.pumpAndSettle();
++   expect(a.reads,0);
++   a.online=true;
++   a.changed();
++   await tester.pumpAndSettle();
++   expect(a.reads,0);
++   a.profile={'id':13};
++   a.changed();
++   await tester.pumpAndSettle();
++   expect(a.reads,1);
++   expect(find.text(editor?'Aprobar y publicar':'Pendiente de cuenta 13'),findsOneWidget);
++   a.changed();
++   await tester.pumpAndSettle();
++   expect(a.reads,1);
++   a.profile={'id':14};
++   a.changed();
++   await tester.pumpAndSettle();
++   expect(a.reads,2);
++   expect(find.text('Pendiente de cuenta 13'),findsNothing);
++   expect(find.text(editor?'Aprobar y publicar':'Pendiente de cuenta 14'),findsOneWidget);
++   a.online=false;
++   a.changed();
++   await tester.pumpAndSettle();
++   expect(find.text('Aprobar y publicar'),findsNothing);
++   expect(find.text('Pendiente de cuenta 14'),findsNothing);
++   expect(tester.takeException(),isNull);
++   await tester.pumpWidget(const SizedBox());
++  });
++ }
++
   test('Publication consent is bound to a user and session, including after sign-out',(){
    final member=_Member()..profile={'id':13};final rev=member.sessionRevision;
-@@ -46,6 +65,35 @@
+   expect(member.sameSession(rev,'13'),isTrue);
+@@ -46,6 +114,35 @@ void main(){
    expect(accountDisplayName('<h1>'),isNotNull);
    expect(accountDisplayName('María'),isNull);
   });

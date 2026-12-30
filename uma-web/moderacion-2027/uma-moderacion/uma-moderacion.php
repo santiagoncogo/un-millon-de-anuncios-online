@@ -2,7 +2,7 @@
 /**
  * Plugin Name: UMA · Moderación de anuncios
  * Description: Corrige la cola de Flutter y verifica la aprobación. Permite remitir un borrador individual a revisión.
- * Version: 1.0.1
+ * Version: 1.0.2
  * Requires PHP: 7.4
  */
 namespace UMA\Revision2027;
@@ -85,7 +85,7 @@ function envolver($routes) {
             $check = static function($empty, $post) use ($id, &$denied) {
                 if (!$id || (int)($post['ID'] ?? 0) !== $id || ($post['post_status'] ?? '') !== 'publish') return $empty;
                 $before = get_post($id);
-                if (!editable($before) || $before->post_status !== 'pending' || bloqueado($before)) {
+                if (!editable($before) || $before->post_status !== 'pending' || bloqueado($before) || requiere_validacion($before)) {
                     $denied = true;
                     return true;
                 }
@@ -170,7 +170,7 @@ function comprobar($respuesta, $handler, $r) {
             || !is_string($d['revision']??null) || !hash_equals(uma156_revision($p),$d['revision'])) {
             return fallo('La ficha ha cambiado. Vuelve a abrirla.',409);
         }
-        if (bloqueado($p)) {
+        if (bloqueado($p) || requiere_validacion($p)) {
             $d['can_publish']=false;
             $d['publication_hold']='review';
             $respuesta->set_data($d);
@@ -281,11 +281,142 @@ function enviar() {
     exit;
 }
 
+// Se mantienen separados los anuncios de pago y las aprobaciones ordinarias.
+function requiere_validacion($p) {
+    if ('1' === (string)get_user_meta((int)$p->post_author, 'mv_marketplace_manual_blocked', true)) return true;
+    foreach (['mv_requires_payment','mv_paid_request_pending'] as $key) {
+        if ('1' === (string)get_post_meta($p->ID,$key,true)) return true;
+    }
+    return post_type_exists('mv_paid_pub_request') && (bool)get_posts([
+        'post_type'=>'mv_paid_pub_request', 'post_status'=>['pending','publish'],
+        'numberposts'=>1, 'fields'=>'ids', 'meta_key'=>'mv_pp_listing_id', 'meta_value'=>$p->ID,
+    ]);
+}
+
+// El editor antiguo de Marketplace guarda contenido. Su mensaje fijo decía
+// «Borrador guardado» incluso si la entrada seguía pendiente de moderación.
+function confirmar_guardado($respuesta,$handler,$r) {
+    if (!in_array($r->get_method(),['POST','PATCH','PUT'],true)
+        || !preg_match('~^/uma/v1/listings/([1-9][0-9]{0,14})/?$~D',$r->get_route(),$m)
+        || !($respuesta instanceof \WP_REST_Response) || $respuesta->get_status()!==200) return $respuesta;
+    $d=$respuesta->get_data();
+    $id=(int)$m[1];
+    if (!is_array($d) || ($d['success']??null)!==true || !is_array($d['data']??null)
+        || (int)($d['data']['id']??0)!==$id) return $respuesta;
+    clean_post_cache($id);
+    $p=get_post($id);
+    if (!anuncio($p) || !get_current_user_id() ||
+        ((int)$p->post_author!==get_current_user_id() && !current_user_can('edit_post',$id))) return $respuesta;
+    $labels=['draft'=>'Borrador guardado.', 'pending'=>'Cambios guardados. Pendiente de revisión.',
+        'publish'=>'Cambios guardados. El anuncio figura publicado.'];
+    $d['data']['status']=$p->post_status;
+    $d['message']=$labels[$p->post_status]??'Cambios guardados. Consulta el estado en el panel.';
+    $body=$r->get_json_params();
+    if ($p->post_status!=='publish' && is_array($body) &&
+        (($body['intent']??null)==='approve' || ($body['status']??null)==='publish' || ($body['post_status']??null)==='publish')) {
+        $respuesta->set_status(409);
+        $d['success']=false;
+        $d['message'].=' Esta pantalla solo guarda cambios. Usa «Gestionar moderación» para aprobar.';
+    }
+    $respuesta->set_data($d);
+    $respuesta->header('Cache-Control','private, no-store');
+    return $respuesta;
+}
+
+// Verificación de la fila guardada tras los filtros y acciones de WordPress.
+function estado_confirmado($id) {
+    global $wpdb;
+    clean_post_cache($id);
+    $p=get_post($id);
+    return $p && $p->post_status==='publish' && anuncio($p) && !bloqueado($p)
+        && $wpdb->get_var($wpdb->prepare("SELECT post_status FROM {$wpdb->posts} WHERE ID=%d",$id))==='publish';
+}
+
+// Solo atiende el formulario editorial nativo de 30 días. No fabrica una
+// segunda publicación ni modifica el calendario o la fecha de caducidad.
+function aprobar_formulario($id,$campos) {
+    global $wpdb;
+    if (!$id || !current_user_can('edit_others_posts') || !current_user_can('edit_post',$id)
+        || !current_user_can('publish_posts')) return fallo('Permiso insuficiente para aprobar este anuncio.',403);
+    $lock='uma-edit-'.get_current_blog_id().'-'.$id;
+    if ((int)$wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 2)',$lock))!==1) return fallo('Otra operación sigue en curso.');
+    try {
+        clean_post_cache($id);
+        $p=get_post($id);
+        if (!editable($p) || $p->post_type!=='post' || $p->post_status!=='pending') return fallo('Se requiere un anuncio pendiente. Actualiza la cola.');
+        if (bloqueado($p) || requiere_validacion($p)) return fallo('Comprueba la vigencia, la moderación y los requisitos de pago.',412);
+        if (!in_array((string)get_post_meta($id,'mv_duration_days',true),['','0','30'],true)
+            || ($campos['mv_duration_days']??'')!=='30') return fallo('La duración no coincide con la ficha. Revisa el plan.');
+        $cats=wp_get_post_terms($id,'category',['fields'=>'ids']);
+        if (is_wp_error($cats) || !$cats || trim($p->post_title)==='' || trim(wp_strip_all_tags($p->post_content))==='') {
+            return fallo('Completa la categoría, el título y la descripción.',422);
+        }
+        $antes=(string)get_post_meta($id,'mv_expires_at',true);
+        $result=wp_update_post(['ID'=>$id,'post_status'=>'publish'],true);
+        if (is_wp_error($result) || !$result || !estado_confirmado($id)) {
+            return fallo('WordPress no confirmó la publicación. Consulta el estado antes de repetir.',412);
+        }
+        $fin=(string)get_post_meta($id,'mv_expires_at',true);
+        if (($antes!=='' && $antes!=='0' && $fin!==$antes) || !$fin || (int)get_post_meta($id,'mv_duration_days',true)!==30) {
+            return fallo('Figura publicado. Comprueba la vigencia asignada por el motor. No repitas la aprobación.',412);
+        }
+        foreach (['mv_show_in_hero','mv_show_in_recent','mv_featured','mv_verified','mv_only_category','mv_recommended'] as $key) {
+            update_post_meta($id,$key,($campos[$key]??null)==='1'?'1':'0');
+        }
+        if (function_exists('mv_listings_log')) mv_listings_log($id,'moderation.approve',['days'=>30]);
+        delete_transient('mv_editorial_stats');
+        if (!estado_confirmado($id)) return fallo('El estado cambió al guardar. Consulta la ficha antes de repetir.',412);
+        return true;
+    } finally {
+        $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)',$lock));
+    }
+}
+
+function formulario_editorial() {
+    if (!function_exists('mv_moderation_handle_editorial_approve')
+        || has_action('admin_post_mv_mod_approve_editorial','mv_moderation_handle_editorial_approve')===false
+        || !function_exists('mv_mkt_log_approval') || has_action('transition_post_status','mv_mkt_log_approval')===false
+        || ($_POST['mv_duration_days']??null)!=='30' || ($_POST['mv_editorial_submitted']??null)!=='1') return;
+    if (($_SERVER['REQUEST_METHOD']??'')!=='POST' || !is_string($_POST['post']??null)
+        || !preg_match('/^[1-9][0-9]{0,14}$/D',$_POST['post'])) wp_die('Solicitud no válida.','',['response'=>400]);
+    $id=(int)$_POST['post'];
+    check_admin_referer('mv_mod_editorial_'.$id);
+    $p=get_post($id);
+    if ($p && $p->post_type==='mv_listing') return;
+    $result=aprobar_formulario($id,$_POST);
+    if (is_wp_error($result)) wp_die(esc_html($result->get_error_message()),'Moderación UMA',['response'=>$result->get_error_data()['status']]);
+    // Respetar el destino permitido por la protección de acceso del sitio.
+    wp_safe_redirect(add_query_arg(['page'=>'moderacion-anuncios','mv_mod_result'=>'approved'],admin_url('admin.php')),303);
+    exit;
+}
+
+// El controlador AJAX original hace la escritura, la auditoría y las opciones.
+// Detener únicamente el acuse incorrecto antes de que pueda anunciar éxito.
+function comprobar_ajax() {
+    if (!function_exists('mv_strict_core_approve_listing_callback') ||
+        has_action('wp_ajax_mv_approve_marketplace_listing','mv_strict_core_approve_listing_callback')===false) return;
+    check_ajax_referer('mv_approve_listing','_nonce');
+    $id=isset($_POST['post_id']) && is_string($_POST['post_id']) ? absint($_POST['post_id']) : 0;
+    $p=$id?get_post($id):null;
+    if (!editable($p) || $p->post_type!=='post' || !current_user_can('publish_posts'))
+        wp_send_json_error(['message'=>'Acción no permitida para esta cuenta.'],403);
+    if ($p->post_status!=='pending' || bloqueado($p) || requiere_validacion($p))
+        wp_send_json_error(['message'=>'Revisa el estado, la vigencia y las restricciones del anuncio.'],412);
+    add_action('wp_after_insert_post',static function($actual)use($id) {
+        if ((int)$actual===$id && !estado_confirmado($id)) {
+            wp_send_json_error(['message'=>'Publicación sin confirmar. Vuelve a consultar la ficha.'],412);
+        }
+    },PHP_INT_MAX,1);
+}
+
 function iniciar() {
     $src = fuente();
     if (!$src) return;
     $saved = get_option('uma27_copia_moderacion_' . $src['sha256'], false);
     if (!is_array($saved) || ($saved['archivo'] ?? null) !== $src['archivo']) return;
+    add_filter('rest_request_after_callbacks', __NAMESPACE__ . '\\confirmar_guardado', 105, 3);
+    add_action('admin_post_mv_mod_approve_editorial', __NAMESPACE__ . '\\formulario_editorial', 9);
+    add_action('wp_ajax_mv_approve_marketplace_listing', __NAMESPACE__ . '\\comprobar_ajax', 9);
     add_filter('rest_endpoints', __NAMESPACE__ . '\\envolver', 100);
     add_filter('rest_request_after_callbacks', __NAMESPACE__ . '\\comprobar', 100, 3);
     add_action('admin_menu', __NAMESPACE__ . '\\menu');

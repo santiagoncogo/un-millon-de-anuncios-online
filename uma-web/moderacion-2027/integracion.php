@@ -34,6 +34,8 @@ function uma_windows_as_user($r,$cb){return $cb();}
 function get_post($id){return $GLOBALS['posts'][$id]??null;}
 function get_post_status($id){return get_post($id)->post_status;}
 function clean_post_cache($id){}
+function get_user_meta($id,$key,$one){return '';}
+function post_type_exists($type){return $type!=='mv_paid_pub_request';}
 function get_post_meta($id,$key,$one){return $GLOBALS['meta'][$id][$key]??'';}
 function update_post_meta($id,$key,$v){$GLOBALS['meta'][$id][$key]=$v;}
 function get_post_type_object($t){return (object)['cap'=>(object)['publish_posts'=>'publish_posts']];}

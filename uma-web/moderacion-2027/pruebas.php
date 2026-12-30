@@ -63,6 +63,8 @@ function wp_strip_all_tags($s){return strip_tags($s);}
 function get_current_blog_id(){return 1;}
 function get_post($id){return $GLOBALS['records'][$id]??null;}
 function get_post_status($id){return get_post($id)->post_status;}
+function get_user_meta($id,$key,$one){return '';}
+function post_type_exists($type){return $type!=='mv_paid_pub_request';}
 function get_post_meta($id,$k,$one){return $GLOBALS['meta'][$id][$k]??'';}
 function uma156_expired($id){return get_post_meta($id,'past',true);}
 function uma156_listing($id){return !empty($GLOBALS['legacy'][$id])||get_post($id)->post_type==='mv_listing'||get_post_meta($id,'mv_is_marketplace',true)==='1';}

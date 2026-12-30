@@ -270,6 +270,138 @@ function editar($id,$intent='approve',$revision=null){
     return api('POST','listings/'.$id.'/edit',['intent'=>$intent,'revision'=>$revision??uma156_revision($p),
         'title'=>$p->post_title,'content'=>$p->post_content]);
 }
+// Datos sintéticos. Se modelan el contrato de caducidad y los dos mensajes
+// antiguos, sin incorporar código del sitio ni reproducir registros reales.
+function mv_mkt_log_approval($n,$old,$p) {
+    if ($n!=='publish'||$old==='publish'||!get_post_meta($p->ID,'mv_is_marketplace',true)) return;
+    if (!get_post_meta($p->ID,'mv_duration_days',true)) update_post_meta($p->ID,'mv_duration_days','30');
+    if (!get_post_meta($p->ID,'mv_expires_at',true)) update_post_meta($p->ID,'mv_expires_at',time()+30*DAY_IN_SECONDS);
+}
+function mv_moderation_handle_editorial_approve(){throw new RuntimeException('No debe actuar dos veces el controlador de 30 días');}
+function mv_strict_core_approve_listing_callback(){
+    $id=(int)$_POST['post_id'];
+    wp_update_post(['ID'=>$id,'post_status'=>'publish'],true);
+    $GLOBALS['envio_ajax']++;
+}
+function prueba_pendiente($cat){
+    $id=anuncio_qa('post');
+    wp_set_post_terms($id,[$cat],'category');
+    return $id;
+}
+function probar_panel(){
+    global $wpdb;
+    $inicial=$GLOBALS['n'];
+    $res=wp_insert_term('Mercado de prueba','category');
+    $cat=(int)(is_wp_error($res)?$res->get_error_data():$res['term_id']);
+    exigir($cat>0,'Categoría local');
+    add_action('transition_post_status','mv_mkt_log_approval',10,3);
+    add_action('admin_post_mv_mod_approve_editorial','mv_moderation_handle_editorial_approve');
+    add_action('wp_ajax_mv_approve_marketplace_listing','mv_strict_core_approve_listing_callback');
+    $campos=['mv_duration_days'=>'30','mv_editorial_submitted'=>'1','mv_show_in_hero'=>'1','mv_show_in_recent'=>'1'];
+    foreach([31,32] as $actor){
+        wp_set_current_user($actor);
+        $id=prueba_pendiente($cat);
+        $t=time();
+        $ok=\UMA\Revision2027\aprobar_formulario($id,$campos);
+        exigir($ok===true && get_post_status($id)==='publish','Panel confirma publicación');
+        $vence=(int)get_post_meta($id,'mv_expires_at',true);
+        exigir($vence>=$t+30*DAY_IN_SECONDS && $vence<=time()+30*DAY_IN_SECONDS,'30 días al publicarse');
+        exigir(get_post_meta($id,'mv_show_in_hero',true)==='1' && get_post_meta($id,'mv_featured',true)==='0','Opciones editoriales');
+        exigir(is_wp_error(\UMA\Revision2027\aprobar_formulario($id,$campos)) && (int)get_post_meta($id,'mv_expires_at',true)===$vence,'Segundo clic no renueva');
+        $id=prueba_pendiente($cat);
+        $fecha=(string)(time()+22*DAY_IN_SECONDS);
+        update_post_meta($id,'mv_expires_at',$fecha);
+        exigir(\UMA\Revision2027\aprobar_formulario($id,$campos)===true && get_post_meta($id,'mv_expires_at',true)===$fecha,'Respetar fecha previa');
+        foreach(['pending','draft'] as $veto){
+            $id=prueba_pendiente($cat);
+            $f=static function($d,$args)use($id,$veto){
+                if((int)($args['ID']??0)===$id&&$d['post_status']==='publish')$d['post_status']=$veto;
+                return $d;
+            };
+            add_filter('wp_insert_post_data',$f,99,2);
+            $r=\UMA\Revision2027\aprobar_formulario($id,$campos);
+            remove_filter('wp_insert_post_data',$f,99);
+            exigir(is_wp_error($r)&&$r->get_error_data()['status']===412&&get_post_status($id)===$veto,'Sin aprobación ficticia ni segundo intento');
+            exigir(!get_post_meta($id,'mv_show_in_hero',true)&&!get_post_meta($id,'mv_expires_at',true),'No iniciar caducidad ni promoción al fallar');
+        }
+        foreach(['mv_paid_request_pending','mv_requires_payment','mv_archived','mv_expired','mv_suspended'] as $clave){
+            $id=prueba_pendiente($cat);
+            update_post_meta($id,$clave,'1');
+            exigir(is_wp_error(\UMA\Revision2027\aprobar_formulario($id,$campos))&&get_post_status($id)==='pending','Respetar restricción en panel');
+            exigir(editar($id,'approve')->get_status()===412&&get_post_status($id)==='pending','Respetar restricción desde Flutter');
+        }
+    }
+    $id=prueba_pendiente($cat);
+    wp_set_current_user(33);
+    exigir(is_wp_error(\UMA\Revision2027\aprobar_formulario($id,$campos))&&get_post_status($id)==='pending','Autor sin permiso de publicación');
+    wp_set_current_user(31);
+    $ajeno=anuncio_qa('post','pending',false);
+    exigir(is_wp_error(\UMA\Revision2027\aprobar_formulario($ajeno,$campos)) && get_post_status($ajeno)==='pending','Excluir entrada ordinaria');
+    update_user_meta(33,'mv_marketplace_manual_blocked','1');
+    exigir(is_wp_error(\UMA\Revision2027\aprobar_formulario($id,$campos)) && editar($id)->get_status()===412,'Bloqueo manual del autor');
+    delete_user_meta(33,'mv_marketplace_manual_blocked');
+    register_post_type('mv_paid_pub_request',['public'=>false]);
+    $req=wp_insert_post(['post_type'=>'mv_paid_pub_request','post_title'=>'Validación especial','post_status'=>'pending']);
+    update_post_meta($req,'mv_pp_listing_id',$id);
+    exigir(is_wp_error(\UMA\Revision2027\aprobar_formulario($id,$campos))&&get_post_status($id)==='pending','Solicitud vinculada de pago');
+    exigir(editar($id)->get_status()===412,'Pago no omitido por el cliente');
+    unregister_post_type('mv_paid_pub_request');
+    $id=prueba_pendiente($cat);
+    $fallo=static function($msg,$title,$args){throw new RuntimeException('detenido');};
+    $die=static function()use($fallo){return $fallo;};
+    add_filter('wp_die_handler',$die);
+    $_SERVER['REQUEST_METHOD']='POST';
+    $_POST=$_REQUEST=$campos+['post'=>(string)$id,'_wpnonce'=>'incorrecto','action'=>'mv_mod_approve_editorial'];
+    $paro=false;
+    try{do_action('admin_post_mv_mod_approve_editorial');}catch(RuntimeException $e){$paro=$e->getMessage()==='detenido';}
+    exigir($paro&&get_post_status($id)==='pending','Formulario sin autorización de sesión rechazado');
+    $destino=static function($url,$codigo){throw new RuntimeException($codigo===303&&strpos($url,'mv_mod_result=approved')!==false?'confirmado':'incorrecto');};
+    add_filter('wp_redirect',$destino,10,2);
+    $_POST['_wpnonce']=$_REQUEST['_wpnonce']=wp_create_nonce('mv_mod_editorial_'.$id);
+    $paso=false;
+    try{do_action('admin_post_mv_mod_approve_editorial');}catch(RuntimeException $e){$paso=$e->getMessage()==='confirmado';}
+    exigir($paso && get_post_status($id)==='publish','Formulario con sesión y anuncio válidos');
+    remove_filter('wp_redirect',$destino,10);
+    add_filter('wp_doing_ajax','__return_true');
+    add_filter('wp_die_ajax_handler',$die);
+    foreach([true,false] as $deny){
+        $id=prueba_pendiente($cat);
+        $_POST=$_REQUEST=['post_id'=>(string)$id,'_nonce'=>wp_create_nonce('mv_approve_listing')];
+        $f=static function($d,$args)use($id,$deny){
+            if($deny&&(int)($args['ID']??0)===$id)$d['post_status']='pending';
+            return $d;
+        };
+        $GLOBALS['envio_ajax']=0;
+        add_filter('wp_insert_post_data',$f,99,2);
+        ob_start();
+        try{do_action('wp_ajax_mv_approve_marketplace_listing');}catch(RuntimeException $e){if($e->getMessage()!=='detenido')throw $e;}
+        $out=json_decode(ob_get_clean(),true);
+        remove_filter('wp_insert_post_data',$f,99);
+        exigir($deny?($GLOBALS['envio_ajax']===0&&($out['success']??true)===false&&get_post_status($id)==='pending'):
+            ($GLOBALS['envio_ajax']===1&&get_post_status($id)==='publish'),'AJAX comprueba el resultado');
+    }
+    $_POST=$_REQUEST=[];$_SERVER['REQUEST_METHOD']='GET';
+    remove_filter('wp_doing_ajax','__return_true');
+    remove_filter('wp_die_handler',$die);remove_filter('wp_die_ajax_handler',$die);
+    foreach(['POST','PUT','PATCH'] as $op)foreach(['draft','pending','publish'] as $estado){
+        $id=anuncio_qa('post',$estado);
+        foreach([false,true] as $publicar){
+            $rq=new WP_REST_Request($op,'/uma/v1/listings/'.$id);
+            $rq->set_header('Content-Type','application/json');
+            $rq->set_body(wp_json_encode($publicar?['status'=>'publish']:['title'=>'Prueba']));
+            $response=new WP_REST_Response(['success'=>true,'message'=>'Borrador guardado.','data'=>['id'=>$id,'status'=>'draft']],200);
+            $r=apply_filters('rest_request_after_callbacks',$response,[],$rq);
+            $body=$r->get_data();
+            exigir($body['data']['status']===$estado&&get_post_status($id)===$estado,'El guardado legado describe el estado real');
+            exigir(($estado==='draft')===(strpos($body['message'],'Borrador')!==false),'Mensaje de borrador solo si corresponde');
+            $conflicto=$publicar&&$estado!=='publish';
+            exigir($r->get_status()===($conflicto?409:200)&&$body['success']===!$conflicto,'Sin aprobación implícita');
+        }
+    }
+    remove_action('transition_post_status','mv_mkt_log_approval',10);
+    echo 'Panel editorial, AJAX, estado anterior y 30 días · '.($GLOBALS['n']-$inicial)." comprobaciones superadas\n";
+}
+
 function anuncio_qa($kind,$state='pending',$isAd=true){
     $id=wp_insert_post(['post_type'=>$kind,'post_content'=>'Ejemplo ficticio','post_title'=>'Caso de prueba',
       'post_status'=>$state,'post_author'=>33],true);
@@ -359,6 +491,7 @@ if($phase==='preparar'){
     for($i=0;$i<22;$i++)anuncio_qa('post');
     $uno=cola(1);$dos=cola(2);
     exigir(count($uno)===20 && count($dos)>0 && !array_intersect($uno,$dos),'Páginas disjuntas');
+    probar_panel();
     wp_set_current_user(31);
     deactivate_plugins('uma-diagnostico-moderacion/uma-diagnostico-moderacion.php');
     deactivate_plugins($addon,true);

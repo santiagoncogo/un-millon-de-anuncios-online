@@ -1,0 +1,150 @@
+--- a/uma-native/lib/extensions.dart
++++ b/uma-native/lib/extensions.dart
+@@ -78,50 +78,103 @@
+ }
+ class _ListingEditorState extends State<ListingEditor>{
+  final title=TextEditingController(),body=TextEditingController();
+- Obj? entry;bool busy=false,changed=false;String feedback='';
+- String get path=>'$_bridge/listings/${widget.id}/edit';
+- @override void initState(){super.initState();unawaited(load());}
+- @override void dispose(){title.dispose();body.dispose();super.dispose();}
+- Future<void> load()async{
+-  if(busy)return;
+-  setState(()=>busy=true);
+-  try{
+-   final r=await widget.s.account.call('GET',path);
+-   if(!mounted||txt(r['id'])!=widget.id||txt(r['revision']).isEmpty)return;
+-   title.text=txt(r['title']);body.text=r['content'].toString();
+-   setState((){entry=r;feedback='';changed=false;});
+-  }catch(_){if(mounted)setState(()=>feedback='No se pudo abrir el anuncio. Comprueba tu cuenta y permisos.');}
+-  finally{if(mounted)setState(()=>busy=false);}
+- }
+- Future<void> save(String action)async{
+-  if(busy||entry==null)return;
+-  if(title.text.trim().isEmpty||body.text.trim().isEmpty){setState(()=>feedback='Completa el título y la descripción.');return;}
+-  final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:UmaLabel(action=='approve'?'Aprobar y publicar':'Guardar los cambios'),content:Text(title.text),actions:[
+-   TextButton(onPressed:()=>Navigator.pop(c,false),child:const UmaLabel('Cancelar')),
+-   FilledButton(onPressed:()=>Navigator.pop(c,true),child:const UmaLabel('Confirmar'))]));
+-  if(!mounted||ok!=true)return;
+-  setState(()=>busy=true);
+-  try{
+-   final r=await widget.s.account.call('POST',path,body:{'revision':entry!['revision'],'title':title.text,'content':body.text,'intent':action});
+-   if(txt(r['id'])!=widget.id||r['saved']!=true)throw const FormatException();
+-   if(!mounted)return;
+-   title.text=txt(r['title']);body.text=txt(r['content']);setState((){changed=false;entry=r;feedback=r['state']=='pending'?'Cambios enviados a revisión.':'Cambios guardados.';});
+-   await Future.wait([widget.s.account.refresh(),widget.s.refresh(force:true)]);
+-  }on ApiFailure catch(e){if(mounted)setState(()=>feedback=e.status==409?'Otra persona modificó el anuncio. Copia tu texto antes de volver a abrirlo.':'No se confirmó la edición. Revisa tu cuenta y permisos.');}
+-  catch(_){if(mounted)setState(()=>feedback='Verifica el estado antes de repetir la operación.');}
+-  finally{if(mounted)setState(()=>busy=false);}
+- }
+- @override Widget build(BuildContext c)=>ListenableBuilder(listenable:widget.s,builder:(c,_){
+-  if(!widget.s.account.connected||(entry!=null&&txt(entry!['actor'])!=txt(widget.s.account.profile['id'])))return Center(child:FilledButton(onPressed:()=>openSite(c,'/perfil/'),child:const UmaLabel('Conectar mi cuenta')));
+-  return Scaffold(appBar:AppBar(title:const UmaLabel('Editar anuncio')),body:ListView(padding:const EdgeInsets.all(18),children:[
+-   if(busy)const LinearProgressIndicator(),
+-   if(entry!=null)...[
+-    if(txt(entry!['last_editor']).isNotEmpty)UmaLabel('Última edición: ${txt(entry!['last_editor'])}'),
+-    gap(),TextField(controller:title,enabled:!busy,onChanged:(_)=>setState(()=>changed=true),decoration:const InputDecoration(label:UmaLabel('Título'))),
+-    gap(),TextField(controller:body,readOnly:entry!['rich']==true,enabled:!busy,onChanged:(_)=>setState(()=>changed=true),minLines:5,maxLines:16,decoration:const InputDecoration(label:UmaLabel('Descripción'))),
+-    if(entry!['rich']==true)const UmaLabel('El formato enriquecido se conserva. Aquí solo puedes editar el título.'),
+-    gap(),FilledButton(onPressed:busy||!changed?null:()=>save('save'),child:const UmaLabel('Guardar los cambios')),
+-    if(entry!['can_publish']==true)OutlinedButton(onPressed:busy?null:()=>save('approve'),child:const UmaLabel('Aprobar y publicar')),
++ Obj? entry;bool busy=false,changed=false,stale=false;String feedback='';
++ String get path=>'$_bridge/listings/${widget.id}/edit';
++ @override void initState(){super.initState();unawaited(load());}
++ @override void dispose(){title.dispose();body.dispose();super.dispose();}
++ bool sameActor(Obj value)=>widget.s.account.connected&&txt(value['id'])==widget.id&&
++   txt(value['actor']).isNotEmpty&&txt(value['actor'])==txt(widget.s.account.profile['id']);
++ String stateLabel(Obj value)=>switch(value['state']){
++   'publish'=>'Publicado','pending'=>'Pendiente de revisión','draft'=>'Borrador',_=>'Estado no confirmado'};
++ Future<Obj> readCurrent()async{
++  final r=await widget.s.account.call('GET',path);
++  if(!mounted||!sameActor(r)||txt(r['revision']).isEmpty||r['content'] is! String)throw const FormatException();
++  return r;
++ }
++ void display(Obj value,String message){
++  title.text=txt(value['title']);body.text=value['content'].toString();
++  setState((){entry=value;feedback=message;changed=false;stale=false;});
++ }
++ Future<void> load()async{
++  if(busy)return;
++  if(changed){
++   final reload=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
++    title:const UmaLabel('¿Descartar cambios y volver a abrir?'),actions:[
++     TextButton(onPressed:()=>Navigator.pop(c,false),child:const UmaLabel('Conservar texto')),
++     FilledButton(onPressed:()=>Navigator.pop(c,true),child:const UmaLabel('Volver a abrir'))]));
++   if(!mounted||reload!=true||busy)return;
++  }
++  setState(()=>busy=true);
++  try{
++   final r=await readCurrent();
++   if(mounted)display(r,'');
++  }catch(_){if(mounted)setState(()=>feedback='No se pudo abrir el anuncio. Comprueba tu cuenta y permisos.');}
++  finally{if(mounted)setState(()=>busy=false);}
++ }
++ Future<void> unconfirmed(String message,{bool check=false})async{
++  if(!mounted)return;
++  setState((){stale=true;feedback=message;});
++  if(!check)return;
++  try{
++   final latest=await readCurrent();
++   if(!mounted||entry==null||txt(latest['actor'])!=txt(entry!['actor']))return;
++   // Conservar el texto local y la revisión original hasta que se confirme la recarga.
++   setState(()=>feedback='$message Estado consultado en WordPress · ${stateLabel(latest)}.');
++  }catch(_){/* La lectura no provoca una segunda escritura. */}
++ }
++ Future<void> save(String action)async{
++  final previous=entry;
++  if(busy||stale||previous==null||!sameActor(previous))return;
++  final approve=action=='approve';
++  if(approve&&(previous['can_publish']!=true||previous['state']!='pending'))return;
++  if(title.text.trim().isEmpty||body.text.trim().isEmpty){setState(()=>feedback='Completa el título y la descripción.');return;}
++  final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:UmaLabel(approve?'Aprobar y publicar':'Guardar los cambios'),content:Text(title.text),actions:[
++   TextButton(onPressed:()=>Navigator.pop(c,false),child:const UmaLabel('Cancelar')),
++   FilledButton(onPressed:()=>Navigator.pop(c,true),child:const UmaLabel('Confirmar'))]));
++  if(!mounted||ok!=true||busy||stale||!identical(previous,entry)||!sameActor(previous))return;
++  setState((){busy=true;feedback='';});
++  try{
++   final r=await widget.s.account.call('POST',path,body:{'revision':previous['revision'],'title':title.text,'content':body.text,'intent':action});
++   if(!mounted)return;
++   if(!sameActor(r)||r['saved']!=true||txt(r['revision']).isEmpty||(approve&&r['state']!='publish')){
++    await unconfirmed('No se confirmó el cambio.',check:true);return;
++   }
++   final current=approve?await readCurrent():r;
++   if(!mounted)return;
++   if(approve&&(current['state']!='publish'||current['revision']!=r['revision']||current['actor']!=r['actor'])){
++    await unconfirmed('Cambió la ficha. Estado en WordPress · ${stateLabel(current)}.');return;
++   }
++   display(current,approve?'Publicación confirmada.':'Cambios guardados. ${stateLabel(current)}.');
++   try{await Future.wait([widget.s.account.refresh(),widget.s.refresh(force:true)]);}
++   catch(_){if(mounted)setState(()=>feedback+=' No se actualizó el catálogo. Vuelve a cargarlo.');}
++  }on ApiFailure catch(e){
++   if(!mounted)return;
++   if(e.status==422){setState(()=>feedback='Revisa el título y la descripción. El texto con formato se conserva.');return;}
++   final message=switch(e.status){
++    401=>'Tu sesión necesita verificación.',
++    403=>'Esta cuenta no puede realizar la acción sobre la ficha actual.',
++    409=>'La revisión cambió. Copia tus cambios antes de volver a abrir.',
++    412=>'Publicación sin confirmar. Revisa el estado y las restricciones.',
++    503=>'El servidor no pudo confirmar el guardado.',
++    _=>'No se pudo confirmar la operación.'};
++   await unconfirmed(message,check:approve&&e.status!=401&&e.status!=403);
++  }catch(_){await unconfirmed('No se confirmó la operación. Comprueba el estado antes de repetir.',check:approve);}
++  finally{if(mounted)setState(()=>busy=false);}
++ }
++ @override Widget build(BuildContext c)=>ListenableBuilder(listenable:widget.s,builder:(c,_){
++  if(!widget.s.account.connected||(entry!=null&&txt(entry!['actor'])!=txt(widget.s.account.profile['id'])))return Center(child:FilledButton(onPressed:()=>openSite(c,'/perfil/'),child:const UmaLabel('Conectar mi cuenta')));
++  return Scaffold(appBar:AppBar(title:const UmaLabel('Editar anuncio')),body:ListView(padding:const EdgeInsets.all(18),children:[
++   if(busy)const LinearProgressIndicator(),
++   if(entry!=null)...[
++    if(!stale)UmaLabel(stateLabel(entry!)),
++    if(!stale&&entry!['publication_hold']=='review')const UmaLabel('Publicación restringida. Revisa la vigencia y la moderación en WordPress.'),
++    if(stale)OutlinedButton(onPressed:busy?null:load,child:const UmaLabel('Volver a abrir')),
++    if(txt(entry!['last_editor']).isNotEmpty)UmaLabel('Última edición: ${txt(entry!['last_editor'])}'),
++    gap(),TextField(controller:title,enabled:!busy,onChanged:(_)=>setState(()=>changed=true),decoration:const InputDecoration(label:UmaLabel('Título'))),
++    gap(),TextField(controller:body,readOnly:entry!['rich']==true,enabled:!busy,onChanged:(_)=>setState(()=>changed=true),minLines:5,maxLines:16,decoration:const InputDecoration(label:UmaLabel('Descripción'))),
++    if(entry!['rich']==true)const UmaLabel('El formato enriquecido se conserva. Aquí solo puedes editar el título.'),
++    gap(),FilledButton(onPressed:busy||stale||!changed?null:()=>save('save'),child:const UmaLabel('Guardar los cambios')),
++    if(!stale&&entry!['state']=='pending'&&entry!['can_publish']==true)OutlinedButton(onPressed:busy?null:()=>save('approve'),child:const UmaLabel('Aprobar y publicar')),
+    ]else if(!busy)OutlinedButton(onPressed:load,child:const UmaLabel('Reintentar')),
+    if(feedback.isNotEmpty)UmaLabel(feedback),
+   ]));

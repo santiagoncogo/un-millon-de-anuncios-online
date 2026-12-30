@@ -2,7 +2,7 @@
 /**
  * Plugin Name: UMA · Moderación de anuncios
  * Description: Corrige la cola de Flutter y verifica la aprobación. Permite remitir un borrador individual a revisión.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Requires PHP: 7.4
  */
 namespace UMA\Revision2027;
@@ -154,12 +154,35 @@ function envolver($routes) {
 
 // Nunca convertir un error, una edición ordinaria o una sesión denegada en éxito.
 function comprobar($respuesta, $handler, $r) {
+    // Una ficha autenticada no puede ofrecer acciones que la propia escritura denegaría.
+    // El puente ha comprobado al actor dentro de su sesión. Nunca se concede un permiso.
+    if ($r->get_method()==='GET' &&
+        preg_match('~^/uma-flutter/v1/listings/([1-9][0-9]{0,14})/edit/?$~D',$r->get_route(),$m)
+        && $respuesta instanceof \WP_REST_Response && $respuesta->get_status()===200) {
+        $d=$respuesta->get_data();
+        if (!is_array($d) || (int)($d['id']??0)!==(int)$m[1]) return fallo('La ficha no coincide con el anuncio.',409);
+        $respuesta->header('Cache-Control','private, no-store');
+        if (($d['can_publish']??false)!==true) return $respuesta;
+        $p=get_post((int)$m[1]);
+        if (!$p || $p->post_status!=='pending' || ($d['state']??'')!=='pending' || !anuncio($p)
+            || !is_string($d['revision']??null) || !hash_equals(uma156_revision($p),$d['revision'])) {
+            return fallo('La ficha ha cambiado. Vuelve a abrirla.',409);
+        }
+        if (bloqueado($p)) {
+            $d['can_publish']=false;
+            $d['publication_hold']='review';
+            $respuesta->set_data($d);
+        }
+        return $respuesta;
+    }
     if ($r->get_method() !== 'POST' || $r->get_param('intent') !== 'approve'
         || !preg_match('~^/uma-flutter/v1/listings/([1-9][0-9]{0,14})/edit/?$~D', $r->get_route(), $m)
         || is_wp_error($respuesta) || !($respuesta instanceof \WP_REST_Response)
         || $respuesta->get_status() !== 200) return $respuesta;
     $datos = $respuesta->get_data();
-    if (!is_array($datos) || ($datos['saved'] ?? false) !== true) return $respuesta;
+    if (!is_array($datos) || ($datos['saved'] ?? false) !== true) {
+        return fallo('No se confirmó el guardado. Comprueba el estado antes de repetir.',412);
+    }
     $id = (int)$m[1];
     if ((int)($datos['id'] ?? 0) !== $id || ($datos['state'] ?? '') !== 'publish') {
         return fallo('WordPress no confirmó la publicación. Actualiza la cola antes de reintentar.', 412);

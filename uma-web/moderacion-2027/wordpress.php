@@ -159,6 +159,53 @@ function comprobar_permisos_uma($ids){
     exigir(current_user_can('publish_posts') && api('GET',$ruta)->get_data()['can_publish']===true,'Recuperación del permiso original del editor de pruebas');
     echo 'Permisos efectivos y revisión en el escritorio · '.($GLOBALS['n']-$inicio)." comprobaciones superadas\n";
 }
+// La ficha y la escritura respetan las mismas restricciones. No se alteran las fechas.
+function comprobar_decision_lectura(){
+    $ini=$GLOBALS['n'];
+    foreach (['web','android','windows'] as $canal) {
+        wp_set_current_user(31);
+        $id=anuncio_qa('post');
+        $ruta='listings/'.$id.'/edit';
+        $texto="<p>Ejemplo &amp; demostración.<br>Otro párrafo.</p>\n<p>Contenido de prueba.</p>";
+        $t="Artículo de prueba con apóstrofo y comillas";
+        exigir(wp_update_post(['ID'=>$id,'post_content'=>$texto,'post_title'=>$t])===$id,'Preparación de entrada con varios párrafos');
+        $fin=time()+30*DAY_IN_SECONDS;
+        update_post_meta($id,'mv_expires_at',(string)$fin);
+        $r=cliente_uma($canal,'GET',$ruta);
+        $original=$r->get_data();
+        exigir($r->get_status()===200 && $original['can_publish']===true && $original['rich']===true,'Pendiente reconocido por el puente');
+        $headers=array_change_key_case($r->get_headers(),CASE_LOWER);
+        exigir(strpos($headers['cache-control']??'','no-store')!==false,'Ficha privada sin caché');
+        $datos=['title'=>$original['title'],'content'=>$original['content'],'revision'=>$original['revision'],'intent'=>'approve'];
+        foreach(['mv_archived','mv_suspended','mv_expired'] as $flag) {
+            update_post_meta($id,$flag,'1');
+            $read=cliente_uma($canal,'GET',$ruta);
+            $data=$read->get_data();
+            exigir($read->get_status()===200 && $data['can_publish']===false && $data['publication_hold']==='review','No ofrecer aprobación bloqueada');
+            $write=cliente_uma($canal,'POST',$ruta,$datos);
+            exigir($write->get_status()===412 && get_post_status($id)==='pending','El envío anterior tampoco permite publicar');
+            delete_post_meta($id,$flag);
+        }
+        $past=(string)(time()-3600);
+        update_post_meta($id,'mv_expires_at',$past);
+        exigir(cliente_uma($canal,'GET',$ruta)->get_data()['can_publish']===false,'Se respeta el vencimiento');
+        exigir(cliente_uma($canal,'POST',$ruta,$datos)->get_status()===412 && get_post_meta($id,'mv_expires_at',true)===$past,'Nunca renovar al aprobar');
+        // Restituir exclusivamente la fecha de la prueba desechable.
+        update_post_meta($id,'mv_expires_at',(string)$fin);
+        $alterado=$datos;$alterado['content'].=' cambio no permitido';
+        exigir(cliente_uma($canal,'POST',$ruta,$alterado)->get_status()===422 && get_post_status($id)==='pending','Conservar el formato ante un cambio no permitido');
+        $save=$datos;$save['intent']='save';
+        exigir(cliente_uma($canal,'POST',$ruta,$save)->get_status()===200 && get_post_status($id)==='pending','Guardar conserva el estado pendiente');
+        $fresh=cliente_uma($canal,'GET',$ruta)->get_data();
+        $datos['revision']=$fresh['revision'];
+        $ok=cliente_uma($canal,'POST',$ruta,$datos);
+        $after=cliente_uma($canal,'GET',$ruta);
+        exigir($ok->get_status()===200 && $after->get_status()===200 && $after->get_data()['state']==='publish' && $ok->get_data()['revision']===$after->get_data()['revision'],'Confirmación por segunda lectura');
+        exigir(get_post_meta($id,'mv_expires_at',true)===(string)$fin && get_post($id)->post_content===$texto,'Vigencia y formato intactos');
+        exigir(cliente_uma($canal,'POST',$ruta,$datos)->get_status()===409,'Sin doble aprobación');
+    }
+    echo 'Confirmación, formato y vigencia · '.($GLOBALS['n']-$ini)." comprobaciones superadas\n";
+}
 function casos_de_estado(){
     $inicio=$GLOBALS['n'];
     wp_set_current_user(31);
@@ -299,6 +346,7 @@ if($phase==='preparar'){
     add_filter('wp_insert_post_data',$cambio,90,2);
     exigir(editar($id)->get_status()===412 && get_post_status($id)==='draft','Sin falso positivo');
     remove_filter('wp_insert_post_data',$cambio,90);
+    comprobar_decision_lectura();
     casos_de_estado();
     exigir(get_post_status($ids['normal'])==='pending','Entrada ordinaria sin cambios');
     for($i=0;$i<22;$i++)anuncio_qa('post');

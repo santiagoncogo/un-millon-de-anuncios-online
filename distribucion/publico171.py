@@ -27,7 +27,7 @@ class NoRedirect(HTTPRedirectHandler):
 
 def get(path):
     req = Request('https://' + HOST + path, headers={
-        'Accept': '*/*', 'User-Agent': 'UMA-Compatibility/174', 'Cache-Control': 'no-cache'})
+        'Accept': '*/*', 'User-Agent': 'UMA-Compatibility/175', 'Cache-Control': 'no-cache'})
     try:
         response = build_opener(NoRedirect()).open(req, timeout=12)
     except HTTPError as error:
@@ -104,8 +104,8 @@ def installers(data):
     return links
 
 
-def run(fetch=get, *, build=174):
-    release = {171:'171rc2', 172:'172rc1', 173:'173rc1', 174:'174rc1'}[build]
+def run(fetch=get, *, build=175):
+    release = {171:'171rc2', 172:'172rc1', 173:'173rc1', 174:'174rc1', 175:'175rc1'}[build]
     failures = 0
 
     def check(label, ok, detail=''):
@@ -208,5 +208,5 @@ def run(fetch=get, *, build=174):
 
 if __name__ == '__main__':
     args = argparse.ArgumentParser(description=__doc__)
-    args.add_argument('--build', choices=(171, 172, 173, 174), type=int, default=174)
+    args.add_argument('--build', choices=(171, 172, 173, 174, 175), type=int, default=175)
     raise SystemExit(run(build=args.parse_args().build))

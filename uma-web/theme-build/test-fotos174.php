@@ -105,6 +105,17 @@ check174(response174($item,'/uma/v1/listings/1','POST')->data['data']===$item,'N
 check174(response174($item,'/uma/v1/listings/1','GET',403)->data['data']===$item,'No cambiar respuestas de error');
 check174(response174($item,'/uma-flutter/v1/moderation')->data['data']===$item,'Cola privada independiente');
 check174(response174($item,'/uma/v1/listings/1','HEAD')->data['data']['images']===images174($item),'Cabeceras y GET coherentes');
+$copy=$item+['image'=>'exterior','gallery'=>['externa'],'thumbnail_url'=>'externa','photos'=>['externa']];
+$trimmed=response174($copy)->data['data'];
+check174(!array_intersect(['image','gallery','thumbnail_url','photos'],array_keys($trimmed)),'Sin portadas alternativas no revisadas');
+unset($options[POLICY],$meta[1][RECORD]);
+foreach(['mv_suspended','mv_archived','mv_expired','mv_requires_payment','mv_paid_request_pending'] as $key){
+    $meta[1][$key]='1';check174(images174($item)===[],'Bloqueo en modo heredado '.$key);unset($meta[1][$key]);
+}
+foreach([['visible'=>false],['approval'=>false,'review_status'=>'pending'],['mv_suspended'=>true]] as $flags)
+    check174(images174($item+$flags)===[],'Respetar visibilidad del anuncio');
+$copy=$item+['image_approval_required'=>true,'featured_image'=>'foto'];
+check174(images174($copy)===[]&&!isset(response174($copy)->data['data']['featured_image']),'Política estricta del servicio anterior');
 $meta[1][RECORD]='malformed';
 check174(images174($item)===[],'No confiar en metadatos dañados');
 echo "Fotos del carrusel · $n pruebas correctas\n";

@@ -65,6 +65,54 @@ func TestOneTimeLink(t *testing.T) {
 		t.Fatal("termination")
 	}
 }
+
+func TestStartupDeadline(t *testing.T) {
+	s := fixture()
+	ticket := s.ticket
+	if due, err := s.expireIfDue(time.Now()); due || err != nil || s.ticket != ticket {
+		t.Fatal("premature launch timeout")
+	}
+	if due, err := s.expireIfDue(s.deadline.Add(time.Second)); !due || err != errBrowserTimeout {
+		t.Fatal("missing launch timeout")
+	}
+	if s.ticket != "" || localCall(s, "POST", "/_open", ticket, nil).Code != 404 {
+		t.Fatal("expired ticket accepted")
+	}
+	active := fixture()
+	key := localCall(active, "POST", "/_open", active.ticket, nil).Body.String()
+	if due, err := active.expireIfDue(active.deadline.Add(time.Second)); !due || err != nil {
+		t.Fatal("idle session triggered a retry")
+	}
+	if active.key != "" || localCall(active, "POST", "/_ping", key, nil).Code != 404 {
+		t.Fatal("expired session accepted")
+	}
+}
+
+func TestBrowserRetry(t *testing.T) {
+	var previous string
+	for i := 0; i < 2; i++ {
+		var host string
+		err := runLocal(fixture().files, func(raw string) error {
+			u, err := url.Parse(raw)
+			if err != nil {
+				return err
+			}
+			if u.Fragment == previous || len(u.Fragment) != 43 {
+				t.Fatal("launch ticket reused")
+			}
+			previous, host = u.Fragment, u.Host
+			return io.ErrClosedPipe
+		})
+		if err != io.ErrClosedPipe {
+			t.Fatal("missing browser error", err)
+		}
+		if c, err := net.DialTimeout("tcp", host, time.Second); err == nil {
+			c.Close()
+			t.Fatal("listener still available after a failed launch")
+		}
+	}
+}
+
 func TestLoopbackGuards(t *testing.T) {
 	s := fixture()
 	for i, mutate := range []func(*http.Request){

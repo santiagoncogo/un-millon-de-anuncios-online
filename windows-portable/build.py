@@ -11,7 +11,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 PROJECT = ROOT.parent
-VERSION, CODE = "2.0.31", "174"
+VERSION, CODE = "2.0.32", "175"
 FILENAME = f"UMA-{VERSION}-Setup-x64.exe"
 
 

@@ -30,7 +30,7 @@ func TestLocal(t *testing.T) {
 	}
 }
 func TestExternal(t *testing.T) {
-	for _, raw := range []string{"https://unmillondeanuncios.online/descargas/?app=uma&platform=windows", "https://github.com/santiagoncogo/un-millon-de-anuncios-online/releases/download/v2.0.31/UMA-2.0.31-Setup-x64.exe", "mailto:info@unmillondeanuncios.online", "tel:+240123456789"} {
+	for _, raw := range []string{"https://unmillondeanuncios.online/descargas/?app=uma&platform=windows", "https://github.com/santiagoncogo/un-millon-de-anuncios-online/releases/download/v2.0.32/UMA-2.0.32-Setup-x64.exe", "mailto:info@unmillondeanuncios.online", "tel:+240123456789"} {
 		if !externalLink(raw) {
 			t.Fatal(raw)
 		}
@@ -43,10 +43,10 @@ func TestExternal(t *testing.T) {
 }
 
 func TestTrustedAsynchronousLink(t *testing.T) {
-	if !trustedAsyncLink("https://unmillondeanuncios.online/wp-admin/admin-post.php?action=uma_windows_authorize&user_code=abc-def") || !trustedAsyncLink("https://unmillondeanuncios.online/descargas/?platform=windows") || !trustedAsyncLink("https://github.com/santiagoncogo/un-millon-de-anuncios-online/releases/download/v2.0.31/UMA-2.0.31-Setup-x64.exe") {
+	if !trustedAsyncLink("https://unmillondeanuncios.online/wp-admin/admin-post.php?action=uma_windows_authorize&user_code=abc-def") || !trustedAsyncLink("https://unmillondeanuncios.online/descargas/?platform=windows") || !trustedAsyncLink("https://github.com/santiagoncogo/un-millon-de-anuncios-online/releases/download/v2.0.32/UMA-2.0.32-Setup-x64.exe") {
 		t.Fatal("allowed handoff unavailable")
 	}
-	for _, raw := range []string{"https://other.example/descargas/", "https://unmillondeanuncios.online/wp-admin/admin-post.php?action=trash", "https://github.com/elsewhere/releases/download/v2.0.31/UMA-2.0.31-Setup-x64.exe"} {
+	for _, raw := range []string{"https://other.example/descargas/", "https://unmillondeanuncios.online/wp-admin/admin-post.php?action=trash", "https://github.com/elsewhere/releases/download/v2.0.32/UMA-2.0.32-Setup-x64.exe"} {
 		if trustedAsyncLink(raw) {
 			t.Fatal(raw)
 		}

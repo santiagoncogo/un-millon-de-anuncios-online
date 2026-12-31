@@ -9,11 +9,13 @@
     cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer'
   });
   let endSession = () => {};
-  const closed = () => {
+  const closed = (startupFailed = false) => {
     endSession();
     document.body.replaceChildren();
     const message = document.createElement('p');
-    message.textContent = 'Esta sesión temporal de UMA ha terminado. Cierra la pestaña y abre UMA desde el menú Inicio.';
+    message.setAttribute('role', 'alert');
+    message.textContent = (startupFailed ? 'No se pudo completar el inicio de UMA. ' : '') +
+      'Esta sesión temporal de UMA ha terminado. Cierra la pestaña y abre UMA desde el menú Inicio.';
     message.style.cssText = 'max-width:34em;margin:12vh auto;padding:2em;font:18px/1.6 system-ui;color:#102e4c';
     document.body.append(message);
   };
@@ -23,13 +25,38 @@
     if (!opened.ok) throw new Error();
     const key = await opened.text();
     if (!/^[a-zA-Z0-9_-]{43}$/.test(key)) throw new Error();
-    let active = true, heartbeat;
+    let active = true, heartbeat, startupTimer;
+    const loading = document.createElement('div');
+    loading.setAttribute('role', 'status');
+    loading.textContent = 'Iniciando UMA…';
+    loading.style.cssText = 'position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;font:600 18px system-ui;color:#075936';
+    document.body.append(loading);
+    const scriptFailed = event => {
+      const tag = event.target;
+      if (active && tag instanceof HTMLScriptElement &&
+          /\/(flutter_bootstrap|main\.dart|canvaskit)\.js$/.test(tag.src.split(/[?#]/)[0])) {
+        closed(true);
+      }
+    };
+    // A successful bootstrap download does not guarantee a working engine.
+    // Stop watching after Flutter paints, so later network errors and normal
+    // user activity can never trigger this startup timeout.
+    const finishStartup = () => {
+      clearTimeout(startupTimer);
+      removeEventListener('error', scriptFailed, true);
+      removeEventListener('flutter-first-frame', finishStartup);
+      loading.remove();
+    };
     endSession = () => {
       if (!active) return;
       active = false;
+      finishStartup();
       clearInterval(heartbeat);
       send('/_end', {...init(key), keepalive:true}).catch(() => {});
     };
+    addEventListener('error', scriptFailed, true);
+    addEventListener('flutter-first-frame', finishStartup);
+    startupTimer = setTimeout(() => { if (active) closed(true); }, 120000);
     // Keep preferences in this tab. The desktop fallback must not leave
     // localStorage credentials at an ephemeral loopback origin.
     Object.defineProperty(window, 'localStorage', {value: window.sessionStorage});
@@ -59,7 +86,6 @@
     addEventListener('pageshow', event => { if (event.persisted && !active) closed(); });
     const boot = document.createElement('script');
     boot.src = 'flutter_bootstrap.js';
-    boot.onerror = closed;
     document.body.append(boot);
-  } catch (_) { closed(); }
+  } catch (_) { closed(true); }
 })();

@@ -24,9 +24,11 @@ import (
 // This fallback is confined to an ephemeral IPv4 loopback port. The one-use
 // fragment is exchanged for a second key kept only in a JS closure. Neither
 // credential goes to WordPress, cookies, storage, logs, or a query string.
-const desktopPath = "/uma-desktop-174/"
+const desktopPath = "/uma-desktop-175/"
 const umaHost = "unmillondeanuncios.online"
 const sessionHeader = "X-UMA-Session"
+
+var errBrowserTimeout = errors.New("El navegador no abrió la sesión de UMA en 90 segundos.")
 
 //go:embed browser.js
 var bridge []byte
@@ -66,6 +68,23 @@ func (s *localApp) expired() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return time.Now().After(s.deadline)
+}
+
+// Invalidate the credentials before closing the listener. Distinguish a
+// launch that never reached the tab from the expiry of an existing session.
+func (s *localApp) expireIfDue(now time.Time) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !now.After(s.deadline) {
+		return false, nil
+	}
+	unopened := s.ticket != ""
+	s.ticket, s.key = "", ""
+	s.deadline = time.Time{}
+	if unopened {
+		return true, errBrowserTimeout
+	}
+	return true, nil
 }
 
 func (s *localApp) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -299,6 +318,7 @@ func runLocal(files fs.FS, start func(string) error) error {
 	ticker := time.NewTicker(3 * time.Second)
 	defer ticker.Stop()
 	for {
+		var outcome error
 		select {
 		case err := <-result:
 			if errors.Is(err, http.ErrServerClosed) {
@@ -306,14 +326,16 @@ func runLocal(files fs.FS, start func(string) error) error {
 			}
 			return err
 		case <-ticker.C:
-			if !app.expired() {
+			due, reason := app.expireIfDue(time.Now())
+			if !due {
 				continue
 			}
+			outcome = reason
 		case <-app.stop:
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 		_ = srv.Shutdown(ctx)
 		cancel()
-		return nil
+		return outcome
 	}
 }

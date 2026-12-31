@@ -14,6 +14,7 @@ function get_transient($key){return ['schema'=>1,'releases'=>[]];}
 function esc_html($s){return htmlspecialchars($s,ENT_QUOTES,'UTF-8');}
 function esc_url($s){return esc_html($s);}
 function esc_attr($s){return esc_html($s);}
+function admin_url($path){return 'https://uma.invalid/wp-admin/'.$path;}
 function home_url($path){return 'https://uma.invalid'.$path;}
 function add_query_arg($params,$url){return $url.'?'.http_build_query($params);}
 function current_user_can($role){return $role==='manage_options';}
@@ -22,6 +23,9 @@ check173(!function_exists('UMA\Centro168\catalog'));
 if($argv[2]==='existing'){
     require $argv[1].'/centro168.php';
     run173('after_setup_theme');
+    check173(function_exists('UMA\Permisos175\routes'));
+    check173(defined('UMA175_PHOTO_TOOLS')&&isset($actions['admin_post_uma174_photo']));
+    check173(str_contains(UMA\Fotos174\link(),'tools.php?page=uma175-fotos'));
     check173(!defined('UMA173_CENTRO_ASSETS')&&!function_exists('UMA\Descargas171\intercept'));
     ob_start();run173('admin_notices');$notice=ob_get_clean();
     check173(str_contains($notice,'evitar conflictos'));

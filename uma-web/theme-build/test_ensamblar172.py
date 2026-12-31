@@ -22,11 +22,11 @@ class TestAssembly(unittest.TestCase):
             'assets/NOTICES': b'demo',
             'canvaskit/canvaskit.js': b'demo',
             'canvaskit/canvaskit.wasm': b'\0asm',
-            'main.dart.js': b'// UMA 2.0.31 fixture',
+            'main.dart.js': b'// UMA 2.0.32 fixture',
             'index.html': b'<base href="/wp-content/themes/uma-flutter-2027-theme/app/">',
             'version.json': json.dumps({
                 'app_name': 'uma_native', 'package_name': 'uma_native',
-                'version': '2.0.31', 'build_number': '174',
+                'version': '2.0.32', 'build_number': '175',
             }).encode(),
         })
 
@@ -39,7 +39,7 @@ class TestAssembly(unittest.TestCase):
     def test_plugin(self):
         plugin.build(self.artifact)
         with ZipFile(self.artifact) as z:
-            self.assertEqual(len(z.namelist()), 8)
+            self.assertEqual(len(z.namelist()), 9)
             z.extractall(self.tmp.name)
         for mode in ('existing', 'standalone'):
             result = subprocess.check_output(['php', str(plugin.PLUGIN/'probar.php'),
@@ -52,33 +52,33 @@ class TestAssembly(unittest.TestCase):
         with self.assertRaises(ValueError):
             plugin.build(self.artifact)
 
-    def test_web_build_matches_174(self):
+    def test_web_build_matches_175(self):
         self.assertEqual(self.load(), self.web)
 
     def test_wrong_platform(self):
-        self.web['index.html'] = b'<base href="/uma-desktop-174/">'
+        self.web['index.html'] = b'<base href="/uma-desktop-175/">'
         with self.assertRaisesRegex(ValueError, 'WordPress'):
             self.load()
 
     def test_stale(self):
-        self.web['version.json'] = self.web['version.json'].replace(b'174', b'173')
-        with self.assertRaisesRegex(ValueError, 'compilación 174'):
+        self.web['version.json'] = self.web['version.json'].replace(b'175', b'174')
+        with self.assertRaisesRegex(ValueError, 'compilación 175'):
             self.load()
 
     def test_cache_bootstrap_and_integrity(self):
         files = {'app/' + path: data for path, data in self.web.items()}
-        files['app/index.html'] = b'<head><script src="flutter_bootstrap.js?v=174rc1"></script></head>'
+        files['app/index.html'] = b'<head><script src="flutter_bootstrap.js?v=175rc1"></script></head>'
         files['app/.htaccess'] = b'flutter_bootstrap main'
         files['app/manifest.json'] = b'{"icons":[{"src":"logo.png"}]}'
         files['app/logo.png'] = b'image'
         result = package.preparar_actualizacion(files)
         self.assertEqual(result['app/index.html'].count(b'integrity="sha256-'), 2)
-        self.assertIn(b'actualizar.js?v=174rc1', result['app/index.html'])
+        self.assertIn(b'actualizar.js?v=175rc1', result['app/index.html'])
         self.assertLess(result['app/index.html'].index(b'uma-start-guard'),
                         result['app/index.html'].index(b'flutter_bootstrap.js?v='))
         manifest = json.loads(result['app/uma-recursos.json'])
-        self.assertEqual(manifest['cache'], '174rc1')
-        self.assertEqual(manifest['build'], '174')
+        self.assertEqual(manifest['cache'], '175rc1')
+        self.assertEqual(manifest['build'], '175')
         self.assertEqual(len(manifest['files']), 9)
         for path, info in manifest['files'].items():
             data = result['app/' + path]

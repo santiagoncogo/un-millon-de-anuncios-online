@@ -20,6 +20,7 @@ INPUTS = {
     "centro168.php": THEME / "centro168.php",
     "descargas171.php": THEME / "descargas171.php",
     "fotos174.php": THEME / "fotos174.php",
+    "permisos175.php": THEME / "permisos175.php",
     "firmantes.json": THEME / "firmantes.json",
     "assets/logo.webp": ROOT / "uma-native/assets/logo.webp",
     "assets/icon.png": ROOT / "uma-native/tools/brand/icon-192.png",

@@ -12,12 +12,11 @@ function param($name) {
 }
 function authorized($legacy=false) {
     if(!is_ssl() || !class_exists('UMA_Studio_Downloads131'))return false;
-    $user=$legacy ? \UMA_Studio_Downloads131::reader() : wp_get_current_user();
-    if(!$user || empty($user->ID) || !\UMA_Studio_Downloads131::staff($user))return false;
-    if(is_callable(['UMA171_Distribution','canDownload'])){
-        return \UMA171_Distribution::canDownload($user) ? $user : false;
-    }
-    return $user;
+    if(!function_exists('UMA\Permisos175\studio'))return false;
+    try{
+        $user=$legacy ? \UMA_Studio_Downloads131::reader() : wp_get_current_user();
+        return \UMA\Permisos175\studio($user)?$user:false;
+    }catch(\Throwable $error){return false;}
 }
 /** Only the platform and locale are navigation choices. Entries come from the distribution module. */
 function direct_row($r,$app,$platform,$pins){

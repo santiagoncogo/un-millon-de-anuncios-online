@@ -80,14 +80,14 @@ function crosscheck($r,$release) {
 }
 function read_json($url,$limit) {
     $response=wp_safe_remote_get($url,['timeout'=>4,'redirection'=>0,'sslverify'=>true,
-        'headers'=>['Accept'=>'application/json','User-Agent'=>'UMA-Centro/174'],
+        'headers'=>['Accept'=>'application/json','User-Agent'=>'UMA-Centro/175'],
         'limit_response_size'=>$limit+1,'cookies'=>[]]);
     if (is_wp_error($response) || wp_remote_retrieve_response_code($response)!==200) return null;
     $body=wp_remote_retrieve_body($response);
     return strlen($body)<=$limit?json_decode($body,true,18):null;
 }
 function cache_key($pins) {
-    return 'uma174_dl_'.substr(hash('sha256',BRANCH.json_encode($pins)),0,22);
+    return 'uma175_dl_'.substr(hash('sha256',BRANCH.json_encode($pins)),0,22);
 }
 function catalog($pins) {
     if (!trusted($pins)) return null;
@@ -135,7 +135,12 @@ function visible_versions($rows){
     // Reconcile only public direct installers, using the same pins and tie rules as Descargas.
     $issues=[];$hold=holds();$result=[];
     $selected=\UMA\Descargas171\select_files($rows,'uma',$issues);
+    $team=null;
     foreach($rows as $r){
+        if(is_array($r)&&(($r['app']??null)==='studio'||($r['package']??null)==='online.uma.studio'||($r['availability']??null)==='private')){
+            $team??=(bool)\UMA\Descargas171\authorized();
+            if(!$team)continue;
+        }
         if(!is_array($r)||($r['app']??null)!=='uma'||($r['channel']??null)!=='direct'){
             $result[]=$r;
             continue;
@@ -147,7 +152,7 @@ function visible_versions($rows){
     }
     return $result;
 }
-// Keep the versions route in step without touching Play, editorial news or Studio.
+// Filter before REST projections can remove the channel or access fields.
 function filter_versions($response,$server,$request){
     if(!($response instanceof \WP_REST_Response)||$response->get_status()!==200||
        rtrim((string)$request->get_route(),'/')!=='/uma-centro/v1/versiones')return $response;
@@ -159,7 +164,7 @@ function filter_versions($response,$server,$request){
     }
     return $response;
 }
-add_filter('rest_post_dispatch',__NAMESPACE__.'\\filter_versions',98,3);
+add_filter('rest_post_dispatch',__NAMESPACE__.'\\filter_versions',1,3);
 
 // Only explicit manager commands write this bounded journal. It is never a source of offers.
 const AUDIT_OPTION='uma173_distribution_checks';
@@ -419,6 +424,9 @@ function admin_page(){
     if(function_exists('UMA\Fotos174\link')){
         echo '<h2>Fotos del carrusel</h2><p>'.(\UMA\Fotos174\strict_mode()?'Aprobación individual activa':'Visibilidad heredada del anuncio publicado').'</p>';
         echo '<p><a class="button button-primary" href="'.esc_url(\UMA\Fotos174\link()).'">Revisar fotos</a></p>';
+    }
+    if(function_exists('UMA\Permisos175\link')){
+        echo '<h2>Moderación de anuncios</h2><p><a class="button" href="'.esc_url(\UMA\Permisos175\link()).'">Revisar anuncios y permisos</a></p>';
     }
     distribution_panel();
     echo '<h2>Estado de los servicios</h2><ul style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px">';

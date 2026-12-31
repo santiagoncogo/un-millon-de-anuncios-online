@@ -20,7 +20,7 @@ import (
 //go:embed web.zip
 var site []byte
 
-const title = "UMA 2027 · Un Millón de Anuncios · 2.0.31 (pruebas)"
+const title = "UMA 2027 · Un Millón de Anuncios · 2.0.32 (pruebas)"
 const className = "UMA2027DesktopLab"
 
 var (
@@ -54,7 +54,11 @@ func box(text string, flags uintptr) uintptr {
 	return r
 }
 func abort(err error) {
-	box("No se pudo abrir la aplicación.\n\n"+err.Error(), 0x10)
+	message := "No se pudo abrir la aplicación."
+	if hwnd != 0 {
+		message = "Falló la ventana integrada. Puedes volver a abrir UMA desde Inicio → UMA 2027 (navegador)."
+	}
+	box(message+"\n\n"+err.Error(), 0x10)
 	os.Exit(1)
 }
 func proc(h, id, w, l uintptr) uintptr {
@@ -163,7 +167,11 @@ func main() {
 	}
 	shift, _, _ := user.NewProc("GetAsyncKeyState").Call(0x10)
 	forceBrowser := len(os.Args) == 2 && os.Args[1] == "--browser" || shift&0x8000 != 0
-	version, err := webviewloader.GetAvailableCoreWebView2BrowserVersionString("")
+	// The recovery path must also work on machines with a broken loader.
+	var version string
+	if !forceBrowser {
+		version, err = webviewloader.GetAvailableCoreWebView2BrowserVersionString("")
+	}
 	if forceBrowser || err != nil || version == "" {
 		if !forceBrowser {
 			switch box("No se encontró Microsoft Edge WebView2.\n\nSí · Abrir UMA en una pestaña temporal del navegador. Las preferencias de esta sesión no se conservan al cerrarla.\nNo · Consultar la página de Microsoft para instalar WebView2.\nCancelar · Salir.", 0x23) {
@@ -175,10 +183,23 @@ func main() {
 				return
 			}
 		}
-		if runLocal(bundle, func(link string) error { return windows.ShellExecute(0, wide("open"), wide(link), nil, nil, 1) }) != nil {
-			box("No se pudo iniciar la sesión local. Comprueba el navegador predeterminado de Windows y vuelve a abrir UMA.", 0x10)
+		for {
+			err := runLocal(bundle, func(link string) error {
+				return windows.ShellExecute(0, wide("open"), wide(link), nil, nil, 1)
+			})
+			if err == nil {
+				return
+			}
+			message := "No se pudo iniciar la sesión local."
+			if err == errBrowserTimeout {
+				message = errBrowserTimeout.Error()
+			}
+			// The previous listener is closed. Retry with a fresh one-use link
+			// only on an explicit user action. Never show a URI in an error.
+			if box(message+"\n\nComprueba el navegador predeterminado de Windows. Pulsa Reintentar para abrir una sesión nueva.", 0x135) != 4 {
+				return
+			}
 		}
-		return
 	}
 	local, err := os.UserCacheDir()
 	if err != nil {

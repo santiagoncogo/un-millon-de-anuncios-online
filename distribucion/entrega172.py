@@ -7,7 +7,7 @@ import re
 from urllib.parse import urlsplit
 
 
-RELEASES = {172: '2.0.29', 173: '2.0.30', 174: '2.0.31'}
+RELEASES = {172: '2.0.29', 173: '2.0.30', 174: '2.0.31', 175: '2.0.32'}
 
 
 def direct_files(directory, code=172):
@@ -123,7 +123,7 @@ def serve(address, allowed):
 if __name__ == '__main__':
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('root',type=Path)
-    cli.add_argument('--build',type=int,choices=RELEASES,default=174)
+    cli.add_argument('--build',type=int,choices=RELEASES,default=175)
     cli.add_argument('--bind',default='127.0.0.1')
     cli.add_argument('--port',type=int,default=3000)
     options = cli.parse_args()

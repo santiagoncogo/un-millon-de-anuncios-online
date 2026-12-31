@@ -103,13 +103,21 @@ function permitted($image){
 function filter_item($item,$required,$route_id=0){
     if(!is_array($item))return $item;
     $id=positive($item['id']??null);
-    if($required)$item['image_approval_required']=true;
     $required=$required||(array_key_exists('image_approval_required',$item)&&$item['image_approval_required']!==false);
+    if($required)$item['image_approval_required']=true;
+    $review=$id?decisions($id):null;
+    if($required||$review!==[]){
+        // Legacy scalar covers cannot prove attachment identity or a valid decision.
+        foreach(['thumbnail','thumbnail_url','image','image_url','featured_image','featured_image_url',
+                 'cover','cover_url','gallery','gallery_urls','photos','photo_url'] as $cover)unset($item[$cover]);
+    }
     if(!array_key_exists('images',$item))return $item;
     $images=$item['images'];$item['images']=[];
     if(!$id||($route_id&&$route_id!==$id)||!is_array($images)||($item['status']??'')!=='publish')return $item;
-    $review=decisions($id);
-    if($review===null||($required&&!$review)||($review&&!public_listing($id)))return $item;
+    if($review===null||($required&&!$review)||!public_listing($id))return $item;
+    $visibility=$item;
+    unset($visibility['state']); // Address data may use this key for the geographical region.
+    if(!permitted($visibility))return $item;
     // Resized versions of a rejected image cannot be reintroduced by omitting its ID.
     $blocked=[];$denied=[];
     foreach($images as $image){
@@ -157,14 +165,12 @@ function filter_response($response,$server,$request){
             if($id)$ids[]=$id;
         }
         if($ids)update_meta_cache('post',$ids);
-        // Prime only reviewed galleries. A legacy feed requires one metadata batch and
-        // no per-photo lookups. Reviewed feeds avoid loading posts and metadata in a loop.
+        // Check the current post even in legacy mode. Prime individual media only for reviewed galleries.
         if(function_exists('_prime_post_caches')){
-            $prime=[];
+            $prime=$ids;
             foreach(array_unique($ids) as $id){
                 $review=decisions($id);
                 if(!$review)continue;
-                $prime[]=$id;
                 foreach($review as $key=>$entry){
                     if(($entry['state']??null)==='approved'&&positive($key))$prime[]=(int)$key;
                 }
@@ -236,9 +242,9 @@ function save(){
         }
     }
     changed();
-    $args=['page'=>'uma-centro','fotos'=>'1','guardado'=>'1'];
+    $args=page_args()+['guardado'=>'1'];
     foreach(['anuncio','pagina'] as $key)if($n=positive($_POST[$key]??null))$args[$key]=$n;
-    wp_safe_redirect(add_query_arg($args,admin_url('themes.php')),303);
+    wp_safe_redirect(add_query_arg($args,panel_url()),303);
     exit;
 }
 add_action('admin_post_uma174_photo',__NAMESPACE__.'\\save');
@@ -252,15 +258,17 @@ function form($action,$listing,$page){
     if($listing)hidden('anuncio',$listing);
     hidden('pagina',$page);
 }
+function panel_url(){return admin_url(defined('UMA175_PHOTO_TOOLS')?'tools.php':'themes.php');}
+function page_args(){return defined('UMA175_PHOTO_TOOLS')?['page'=>'uma175-fotos']:['page'=>'uma-centro','fotos'=>'1'];}
 function link($page=1){
-    return add_query_arg(['page'=>'uma-centro','fotos'=>'1','pagina'=>$page],admin_url('themes.php'));
+    return add_query_arg(page_args()+['pagina'=>$page],panel_url());
 }
 function page(){
     if(!current_user_can('manage_options'))return;
     $query=positive($_GET['anuncio']??null);
     $page=max(1,min(100000,positive($_GET['pagina']??null)));
     $required=strict_mode();
-    echo '<div class="wrap"><a href="'.esc_url(admin_url('themes.php?page=uma-centro')).'">← Centro UMA</a><h1>Fotos del carrusel</h1>';
+    echo '<div class="wrap"><a href="'.esc_url(defined('UMA175_PHOTO_TOOLS')?admin_url('tools.php'):admin_url('themes.php?page=uma-centro')).'">← Volver</a><h1>Fotos del carrusel</h1>';
     if(($_GET['guardado']??null)==='1')echo '<div class="notice notice-success"><p>Cambios guardados. Los clientes los recibirán al sincronizar los anuncios.</p></div>';
     echo '<p>Las decisiones afectan a las fotos de cada anuncio en el catálogo y la ficha de UMA. Se conservan los archivos originales. Los enlaces directos ya compartidos pueden seguir funcionando.</p>';
     echo '<div class="card" style="max-width:760px"><h2>'.($required?'Aprobación individual activa':'Visibilidad heredada del anuncio publicado').'</h2>';
@@ -270,8 +278,8 @@ function page(){
         'Entiendo que recuperar la visibilidad heredada puede mostrar fotos sin decisión individual.':
         'Ya he revisado la galería. Entiendo que exigir aprobación individual puede ocultar todas las fotos, incluidas las nuevas, hasta aprobarlas.').'</label></p>';
     echo '<button type="submit" name="decision" value="'.($required?'inherit':'strict').'" class="button">'.($required?'Recuperar visibilidad heredada':'Exigir aprobación individual').'</button></form></div>';
-    echo '<form method="get" action="'.esc_url(admin_url('themes.php')).'" style="margin:18px 0">';
-    hidden('page','uma-centro');hidden('fotos',1);
+    echo '<form method="get" action="'.esc_url(panel_url()).'" style="margin:18px 0">';
+    foreach(page_args() as $name=>$value)hidden($name,$value);
     echo '<label>Número de anuncio <input name="anuncio" type="number" min="1" value="'.($query?:'').'"></label> <button class="button">Buscar</button> <a href="'.esc_url(link()).'">Ver todos</a></form>';
     $args=['post_type'=>['post','mv_listing'],'post_status'=>'publish','has_password'=>false,
         'posts_per_page'=>10,'paged'=>$page,'orderby'=>['date'=>'DESC','ID'=>'DESC'],'ignore_sticky_posts'=>true];

@@ -1,7 +1,7 @@
-"""Ensambla el tema preparado localmente con la compilación web UMA 2.0.26 (169).
+"""Ensambla el tema preparado localmente con la compilación web UMA 2.0.27 (170).
 
 Ejecutar con Python 3.10 o superior. Consultar --help para los argumentos.
-El directorio fuente contiene el tema hijo, sus módulos revisados para RC4 y la
+El directorio fuente contiene el tema hijo, sus módulos revisados para la primera fase de comercio y la
 carpeta app de RC2. El ZIP de GitHub Actions debe contener version.json en la raíz.
 No se descarga ni se ejecuta código del artefacto. El origen queda intacto.
 """
@@ -18,10 +18,10 @@ import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 TEMA = "uma-flutter-2027-theme"
-CACHE = "169rc4"
-VERSION = "2.0.26"
-CODIGO = "169"
-VERSION_TEMA = "2.0.22.5-rc4"
+CACHE = "170rc1"
+VERSION = "2.0.27"
+CODIGO = "170"
+VERSION_TEMA = "2.0.22.6-rc1"
 LIMITE = 128 * 1024 * 1024
 FIJOS = {".htaccess", "manifest.json", "favicon.png", "flutter_service_worker.js",
          "assets/fonts/Roboto_400Regular.ttf", "assets/fonts/Roboto_700Bold.ttf",
@@ -82,7 +82,7 @@ def leer_web(ruta, huella):
     version = json.loads(web["version.json"])
     exigir(version.get("app_name") == version.get("package_name") == "uma_native"
            and version.get("version") == VERSION and str(version.get("build_number")) == CODIGO
-           and VERSION.encode() in web["main.dart.js"], "Se requiere UMA 2.0.26, compilación 169")
+           and VERSION.encode() in web["main.dart.js"], "Se requiere UMA 2.0.27, compilación 170")
     exigir(web["canvaskit/canvaskit.wasm"].startswith(b"\0asm"), "CanvasKit incompleto")
     return web
 
@@ -106,7 +106,7 @@ def cargar_tema(tema):
             exigir((raiz or modulo) and nombre != "wp-config.php", "Revisar contenido adicional del tema")
         archivos[nombre] = ruta.read_bytes()
     exigir({"app/" + p for p in fijos} <= archivos.keys(), "Falta la base web del tema")
-    exigir({"style.css", "functions.php", "avisos168.php", "centro168.php", "editorial169.php", "studio169.php", "firmantes.json",
+    exigir({"style.css", "functions.php", "avisos168.php", "centro168.php", "editorial169.php", "studio169.php", "almacen169.php", "comercio170.php", "firmantes.json",
             "inc/uma-push-167/uma-push-167.php", "inc/uma-push-167/transport.php",
             "inc/uma-push-167/browser/worker.js", "inc/uma-push-167/queue.php"} <= archivos.keys(),
            "Faltan módulos revisados del tema")

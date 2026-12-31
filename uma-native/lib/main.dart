@@ -39,6 +39,9 @@ part 'plans162.dart';
 part 'navigation162.dart';
 part 'welcome169.dart';
 part 'welcome169_copy.dart';
+part 'search170.dart';
+part 'compare170.dart';
+part 'comercio170.dart';
 
 const green=Color(0xff08703e), navy=Color(0xff102e4c), bg=Color(0xfff1f6f2);
 const mint=Color(0xffe4f3e8);
@@ -46,10 +49,10 @@ void main()=>runApp(UmaApp(store:UmaStore()));
 Color accent163(HybridHome home)=>switch(home.accent){'blue'=>_blue,'teal'=>const Color(0xff006465),_=>green};
 class UmaApp extends StatefulWidget{final UmaStore store;const UmaApp({super.key,required this.store});@override State<UmaApp> createState()=>_UmaAppState();}
 class _UmaAppState extends State<UmaApp> with WidgetsBindingObserver{
- @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);unawaited(widget.store.init());}
- @override void didChangeAppLifecycleState(AppLifecycleState s){widget.store.background=s==AppLifecycleState.paused||s==AppLifecycleState.hidden||s==AppLifecycleState.detached;if(s==AppLifecycleState.resumed&&widget.store.ready)unawaited(widget.store.refresh(force:true));}
+ @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);unawaited(widget.store.init());unawaited(comercio170.refresh());}
+ @override void didChangeAppLifecycleState(AppLifecycleState s){widget.store.background=s==AppLifecycleState.paused||s==AppLifecycleState.hidden||s==AppLifecycleState.detached;if(s==AppLifecycleState.resumed&&widget.store.ready){unawaited(widget.store.refresh(force:true));unawaited(comercio170.refresh());}}
  @override void dispose(){WidgetsBinding.instance.removeObserver(this);widget.store.dispose();super.dispose();}
- @override Widget build(BuildContext c)=>ListenableBuilder(listenable:widget.store,builder:(c,_)=>MaterialApp(builder:(context,child)=>UmaLocaleScope(lang:widget.store.lang,child:child!),initialRoute:'/',debugShowCheckedModeBanner:false,title:umaPageTitle163(),locale:Locale(widget.store.lang),supportedLocales:const [Locale('es'),Locale('fr'),Locale('en'),Locale('pt'),Locale('zh'),Locale('ar')],localizationsDelegates:GlobalMaterialLocalizations.delegates,theme:ThemeData(colorScheme:ColorScheme.fromSeed(seedColor:accent163(widget.store.home),primary:accent163(widget.store.home),surface:Colors.white),scaffoldBackgroundColor:bg,useMaterial3:true,filledButtonTheme:FilledButtonThemeData(style:FilledButton.styleFrom(minimumSize:const Size(48,48),backgroundColor:accent163(widget.store.home),foregroundColor:Colors.white,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(widget.store.home.radius.toDouble())))),inputDecorationTheme:const InputDecorationTheme(fillColor:Color(0xfff7faf8),contentPadding:EdgeInsets.symmetric(horizontal:15,vertical:15),border:OutlineInputBorder(borderRadius:BorderRadius.all(Radius.circular(14))),enabledBorder:OutlineInputBorder(borderSide:BorderSide(color:Color(0xffb5cbc2)),borderRadius:BorderRadius.all(Radius.circular(14))),filled:true)),darkTheme:ThemeData(colorScheme:ColorScheme.fromSeed(seedColor:accent163(widget.store.home),brightness:Brightness.dark),useMaterial3:true),themeMode:widget.store.dark?ThemeMode.dark:ThemeMode.light,home:Shell(store:widget.store)));
+ @override Widget build(BuildContext c)=>ListenableBuilder(listenable:Listenable.merge([widget.store,comercio170]),builder:(c,_)=>MaterialApp(builder:(context,child)=>UmaLocaleScope(lang:widget.store.lang,child:child!),initialRoute:'/',debugShowCheckedModeBanner:false,title:umaPageTitle163(),locale:Locale(widget.store.lang),supportedLocales:const [Locale('es'),Locale('fr'),Locale('en'),Locale('pt'),Locale('zh'),Locale('ar')],localizationsDelegates:GlobalMaterialLocalizations.delegates,theme:ThemeData(colorScheme:ColorScheme.fromSeed(seedColor:accent163(widget.store.home),primary:accent163(widget.store.home),surface:Colors.white),scaffoldBackgroundColor:bg,useMaterial3:true,filledButtonTheme:FilledButtonThemeData(style:FilledButton.styleFrom(minimumSize:const Size(48,48),backgroundColor:accent163(widget.store.home),foregroundColor:Colors.white,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(widget.store.home.radius.toDouble())))),inputDecorationTheme:const InputDecorationTheme(fillColor:Color(0xfff7faf8),contentPadding:EdgeInsets.symmetric(horizontal:15,vertical:15),border:OutlineInputBorder(borderRadius:BorderRadius.all(Radius.circular(14))),enabledBorder:OutlineInputBorder(borderSide:BorderSide(color:Color(0xffb5cbc2)),borderRadius:BorderRadius.all(Radius.circular(14))),filled:true)),darkTheme:ThemeData(colorScheme:ColorScheme.fromSeed(seedColor:accent163(widget.store.home),brightness:Brightness.dark),useMaterial3:true),themeMode:widget.store.dark?ThemeMode.dark:ThemeMode.light,home:Shell(store:widget.store)));
 }
 
 Future<void> openLink(BuildContext context, Uri uri) async {
@@ -357,6 +360,7 @@ class Categories extends StatelessWidget{
  final UmaStore s;final String filter,search;final void Function(String) onFilter;final void Function() onClear;final void Function(Listing) detail;
  const Categories({super.key,required this.s,required this.filter,required this.search,required this.onFilter,required this.onClear,required this.detail});
  @override Widget build(BuildContext c){
+  if(comercio170.search)return _Catalog170(this);
   final result=s.listings.where((x)=>x.matches(search,filter)).toList();
   final terms=classicCategoryTerms(s.catalog);
   final selected=filter.isEmpty?null:maybeFirst(s.categories.where((t)=>txt(t['value'])==filter));
@@ -559,7 +563,7 @@ class _DetailState extends State<Detail>{
      FavoriteTotal159(key: ValueKey((x.id, serial)), store: s, listing: x),
 
     ])),
-    gap(),Wrap(spacing:8,runSpacing:8,children:[if(!x.transportService)FilledButton.icon(onPressed:()=>s.favorite(x.id),icon:Icon(s.favorites.contains(x.id)?Icons.favorite:Icons.favorite_border),label:UmaLabel(favoriteAction159(s.favorites.contains(x.id)))),OutlinedButton.icon(onPressed:()=>share(c,x.url),icon:const Icon(Icons.share),label:const UmaLabel('Compartir')),OutlinedButton.icon(onPressed:()async{await Clipboard.setData(ClipboardData(text:x.url));if(c.mounted)ScaffoldMessenger.of(c).showSnackBar(const SnackBar(content:UmaLabel('Enlace copiado')));},icon:const Icon(Icons.copy),label:const UmaLabel('Copiar enlace'))]),
+    gap(),Wrap(spacing:8,runSpacing:8,children:[if(comercio170.compare)compareButton170(c,s,x),if(!x.transportService)FilledButton.icon(onPressed:()=>s.favorite(x.id),icon:Icon(s.favorites.contains(x.id)?Icons.favorite:Icons.favorite_border),label:UmaLabel(favoriteAction159(s.favorites.contains(x.id)))),OutlinedButton.icon(onPressed:()=>share(c,x.url),icon:const Icon(Icons.share),label:const UmaLabel('Compartir')),OutlinedButton.icon(onPressed:()async{await Clipboard.setData(ClipboardData(text:x.url));if(c.mounted)ScaffoldMessenger.of(c).showSnackBar(const SnackBar(content:UmaLabel('Enlace copiado')));},icon:const Icon(Icons.copy),label:const UmaLabel('Copiar enlace'))]),
     gap(),if(x.transportService)FilledButton.icon(onPressed:()=>Navigator.of(c).push(MaterialPageRoute(builder:(_)=>TransportRequestPage(s:widget.s,category:serviceRequestCategory(x),transportId:int.tryParse(x.id)??0,origin:clean(obj(x.raw['route'])['origin']),destination:clean(obj(x.raw['route'])['destination'])))),icon:const Icon(Icons.assignment_outlined),label:const UmaLabel('Solicitar este transporte')),
 
 
@@ -590,11 +594,35 @@ class _Gallery157State extends State<ListingGallery157>{
  final thumbs=ScrollController();
  int index=0;
  @override void dispose(){pager.dispose();thumbs.dispose();super.dispose();}
- void enlarge(String url){
-  showDialog<void>(context:context,builder:(c)=>Dialog.fullscreen(backgroundColor:Colors.black,child:SafeArea(child:Stack(fit:StackFit.expand,children:[
-   InteractiveViewer(maxScale:6,child:IgnorePointer(child:SharpPhoto(url:url))),
-   Align(alignment:AlignmentDirectional.topEnd,child:IconButton.filled(onPressed:()=>Navigator.pop(c),icon:const Icon(Icons.close)))
-  ]))));
+ Future<void> enlarge(String url)async{
+  final photos=widget.item.images.map(widget.item.imageUrl).toList();
+  final start=photos.indexOf(url);
+  if(start<0)return;
+  int current=start;
+  await showDialog<void>(context:context,builder:(c)=>StatefulBuilder(builder:(c,paint){
+   void go(int by){
+    final next=current+by;
+    if(next>=0&&next<photos.length)paint(()=>current=next);
+   }
+   final labels=MaterialLocalizations.of(c);
+   return Dialog.fullscreen(backgroundColor:Colors.black,child:SafeArea(child:CallbackShortcuts(
+    bindings:<ShortcutActivator,VoidCallback>{
+     const SingleActivator(LogicalKeyboardKey.arrowLeft):()=>go(-1),
+     const SingleActivator(LogicalKeyboardKey.arrowRight):()=>go(1),
+    },child:Focus(autofocus:true,child:Stack(fit:StackFit.expand,children:[
+     InteractiveViewer(key:ValueKey(current),maxScale:6,child:Semantics(
+      label:'${widget.item.title} · ${current+1} / ${photos.length}',image:true,child:IgnorePointer(child:SharpPhoto(url:photos[current])))),
+     Align(alignment:AlignmentDirectional.topEnd,child:IconButton.filled(tooltip:labels.closeButtonTooltip,onPressed:()=>Navigator.pop(c),icon:const Icon(Icons.close))),
+     if(photos.length>1)Align(alignment:Alignment.bottomCenter,child:Material(color:Colors.black87,borderRadius:BorderRadius.circular(24),child:Row(
+      mainAxisSize:MainAxisSize.min,children:[
+       IconButton(tooltip:labels.previousPageTooltip,disabledColor:Colors.white38,color:Colors.white,onPressed:current>0?()=>go(-1):null,icon:const Icon(Icons.chevron_left)),
+       Text('${current+1} / ${photos.length}',style:const TextStyle(color:Colors.white)),
+       IconButton(tooltip:labels.nextPageTooltip,disabledColor:Colors.white38,color:Colors.white,onPressed:current+1<photos.length?()=>go(1):null,icon:const Icon(Icons.chevron_right))
+     ]))),
+    ]))
+   )));
+  }));
+  if(mounted&&pager.hasClients&&current!=start)pager.jumpToPage(current);
  }
  @override Widget build(BuildContext c){
   final x=widget.item;

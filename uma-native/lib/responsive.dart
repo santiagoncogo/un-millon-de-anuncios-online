@@ -90,7 +90,7 @@ class AdaptiveHeader extends StatelessWidget{
  ... [IconButton(padding:EdgeInsets.zero,constraints:const BoxConstraints.tightFor(width:36,height:38),tooltip:umaLocalize(c,'Volver atrás'),color:Colors.white,icon:const Icon(Icons.arrow_back),onPressed:shell.goBack),
  IconButton(padding:EdgeInsets.zero,constraints:const BoxConstraints.tightFor(width:36,height:38),tooltip:umaLocalize(c,'Actualizar'),color:Colors.white,icon:const Icon(Icons.refresh),onPressed:s.loading?null:()=>s.refresh(force:true)),
  const SizedBox(width:3)],
- Expanded(child:Directionality(textDirection:lang,child:SizedBox(height:36,child:TextField(
+ Expanded(child:Directionality(textDirection:lang,child:SizedBox(height:36,child:comercio170.search?_SearchHeader170(shell):TextField(
  key:const ValueKey('uma-search'),controller:shell.ctrl,textInputAction:TextInputAction.search,style:const TextStyle(fontSize:14,color:navy),
  onSubmitted:(v)=>shell.query(v.trim()),decoration:InputDecoration(isDense:true,fillColor:Colors.white,filled:true,
  contentPadding:const EdgeInsets.symmetric(vertical:8,horizontal:10),prefixIcon:IconButton(tooltip:umaLocalize(c,'Buscar anuncios'),icon:const Icon(Icons.search,color:green,size:20),onPressed:(){FocusScope.of(c).unfocus();shell.query(shell.ctrl.text.trim());}),

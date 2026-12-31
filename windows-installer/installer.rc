@@ -1,8 +1,8 @@
 1 24 "installer.manifest"
 2 ICON "app_icon.ico"
 1 VERSIONINFO
- FILEVERSION 2,0,26,169
- PRODUCTVERSION 2,0,26,0
+ FILEVERSION 2,0,27,170
+ PRODUCTVERSION 2,0,27,0
  FILEFLAGSMASK 0x3FL
  FILEFLAGS 0x0L
  FILEOS 0x40004L
@@ -15,11 +15,11 @@ BEGIN
   BEGIN
    VALUE "CompanyName", "Un Millón de Anuncios\0"
    VALUE "FileDescription", "Instalador de Un Millón de Anuncios\0"
-   VALUE "FileVersion", "2.0.26.169\0"
+   VALUE "FileVersion", "2.0.27.170\0"
    VALUE "InternalName", "UMASetup\0"
-   VALUE "OriginalFilename", "UMA-2.0.26-Setup-x64.exe\0"
+   VALUE "OriginalFilename", "UMA-2.0.27-Setup-x64.exe\0"
    VALUE "ProductName", "Un Millón de Anuncios\0"
-   VALUE "ProductVersion", "2.0.26\0"
+   VALUE "ProductVersion", "2.0.27\0"
   END
  END
  BLOCK "VarFileInfo"

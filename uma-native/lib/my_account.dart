@@ -235,6 +235,7 @@ class _AccountBodyState extends State<_AccountBody>{
  Widget favorites()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
    heading('Anuncios favoritos'),gap(6),UmaLabel(member?a.favoriteStatus:'En este dispositivo · conecta la cuenta para sincronizar'),
    if(a.favoritePending>0)Text('${a.favoritePending} ${umaLocalize(context,"cambios pendientes")}'),gap(8),
+   if(comercio170.compare)compareButton170(context,s),
    ListingGrid(items:s.allListings.where((l)=>s.favorites.contains(l.id)).toList(),onTap:widget.page.detail,s:s),
  ]);
  Widget settings()=>panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[

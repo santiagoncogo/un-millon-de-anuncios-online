@@ -1,11 +1,11 @@
 name: Centro UMA · pruebas sin publicación
 on:
   push:
-    branches: ['uma2027/centro-unificado-20261231']
+    branches: ['uma2027/comercio-fase1-20261231']
 permissions:
   contents: read
 concurrency:
-  group: uma-centro-169-${{ github.sha }}
+  group: uma-centro-170-${{ github.sha }}
   cancel-in-progress: false
 jobs:
   compilador-privado:
@@ -62,9 +62,9 @@ jobs:
       - name: Catálogo y protección de versiones
         run: |
           cmp distribucion/firmantes.json uma-web/theme-build/uma-flutter-2027-theme/firmantes.json
-          grep -Fx 'version: 2.0.26+169' uma-native/pubspec.yaml
-          grep -Fx 'const umaClientBuild = 169;' uma-native/lib/releases168.dart
-          grep -Fx "const umaClientVersion = '2.0.26';" uma-native/lib/releases168.dart
+          grep -Fx 'version: 2.0.27+170' uma-native/pubspec.yaml
+          grep -Fx 'const umaClientBuild = 170;' uma-native/lib/releases168.dart
+          grep -Fx "const umaClientVersion = '2.0.27';" uma-native/lib/releases168.dart
           python3 -B distribucion/catalogo.py validar
           python3 -B -m unittest discover -s distribucion -p 'test_*.py'
       - name: Servidor y tema
@@ -129,7 +129,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: UMA-169-web-pruebas
+          name: UMA-170-web-pruebas
           path: uma-native/build/web/
           retention-days: 1
           if-no-files-found: error
@@ -171,14 +171,14 @@ jobs:
       - name: Comprobar APK y AAB en el entorno temporal
         run: |
           cd android
-          printf '\nflutter.versionCode=169\nflutter.versionName=2.0.26\n' >> local.properties
+          printf '\nflutter.versionCode=170\nflutter.versionName=2.0.27\n' >> local.properties
           ./gradlew --no-daemon assembleRelease bundleRelease
           cd ..
           APK=$(find build -name '*release*unsigned.apk' -print -quit)
           AAB=$(find build -name '*release*.aab' -print -quit)
           test -s "$APK" && test -s "$AAB"
           AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -1)
-          "$AAPT" dump badging "$APK" | grep "name='com.unmillondeanuncios.app' versionCode='169' versionName='2.0.26'"
+          "$AAPT" dump badging "$APK" | grep "name='com.unmillondeanuncios.app' versionCode='170' versionName='2.0.27'"
           python3 - "$APK" "$AAB" <<'PY'
           from zipfile import ZipFile
           import re,sys
@@ -187,23 +187,23 @@ jobs:
                   assert not z.testzip()
                   assert not any(re.search(r'META-INF/[^/]+\.(RSA|DSA|EC)$',n,re.I) for n in z.namelist())
                   assert any(b'uma-live/v1/android-preview' in z.read(n) for n in z.namelist() if n.endswith('.dex'))
-                  print('Avisos 169 presentes y contenedor verificado',p.split('.')[-1])
+                  print('Avisos 170 presentes y contenedor verificado',p.split('.')[-1])
           PY
           mkdir -p "$RUNNER_TEMP/verificar"
-          cp "$APK" "$RUNNER_TEMP/verificar/uma169-unsigned.apk"
-          cp "$AAB" "$RUNNER_TEMP/verificar/uma169-unsigned.aab"
+          cp "$APK" "$RUNNER_TEMP/verificar/uma170-unsigned.apk"
+          cp "$AAB" "$RUNNER_TEMP/verificar/uma170-unsigned.aab"
           sha256sum "$RUNNER_TEMP/verificar"/*
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-169-apk-sin-firma
-          path: ${{ runner.temp }}/verificar/uma169-unsigned.apk
+          name: UMA-170-apk-sin-firma
+          path: ${{ runner.temp }}/verificar/uma170-unsigned.apk
           retention-days: 1
           compression-level: 0
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-169-aab-sin-firma
-          path: ${{ runner.temp }}/verificar/uma169-unsigned.aab
+          name: UMA-170-aab-sin-firma
+          path: ${{ runner.temp }}/verificar/uma170-unsigned.aab
           retention-days: 1
           compression-level: 0
           if-no-files-found: error
@@ -262,13 +262,13 @@ jobs:
           if (-not $IsWindows -or $env:UMA_HOST -ne 'github-hosted' -or !$env:RUNNER_TEMP) { throw 'Se requiere Windows temporal' }
           $src=(Resolve-Path ../windows-installer).Path
           $release=(Resolve-Path build/windows/x64/runner/Release).Path
-          if (-not (Select-String -LiteralPath pubspec.yaml -Pattern '^version:\s*2\.0\.26\+169\s*$' -Quiet)) { throw 'Número de versión inesperado' }
-          $stage=Join-Path $env:RUNNER_TEMP ('uma169-build-'+[guid]::NewGuid().ToString('N'))
-          $output=Join-Path $env:RUNNER_TEMP 'UMA-2.0.26-Setup-x64.exe'
+          if (-not (Select-String -LiteralPath pubspec.yaml -Pattern '^version:\s*2\.0\.27\+170\s*$' -Quiet)) { throw 'Número de versión inesperado' }
+          $stage=Join-Path $env:RUNNER_TEMP ('uma170-build-'+[guid]::NewGuid().ToString('N'))
+          $output=Join-Path $env:RUNNER_TEMP 'UMA-2.0.27-Setup-x64.exe'
           if (Test-Path -LiteralPath $output) { throw 'Ya existe una salida' }
           $null=New-Item -ItemType Directory -Path $stage
           try {
-            $setup=Join-Path $stage 'UMA-2.0.26-Setup-x64.exe'
+            $setup=Join-Path $stage 'UMA-2.0.27-Setup-x64.exe'
             $payload=Join-Path $stage 'payload.zip'
             foreach ($f in 'main.go','main_test.go','installer.manifest') {
               Copy-Item -LiteralPath (Join-Path $src $f) -Destination $stage
@@ -300,15 +300,15 @@ jobs:
             & "$src/Test-Installer169.ps1" -Installer $setup -Payload $payload -ExpectedSha $hash
             if ((Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash -ne $hash) {throw 'El instalador ha cambiado'}
             [IO.File]::Move($setup,$output)
-            Write-Output "UMA-2.0.26-Setup-x64.exe SHA256 $hash"
+            Write-Output "UMA-2.0.27-Setup-x64.exe SHA256 $hash"
           } finally {
             if (Test-Path -LiteralPath $stage) {Remove-Item -LiteralPath $stage -Recurse -Force}
           }
 
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-169-windows-pruebas
-          path: ${{ runner.temp }}/UMA-2.0.26-Setup-x64.exe
+          name: UMA-170-windows-pruebas
+          path: ${{ runner.temp }}/UMA-2.0.27-Setup-x64.exe
           retention-days: 1
           compression-level: 0
           if-no-files-found: error

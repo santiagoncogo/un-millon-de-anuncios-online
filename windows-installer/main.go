@@ -26,7 +26,7 @@ var payload []byte
 
 var expectedSHA string
 
-const version = "2.0.26"
+const version = "2.0.27"
 const title = "Un Millón de Anuncios — Instalador " + version
 const maxSize = 250 * 1024 * 1024
 
@@ -40,7 +40,7 @@ func box(text string, flags uintptr) uintptr {
 }
 
 func main() {
-	const confirm = "Instalar o actualizar Un Millón de Anuncios " + version + " (169) en tu cuenta de Windows.\n\n" +
+	const confirm = "Instalar o actualizar Un Millón de Anuncios " + version + " (170) en tu cuenta de Windows.\n\n" +
 		"Si UMA está en segundo plano, usa Salir en el icono de la bandeja. Se conservarán tus datos y una copia de la instalación anterior.\n\n¿Continuar?"
 	if box(confirm, 0x124) != 6 {
 		return

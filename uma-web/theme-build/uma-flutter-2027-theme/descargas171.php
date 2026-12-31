@@ -42,6 +42,20 @@ function catalog($user,$lang){
         $m=\UMA\Centro168\catalog(\UMA\Centro168\pins());
         foreach($m['releases']??[] as $r)$data['uma'][$r['platform']]=$r;
     }
+    if($user && !isset($data['studio']['android']) && is_callable(['UMA_Studio_Downloads131','fileinfo'])){
+        // Only allow the exact signed package checked independently. The Bridge also checks the user's nonce on each download.
+        $catalog=WP_PLUGIN_DIR.'/uma-studio-bridge/releases131/catalog.php';
+        $entries=is_readable($catalog)?require $catalog:[];
+        $legacy=$entries['1.14.3']??[];
+        if(($legacy['filename']??null)==='UMA-Studio-1.14.3-Android.apk' && ($legacy['number']??null)===24 &&
+           ($legacy['size']??null)===1612089 && ($legacy['digest']??'')==='667db93be156e89a7064d2581d836b333abb674ca828bd4a70d0a9cd95d13a17' &&
+           ($stream=\UMA_Studio_Downloads131::fileinfo('1.14.3',$legacy))){
+            fclose($stream);
+            $data['studio']['android']=['version'=>'1.14.3','code'=>24,'date'=>'Android 8+','compatibility'=>'','size'=>$legacy['size'],
+              'notes'=>'UMA Studio · Android','sha256'=>$legacy['digest'],
+              'url'=>add_query_arg(['apk'=>'1.14.3','verificar'=>wp_create_nonce('ust-release-'.$user->ID.'-1.14.3')],home_url(STAFF_PATH))];
+        }
+    }
     return [$data,$flags];
 }
 function labels($lang){
@@ -88,6 +102,8 @@ function card($r,$key,$app,$l){
 function render($user,$target,$lang,$platform){
     [$data,$flags]=catalog($user,$lang);
     $l=labels($lang);$app=($user&&$target==='studio')?'studio':'uma';
+    $aud=$flags['audience']??'all';
+    $invited=($flags['testers']??true)===true && ($aud==='all'||$aud==='untested'||($aud==='members'&&is_user_logged_in())||($aud==='visitors'&&!is_user_logged_in()));
     $days=max(1,min(365,(int)$flags['days']));$prod=$flags['play']==='production';
     $join=in_array($flags['play'],['closed','open'],true)&&$flags['join']===true;
     $logo=get_stylesheet_directory_uri().'/app/assets/assets/logo.webp';
@@ -95,14 +111,14 @@ function render($user,$target,$lang,$platform){
     ?><!doctype html><html lang="<?=$lang?>" dir="<?=$lang==='ar'?'rtl':'ltr'?>"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title><?=$l['downloads']?> · Un Millón de Anuncios</title>
     <style>
-    *{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#f4f8f5;color:#142f24}a,button,summary{color:#08633a;font:inherit;font-weight:650;cursor:pointer}button,select{border:0;background:transparent}a{text-decoration:none}a:hover,summary:hover{text-decoration:underline}button,a.cta,select{padding:10px 14px;border-radius:10px;min-height:44px}a.cta,form button{display:inline-flex;align-items:center;background:#08703e;color:white}header{background:white;border-bottom:1px solid #dce7df}nav,main{width:min(100% - 32px,980px);margin:auto}nav,.line,.row,.switch{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav{padding:12px 0}.brand{margin-inline-end:auto;display:flex;align-items:center;gap:10px}select{color:#17442f;max-width:115px;border:1px solid #e3eae4}img{width:56px;height:56px;object-fit:contain;border-radius:12px}.brand img{width:42px;height:42px}main{padding:32px 0 54px}h1{font-size:clamp(26px,4vw,35px);line-height:1.2;margin:0 0 24px}h2{font-size:clamp(21px,3vw,27px);line-height:1.2;margin:0 0 4px}h3{font-size:18px;line-height:1.35;margin:8px 0}p{margin:6px 0 15px;color:#405b50}.line{flex-wrap:nowrap;margin-bottom:20px}.line p{margin:0}.group{background:white;border:1px solid #d9e6dd;border-radius:20px;padding:clamp(16px,3vw,30px);margin-bottom:20px}.group.highlight{border-color:#70af8c}.switch{border-bottom:1px solid #dce7df;margin-bottom:20px;gap:6px}.switch button{border-radius:12px 12px 0 0;border-bottom:3px solid transparent}.switch button[aria-pressed=true]{background:#e8f6ed;border-color:#08703e}.pane{min-width:0}.invite{padding:18px;border-radius:14px;background:#f0f7f2}.row{gap:6px;margin:8px 0}.thin{font-size:14px;margin:15px 0 4px}summary{padding:9px 0}code{overflow-wrap:anywhere}details{margin-top:12px}.file{margin:16px 0}.close{font-size:22px;float:right}html[dir=rtl] .close{float:left}button:hover{background:#e3f2e8}form button:hover{background:#054d2c}button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #df970d;outline-offset:2px}footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}.group[id=studio] .cta{background:#174269}.group[id=studio] .switch button[aria-pressed=true]{color:#174269;background:#eff5fa;border-color:#174269}[hidden]{display:none!important}
-    @media(max-width:620px){main{padding-top:22px}.switch{gap:0}.switch button{flex:1;font-size:14px;padding:8px 5px}.brand img{width:34px;height:34px}nav{font-size:14px;gap:8px}select{padding:7px 6px;max-width:91px}.line{align-items:flex-start}.line img{height:46px;width:46px}.line p{font-size:14px;margin-top:6px}.row a.cta{justify-content:center;width:100%}.row button{padding:9px}.invite{padding:13px}.group{border-radius:14px}.close{padding:2px 8px}.brand b{display:none}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
-    </style></head><body data-platform="<?=esc_attr($platform)?>" data-days="<?=$days?>" data-current="<?=$app?>">
+    *{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#f4f8f5;color:#142f24}a,button,summary{color:#08633a;font:inherit;font-weight:650;cursor:pointer}button,select{border:0;background:transparent}a{text-decoration:none}a:hover,summary:hover{text-decoration:underline}button,a.cta,select{padding:10px 14px;border-radius:10px;min-height:44px}a.cta,form button{display:inline-flex;align-items:center;background:#08703e;color:white}header{background:white;border-bottom:1px solid #dce7df}nav,main{width:min(100% - 32px,980px);margin:auto}nav,.line,.row,.switch{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav{padding:12px 0}.brand{margin-inline-end:auto;display:flex;align-items:center;gap:10px}select{color:#17442f;max-width:115px;border:1px solid #e3eae4}img{width:56px;height:56px;object-fit:contain;border-radius:12px}.brand img{width:170px;height:48px;border-radius:0}.brand b{display:none}main{padding:32px 0 54px}h1{font-size:clamp(26px,4vw,35px);line-height:1.2;margin:0 0 24px}h2{font-size:clamp(21px,3vw,27px);line-height:1.2;margin:0 0 4px}h3{font-size:18px;line-height:1.35;margin:8px 0}p{margin:6px 0 15px;color:#405b50}.line{flex-wrap:nowrap;margin-bottom:20px}.line p{margin:0}.group{background:white;border:1px solid #d9e6dd;border-radius:20px;padding:clamp(16px,3vw,30px);margin-bottom:20px}.group.highlight{border-color:#70af8c}.switch{border-bottom:1px solid #dce7df;margin-bottom:20px;gap:6px}.switch button{border-radius:12px 12px 0 0;border-bottom:3px solid transparent}.switch button[aria-pressed=true]{background:#e8f6ed;border-color:#08703e}.pane{min-width:0}.invite{padding:18px;border-radius:14px;background:#f0f7f2}.row{gap:6px;margin:8px 0}.thin{font-size:14px;margin:15px 0 4px}summary{padding:9px 0}code{overflow-wrap:anywhere}details{margin-top:12px}.file{margin:16px 0}.close{font-size:22px;float:right}html[dir=rtl] .close{float:left}button:hover{background:#e3f2e8}form button:hover{background:#054d2c}button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #df970d;outline-offset:2px}footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}.group[id=studio] .cta{background:#174269}.group[id=studio] .switch button[aria-pressed=true]{color:#174269;background:#eff5fa;border-color:#174269}[hidden]{display:none!important}
+    @media(max-width:620px){main{padding-top:22px}.switch{gap:0}.switch button{flex:1;font-size:14px;padding:8px 5px}.brand img{width:clamp(88px,31vw,135px);height:38px}nav{font-size:14px;gap:8px}select{padding:7px 6px;max-width:91px}.line{align-items:flex-start}.line img{height:46px;width:46px}.line p{font-size:14px;margin-top:6px}.row a.cta{justify-content:center;width:100%}.row button{padding:9px}.invite{padding:13px}.group{border-radius:14px}.close{padding:2px 8px}.brand b{display:none}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+    </style></head><body data-platform="<?=esc_attr($platform)?>" data-days="<?=$days?>" data-invite="<?=$invited?1:0?>" data-current="<?=$app?>">
     <header><nav><a class="brand" href="<?=esc_url($home)?>"><img alt="UMA" src="<?=esc_url($logo)?>"><b>Un Millón de Anuncios</b></a><a href="<?=esc_url($account)?>"><?=$l['account']?></a><select aria-label="Idioma" id="locale"><?php foreach(NAMES as $key=>$label):?><option value="<?=$key?>" <?=$key===$lang?'selected':''?>><?=$label?></option><?php endforeach;?></select></nav></header>
     <main><h1><?=$l['downloads']?></h1>
     <?php foreach($user?['uma','studio']:['uma'] as $key):$staff=$key==='studio';$direct=$data[$key];$web=$staff?home_url('/uma-estudio/'):$home;?>
     <section class="group <?=$key===$app?'highlight':''?>" id="<?=$key?>">
-    <div class="line"><img alt="" src="<?=esc_url($staff?home_url('/uma-estudio/studio-icon.png'):$logo)?>"><div><h2><?=$staff?'UMA Studio':'Un Millón de Anuncios'?></h2><p><?=$l[$staff?'staff':'about']?></p></div></div>
+    <div class="line"><img alt="" src="<?=esc_url($staff?home_url('/uma-estudio/studio-icon.png'):get_stylesheet_directory_uri().'/app/icons/Icon-192.png')?>"><div><h2><?=$staff?'UMA Studio':'Un Millón de Anuncios'?></h2><p><?=$l[$staff?'staff':'about']?></p></div></div>
     <div class="switch" role="group" aria-label="<?=$l['choose']?>"><?php foreach(['android'=>'Android','windows'=>'Windows','web'=>$l['access']] as $p=>$label):?><button type="button" data-platform="<?=$p?>"><?=$label?></button><?php endforeach;?></div>
     <div class="pane" data-panel="android"><h3>Android</h3>
     <?php if(!$staff&&$join):?>
@@ -142,7 +158,7 @@ function render($user,$target,$lang,$platform){
       if(!pref||typeof pref!=='object'||Array.isArray(pref))pref={};
       if(!one('#invite'))return;
       function display(force){
-        let hide=!force&&(pref.tester===true||pref.installed===true||Number(pref.until)>Date.now()||matchMedia('(display-mode: standalone)').matches);
+        let hide=!force&&(b.invite!=='1'||pref.tester===true||pref.installed===true||Number(pref.until)>Date.now()||matchMedia('(display-mode: standalone)').matches);
         one('#invite').hidden=hide;one('[data-click=reset]').hidden=!hide;
       }
       display(false);
@@ -177,7 +193,7 @@ function intercept(){
         if(!in_array($method,['GET','HEAD'],true)){status_header(405);exit;}
         wp_safe_redirect(add_query_arg('app',$user?'studio':'uma',home_url(PUBLIC_PATH)),302);exit;
     }
-    $lang=param('mv_lang')?:substr(determine_locale(),0,2);
+    $lang=param('mv_lang')?:substr((string) get_locale(),0,2);
     if(!isset(NAMES[$lang]))$lang='es';
     status_header(200);header('Content-Type: text/html; charset=UTF-8');
     if($method!=='HEAD')render($user,param('app'),$lang,param('platform'));

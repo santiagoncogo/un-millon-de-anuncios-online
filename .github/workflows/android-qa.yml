@@ -39,12 +39,14 @@ jobs:
           mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
           device() { timeout 30s adb -s "$ANDROID_SERIAL" "$@"; }
           shutdown_lab() {
+            trap - ERR
             set +e
             if [[ -n "${EMU_PID:-}" ]]; then
               timeout 4s adb -s "$ANDROID_SERIAL" shell am force-stop "$PKG" >/dev/null 2>&1
               timeout 5s adb -s "$ANDROID_SERIAL" emu kill >/dev/null 2>&1
               for _ in {1..6}; do kill -0 "$EMU_PID" 2>/dev/null || break; sleep 1; done
-              kill "$EMU_PID" 2>/dev/null
+              if kill -0 "$EMU_PID" 2>/dev/null; then kill "$EMU_PID" 2>/dev/null || true; fi
+              wait "$EMU_PID" 2>/dev/null || true
               timeout 4s adb kill-server >/dev/null 2>&1
             fi
             if [[ -n "${KVM_OWNER:-}" ]]; then sudo -n chown "$KVM_OWNER" /dev/kvm; fi
@@ -65,7 +67,12 @@ jobs:
           curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-redirs 5 \
             --connect-timeout 10 --max-time 65 --retry 1 --max-filesize 150000000 -o "$LAB/prior.apk" "$PRIOR_URL"
           printf '%s  %s\n' "$PRIOR_SHA" "$LAB/prior.apk" | sha256sum --check --status
-          echo "Las dos descargas coinciden con sus huellas"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-redirs 5 \
+            --connect-timeout 10 --max-time 65 --retry 1 --max-filesize 150000000 -o "$LAB/public.apk" \
+            "https://github.com/santiagoncogo/un-millon-de-anuncios-online/releases/download/v2.0.32-directa-r2/$APK"
+          cmp "$candidate" "$LAB/public.apk"
+          candidate="$LAB/public.apk"
+          echo "La descarga Directa R2 coincide con el APK de la rama. Las dos descargas coinciden con sus huellas"
           TOOLS="$ANDROID_HOME/build-tools/35.0.0"
           if [[ ! -x "$TOOLS/apksigner" ]]; then timeout 150s sdkmanager --install "build-tools;35.0.0"; fi
           [[ -x "$TOOLS/apksigner" && -x "$TOOLS/aapt" ]]
@@ -116,6 +123,8 @@ jobs:
           done
           [[ "$(device shell getprop ro.product.cpu.abi | tr -d '\r')" == x86_64 ]]
           [[ "$(device shell getprop ro.build.version.sdk | tr -d '\r')" == 35 ]]
+          echo "Bytes por página del emulador"
+          device shell getconf PAGE_SIZE
           device shell input keyevent 224
           device shell wm dismiss-keyguard
           device shell settings put system screen_off_timeout 600000
@@ -154,6 +163,7 @@ jobs:
             local pid
             device shell am start -W -n "$COMPONENT" >"$LAB/launch.log"
             grep -q '^Status: ok' "$LAB/launch.log"
+            grep -E '^(Status|LaunchState|TotalTime|WaitTime):' "$LAB/launch.log"
             pid="$(device shell pidof "$PKG" | tr -d '\r')"
             [[ "$pid" =~ ^[0-9]+$ ]]
             sleep 12
@@ -161,6 +171,8 @@ jobs:
             [[ "$(device shell pidof "$PKG" | tr -d '\r')" == "$pid" ]]
             device shell dumpsys activity activities >"$LAB/state"
             grep -F "$COMPONENT" "$LAB/state" | grep -iE 'resumedactivity[=:]' >/dev/null
+            device shell dumpsys meminfo "$PKG" >"$LAB/memory"
+            grep -E 'TOTAL PSS:|TOTAL RSS:' "$LAB/memory" || true
             echo "Actividad en primer plano durante la comprobación, proceso estable y sin cierres fatales ni ANR registrados."
           }
           stop_app() {

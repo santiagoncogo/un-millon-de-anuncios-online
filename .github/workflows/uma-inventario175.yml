@@ -27,6 +27,17 @@ jobs:
               batch = response.json()['artifacts']
               items.extend(batch)
               if len(batch) < 100: break
+          # Only the remaining artifacts known to contain an unsigned Android bundle.
+          target = {
+              18314456136, 18314201420, 18312689950, 18311987292, 18311637241, 18098515296,
+              18097283080, 18048492800, 18047814221, 18043531287, 18043406366, 18041922363,
+              18038372337, 18034537401, 18032049275, 18030967010, 18027837034, 18024482915,
+              18022291182, 18021705047, 18019461776, 18019008572, 18006789056, 18006534642,
+              17996655787, 17995388501, 17994839552, 17991190414, 17991030531, 17987617572,
+              17987419351, 17985959847, 17983764368, 17982043871, 17969149433, 17966968928,
+              17966352418, 17965943847,
+          }
+          items = [a for a in items if a['id'] in target and 'SIN-FIRMA' in a['name'].upper()]
           def scan(a):
               result={'id':a['id']}
               try:
@@ -54,9 +65,12 @@ jobs:
                       keyfiles=sum(x.endswith(('.p12','.jks','.pfx','.keystore','.pkcs12','.key')) for x in names),
                       recovery=sum(bool(re.search(r'(recuperaci|respaldo|recovery|uma-subida|keystore|20261207|2026-12-07)',x)) for x in names),
                       reports=sum(bool(re.search(r'(informe-firma|informe-recuperacion|c148-informe|159-r3-informe|informe-uma-171)',x)) for x in names))
-                  if a['workflow_run']['id'] in [52933144608,52932191415,52921892529,52094314034] and result['bundle']==1 and size<130000000:
+                  if result['bundle']==1 and size<130000000:
                       # Inspect the inner AAB's public signature index only. No extraction to disk.
-                      with zipfile.ZipFile(io.BytesIO(last(size))) as outer:
+                      import hashlib
+                      raw=last(size)
+                      if 'sha256:'+hashlib.sha256(raw).hexdigest() != a['digest']: raise ValueError()
+                      with zipfile.ZipFile(io.BytesIO(raw)) as outer:
                           info=next(x for x in outer.infolist() if x.filename.lower().endswith('.aab'))
                           if info.file_size<120000000:
                               with zipfile.ZipFile(io.BytesIO(outer.read(info))) as bundle:
@@ -64,6 +78,6 @@ jobs:
                   return result
               except Exception as e:
                   return dict(result,error=type(e).__name__)
-          with concurrent.futures.ThreadPoolExecutor(5) as pool:
+          with concurrent.futures.ThreadPoolExecutor(4) as pool:
               for result in pool.map(scan,items):
                   print('INDEX175',json.dumps(result),flush=True)

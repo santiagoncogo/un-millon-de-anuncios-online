@@ -1,0 +1,44 @@
+name: UMA 175 · nombres de descarga de la edición Directa
+on:
+  push:
+    branches: ['uma2027/alias-directa-175']
+    paths: ['.github/workflows/uma-alias-directa175.yml']
+permissions:
+  contents: write
+jobs:
+  aliases:
+    if: github.repository == 'santiagoncogo/un-millon-de-anuncios-online'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    env:
+      repo: santiagoncogo/un-millon-de-anuncios-online
+      tag: v2.0.32-directa
+      apk: Un-Millon-de-Anuncios-Android.apk
+      exe: Un-Millon-de-Anuncios-Windows.exe
+    steps:
+      - name: Descargar y cotejar los originales públicos
+        run: |
+          set -euo pipefail
+          base="https://github.com/$repo/releases/download/$tag"
+          curl -fsSL --proto '=https' --proto-redir '=https' --retry 2 -o "$apk" "$base/UMA-2.0.32-Android.apk"
+          curl -fsSL --proto '=https' --proto-redir '=https' --retry 2 -o "$exe" "$base/UMA-2.0.32-Setup-x64.exe"
+          sha256sum --check - <<'HASHES'
+          d8c64c44018e7ae880a67bd78bcd4f7ce90f88dae96b6522be6546343aae77ea  Un-Millon-de-Anuncios-Android.apk
+          c161a385812515cbb351a0c7a7626fa3ed1340aea7dc4a25a01f66250ea32fdb  Un-Millon-de-Anuncios-Windows.exe
+          HASHES
+      - name: Añadir solo las dos copias que falten a la versión preliminar 505304186
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          release="repos/$repo/releases/505304186"
+          for file in "$apk" "$exe"; do
+            digest=sha256:$(sha256sum "$file" | cut -d' ' -f1)
+            gh api "$release" > current.json
+            jq -e --arg tag "$tag" '.id == 505304186 and .tag_name == $tag and .prerelease == true and .draft == false' current.json > /dev/null
+            if ! jq -e --arg f "$file" 'any(.assets[]; .name == $f)' current.json > /dev/null; then
+              gh release upload "$tag" --repo "$repo" "$file"
+            fi
+            gh api "$release" | jq -e --arg f "$file" --arg d "$digest" 'any(.assets[]; .name == $f and .digest == $d and .state == "uploaded")' > /dev/null
+            echo "$file verificado"
+          done

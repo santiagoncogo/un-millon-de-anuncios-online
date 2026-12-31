@@ -84,6 +84,32 @@ String noticeTarget157(Obj n,List<Listing> items){
 
 int unread157(AccountSession a)=>a.connected?a.notices.where((n)=>n['read']!=true).length:0;
 
+// Se presenta en la ventana de la aplicación. No envía avisos al sistema.
+class WindowsNotices168 extends StatelessWidget{
+ final AccountSession account;
+ final VoidCallback openInbox;
+ const WindowsNotices168({super.key,required this.account,required this.openInbox});
+ @override Widget build(BuildContext context)=>ListenableBuilder(listenable:account,builder:(c,_){
+  final n=account.desktopNotice;
+  if(n==null||MediaQuery.sizeOf(c).height<430)return const SizedBox.shrink();
+  final title=txt(n['title']),body=txt(n['body']);
+  final label=umaLocalize(c,'Consultar bandeja');
+  return Material(color:Theme.of(c).colorScheme.secondaryContainer,
+    child:Row(children:[
+     Expanded(child:InkWell(key:const ValueKey('uma-open-desktop-notice'),onTap:(){
+      if(account.dismissDesktopNotice(n))openInbox();
+     },child:Padding(padding:const EdgeInsets.symmetric(vertical:8,horizontal:14),child:Column(
+      mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+       if(title.isNotEmpty)Text(title,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.bold)),
+       if(body.isNotEmpty&&title!=body)Text(body,maxLines:2,overflow:TextOverflow.ellipsis),
+       Text(label,style:const TextStyle(decoration:TextDecoration.underline)),
+      ])))),
+     IconButton(tooltip:MaterialLocalizations.of(c).closeButtonTooltip,icon:const Icon(Icons.close),
+       onPressed:()=>account.dismissDesktopNotice(n))
+    ]));
+ });
+}
+
 class Bell157 extends StatelessWidget {
  final UmaStore s;
  final VoidCallback onTap;
@@ -156,13 +182,14 @@ class _NoticesState extends State<Notices>{
      Icon(fallback,color:green));
  Widget event(BuildContext c,Obj n,List<Listing> items){
    final read=n['read']==true;
+   final title=txt(n['title']),body=txt(n['body']);
    return ListTile(
      tileColor:read?null:green.withAlpha(18),
      contentPadding:const EdgeInsets.symmetric(horizontal:8,vertical:4),
      leading:thumb(txt(n['thumb']),read?Icons.notifications_none:Icons.notifications_active_outlined),
-     title:Text(clean(n['title']),style:TextStyle(fontWeight:read?FontWeight.w500:FontWeight.bold)),
+     title:title.isEmpty&&body.isEmpty?const UmaLabel('Consultar aviso'):Text(title.isEmpty?body:title,style:TextStyle(fontWeight:read?FontWeight.w500:FontWeight.bold)),
      subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-       if(clean(n['body']).isNotEmpty)Text(clean(n['body'])),
+       if(title.isNotEmpty&&body.isNotEmpty&&body!=title)Text(body),
        Text(stamp(c,n),style:Theme.of(c).textTheme.labelSmall),
      ]),
      trailing:read?const Icon(Icons.done_all,color:green):IconButton(
@@ -187,6 +214,11 @@ class _NoticesState extends State<Notices>{
      ])),
      if(loading||writing)const LinearProgressIndicator(minHeight:2),
      Expanded(child:RefreshIndicator(onRefresh:reload,child:ListView(padding:const EdgeInsets.fromLTRB(10,8,10,24),physics:const AlwaysScrollableScrollPhysics(),children:[
+       if(isWindows&&a.connected)SwitchListTile(
+         key:const ValueKey('uma-desktop-alerts'),value:a.desktopEnabled,
+         title:const UmaLabel('Mostrar avisos en esta ventana'),
+         subtitle:const UmaLabel('Solo los nuevos avisos de esta cuenta durante esta sesión de Windows.'),
+         onChanged:a.setDesktopAlerts),
        if(isAndroid)ExpansionTile(
          key:const PageStorageKey('uma-device-alerts'),
          leading:const Icon(Icons.notifications_active_outlined),

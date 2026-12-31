@@ -24,6 +24,7 @@ def probe(method,path,check):
 
 if __name__=='__main__':
     results=[
+     probe("OPTIONS","uma-web-notifications/v1/android",lambda a:"POST" in a["methods"]),
      probe('GET','uma-hybrid/v1/home',lambda a:a['success'] is True and a['schema']==1 and bool(a['data']['services'])),
      probe('GET','uma-flutter/v1/revisions',lambda a:a['success'] is True and all(len(a['data'][k])==32 for k in ['home','transport','listings','categories'])),
      probe('OPTIONS','uma-flutter/v1/transport/link',lambda a:'POST' in a['methods']),

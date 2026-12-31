@@ -168,8 +168,11 @@ String _noticePlain168(Object? value,int limit){
  if(_genericNotice168.contains(text.toLowerCase().replaceFirst(RegExp(r'[.!。]+$'),'')))return '';
  return String.fromCharCodes(text.runes.take(limit));
 }
+List<Map<dynamic,dynamic>> _noticeSources168(Json row)=>[
+ row,for(final key in ['notification','data','preview','payload'])if(row[key] is Map)row[key] as Map,
+];
 Json normalizeNotice168(Json row){
- final sources=<Map>[row,for(final key in ['notification','data','preview','payload'])if(row[key] is Map)row[key] as Map];
+ final sources=_noticeSources168(row);
  String pick(List<String> fields,int limit){
    for(final field in fields){
      for(final source in sources){
@@ -179,8 +182,8 @@ Json normalizeNotice168(Json row){
    }
    return '';
  }
- final title=pick(['title','notification_title','subject','heading','headline','post_title','listing_title','titulo','título'],240);
- final body=pick(['body','notification_body','description','message','intro','text','summary','excerpt','post_excerpt','descripcion','descripción','mensaje','body_html'],4096);
+ final title=pick(['title','notification_title','notice_title','message_title','subject','heading','headline','post_title','listing_title','titulo','título'],240);
+ final body=pick(['body','notification_body','notice_body','message_body','description','message','intro','text','summary','excerpt','post_excerpt','descripcion','descripción','mensaje','body_html'],4096);
  bool yes(dynamic v)=>v==true||v==1||v=='1'||v=='true';
  return {...row,'title':title,'body':body,'read':yes(row['read'])||yes(row['is_read'])||row['status']=='read'};
 }
@@ -470,8 +473,9 @@ class AccountSession extends ChangeNotifier{
    final ids=<String>{};
    for(final item in mapList(n['items'])){
     final id=stringOf(item['id']);
-    if(id.trim().isEmpty||id.length>128||ids.contains(id))continue;
-    if(['user_id','recipient_id'].any((key)=>item[key]!=null&&stringOf(item[key])!=user))continue;
+    if(id.trim().isEmpty||id!=id.trim()||id.length>128||ids.contains(id))continue;
+    if(_noticeSources168(item).any((source)=>
+       ['user_id','recipient_id'].any((key)=>source[key]!=null&&stringOf(source[key])!=user)))continue;
     ids.add(id);
     rows.add(normalizeNotice168(item));
    }

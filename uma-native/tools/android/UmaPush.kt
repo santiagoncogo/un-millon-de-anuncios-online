@@ -31,6 +31,8 @@ object UmaPush {
     private const val accountChannel = "uma_account_updates"
     private const val original = "com.unmillondeanuncios.app"
     private const val api = "https://unmillondeanuncios.online/wp-json/"
+    private const val previewPath = "uma-live/v1/android-preview"
+    private var accountEpoch = 0L
     private val executor = Executors.newSingleThreadExecutor()
     // SharedPreferences.getInstance() uses the legacy Flutter store, including the language selected before the update.
     private fun locale(c: Context) = runCatching { c.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
@@ -80,14 +82,18 @@ object UmaPush {
             conn = URL(api+path).openConnection() as HttpsURLConnection
             conn.requestMethod = "POST"
             conn.instanceFollowRedirects = false
-            conn.connectTimeout = if (path=="uma-live/v1/receipt") 3000 else 10000
+            conn.connectTimeout = if (path=="uma-live/v1/receipt" || path==previewPath) 3000 else 10000
             conn.readTimeout = conn.connectTimeout
             conn.doOutput = true
             conn.setRequestProperty("Content-Type","application/json")
             conn.setRequestProperty("Cache-Control","no-store")
             conn.useCaches = false
-            conn.setRequestProperty("User-Agent","UMA-Android/2.0.24")
-            if(path=="uma-live/v1/receipt")conn.setRequestProperty("Cookie","")
+            conn.setRequestProperty("User-Agent","UMA-Android/2.0.25")
+            if(path=="uma-live/v1/receipt" || path==previewPath)conn.setRequestProperty("Cookie","")
+            if(path==previewPath){
+                require(bearer==null)
+                conn.setFixedLengthStreamingMode(body.toString().toByteArray(Charsets.UTF_8).size)
+            }
             conn.setRequestProperty("X-UMA-Client","android")
             if (bearer!=null) conn.setRequestProperty("Authorization","Bearer $bearer")
             conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
@@ -95,7 +101,7 @@ object UmaPush {
             // Registration always needs its original, verified JSON response.
             val code=conn.responseCode
             if(path=="uma-live/v1/receipt" && code in 200..299) JSONObject()
-            else if(code !in 200..299) null else conn.inputStream.use { stream ->
+            else if(code !in 200..299 || path==previewPath && code!=200) null else conn.inputStream.use { stream ->
                 val bytes = stream.readNBytesCompat(8192)
                 JSONObject(String(bytes,Charsets.UTF_8))
             }
@@ -240,14 +246,17 @@ object UmaPush {
     }
     @Synchronized private fun acknowledge(c:Context,ack:String?,status:String) {
         if(c.packageName!=original || ack==null || !ack.matches(Regex("[a-f0-9]{32}")))return
-        val state=when(status){
-            "posted","permission","channel","disabled"->status
-            "duplicate"->"posted"
-            else->"failed"
-        }
+        val state=UmaNotice.receiptStatus(status)
         val p=prefs(c)
-        val q=p.getStringSet("pending_receipts",emptySet()).orEmpty().sortedDescending().take(63)
-        p.edit().putStringSet("pending_receipts",(q+"${System.currentTimeMillis()}:$ack:$state").toSet()).apply()
+        val oldest=System.currentTimeMillis()-86400000L
+        val q=p.getStringSet("pending_receipts",emptySet()).orEmpty().filter {
+            (it.substringBefore(':').toLongOrNull() ?: 0L)>=oldest
+        }
+        // Expire at the server's 24-hour cutoff, never evict fresh acknowledgements by count.
+        if(q.none { it.substringAfter(':').substringBefore(':')==ack }){
+            val record="${System.currentTimeMillis()}:$ack:$state"
+            p.edit().putStringSet("pending_receipts",(q+record).toSet()).commit()
+        }
         schedule(c,RECEIPTS)
         receiptExecutor.execute { drainReceipts(c) }
     }
@@ -283,6 +292,7 @@ object UmaPush {
         runCatching { m.activeNotifications.filter { it.tag=="uma.account" }.forEach { m.cancel(it.tag,it.id) } }
     }
     @Synchronized fun clear(c:Context) {
+        accountEpoch++
         val remove=privateEnabled(c)
         session=null
         nextRefresh=0
@@ -296,8 +306,9 @@ object UmaPush {
         prefs(c).edit().putBoolean("public_opt_in",true).apply()
         refresh(c,done)
     }
-    fun privateOptIn(c:Context,on:Boolean,done:(Boolean)->Unit) {
+    @Synchronized fun privateOptIn(c:Context,on:Boolean,done:(Boolean)->Unit) {
         if(c.packageName!=original || on && (active(c)==null || !permission(c) || !channelAllowed(c,accountChannel))){done(false);return}
+        accountEpoch++
         prefs(c).edit().putBoolean("private_opt_in",on).putBoolean("private_verified",false)
             .putBoolean("local_allowed",on).remove("private_until").apply()
         if(on){refresh(c,done);return}
@@ -349,7 +360,7 @@ object UmaPush {
     }
     private fun testData(c:Context)=mapOf("id" to "test", "title" to copyFor(c,1), "body" to copyFor(c,0))
     fun localTest(c:Context) = enabled(c) && show(c,testData(c),false,true)=="posted"
-    fun account(c:Context, data:Map<*,*>) {
+    @Synchronized fun account(c:Context, data:Map<*,*>) {
         if (!prefs(c).getBoolean("local_allowed",true)) return
         show(c,data,true)
     }
@@ -363,7 +374,12 @@ object UmaPush {
             val key=digest(item.id)
             val history=if(personal)"recent_account" else "recent_public"
             val old=prefs(c).getString(history,"").orEmpty().split(',').filter { it.isNotEmpty() }
-            if(!test && key in old && c.packageName==original)return "duplicate"
+            val keys=item.aliases.map { digest(it) }
+            if(!test && c.packageName==original && keys.any { it in old }){
+                // Link inbox, job and event aliases even if the first delivery was local.
+                prefs(c).edit().putString(history,(keys+old).distinct().take(400).joinToString(",")).apply()
+                return "duplicate"
+            }
             val isPlay=item.target==UmaNotice.PLAY
             val id=if(isPlay) 165 else key.take(7).toInt(16) + if(personal) 0x10000000 else 0x20000000
             val intent = if (item.target==UmaNotice.PLAY) {
@@ -379,8 +395,15 @@ object UmaPush {
             builder.setSmallIcon(R.drawable.uma_notification)
                 .setLargeIcon(android.graphics.BitmapFactory.decodeResource(c.resources,R.mipmap.ic_launcher))
                 .setColor(0xff007325.toInt()).setContentTitle(item.title).setContentIntent(pending)
-                .setVisibility(if(personal) Notification.VISIBILITY_PRIVATE else Notification.VISIBILITY_PUBLIC)
+                .setVisibility(if(personal) Notification.VISIBILITY_SECRET else Notification.VISIBILITY_PUBLIC)
+                .setLocalOnly(personal)
                 .setAutoCancel(true).setOnlyAlertOnce(!test)
+            if(personal){
+                // Also supply a content-free version for surfaces that request redaction.
+                val redacted=if(Build.VERSION.SDK_INT>=26)Notification.Builder(c,ch) else Notification.Builder(c)
+                builder.setPublicVersion(redacted.setSmallIcon(R.drawable.uma_notification)
+                    .setVisibility(Notification.VISIBILITY_PRIVATE).setLocalOnly(true).build())
+            }
             if(Build.VERSION.SDK_INT<26){
                 builder.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL)
             }
@@ -389,7 +412,7 @@ object UmaPush {
             if(isPlay)builder.setGroup("uma.play.updates").setOnlyAlertOnce(false)
             if(item.body.isNotBlank())builder.setContentText(item.body).setStyle(Notification.BigTextStyle().bigText(item.body))
             manager(c).notify(if(personal)"uma.account" else "uma.public",id,builder.build())
-            if(!test)prefs(c).edit().putString(history,(listOf(key)+old.take(99)).joinToString(",")).apply()
+            if(!test)prefs(c).edit().putString(history,(keys+old).distinct().take(400).joinToString(",")).apply()
             "posted"
         } catch (_:Exception) { "failed" }
     }
@@ -408,31 +431,82 @@ object UmaPush {
             }.addOnFailureListener { done(null) }
         } catch (_:Exception) {done(null)}
     }
-    @Synchronized fun receive(c:Context,message:RemoteMessage) {
-        val directed=message.data["uma_kind"]=="device_test"
-        val receipt=message.data["receipt"] ?: ""
-        if(directed && !receipt.matches(Regex("[a-f0-9]{32}"))) return
-        val data = message.data.toMutableMap()
-        message.notification?.let { n ->
+    private fun mayRead(c:Context,owner:String):Boolean {
+        val p=prefs(c)
+        return privateEnabled(c) && verified(c) && !p.getBoolean("release_pending",false) &&
+            owner.matches(Regex("[1-9][0-9]{0,14}")) && owner==p.getString("owner","")
+    }
+    // Firebase calls this on its own worker. Do not hold the account lock across network I/O.
+    private fun preview(c:Context,data:Map<String,String>,owner:String,epoch:Long):String {
+        val job=UmaNotice.privateJob(data,owner)
+        if(job.isEmpty())return "failed"
+        val request=synchronized(this){
+            if(epoch!=accountEpoch || !mayRead(c,owner))return "disabled"
+            if(!permission(c))return "permission"
+            if(!channelAllowed(c,accountChannel))return "channel"
+            val p=prefs(c)
+            val old=p.getString("recent_account","").orEmpty().split(',')
+            if(digest("job-"+job) in old)return "duplicate"
+            // Reuse only an existing verified installation. No identity(), account token or new secret.
+            val install=p.getString("installation_id",null) ?: return "disabled"
+            val secret=p.getString("installation_proof",null) ?: return "disabled"
+            if(!install.matches(Regex("[a-f0-9]{32,64}")) || !secret.matches(Regex("[a-f0-9]{64}")))return "disabled"
+            JSONObject().put("installation_id",install).put("installation_secret",secret)
+                .put("job",job).put("proof",data.getValue("proof"))
+        }
+        val response=post(previewPath,request) ?: return "failed"
+        val fields=listOf("success","job","user_id","title","body","url","inbox_id","event_id")
+            .associateWith { response.opt(it) }
+        val item=UmaNotice.privatePreview(data,fields,owner) ?: return "failed"
+        return synchronized(this){
+            val p=prefs(c)
+            if(epoch!=accountEpoch || !mayRead(c,owner) ||
+                request.optString("installation_id")!=p.getString("installation_id",null) ||
+                request.optString("installation_secret")!=p.getString("installation_proof",null))return "disabled"
+            show(c,item,true)
+        }
+    }
+    private fun deliver(c:Context,data:Map<String,String>,directed:Boolean):String {
+        val personal=UmaNotice.personal(data)
+        val owner=data["user_id"].orEmpty()
+        val epoch=synchronized(this){
+            if(personal){
+                if(!mayRead(c,owner))return "disabled"
+            }else if(!enabled(c))return "disabled"
+            val id=data["google.message_id"]
+            if(id!=null && prefs(c).getStringSet("received_ids",emptySet()).orEmpty().contains(id))return "duplicate"
+            if(!data.containsKey("preview") && !data.containsKey("proof")){
+                return show(c,if(directed)testData(c) else data,personal,directed)
+            }
+            accountEpoch
+        }
+        return preview(c,data,owner,epoch)
+    }
+    fun receive(c:Context,message:RemoteMessage) {
+        val data=message.data.toMutableMap()
+        val directed=data["uma_kind"]=="device_test"
+        val receipt=data["receipt"].orEmpty()
+        val ack=data["uma_ack"]
+        val validTest=directed && receipt.matches(Regex("[a-f0-9]{32}"))
+        val id=message.messageId
+        if(id!=null)data["google.message_id"]=id
+        // A preview is data-only. Never use transport text as a fallback after a failed check.
+        if(!data.containsKey("preview") && !data.containsKey("proof"))message.notification?.let { n ->
             if (data["title"].isNullOrBlank()) data["title"] = n.title.orEmpty()
             if (data["body"].isNullOrBlank()) data["body"] = n.body.orEmpty()
         }
-        val personal=data["kind"]=="private" || data["audience"]=="private" || data["type"]=="account_notice" || !data["user_id"].isNullOrBlank() && data["user_id"]!="0"
-        val ack=data["uma_ack"]
-        if(personal){
-            if(!privateEnabled(c)||!verified(c)||data["user_id"]!=prefs(c).getString("owner","")){
-                acknowledge(c,ack,"disabled");return
+        val status=runCatching {
+            if(directed && (!validTest || UmaNotice.personal(data)))"failed" else deliver(c,data,directed)
+        }.getOrDefault("failed")
+        synchronized(this){
+            if(id!=null && status=="posted"){
+                val previous=prefs(c).getStringSet("received_ids",emptySet()).orEmpty()
+                prefs(c).edit().putStringSet("received_ids",(previous.take(31)+id).toSet()).apply()
             }
-        } else if(!enabled(c)){acknowledge(c,ack,"disabled");return}
-        val id = message.messageId
-        if(id!=null)data["google.message_id"]=id
-        val previous = prefs(c).getStringSet("received_ids",emptySet()).orEmpty()
-        if(id != null && previous.contains(id)){acknowledge(c,ack,"duplicate");return}
-        val status=show(c,if(directed) testData(c) else data,personal,directed)
-        if(id != null && status=="posted") prefs(c).edit().putStringSet("received_ids",(previous.take(31)+id).toSet()).apply()
-        prefs(c).edit().putLong("last_received",System.currentTimeMillis()).putString("last_result",status).apply()
-        acknowledge(c,ack,status)
-        if(directed) executor.execute {
+            prefs(c).edit().putLong("last_received",System.currentTimeMillis()).putString("last_result",status).apply()
+            acknowledge(c,ack,status)
+        }
+        if(validTest)executor.execute {
             post("uma-push-diag/v1/receipt",JSONObject().put("receipt",receipt).put("status",status))
         }
     }

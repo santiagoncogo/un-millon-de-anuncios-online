@@ -96,3 +96,44 @@ jobs:
           python3 test/android/play_update.py
           python3 test/android/notifications.py
           if test -f test/android/notices168.py; then python3 test/android/notices168.py; fi
+  compilacion-android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: uma-native
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
+        with:
+          channel: stable
+          flutter-version: '3.35.7'
+          cache: false
+      - name: Preparar Android sin identidad de firma
+        run: |
+          python3 tools/prepare_platforms.py --android-only
+          flutter pub get
+          grep -q 'signingConfig = null' android/app/build.gradle.kts
+      - name: Comprobar APK y AAB en el entorno temporal
+        run: |
+          cd android
+          printf '\nflutter.versionCode=168\nflutter.versionName=2.0.25\n' >> local.properties
+          ./gradlew --no-daemon assembleRelease bundleRelease
+          cd ..
+          APK=$(find build -name '*release*unsigned.apk' -print -quit)
+          AAB=$(find build -name '*release*.aab' -print -quit)
+          test -s "$APK" && test -s "$AAB"
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -1)
+          "$AAPT" dump badging "$APK" | grep "name='com.unmillondeanuncios.app' versionCode='168' versionName='2.0.25'"
+          python3 - "$APK" "$AAB" <<'PY'
+          from zipfile import ZipFile
+          import re,sys
+          for p in sys.argv[1:]:
+              with ZipFile(p) as z:
+                  assert not z.testzip()
+                  assert not any(re.search(r'META-INF/[^/]+\.(RSA|DSA|EC)$',n,re.I) for n in z.namelist())
+                  assert any(b'uma-live/v1/android-preview' in z.read(n) for n in z.namelist() if n.endswith('.dex'))
+                  print('Avisos 168 presentes y contenedor verificado',p.split('.')[-1])
+          PY

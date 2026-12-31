@@ -265,7 +265,7 @@ class _AccountBodyState extends State<_AccountBody>{
     for(final row in rows)ListTile(title:Text(clean(row['title'])),subtitle:UmaLabel(clean(row['state'])),onTap:validSite(txt(row['url']))?()=>go(Uri.parse(txt(row['url'])).path):null),
    ]));
   }
-  return _OwnedRecords(key:ValueKey('$open-$revision'),a:a,owner:widget.owner,kind:open,route:go,trash:trash,busy:saving);
+  return _OwnedRecords(key:ValueKey('$open-$revision'),a:a,listingRevision:a.listingRevision,owner:widget.owner,kind:open,route:go,trash:trash,busy:saving);
  }
  @override Widget build(BuildContext c)=>LayoutBuilder(builder:(c,box){
   final wide=box.maxWidth>=880;
@@ -293,8 +293,9 @@ class _OwnedRecords extends StatefulWidget{
  final AccountSession a;
  final String owner,kind;
  final bool busy;
+ final int listingRevision;
  final void Function(String) route,trash;
- const _OwnedRecords({super.key,required this.a,required this.kind,required this.owner,required this.route,required this.trash,required this.busy});
+ const _OwnedRecords({super.key,required this.a,required this.listingRevision,required this.kind,required this.owner,required this.route,required this.trash,required this.busy});
  @override State<_OwnedRecords> createState()=>_OwnedRecordsState();
 }
 class _OwnedRecordsState extends State<_OwnedRecords>{
@@ -302,6 +303,10 @@ class _OwnedRecordsState extends State<_OwnedRecords>{
  int page=1,request=0;
  final history=<int>[];
  late Future<Obj> data=read();
+ @override void didUpdateWidget(covariant _OwnedRecords oldWidget){
+  super.didUpdateWidget(oldWidget);
+  if(widget.kind!='directories'&&oldWidget.listingRevision!=widget.listingRevision)data=read();
+ }
  Future<Obj> read()async{
   final generation=++request,start=page,kind=widget.kind,owner=widget.owner,target=filter;
   // Scan bounded batches only when a sparse filter would otherwise return a false empty page.
@@ -319,7 +324,7 @@ class _OwnedRecordsState extends State<_OwnedRecords>{
   if(!widget.a.connected||txt(widget.a.profile['id'])!=widget.owner)return const SizedBox.shrink();
   final ads=widget.kind=='ads',jobs=widget.kind=='jobs';
   final loaded=snap.connectionState==ConnectionState.done&&snap.hasData&&snap.data?['start']==page&&snap.data?['filter']==filter;
-  final visible=loaded?objs(snap.data?['items']):ads&&page==1&&snap.hasError?objs(widget.a.profile['listings']).where((row)=>filter.isEmpty||filter==accountListingState(row['state'])).toList():<Obj>[];
+  final visible=loaded?objs(snap.data?['items']):ads&&page==1&&widget.listingRevision==0&&snap.hasError?objs(widget.a.profile['listings']).where((row)=>filter.isEmpty||filter==accountListingState(row['state'])).toList():<Obj>[];
   return panel(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
    heading(ads?'Mis anuncios':jobs?'Mis publicaciones de empleo':'Mis directorios',trailing:IconButton(onPressed:()=>reload(),icon:const Icon(Icons.refresh),tooltip:umaLocalize(c,'Actualizar'))),
    if(!ads)Wrap(spacing:8,children:[

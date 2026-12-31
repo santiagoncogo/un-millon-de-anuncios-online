@@ -148,23 +148,62 @@ Future<String?> nativeGoogle(String nonce,String audience)=>const MethodChannel(
 // Release notices use a constant destination regardless of the server-supplied href.
 const playNoticeUrl165='https://play.google.com/store/apps/details?id=com.unmillondeanuncios.app';
 bool playNotice165(Json n)=>const {'uma_play_alpha','uma_play_production'}.contains(stringOf(n['context']).toLowerCase());
+// Un aviso de cuenta puede llegar por la bandeja, el puente anterior o FCM.
+// Solo se usan los campos de texto del propio aviso autenticado.
+const _genericNotice168={
+ 'nuevo aviso en tu cuenta','tienes un nuevo aviso en tu cuenta','new account notification',
+ 'nouvelle notification de compte','nova notificação da conta','你的账户有新通知','إشعار جديد لحسابك',
+ 'entra en un millón de anuncios para consultar tus notificaciones',
+ 'sign in to un millón de anuncios to read your notifications',
+ 'connectez-vous à un millón de anuncios pour consulter vos notifications',
+ 'entre em un millón de anuncios para consultar as suas notificações',
+ '请登录 un millón de anuncios 查看通知详情','سجّل الدخول إلى un millón de anuncios للاطلاع على إشعاراتك',
+};
+String _noticePlain168(Object? value,int limit){
+ if(value is! String)return '';
+ final text=value.replaceAll(RegExp(r'<(script|style)\b[^>]*>[\s\S]*?</\1\s*>',caseSensitive:false),' ')
+   .replaceAll(RegExp(r'<[^>]*>'),' ').replaceAll('&nbsp;',' ').replaceAll('&#039;',"'")
+   .replaceAll('&quot;','"').replaceAll('&amp;','&')
+   .replaceAll(RegExp(r'[\x00-\x1f\x7f\s]+'),' ').trim();
+ if(_genericNotice168.contains(text.toLowerCase().replaceFirst(RegExp(r'[.!。]+$'),'')))return '';
+ return String.fromCharCodes(text.runes.take(limit));
+}
+Json normalizeNotice168(Json row){
+ final sources=<Map>[row,for(final key in ['notification','data','preview','payload'])if(row[key] is Map)row[key] as Map];
+ String pick(List<String> fields,int limit){
+   for(final field in fields){
+     for(final source in sources){
+       final text=_noticePlain168(source[field],limit);
+       if(text.isNotEmpty)return text;
+     }
+   }
+   return '';
+ }
+ final title=pick(['title','notification_title','subject','heading','headline','post_title','listing_title','titulo','título'],240);
+ final body=pick(['body','notification_body','description','message','intro','text','summary','excerpt','post_excerpt','descripcion','descripción','mensaje','body_html'],4096);
+ bool yes(dynamic v)=>v==true||v==1||v=='1'||v=='true';
+ return {...row,'title':title,'body':body,'read':yes(row['read'])||yes(row['is_read'])||row['status']=='read'};
+}
 List<Json> newNotices165(List<Json> rows, Set<String>? previous){
  if(previous==null)return const [];
  final seen={...previous};
  return rows.where((row){
-   final id=stringOf(row['id']);
-   return id.isNotEmpty && row['read']!=true && seen.add(id) &&
-       (stringOf(row['title']).trim().isNotEmpty||stringOf(row['body']).trim().isNotEmpty);
+   final id=stringOf(row['id']).trim();
+   if(id.isEmpty||seen.contains(id))return false;
+   final n=normalizeNotice168(row);
+   return n['read']!=true&&(n['title']!=''||n['body']!='')&&seen.add(id);
  }).toList();
 }
 Map<String,String> androidNotice165(Json row){
- String copy(dynamic value,int limit)=>String.fromCharCodes(stringOf(value)
-     .replaceAll(RegExp(r'<[^>]*>'),' ').replaceAll(RegExp(r'[\x00-\x1f\x7f\s]+'),' ').trim().runes.take(limit));
+ final n=normalizeNotice168(row);
  final id=stringOf(row['post_id']);
  final listing=row['listing']==true&&FavoriteLedger.validId(id);
  final target=playNotice165(row)?playNoticeUrl165:listing?'/anuncios/?id=$id':stringOf(row['href']);
+ final title=n['title'] as String,body=n['body'] as String;
+ // Android exige encabezado. Si solo hay descripción, conservar ese texto.
  return {'id':stringOf(row['id']),'context':stringOf(row['context']).toLowerCase(),
-  'title':copy(row['title'],160),'body':copy(row['body'],480),
+  'title':String.fromCharCodes((title.isEmpty?body:title).runes.take(160)),
+  'body':String.fromCharCodes(body.runes.skip(title.isEmpty?160:0).take(480)),
   'url':target.isEmpty?'/notificaciones/':target};
 }
 class AccountSession extends ChangeNotifier{
@@ -173,6 +212,35 @@ class AccountSession extends ChangeNotifier{
  String? _token;int expires=0;Json profile={};Json pending={};
  List<Json> notices=[]; Set<String> seenListingIds={};
  String noticeStatus=''; Future<void>? _noticeFlight; String _noticeOwner=''; Set<String> _knownNotices={}; bool _noticeBaseline=false;
+ int _noticeSession=-1;
+ String _noticeRequest='';
+ String _desktopOwner='';
+ int _desktopSession=-1;
+ final _desktopIds=<String>{};
+ bool get desktopEnabled=>isWindows&&sameSession(_desktopSession,_desktopOwner);
+ void setDesktopAlerts(bool enable){
+  _desktopIds.clear();
+  final owner=stringOf(profile['id']);
+  _desktopOwner=enable&&isWindows&&sameSession(sessionRevision,owner)?owner:'';
+  _desktopSession=_desktopOwner.isEmpty?-1:sessionRevision;
+  changed();
+ }
+ Json? get desktopNotice{
+  if(!desktopEnabled||_noticeOwner!=_desktopOwner||_noticeSession!=_desktopSession)return null;
+  for(final n in notices.reversed){
+   if(n['read']!=true&&_desktopIds.contains(stringOf(n['id'])))return n;
+  }
+  return null;
+ }
+ bool dismissDesktopNotice(Json row){
+  if(!identical(desktopNotice,row)||!_desktopIds.remove(stringOf(row['id'])))return false;
+  changed();
+  return true;
+ }
+ void _clearInbox168(){
+  notices=[];seenListingIds={};noticeStatus='';_noticeOwner='';_noticeSession=-1;
+  _knownNotices={};_noticeBaseline=false;_desktopIds.clear();_desktopOwner='';_desktopSession=-1;
+ }
  static const _alerts=MethodChannel('uma/permissions');
  Future<void> _sendToAndroid(String method,[Json? payload])async{
    if(!isAndroid)return;
@@ -244,8 +312,13 @@ class AccountSession extends ChangeNotifier{
  }
  String code='',pairingMessage='';Uri? verificationUri;String? _device;DateTime? _pairUntil;Timer? _poll;bool busy=false,refreshing=false;String status='Sin cuenta conectada';int _generation=0;bool _disposed=false;
  bool get connected=>_token!=null&&expires>DateTime.now().millisecondsSinceEpoch~/1000;
- void changed(){if(!_disposed)notifyListeners();}
- void _reset(){if(isAndroid)unawaited(_sendToAndroid('clearNotices'));_ignoreInitialNonce=true;_webNonce=null;_webConnected=false;_waitingForGoogle=false;seenListingIds={};_token=null;expires=0;profile={};notices=[];noticeStatus='';_noticeOwner='';_knownNotices={};_noticeBaseline=false;_favorites=FavoriteLedger();_favoriteOwner='';favoriteStatus='Sincronizando favoritos…';pending={};}
+ void changed(){
+  if(_disposed)return;
+  if((_noticeOwner.isNotEmpty&&!sameSession(_noticeSession,_noticeOwner))||
+     (_desktopOwner.isNotEmpty&&!sameSession(_desktopSession,_desktopOwner)))_clearInbox168();
+  notifyListeners();
+ }
+ void _reset(){if(isAndroid)unawaited(_sendToAndroid('clearNotices'));_ignoreInitialNonce=true;_webNonce=null;_webConnected=false;_waitingForGoogle=false;_token=null;expires=0;profile={};_clearInbox168();_favorites=FavoriteLedger();_favoriteOwner='';favoriteStatus='Sincronizando favoritos…';pending={};}
  Future<void> restore()async{
   if(kIsWeb){if(hasWebSession)await connectWeb();return;}
   final g=_generation;
@@ -372,29 +445,51 @@ class AccountSession extends ChangeNotifier{
  }
  void cancelGoogleWeb(){if(waitingForGoogle&&busy&&!connected){_generation++;_waitingForGoogle=false;busy=false;status='Acceso cancelado.';changed();}}
  Future<void> refreshNotices({bool afterCurrent=false}){
-  if(_noticeFlight!=null){return afterCurrent?_noticeFlight!.then((_)=>refreshNotices()):_noticeFlight!;}
-  return _noticeFlight=_refreshNotices().whenComplete(()=>_noticeFlight=null);
+  final g=sessionRevision,owner=stringOf(profile['id']);
+  if(!sameSession(g,owner))return Future<void>.value();
+  final request='$g/$owner',flight=_noticeFlight;
+  if(flight!=null&&_noticeRequest==request){
+   return afterCurrent?flight.then<void>((_)async{if(sameSession(g,owner))await refreshNotices();}):flight;
+  }
+  _noticeRequest=request;
+  return _noticeFlight=_refreshNotices(g,owner).whenComplete((){
+   if(_noticeRequest==request)_noticeFlight=null;
+  });
  }
- Future<void> _refreshNotices()async{
-  if(!connected||!FavoriteLedger.validId(stringOf(profile['id'])))return;
-  final g=_generation,user=stringOf(profile['id']);
+ Future<void> _refreshNotices(int g,String user)async{
   try{
    Json n;
    try{n=await call('GET','/wp-json/uma-flutter/v1/inbox');}
    on ApiFailure catch(e){
-    if(e.status!=404)rethrow;
+    if(e.status!=404||!sameSession(g,user))rethrow;
     n=await call('GET','$win/notices',query:{'limit':'100','after':'0'});
    }
-   if(g!=_generation||_disposed)return;
+   if(!sameSession(g,user))return;
    if(stringOf(n['user_id'])!=user||n['items'] is! List)throw const FormatException('Invalid notices');
-   final rows=mapList(n['items']);
+   final rows=<Json>[];
+   final ids=<String>{};
+   for(final item in mapList(n['items'])){
+    final id=stringOf(item['id']);
+    if(id.trim().isEmpty||id.length>128||ids.contains(id))continue;
+    if(['user_id','recipient_id'].any((key)=>item[key]!=null&&stringOf(item[key])!=user))continue;
+    ids.add(id);
+    rows.add(normalizeNotice168(item));
+   }
+   if(_noticeOwner!=user||_noticeSession!=g){
+    _noticeOwner=user;_noticeSession=g;_noticeBaseline=false;_knownNotices={};_desktopIds.clear();
+   }
    if(n['seen'] is List)seenListingIds=(n['seen'] as List).map(stringOf).toSet();
-   final ids=rows.map((x)=>stringOf(x['id'])).where((id)=>id.isNotEmpty).toSet();
-   if(_noticeOwner!=user){_noticeOwner=user;_noticeBaseline=false;_knownNotices={};}
    final added=newNotices165(rows,_noticeBaseline?_knownNotices:null);
-   _knownNotices=ids;_noticeBaseline=true;notices=rows;noticeStatus='Avisos actualizados';changed();
+   // Recordar también los IDs que salieron de la ventana de la bandeja.
+   _knownNotices.addAll(ids);
+   _noticeBaseline=true;notices=rows;noticeStatus='Avisos actualizados';
+   if(desktopEnabled){
+    _desktopIds.retainAll(rows.where((r)=>r['read']!=true).map((r)=>stringOf(r['id'])));
+    _desktopIds.addAll(added.map((r)=>stringOf(r['id'])));
+   }
+   changed();
    if(isAndroid)await _syncAndroid(g,user,added,ids);
-  }catch(_){if(g==_generation){noticeStatus='No se pudieron actualizar los avisos. Se conserva la última consulta.';changed();}}
+  }catch(_){if(sameSession(g,user)){noticeStatus='No se pudieron actualizar los avisos. Se conserva la última consulta.';changed();}}
  }
  Future<void> google()async{
   if((!isAndroid&&googleCredential==null)||busy||connected)return;final g=++_generation;cancelPair();busy=true;status='Conectando con Google';changed();
@@ -438,6 +533,20 @@ class AccountSession extends ChangeNotifier{
  }
  int get sessionRevision=>_generation;
  bool sameSession(int g,String owner)=>!_disposed&&connected&&g==_generation&&FavoriteLedger.validId(owner)&&stringOf(profile['id'])==owner;
+ int _listingRevision=0,_listingSession=-1;
+ int get listingRevision=>_listingSession==_generation?_listingRevision:0;
+ Future<Json> submitListingEdit(String id,Json body,int session,String actor)async{
+  if(!sameSession(session,actor))throw const ApiFailure(401);
+  if(!FavoriteLedger.validId(id))throw const FormatException();
+  try{
+   final result=await call('POST','/wp-json/uma-flutter/v1/listings/$id/edit',body:body);
+   if(!sameSession(session,actor))throw const ApiFailure(401);
+   return result;
+  }finally{
+   // Un error de transporte también puede ocurrir después de guardar.
+   if(sameSession(session,actor)){_listingSession=session;_listingRevision++;changed();}
+  }
+ }
  Future<void> noticeRead(String id)async{final inbox=RegExp(r'^[a-f0-9]{64}$').hasMatch(id);if(!inbox&&!RegExp(r'^\d+$').hasMatch(id))return;try{await call('POST',inbox?'/wp-json/uma-flutter/v1/inbox':'$win/notice-reads',body:{'ids':[id]});await refreshNotices(afterCurrent:true);}catch(_){status='No se pudo marcar el aviso';changed();}}
  Future<Json> submit(Json fields,Map<String,List<MediaAttachment>> files)async{
   if(!connected||profile['id']==null)throw const ApiFailure(401);

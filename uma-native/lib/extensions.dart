@@ -95,6 +95,8 @@ class _RouteScreenState extends State<RouteScreen>{
    return ListView(padding:EdgeInsets.zero,children:[Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     _infoCover163(path,name.isNotEmpty?name:officialPages162[path]??(title.isNotEmpty?title:'Un Millón de Anuncios')),
     if(snap.connectionState!=ConnectionState.done)const LinearProgressIndicator(),
+    if(const {'/aplicacion/','/centro-de-informacion/','/sobre-nosotros/'}.contains(path))
+     _guideEntry169(c, widget.s),
     if(path=='/aplicacion/')...[
      FilledButton(onPressed:()=>openLink(c,Uri.parse('https://play.google.com/apps/testing/com.unmillondeanuncios.app')),child:const UmaLabel('Participar en la prueba')),
      TextButton(onPressed:()=>openLink(c,Uri.parse('https://play.google.com/store/apps/details?id=com.unmillondeanuncios.app')),child:const UmaLabel('Abrir Google Play')),gap()],

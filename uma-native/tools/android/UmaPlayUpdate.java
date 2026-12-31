@@ -32,6 +32,8 @@ final class UmaPlayUpdate {
     private AlertDialog dialog;
     private long nextCheck;
     private int session;
+    private Runnable start = this::openStore;
+    void setStart(Runnable action) {start = action;}
 
     UmaPlayUpdate(Activity activity, BooleanSupplier canPrompt) {
         this.activity = activity;
@@ -100,7 +102,7 @@ final class UmaPlayUpdate {
             return;
         }
         try {
-            dialog = new UmaUpdateCard(activity).show(this::openStore,
+            dialog = new UmaUpdateCard(activity).show(start,
                 d -> { if (dialog == d) dialog = null; });
             prefs.edit().putInt("code", offered).putLong("shown", now).apply();
         } catch (android.view.WindowManager.BadTokenException ignored) {

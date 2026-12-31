@@ -201,3 +201,43 @@ add_action('admin_menu',static function(){
 add_action('admin_bar_menu',static function($bar){
     if(current_user_can('manage_options'))$bar->add_node(['id'=>'uma-centro','title'=>'Centro UMA','href'=>admin_url('themes.php?page=uma-centro')]);
 },90);
+
+// Only published public slides. Studio, drafts, history and reviewer names never leave this boundary.
+function slides169($source, $language) {
+    if (!is_array($source) || !is_string($language) ||
+        !in_array($language,['es','fr','en','pt','ar','zh'],true)) return [];
+    $result=[];
+    foreach (array_slice($source,0,144) as $row) {
+        if (!is_array($row) || ($row['enabled']??false)!==true || ($row['lang']??'es')!==$language) continue;
+        $id=$row['id']??null;
+        if (!is_string($id) || !preg_match('/^[a-z0-9-]{1,48}$/D',$id) || isset($result[$id])) continue;
+        // A tester invitation is published only after confirming participation in Play Console.
+        if ($id==='testers' && get_option('uma169_testers_verified_track','')!=='active') continue;
+        $slide=['id'=>$id,'enabled'=>true,'lang'=>$language];
+        foreach (['title'=>140,'description'=>550] as $field=>$limit) {
+            if (!is_string($row[$field]??null)) continue 2;
+            $s=trim(wp_strip_all_tags($row[$field]));
+            if ($s==='' || !preg_match('/^.{1,'.$limit.'}$/suD',$s) || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F]/',$s)) continue 2;
+            $slide[$field]=$s;
+        }
+        $src=$row['image']??'';
+        $slide['image']=is_string($src) && strlen($src)<=460 &&
+            preg_match('~^https://unmillondeanuncios\.online/wp-content/uploads/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_.-]+\.(?:webp|png|jpe?g|avif)$~iD',$src)
+            ? $src : '';
+        $slide['order']=is_int($row['order']??null)?max(1,min(999,$row['order'])):count($result)+1;
+        $result[$id]=$slide;
+        if (count($result)>=24) break;
+    }
+    $result=array_values($result);
+    usort($result,static fn($a,$b)=>$a['order']<=>$b['order']);
+    return $result;
+}
+add_action('rest_api_init',static function(){
+    register_rest_route('uma-centro/v1','/bienvenida',[
+        'methods'=>'GET','permission_callback'=>'__return_true',
+        'callback'=>static function($request){
+            $slides=slides169(get_option('uma169_welcome_public',[]),$request->get_param('lang')??'es');
+            return new \WP_REST_Response(['schema'=>1,'slides'=>$slides],200,[
+                'Cache-Control'=>'public, max-age=120','X-Content-Type-Options'=>'nosniff']);
+        }]);
+});

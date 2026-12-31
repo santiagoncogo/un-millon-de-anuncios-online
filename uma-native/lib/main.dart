@@ -36,6 +36,8 @@ part 'mobile164.dart';
 part 'releases168.dart';
 part 'plans162.dart';
 part 'navigation162.dart';
+part 'welcome169.dart';
+part 'welcome169_copy.dart';
 
 const green=Color(0xff08703e), navy=Color(0xff102e4c), bg=Color(0xfff1f6f2);
 const mint=Color(0xffe4f3e8);
@@ -162,6 +164,7 @@ class _ShellState extends State<Shell>{
  drawer:Directionality(textDirection:Directionality.of(c),child:Drawer(width:MediaQuery.sizeOf(c).width>=740?380:304,child:SafeArea(child:ListView(padding:const EdgeInsets.all(10),children:[
  InkWell(onTap:(){key.currentState?.closeDrawer();select(0);},child:IgnorePointer(child:assetPicture('assets/logo.webp',height:48))),gap(5),for(final i in const [0,1,2,5,3,6,4,7])ListTile(dense:true,visualDensity:VisualDensity.compact,minVerticalPadding:3,selectedTileColor:mint,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12)),leading:i==3?const WhatsAppMark():Icon(primary[i].icon,color:green),title:UmaLabel(primary[i].label),selected:i==active,onTap:(){key.currentState?.closeDrawer();select(i);}),const Divider(),ListTile(leading:const WhatsAppMark(),title:const UmaLabel('Contáctanos por WhatsApp'),onTap:(){key.currentState?.closeDrawer();showWhatsApp(context);}),
  ListTile(dense:true,visualDensity:VisualDensity.compact,leading:const Icon(Icons.more_horiz),title:const UmaLabel('Más opciones'),onTap:(){key.currentState?.closeDrawer();menu();}),
+ _guideEntry169(c,s,close:()=>key.currentState?.closeDrawer()),
  if(isAndroid)mobileWeb164(s,()=>key.currentState?.closeDrawer()),
  noticeEntry162(s,(){key.currentState?.closeDrawer();route('/notificaciones/');},primary:true),
  ...menuEntries162(s,(path){key.currentState?.closeDrawer();route(path);},primary:true),
@@ -195,7 +198,7 @@ class _ShellState extends State<Shell>{
  Widget moreSheet(BuildContext c){
  final wide=MediaQuery.sizeOf(c).width>=740;
  final width=wide?380.0:304.0;
- final children=<Widget>[heading('Más opciones',trailing:IconButton(icon:const Icon(Icons.close),onPressed:()=>key.currentState?.closeEndDrawer())),gap(6),if(isAndroid)mobileWeb164(s,()=>key.currentState?.closeEndDrawer()),ListTile(key:const ValueKey('uma-updates'),leading:const Icon(Icons.system_update_alt,color:green),title:const UmaLabel('Aplicaciones y actualizaciones'),onTap:(){key.currentState?.closeEndDrawer();_updater.currentState?.manual();}),noticeEntry162(s,(){key.currentState?.closeEndDrawer();route('/notificaciones/');}),ListTile(leading:const Icon(Icons.refresh,color:green),title:const UmaLabel('Actualizar contenidos'),onTap:(){key.currentState?.closeEndDrawer();s.refresh(force:true);}),ListTile(leading:const WhatsAppMark(),title:const UmaLabel('Contactar por WhatsApp'),onTap:(){key.currentState?.closeEndDrawer();showWhatsApp(context);}),ListTile(leading:const Icon(Icons.science_outlined,color:green),title:const UmaLabel('¿Quieres ser tester?'),onTap:(){key.currentState?.closeEndDrawer();unawaited(inviteDialog159(context,s));}),ListTile(leading:const Icon(Icons.shop_outlined,color:green),title:UmaLabel(isAndroid?'Buscar actualizaciones en Google Play':'Instalar desde Google Play'),onTap:(){key.currentState?.closeEndDrawer();openLink(context,Uri.parse(installUrl163));}),...menuEntries162(s,(path){key.currentState?.closeEndDrawer();route(path);}),SwitchListTile(secondary:const Icon(Icons.dark_mode_outlined),title:const UmaLabel('Modo noche'),value:s.dark,onChanged:(_){s.theme();key.currentState?.closeEndDrawer();}),const Divider(),ListTile(leading:const Icon(Icons.security_outlined,color:green),title:const UmaLabel('Permisos de la aplicación'),onTap:(){key.currentState?.closeEndDrawer();permissions(context);}),ListTile(leading:const Icon(Icons.language,color:green),title:const UmaLabel('Idiomas'),subtitle:Text(s.lang.toUpperCase()),onTap:(){key.currentState?.closeEndDrawer();languages();})];
+ final children=<Widget>[heading('Más opciones',trailing:IconButton(icon:const Icon(Icons.close),onPressed:()=>key.currentState?.closeEndDrawer())),gap(6),if(isAndroid)mobileWeb164(s,()=>key.currentState?.closeEndDrawer()),ListTile(key:const ValueKey('uma-updates'),leading:const Icon(Icons.system_update_alt,color:green),title:const UmaLabel('Aplicaciones y actualizaciones'),onTap:(){key.currentState?.closeEndDrawer();_updater.currentState?.manual();}),_guideEntry169(context,s,close:()=>key.currentState?.closeEndDrawer()),noticeEntry162(s,(){key.currentState?.closeEndDrawer();route('/notificaciones/');}),ListTile(leading:const Icon(Icons.refresh,color:green),title:const UmaLabel('Actualizar contenidos'),onTap:(){key.currentState?.closeEndDrawer();s.refresh(force:true);}),ListTile(leading:const WhatsAppMark(),title:const UmaLabel('Contactar por WhatsApp'),onTap:(){key.currentState?.closeEndDrawer();showWhatsApp(context);}),ListTile(leading:const Icon(Icons.science_outlined,color:green),title:const UmaLabel('¿Quieres ser tester?'),onTap:(){key.currentState?.closeEndDrawer();unawaited(inviteDialog159(context,s));}),ListTile(leading:const Icon(Icons.shop_outlined,color:green),title:UmaLabel(isAndroid?'Buscar actualizaciones en Google Play':'Instalar desde Google Play'),onTap:(){key.currentState?.closeEndDrawer();openLink(context,Uri.parse(installUrl163));}),...menuEntries162(s,(path){key.currentState?.closeEndDrawer();route(path);}),SwitchListTile(secondary:const Icon(Icons.dark_mode_outlined),title:const UmaLabel('Modo noche'),value:s.dark,onChanged:(_){s.theme();key.currentState?.closeEndDrawer();}),const Divider(),ListTile(leading:const Icon(Icons.security_outlined,color:green),title:const UmaLabel('Permisos de la aplicación'),onTap:(){key.currentState?.closeEndDrawer();permissions(context);}),ListTile(leading:const Icon(Icons.language,color:green),title:const UmaLabel('Idiomas'),subtitle:Text(s.lang.toUpperCase()),onTap:(){key.currentState?.closeEndDrawer();languages();})];
  return Drawer(width:width,child:SafeArea(child:Column(children:[Padding(padding:const EdgeInsets.symmetric(horizontal:16,vertical:8),child:children.first),Expanded(child:SingleChildScrollView(padding:const EdgeInsets.all(10),child:ListTileTheme(dense:true,minVerticalPadding:3,child:LayoutBuilder(builder:(c,b)=>Wrap(runSpacing:0,children:[for(final w in children.skip(2))if(w is! Divider)SizedBox(width:b.maxWidth,child:w)])))))])));
  }
  void languages(){showDialog<void>(context:context,builder:(c)=>AlertDialog(title:const UmaLabel('Idiomas'),content:SizedBox(width:310,child:Column(mainAxisSize:MainAxisSize.min,children:[for(final x in [('es','Español'),('fr','Français'),('en','English'),('pt','Português'),('zh','中文'),('ar','العربية')])ListTile(title:Text(x.$2),leading:LanguageBadge(x.$1),trailing:s.lang==x.$1?const Icon(Icons.check_circle,color:green):null,onTap:(){s.language(x.$1);Navigator.pop(c);})]))));}
@@ -230,14 +233,14 @@ class Home extends StatelessWidget{
         _Rotator(key:const ValueKey('welcome-square159'),s:s,items:art,count:1,
          square:true,route:route,interval:9,flush:true)
        ]))
-      ])),gap(10),HybridPages(home:s.home),PublicMetrics(s:s),
+      ])),gap(10),_startGuide169(c,s),gap(10),HybridPages(home:s.home),PublicMetrics(s:s),
      if(s.squareAds.isNotEmpty||s.wideAds.isNotEmpty)...[gap(12),CampaignGroups(s:s,route:route)]
     ]);
    }
    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
      if(s.listings.isNotEmpty)...[SizedBox(height:mobileHeroHeight162(co.maxWidth,viewport,playNotice:umaDirectBrowser()&&_releaseFromNotice(s.home.notice)!=null),child:carousel),gap(10)],HybridPages(home:s.home),PublicMetrics(s:s),
      if(s.wideAds.isNotEmpty)...[gap(10),_Rotator(key:const ValueKey('panoramas'),s:s,items:s.wideAds,count:1,square:false,route:route)],
-     gap(10),welcome,
+     gap(10),welcome,gap(10),_startGuide169(c,s),
      gap(10),Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:460),child:_Rotator(key:const ValueKey('squares'),s:s,items:art,count:1,square:true,route:route,interval:9))),
      gap(8),CompactSocial(s:s)
    ]);

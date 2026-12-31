@@ -3,6 +3,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:uma_native/main.dart' hide main;
 
 void main(){
+  test('Progreso de Play solo con contadores observados',(){
+    final stamp=DateTime.utc(2026);
+    final a=UmaDownload169.from({'state':'downloading','done':10,'total':100},at:stamp);
+    final b=UmaDownload169.from({'state':'downloading','done':40,'total':100},previous:a,at:stamp.add(const Duration(seconds:2)));
+    expect(a.speed,isNull);expect(b.progress,.4);expect(b.speed,15);expect(b.caption,contains('40 %'));
+    expect(UmaDownload169.from({'done':12,'total':0}).progress,isNull);
+    expect(UmaDownload169.from({'done':22,'total':21}).progress,isNull);
+    expect(UmaDownload169.from({'state':'ready'}).busy,isFalse);
+    expect(UmaDownload169.from({'state':'installing'}).busy,isTrue);
+  });
   final item=<String,dynamic>{'status':'published','platform':'windows','version':'2.0.27','code':170,'date':'2026-12-31','size':1690,
    'url':'https://github.com/santiagoncogo/un-millon-de-anuncios-online/releases/download/v2.0.27/UMA-2.0.27-Setup-x64.exe',
    'sha256':'a'*64,'signer':'b'*64,'notes':'Mejoras de lectura.'};

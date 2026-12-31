@@ -273,6 +273,11 @@ class _AccountBodyState extends State<_AccountBody>{
     padding:EdgeInsets.all(wide?12:4),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     if(!member)...[SessionPanel(s:s,route:go),gap()],
     if(member&&a.pending.isNotEmpty)...[ReceiptPanel(s:s),gap()],
+    _guideEntry169(c,s),
+    ListTile(key:const ValueKey('account-updates169'),
+      leading:const Icon(Icons.system_update_alt,color:green),
+      title:Text(_copy169(s.lang,'accountUpdates')),subtitle:Text(_copy169(s.lang,'check')),
+      onTap:()=>_openUpdates169(c)),
     KeyedSubtree(key:anchor,child:body()),
   ])));
   return Container(

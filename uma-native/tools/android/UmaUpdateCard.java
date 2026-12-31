@@ -80,11 +80,11 @@ final class UmaUpdateCard {
         logo.setBackground(surface(MINT,18));
         logo.setPadding(dp(10),dp(10),dp(14),dp(10));
         body.addView(logo,FULL,WRAP);
-        TextView heading=text("Nueva versión de UMA",24,NAVY,true);
+        TextView heading=text("¡Nueva actualización disponible!",24,NAVY,true);
         heading.setPadding(0,dp(21),0,dp(8));
         if (android.os.Build.VERSION.SDK_INT>=28) heading.setAccessibilityHeading(true);
         body.addView(heading,FULL,WRAP);
-        TextView description=text("Ya puedes actualizar la aplicación desde Google Play. Conserva la versión instalada y pulsa Actualizar en la tienda.",16,0xff40576b,false);
+        TextView description=text("Google Play tiene una versión nueva para tu cuenta. Puedes actualizar sin desinstalar UMA.",16,0xff40576b,false);
         description.setPadding(0,0,0,dp(22));
         body.addView(description,FULL,WRAP);
         Button play=button("Actualizar en Google Play",true);
@@ -94,7 +94,18 @@ final class UmaUpdateCard {
             play.setCompoundDrawablesRelative(store,null,null,null);
             play.setCompoundDrawablePadding(dp(8));
         } catch (PackageManager.NameNotFoundException | SecurityException ignored) {}
+        TextView details=text("Consulta las novedades de esta versión en la ficha de Google Play antes de instalarla.",15,NAVY,false);
+        details.setVisibility(android.view.View.GONE);
+        Button whats=button("Ver novedades",false);
+        whats.setOnClickListener(v -> {
+            try { a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                android.net.Uri.parse("https://play.google.com/store/apps/details?id=com.unmillondeanuncios.app"))
+                .setPackage("com.android.vending")); }
+            catch (RuntimeException e) {details.setVisibility(android.view.View.VISIBLE);}
+        });
+        body.addView(details,FULL,WRAP);
         body.addView(play,FULL,WRAP);
+        body.addView(whats,FULL,WRAP);
         Button later=button("Más tarde",false);
         body.addView(later,FULL,WRAP);
         ScrollView scroll=new ScrollView(a);

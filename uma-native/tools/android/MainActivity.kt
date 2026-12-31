@@ -1,5 +1,10 @@
 package com.unmillondeanuncios.app
 
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.install.InstallStateUpdatedListener
+import com.google.android.play.core.install.model.AppUpdateType
+import com.google.android.play.core.install.model.InstallStatus
+import com.google.android.play.core.install.model.UpdateAvailability
 import android.Manifest
 import android.content.Intent
 import android.os.Build
@@ -23,6 +28,87 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class MainActivity : FlutterFragmentActivity() {
+    private val manager169 by lazy { AppUpdateManagerFactory.create(applicationContext) }
+    private var listening169 = false
+    private var state169: Map<String, Any> = mapOf("state" to "idle")
+    private val channel169 by lazy { MethodChannel(flutterEngine!!.dartExecutor.binaryMessenger, "uma/updates169") }
+    private fun isPlay169(): Boolean {
+        if (packageName != "com.unmillondeanuncios.app") return false
+        @Suppress("DEPRECATION")
+        val src = if (Build.VERSION.SDK_INT >= 30) packageManager.getInstallSourceInfo(packageName).installingPackageName
+            else packageManager.getInstallerPackageName(packageName)
+        return src == "com.android.vending"
+    }
+    private fun updateState169(status:Int, bytes:Long, total:Long): Map<String, Any> {
+        val phase = when(status) {
+            InstallStatus.PENDING -> "pending"
+            InstallStatus.DOWNLOADING -> "downloading"
+            InstallStatus.DOWNLOADED -> "ready"
+            InstallStatus.INSTALLING -> "installing"
+            InstallStatus.FAILED -> "failed"
+            InstallStatus.CANCELED -> "canceled"
+            else -> "idle"
+        }
+        return mapOf("state" to phase, "done" to bytes.coerceAtLeast(0), "total" to total.coerceAtLeast(0))
+    }
+    private val listener169 = InstallStateUpdatedListener { state ->
+        if (state.packageName() == packageName && !isDestroyed && listening169) {
+            state169 = updateState169(state.installStatus(),state.bytesDownloaded(),state.totalBytesToDownload())
+            channel169.invokeMethod("progress",state169)
+        }
+    }
+    private fun listen169() {
+        try {
+            if (!isPlay169() || listening169 || flutterEngine == null) return
+            manager169.registerListener(listener169)
+            listening169 = true
+            manager169.appUpdateInfo.addOnSuccessListener(this) { info ->
+                if (listening169 && info.packageName() == packageName) {
+                    state169 = updateState169(info.installStatus(),info.bytesDownloaded(),info.totalBytesToDownload())
+                    channel169.invokeMethod("progress",state169)
+                }
+            }
+        } catch (_: Exception) { /* Play is optional for direct installations. */ }
+    }
+    private fun query169(action:String, result:MethodChannel.Result?) {
+        fun respond(state:String) { result?.success(mapOf("state" to state)) }
+        try {
+            if (!isPlay169()) {
+                // Never authorize a direct update using only a missing installer name.
+                @Suppress("DEPRECATION")
+                val certs = packageManager.getPackageInfo(packageName,PackageManager.GET_SIGNATURES).signatures
+                val signer = certs?.singleOrNull()?.let {
+                    java.security.MessageDigest.getInstance("SHA-256").digest(it.toByteArray())
+                        .joinToString("") { b -> "%02x".format(b.toInt() and 255) }
+                }
+                respond(if (signer == "02c951bc19508a76dbb8aedb0828f84ff055906492d1ce63e73f9ad82cd2f918") "direct" else "unknown")
+                return
+            }
+            manager169.appUpdateInfo.addOnSuccessListener { info ->
+                if (isDestroyed || isFinishing || info.packageName() != packageName) {respond("unknown"); return@addOnSuccessListener}
+                val progress = updateState169(info.installStatus(),info.bytesDownloaded(),info.totalBytesToDownload())
+                val available = info.updateAvailability()==UpdateAvailability.UPDATE_AVAILABLE &&
+                    info.availableVersionCode()>packageManager.getPackageInfo(packageName,0).versionCode
+                try {
+                    if(action=="complete" && progress["state"]=="ready" && !mobile159.covered && hasWindowFocus()){
+                        manager169.completeUpdate().addOnSuccessListener {respond("installing")}.addOnFailureListener {respond("failed")}
+                    } else if (progress["state"] in setOf("pending","downloading","ready","installing")) {
+                        result?.success(progress)
+                        if (result==null) channel169.invokeMethod("progress",progress)
+                    } else if(action=="start" && available && !mobile159.covered && !inFlight && permissionResult==null) {
+                        @Suppress("DEPRECATION")
+                        val started=info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE) &&
+                            manager169.startUpdateFlowForResult(info,AppUpdateType.FLEXIBLE,this,7169)
+                        if(!started) playUpdate.openStore()
+                        respond(if(started) "pending" else "store")
+                    } else if (available) {
+                        result?.success(mapOf("state" to "available","code" to info.availableVersionCode(),"total" to info.totalBytesToDownload()))
+                    } else respond(if(info.updateAvailability()==UpdateAvailability.UPDATE_NOT_AVAILABLE) "current" else "unknown")
+                } catch (_:Exception) {if(action=="start") playUpdate.openStore(); respond("failed")}
+            }.addOnFailureListener { if(action=="start" && !isDestroyed && !mobile159.covered) playUpdate.openStore(); respond("failed") }
+        } catch (_:Exception) {respond("failed")}
+    }
+
     private val mobile159 by lazy { UmaAndroid159(this) }
     override fun onStart() {
         super.onStart()
@@ -37,6 +123,8 @@ class MainActivity : FlutterFragmentActivity() {
         val now=android.os.SystemClock.elapsedRealtime()
         if(lastResumeRefresh!=0L && now-lastResumeRefresh>60000L) UmaPush.resume(applicationContext)
         lastResumeRefresh=now
+        playUpdate.setStart { query169("start",null) }
+        listen169()
         playUpdate.resume()
     }
     override fun onPause() {
@@ -44,6 +132,10 @@ class MainActivity : FlutterFragmentActivity() {
         super.onPause()
     }
     override fun onStop() {
+        if (listening169) {
+            listening169=false
+            runCatching { manager169.unregisterListener(listener169) }
+        }
         mobile159.background()
         super.onStop()
     }
@@ -89,6 +181,10 @@ class MainActivity : FlutterFragmentActivity() {
         super.configureFlutterEngine(flutterEngine)
         mobile159.bind(flutterEngine)
         if (!mobile159.remember(intent)) rememberNotice(intent)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "uma/updates169").setMethodCallHandler { call,result ->
+            if (call.method in setOf("query","start","complete")) query169(call.method,result)
+            else result.notImplemented()
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "uma/permissions").setMethodCallHandler { call, result ->
             if (call.method in setOf("newNotice", "syncNotices", "clearNotices")) {
                 val data = call.arguments as? Map<*, *> ?: emptyMap<String, Any>()

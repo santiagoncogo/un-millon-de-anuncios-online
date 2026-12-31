@@ -96,6 +96,9 @@ class AdaptiveHeader extends StatelessWidget{
  contentPadding:const EdgeInsets.symmetric(vertical:8,horizontal:10),prefixIcon:IconButton(tooltip:umaLocalize(c,'Buscar anuncios'),icon:const Icon(Icons.search,color:green,size:20),onPressed:(){FocusScope.of(c).unfocus();shell.query(shell.ctrl.text.trim());}),
  hintText:umaLocalize(c,'Buscar'),hintStyle:const TextStyle(color:navy),border:OutlineInputBorder(borderSide:BorderSide.none,borderRadius:BorderRadius.circular(24))))))),
  if(wide)...[const SizedBox(width:7),FilledButton(style:FilledButton.styleFrom(minimumSize:const Size(82,36),padding:const EdgeInsets.symmetric(horizontal:14)),onPressed:(){FocusScope.of(c).unfocus();shell.query(shell.ctrl.text.trim());},child:const UmaLabel('Buscar')),action('Idioma',Icons.language,shell.languages,custom:LanguageBadge(s.lang))],
+ if(wide && MediaQuery.sizeOf(c).width>=1120)
+   IconButton(tooltip:_copy169(s.lang,'more'),icon:const Icon(Icons.menu_book_outlined,color:Colors.white),
+     onPressed:()=>unawaited(_openGuide169(c,s))),
  Bell157(s:s,onTap:()=>shell.route('/notificaciones/'),dark:true),if(wide)more
  ]))),
  PromotionRibbon159(s:s,route:shell.route) ])));

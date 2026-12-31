@@ -92,13 +92,50 @@ Future<dynamic> _versionJson169({required bool web}) async {
 }
 
 // The compact strip also serves as a permanent entry point while on Home.
+class UmaDownload169 {
+  final String state;
+  final int done,total,code;
+  final DateTime stamp;
+  final double? speed;
+  UmaDownload169._(this.state,this.done,this.total,this.code,this.stamp,this.speed);
+  factory UmaDownload169.from(dynamic data,{UmaDownload169? previous,DateTime? at}){
+    int size(String key)=>data is Map && data[key] is int && (data[key] as int)>=0 ? data[key] as int:0;
+    final state=data is Map&&data['state'] is String?data['state'] as String:'unknown';
+    final done=size('done'),total=size('total'),now=at??DateTime.now();
+    double? speed;
+    if(previous!=null&&total>0&&total==previous.total&&done>previous.done&&done<=total&&state=='downloading'){
+      final ms=now.difference(previous.stamp).inMilliseconds;
+      if(ms>0&&ms<45000)speed=(done-previous.done)*1000/ms;
+    }
+    return UmaDownload169._(state,done,total,size('code'),now,speed);
+  }
+  double? get progress=>total>0&&done<=total?done/total:null;
+  bool get busy=>const {'pending','downloading','installing'}.contains(state);
+  String get caption {
+    if(state=='pending')return 'Esperando a Google Play';
+    if(state=='ready')return 'Descarga lista para instalar';
+    if(state=='installing')return 'Instalando la actualización';
+    if(state=='failed')return 'No se pudo completar la actualización';
+    if(state=='canceled')return 'Descarga cancelada';
+    if(state=='downloading'){
+      final r=progress;
+      if(r==null)return 'Descarga en curso';
+      final rate=speed;
+      final suffix=rate==null?'':' · ${(rate/1024).toStringAsFixed(0)} KB/s · ≈ ${((total-done)/rate).ceil()} s';
+      return '${(r*100).floor()} % · ${(done/1048576).toStringAsFixed(1)} de ${(total/1048576).toStringAsFixed(1)} MB$suffix';
+    }
+    return '';
+  }
+}
+
 class UmaUpdateBar169 extends StatelessWidget {
   final String label;
   final String action;
   final bool busy,available;
+  final double? fraction;
   final VoidCallback open;
   const UmaUpdateBar169({super.key,required this.label,required this.action,
-    required this.busy,required this.available,required this.open});
+    required this.busy,required this.available,required this.open,this.fraction});
   @override Widget build(BuildContext context){
     final ink=available?Colors.white:navy;
     return Material(color:available?green:mint,child:InkWell(
@@ -115,7 +152,7 @@ class UmaUpdateBar169 extends StatelessWidget {
               style:TextStyle(fontWeight:FontWeight.w700,fontSize:13,color:ink))),
             Icon(Icons.chevron_right,color:ink,size:18),
           ]))),
-        if(busy)const LinearProgressIndicator(minHeight:3),
+        if(busy)LinearProgressIndicator(minHeight:4,value:fraction),
       ])));
   }
 }
@@ -142,13 +179,30 @@ class _UmaUpdatesState extends State<_UmaUpdates> with WidgetsBindingObserver {
   }
   String status='Comprobar versiones';
   bool failed=false;
+  static const _android169=MethodChannel('uma/updates169');
+  UmaDownload169 android=UmaDownload169.from(null);
+  final ValueNotifier<UmaDownload169?> _stream=ValueNotifier(null);
+  bool get direct=>isAndroid&&android.state=='direct';
+  void _progress(dynamic raw){
+    if(!mounted||disposed)return;
+    final next=UmaDownload169.from(raw,previous:android);
+    if(next.state=='idle'&&const {'direct','available','current'}.contains(android.state))return;
+    setState(()=>android=next);
+    _stream.value=next;
+  }
+  Future<void> _play(String action)async{
+    try{
+      final response=await _android169.invokeMethod<dynamic>(action).timeout(const Duration(seconds:12));
+      if(mounted)_progress(response);
+    }catch(_){if(mounted)_progress({'state':'failed'});}
+  }
   String? get platform=>switch(defaultTargetPlatform){
     TargetPlatform.android=>'android',TargetPlatform.windows=>'windows',_=>null};
   String get channel=>kIsWeb?'web':isWindows?'windows':'android';
   String get alertKey=>'uma.$channel.updates';
   String? get offer{
     if(kIsWeb&&webVersion?.newer==true)return webVersion!.version;
-    if(isWindows&&item?.newer==true)return item!.version;
+    if((isWindows||direct)&&item?.newer==true)return item!.version;
     return null;
   }
   String get deferKey=>'uma.$channel.defer.${kIsWeb?webVersion?.code:item?.code}';
@@ -160,6 +214,9 @@ class _UmaUpdatesState extends State<_UmaUpdates> with WidgetsBindingObserver {
   @override void initState(){
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if(isAndroid){
+      _android169.setMethodCallHandler((call)async{if(call.method=='progress')_progress(call.arguments);return null;});
+    }
     widget.store.addListener(_observe);
     _observe();
   }
@@ -172,7 +229,7 @@ class _UmaUpdatesState extends State<_UmaUpdates> with WidgetsBindingObserver {
     if(!visible){timer?.cancel();timer=null;}else{_observe();_schedulePrompt();}
   }
   void _observe(){
-    if(!active||!widget.store.ready||!widget.store.online||(!kIsWeb&&!isWindows))return;
+    if(!active||!widget.store.ready||!widget.store.online||(!kIsWeb&&!isWindows&&!isAndroid))return;
     timer??=Timer.periodic(const Duration(minutes:15),(_)=>_auto());
     if(checked==null||DateTime.now().difference(checked!)>=const Duration(minutes:15)){
       WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)_auto();});
@@ -196,6 +253,8 @@ class _UmaUpdatesState extends State<_UmaUpdates> with WidgetsBindingObserver {
     });
   }
   @override void dispose(){
+    if(isAndroid)_android169.setMethodCallHandler(null);
+    _stream.dispose();
     disposed=true;widget.store.removeListener(_observe);
     WidgetsBinding.instance.removeObserver(this);timer?.cancel();super.dispose();
   }
@@ -207,8 +266,17 @@ class _UmaUpdatesState extends State<_UmaUpdates> with WidgetsBindingObserver {
       if(!widget.store.online)throw const FormatException();
       // Eligibility on Android comes exclusively from the existing native Play Core prompt.
       if(isAndroid){
-        status='Google Play comprueba si tu cuenta tiene una actualización disponible.';
-        return;
+        await _play('query');
+        if(!mounted)return;
+        if(!direct){
+          status=switch(android.state){
+            'current'=>'Google Play no ofrece otra versión para esta cuenta.',
+            'available'=>'Google Play ofrece la compilación ${android.code}.',
+            'unknown'||'failed'=>'No se pudo comprobar el canal. Consulta Google Play.',
+            _=>android.caption,
+          };
+          return;
+        }
       }
       final data=await Future.wait<dynamic>([
         if(kIsWeb)_versionJson169(web:true).catchError((Object _)=>null),
@@ -228,7 +296,7 @@ class _UmaUpdatesState extends State<_UmaUpdates> with WidgetsBindingObserver {
              'La web está actualizada.':'No hay una versión web posterior confirmada.';
       }else{
         status=item==null?'Sin instalador directo disponible.':
-          item!.newer?'Nueva versión para Windows · ${item!.version}':
+          item!.newer?'Nueva versión para ${direct?"Android":"Windows"} · ${item!.version}':
           'No hay una versión posterior en el catálogo.';
       }
     }catch(_){
@@ -255,29 +323,39 @@ class _UmaUpdatesState extends State<_UmaUpdates> with WidgetsBindingObserver {
     final s=widget.store;
     final r=item;
     final web=webVersion;
-    final canDownload=r!=null&&(kIsWeb||isWindows&&r.newer);
+    final canDownload=r!=null&&(kIsWeb||(isWindows||direct)&&r.newer);
     bool alerts=s.ready&&s.prefs.getBool(alertKey)!=false;
     final stamp=checked==null?'':TimeOfDay.fromDateTime(checked!).format(context);
     String? choice;
     try{
       choice=await showDialog<String>(context:context,builder:(dialog)=>StatefulBuilder(builder:(c,set)=>AlertDialog(
-        title:Text(automatic?'Nueva versión de UMA':'Aplicaciones y actualizaciones'),
+        title:Text(automatic?'¡Nueva actualización disponible!':'Actualizaciones de la aplicación'),
         content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text('${kIsWeb?"Web":"Aplicación"} · $umaClientVersion · $umaClientBuild'),
+          Text(kIsWeb?'Canal web':isWindows?'Windows · Instalador UMA':direct?'Android · Instalación directa':android.state=='unknown'?'Android · Canal por confirmar':'Android · Google Play'),
           gap(8),Text(status,style:const TextStyle(fontWeight:FontWeight.bold)),
+          if(isAndroid&&!direct)ValueListenableBuilder<UmaDownload169?>(valueListenable:_stream,builder:(c,progress,_){
+            final p=progress??android;
+            return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              if(p.busy)...[gap(10),LinearProgressIndicator(value:p.state=='downloading'?p.progress:null)],
+              if(p.caption.isNotEmpty&&p.caption!=status)Text(p.caption),
+              if(p.state=='ready')FilledButton(onPressed:()=>Navigator.pop(dialog,'complete'),child:const Text('Instalar y reiniciar')),
+              if(p.state=='available')FilledButton(onPressed:()=>Navigator.pop(dialog,'start'),child:const Text('Actualizar ahora')),
+            ]);
+          }),
           if(kIsWeb&&web?.newer==true)...[gap(6),const Text('Guarda los cambios antes de recargar esta página.')],
           if(r!=null)...[gap(12),Text('${r.platform=="windows"?"Windows":"Android"} · ${r.version}',style:const TextStyle(fontWeight:FontWeight.w600)),
             Text(r.notes),gap(6),Text('${r.date} · ${(r.size/1048576).toStringAsFixed(1)} MB'),
             if(canDownload)ExpansionTile(title:const Text('SHA-256 del archivo'),children:[SelectableText(r.sha256)]),
             if(canDownload)const Text('El navegador mostrará el progreso de descarga. Abre el archivo y confirma la instalación en el dispositivo.')],
-          if(platform=='android')const Text('Si usas Google Play, actualiza allí sin desinstalar. La tienda te mostrará el progreso.'),
-          if((isWindows||kIsWeb)&&s.ready)SwitchListTile(contentPadding:EdgeInsets.zero,title:const UmaLabel('Avisos de nuevas versiones'),value:alerts,
+          if(platform=='android'&&!direct)const Text('Si usas Google Play, actualiza allí sin desinstalar. La tienda te mostrará el progreso.'),
+          if((isWindows||kIsWeb||direct)&&s.ready)SwitchListTile(contentPadding:EdgeInsets.zero,title:const UmaLabel('Avisos de nuevas versiones'),value:alerts,
             onChanged:(b){set(()=>alerts=b);unawaited(s.prefs.setBool(alertKey,b));}),
-          if(!isAndroid&&stamp.isNotEmpty)Text('Última consulta · $stamp'),
+          if(stamp.isNotEmpty)Text('Última consulta · $stamp'),
         ])),actions:[
-          if(!automatic&&!isAndroid)TextButton(onPressed:()=>Navigator.pop(dialog,'retry'),child:const Text('Comprobar de nuevo')),
+          if(!automatic)TextButton(onPressed:()=>Navigator.pop(dialog,'retry'),child:const Text('Comprobar de nuevo')),
           TextButton(onPressed:()=>Navigator.pop(dialog,'later'),child:Text(offer!=null?'Más tarde · 24 h':'Cerrar')),
-          if(platform=='android')FilledButton(onPressed:()=>Navigator.pop(dialog,'play'),child:const Text('Abrir Google Play')),
+          if(platform=='android'&&!direct)TextButton(onPressed:()=>Navigator.pop(dialog,'play'),child:const Text('Abrir Google Play')),
           if(canDownload)OutlinedButton(onPressed:()=>Navigator.pop(dialog,'direct'),child:Text(isWindows?'Descargar e instalar':r.platform=='windows'?'Descargar para Windows':'Descargar APK')),
           if(kIsWeb&&web?.newer==true)FilledButton(onPressed:()=>Navigator.pop(dialog,'reload'),child:const Text('Actualizar la web')),
         ])));
@@ -286,6 +364,11 @@ class _UmaUpdatesState extends State<_UmaUpdates> with WidgetsBindingObserver {
     setState((){});
     if(choice=='later'||choice==null){await _later();return;}
     if(!active)return;
+    if((choice=='start'||choice=='complete')&&isAndroid&&!direct){
+      if(choice=='complete'&&!await umaLeaveForm157())return;
+      if(active)await _play(choice!);
+      return;
+    }
     if(choice=='retry'){await manual();return;}
     if(choice=='play'&&platform=='android'){await openLink(context,Uri.parse(installUrl163));return;}
     if(choice=='direct'&&canDownload){
@@ -317,10 +400,11 @@ class _UmaUpdatesState extends State<_UmaUpdates> with WidgetsBindingObserver {
        (!kIsWeb&&!isWindows&&!isAndroid))return const SizedBox.shrink();
     final security=!kIsWeb&&widget.store.home.securityBuild>umaClientBuild;
     final available=announce&&widget.store.online;
-    final label=pending?'Comprobando versiones…':available?'UMA $offer disponible':
+    final live=isAndroid&&(android.busy||android.state=='ready');
+    final label=live?android.caption:pending?'Comprobando versiones…':available?'UMA $offer disponible':
       security?'Revisar actualización de seguridad':'UMA $umaClientVersion · $umaClientBuild';
-    return UmaUpdateBar169(label:label,action:pending?'Espera…':available?'Ver novedades':
-        isAndroid?'Google Play':failed?'Reintentar':'Actualizaciones',
-      busy:pending,available:available||security,open:()=>unawaited(manual()));
+    return UmaUpdateBar169(label:label,action:live?(android.busy?'Descargando':'Instalar'):pending?'Espera…':available?'Ver novedades':
+        isAndroid&&!direct?'Google Play':failed?'Reintentar':'Actualizaciones',
+      busy:pending||android.busy,fraction:android.state=='downloading'?android.progress:null,available:available||security||live,open:()=>unawaited(manual()));
   }
 }

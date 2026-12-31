@@ -211,3 +211,28 @@ add_action('admin_menu',static function() {
 add_action('admin_bar_menu',static function($bar) {
     if (current_user_can(ACCESS)) $bar->add_node(['id'=>SLUG,'title'=>'Estado editorial UMA','href'=>screen_link()]);
 },95);
+
+// El padre 23.51.55.40 pasa un WP_Post a absint() en vez de comprobar
+// su ID. Conservar sus invalidaciones y dejar intacto cualquier padre corregido.
+function refresh_listing($to,$from,$post) {
+    if ($to!=='publish' || !($post instanceof \WP_Post) ||
+        !mv_v1020_is_marketplace_post($post->ID)) return;
+    clean_post_cache($post->ID);
+    clean_object_term_cache($post->ID,'post');
+    if (function_exists('mv_mkt_bust_caches')) mv_mkt_bust_caches();
+    foreach (['mv_marketplace_recent_listings','mv_marketplace_stats','mv_news_hero_cache',
+              'mv_news_recent_cache','mv_news_stats_cache'] as $key) delete_transient($key);
+}
+
+add_action('after_setup_theme',static function() {
+    $original='mv_v1020_publish_visibility_refresh';
+    if (get_template()!=='uma2268' || !function_exists('mv_v1020_is_marketplace_post') ||
+        has_action('transition_post_status',$original)!==PHP_INT_MAX ||
+        wp_get_theme('uma2268')->get('Version')!=='23.51.55.40') return;
+    $file=get_template_directory().'/inc/mv-v1020-publish-root-fix.php';
+    if (!is_readable($file) ||
+        hash_file('sha256',$file)!=='fd23ff2c926f1a7d6cce1ddf647867ba2e3048f47e079cf6777beb0a1b07de4a') return;
+    if (remove_action('transition_post_status',$original,PHP_INT_MAX)) {
+        add_action('transition_post_status',__NAMESPACE__.'\\refresh_listing',PHP_INT_MAX,3);
+    }
+},PHP_INT_MIN);

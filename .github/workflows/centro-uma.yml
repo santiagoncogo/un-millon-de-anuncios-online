@@ -117,6 +117,7 @@ jobs:
           python3 test/android/notifications.py
           if test -f test/android/notices168.py; then python3 test/android/notices168.py; fi
   compilacion-android:
+    if: "!contains(github.event.head_commit.message, '[windows-qa]')"
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     defaults:
@@ -163,8 +164,15 @@ jobs:
           sha256sum "$RUNNER_TEMP/verificar"/*
       - uses: actions/upload-artifact@v4
         with:
-          name: UMA-169-android-sin-firma
-          path: ${{ runner.temp }}/verificar
+          name: UMA-169-apk-sin-firma
+          path: ${{ runner.temp }}/verificar/uma169-unsigned.apk
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UMA-169-aab-sin-firma
+          path: ${{ runner.temp }}/verificar/uma169-unsigned.aab
           retention-days: 1
           compression-level: 0
           if-no-files-found: error
@@ -233,25 +241,24 @@ jobs:
             }
             Copy-Item -LiteralPath 'windows/runner/resources/app_icon.ico' -Destination $stage
             $rcText=[IO.File]::ReadAllText((Join-Path $src 'installer.rc'))
-            [IO.File]::WriteAllText((Join-Path $stage 'installer.rc'),$rcText,[Text.Encoding]::Unicode)
+            [IO.File]::WriteAllText((Join-Path $stage 'installer.rc'),$rcText,[Text.UTF8Encoding]::new($false))
             python -B "$src/package169.py" "$release" "$payload"
             if ($LASTEXITCODE) { throw 'Falló el empaquetado de archivos' }
             $digest=(Get-FileHash -LiteralPath $payload -Algorithm SHA256).Hash.ToLowerInvariant()
-            $rc=Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\rc.exe" -File | Sort-Object FullName -Descending | Select-Object -First 1
-            $vswhere="${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-            $vs=& $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-            $cvt=Get-ChildItem "$vs\VC\Tools\MSVC\*\bin\Hostx64\x64\cvtres.exe" -File | Sort-Object FullName -Descending | Select-Object -First 1
-            if (!$rc -or !$cvt) {throw 'Faltan herramientas preinstaladas del SDK de Windows'}
+            $windres=(Get-Command windres.exe -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+            if (!$windres) {
+              $windres=@('C:\mingw64\bin\windres.exe','C:\msys64\mingw64\bin\windres.exe','C:\msys64\ucrt64\bin\windres.exe') | Where-Object { Test-Path $_ } | Select-Object -First 1
+            }
+            if (!$windres) {throw 'Falta windres preinstalado'}
+            $env:PATH=(Split-Path $windres)+';'+$env:PATH
             Push-Location $stage
             try {
               go version
               if ($LASTEXITCODE) {throw 'Falta Go preinstalado'}
               go test -count=1 -v main.go main_test.go
               if ($LASTEXITCODE) {throw 'Fallaron las pruebas de aislamiento del instalador'}
-              & $rc.FullName /nologo /fo installer.res installer.rc
-              if ($LASTEXITCODE) {throw 'Falló el recurso de Windows'}
-              & $cvt.FullName /NOLOGO /MACHINE:X64 /OUT:installer_windows_amd64.syso installer.res
-              if ($LASTEXITCODE) {throw 'Falló la conversión de recursos'}
+              & $windres --codepage=65001 --target=pe-x86-64 -I . -i installer.rc -O coff -o installer_windows_amd64.syso
+              if ($LASTEXITCODE) {throw 'Falló la generación de los recursos de Windows'}
               go build -trimpath -buildvcs=false -ldflags "-s -w -H=windowsgui -X main.expectedSHA=$digest" -o "$setup" .
               if ($LASTEXITCODE) {throw 'Falló el instalador Go'}
             } finally {Pop-Location}

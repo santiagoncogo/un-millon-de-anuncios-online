@@ -6,6 +6,10 @@ namespace UMA\Revision2027 {
     function a_revision($p){return !empty($p->post_title) && trim(strip_tags($p->post_content))!=='';}
     function requiere_validacion($p){ return !empty($p->validation); }
 }
+namespace UMA\Editorial169 {
+    function is_readable($file){return $file==='/padre/inc/mv-v1020-publish-root-fix.php';}
+    function hash_file($algo,$file){return $algo==='sha256' && is_readable($file) ? $GLOBALS['parent_digest'] : '';}
+}
 namespace {
     use UMA\Editorial169 as Panel;
     if (PHP_SAPI!=='cli' || defined('ABSPATH')) exit(2);
@@ -13,7 +17,26 @@ namespace {
     define('ARRAY_A','ARRAY_A');
     $hooks=[];$permissions=[];$posts=[];$queries=[];$meta=[];$acks=true;$active=true;$enabled=true;$uid=44;$events=[];$checks=0;
     function check($yes,$name) { if (!$yes) throw new RuntimeException($name); ++$GLOBALS['checks']; }
-    function add_action($where,$callback,$priority){ $GLOBALS['hooks'][$where]=$callback; }
+    function add_action($where,$callback,$priority,$args=1){
+        $GLOBALS['hooks'][$where]=$callback;
+        $GLOBALS['hook_options'][$where]=[$priority,$args];
+    }
+    function get_template(){return $GLOBALS['parent_slug'];}
+    function get_template_directory(){return '/padre';}
+    function wp_get_theme($slug){return new class {
+        function get($name){return $name==='Version'?$GLOBALS['parent_version']:'';}
+    };}
+    function has_action($where,$cb){return ($GLOBALS['hooks'][$where]??null)===$cb?$GLOBALS['hook_options'][$where][0]:false;}
+    function remove_action($where,$cb,$priority){
+        if (has_action($where,$cb)!==$priority) return false;
+        unset($GLOBALS['hooks'][$where]);return true;
+    }
+    class WP_Post{public $ID; function __construct($id){$this->ID=$id;}}
+    function mv_v1020_is_marketplace_post($id){return $id===210;}
+    function clean_post_cache($id){$GLOBALS['purges'][]=['post',$id];}
+    function clean_object_term_cache($id,$type){$GLOBALS['purges'][]=['terms',$id,$type];}
+    function mv_mkt_bust_caches(){$GLOBALS['purges'][]='market';}
+    function delete_transient($key){$GLOBALS['purges'][]=$key;}
     function add_management_page(...$args){ $GLOBALS['menu']=$args; }
     function current_user_can($cap,$id=0){ return in_array($cap,$GLOBALS['permissions'],true) && $id!==91; }
     function get_current_user_id(){return $GLOBALS['uid'];}
@@ -58,7 +81,7 @@ namespace {
         function add_node($row){ $this->items[]=$row; }
     };
     require __DIR__.'/uma-flutter-2027-theme/editorial169.php';
-    check(array_keys($hooks)===['admin_menu','admin_bar_menu'],'Solo menús, sin rutas ni escrituras');
+    check(array_keys($hooks)===['admin_menu','admin_bar_menu','after_setup_theme'],'Menús y adaptación, sin rutas adicionales');
     $hooks['admin_menu']();
     check($menu[2]==='edit_others_posts' && $menu[3]==='uma-editorial' && is_callable($menu[4]),'Menú protegido');
     $hooks['admin_bar_menu']($bar);
@@ -130,5 +153,34 @@ namespace {
     $_GET=['anuncio'=>'2']; $denied=render();
     $_GET=['anuncio'=>'97'];
     check($denied===render(),'Respuesta uniforme al consultar datos no accesibles');
+    $transition='transition_post_status';
+    $original='mv_v1020_publish_visibility_refresh';
+    $setup=$hooks['after_setup_theme'];
+    $parent_slug='uma2268';$parent_version='23.51.55.40';
+    $parent_digest='fd23ff2c926f1a7d6cce1ddf647867ba2e3048f47e079cf6777beb0a1b07de4a';
+    $setup();
+    check(!isset($hooks[$transition]),'Sin añadir callbacks si el padre no los tiene');
+    add_action($transition,$original,22,3);
+    $setup();
+    check(has_action($transition,$original)===22,'Conservar prioridad personalizada');
+    add_action($transition,$original,PHP_INT_MAX,3);
+    foreach (['parent_slug'=>'otro','parent_version'=>'23.51.55.41','parent_digest'=>'cambiado'] as $key=>$other) {
+        $saved=$GLOBALS[$key];$GLOBALS[$key]=$other;
+        $setup();
+        check($hooks[$transition]===$original,'Conservar el padre ante cambio de '.$key);
+        $GLOBALS[$key]=$saved;
+    }
+    $setup(); $setup();
+    check($hooks[$transition]==='UMA\\Editorial169\\refresh_listing' && $hook_options[$transition]===[PHP_INT_MAX,3],
+          'Conservar prioridad y tres argumentos');
+    $purges=[];
+    $hooks[$transition]('draft','publish',new WP_Post(210));
+    $hooks[$transition]('publish','draft',new WP_Post(1));
+    $hooks[$transition]('publish','pending',210);
+    check(!$purges,'Sin invalidación para estados o publicaciones ajenas');
+    $hooks[$transition]('publish','pending',new WP_Post(210));
+    check($purges===[['post',210],['terms',210,'post'],'market','mv_marketplace_recent_listings',
+        'mv_marketplace_stats','mv_news_hero_cache','mv_news_recent_cache','mv_news_stats_cache'],
+        'ID real e invalidaciones originales del padre');
     echo "Estado editorial UMA · $checks pruebas correctas\n";
 }

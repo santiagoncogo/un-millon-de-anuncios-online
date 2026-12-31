@@ -31,9 +31,24 @@ function uma168_private_event($event) {
     return is_string($event) && $event!=='' && !in_array($event,['uma_service_notice','uma_studio_activity'],true);
 }
 
+// SOL y Transporte usan el buzón privado. El proveedor solo recibe esta etiqueta fija.
+function uma168_service_label($locale) {
+    $labels=[
+        'es'=>['Aviso de servicio','Abre tu buzón de UMA para consultarlo.'],
+        'en'=>['Service update','Open your UMA inbox to view it.'],
+        'fr'=>['Avis de service','Consultez votre boîte de réception UMA.'],
+        'pt'=>['Aviso de serviço','Abra a sua caixa de entrada da UMA para o consultar.'],
+        'zh'=>['服务通知','请打开 UMA 收件箱查看。'],
+        'ar'=>['إشعار خدمة','افتح بريدك الوارد في UMA للاطلاع عليه.'],
+    ];
+    $lang=is_string($locale) ? strtolower(substr($locale,0,2)) : 'es';
+    [$title,$body]=$labels[$lang]??$labels['es'];
+    return ['title'=>$title,'body'=>$body,'url'=>home_url('/notificaciones/')];
+}
+
 // Nunca deducir el ID del buzón a partir del identificador del envío.
 function uma168_inbox_id($uid,$job,$preview) {
-    if (!function_exists('uma157_inbox_rows') || !is_array($preview) ||
+    if (!function_exists('uma157_inbox_rows') || !function_exists('umawn_preview') || !is_array($preview) ||
         empty($preview['title']) || empty($preview['body']) || empty($preview['url'])) return '';
     $items=get_user_meta($uid,'mv_user_notifications',true);
     if (!is_array($items)) return '';
@@ -41,10 +56,14 @@ function uma168_inbox_id($uid,$job,$preview) {
     foreach (uma157_inbox_rows($uid,$items) as $i=>$hash) {
         $n=$items[$i]??null;
         if (!is_array($n) || (int)($n['post_id']??0)!==(int)($job['post_id']??0) ||
-            ($n['title']??null)!==$preview['title'] || ($n['body']??null)!==$preview['body'] ||
-            ($n['href']??null)!==$preview['url'] || empty($n['date'])) continue;
+            !is_string($n['title']??null) || !is_string($n['body']??'') || !is_string($n['href']??'') ||
+            !is_string($n['date']??null) || $n['date']==='') continue;
         $stamp=strtotime(get_gmt_from_date($n['date']).' UTC');
         if (!$stamp || abs($stamp-(int)$job['created_at'])>60) continue;
+        // El plugin normaliza HTML y enlaces relativos al encolar. El hash usa la fila original.
+        $candidate=umawn_preview($n['title'],$n['body']??'',$n['href']??'');
+        if (($candidate['title']??null)!==$preview['title'] || ($candidate['body']??null)!==$preview['body'] ||
+            ($candidate['url']??null)!==$preview['url']) continue;
         if ($found!=='' || !is_string($hash) || !preg_match('/^[a-f0-9]{64}$/D',$hash)) return '';
         $found=$hash;
     }
@@ -70,7 +89,7 @@ function uma168_content($job,$uid) {
     }
     if ($title==='') return [];
     $url=$preview['url']??null;
-    if (!is_string($url) || !preg_match('~^https://~i',$url) || strlen($url)>950 ||
+    if (!is_string($url) || !preg_match('~^https://~i',$url) || strlen($url)>512 ||
         preg_match('~[\\\\\x00-\x20?#]~',$url)) $url=home_url('/notificaciones/');
     $out=['title'=>$title,'body'=>$body===$title?'':$body,'url'=>umawn_same_origin_url($url)];
     $inbox=uma168_inbox_id($uid,$job,json_decode((string)($job['preview']??''),true));

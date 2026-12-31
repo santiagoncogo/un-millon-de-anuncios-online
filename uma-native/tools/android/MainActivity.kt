@@ -94,7 +94,10 @@ class MainActivity : FlutterFragmentActivity() {
                 val data = call.arguments as? Map<*, *> ?: emptyMap<String, Any>()
                 when (call.method) {
                     "newNotice" -> UmaPush.account(applicationContext, data)
-                    "syncNotices" -> UmaPush.sync(applicationContext, data)
+                    "syncNotices" -> {
+                        result.success(UmaPush.sync(applicationContext, data))
+                        return@setMethodCallHandler
+                    }
                     "clearNotices" -> UmaPush.clear(applicationContext)
                 }
                 result.success(null)

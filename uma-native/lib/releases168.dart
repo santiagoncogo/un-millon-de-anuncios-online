@@ -12,22 +12,22 @@ class UmaRelease {
 
   static List<UmaRelease> parse(dynamic raw) {
     const bad = FormatException('Catálogo incompatible');
-    if (raw is! Map || raw['schema'] != 1 || raw['releases'] is! List || (raw['releases'] as List).length>2) throw bad;
+    if (raw is! Map || raw.length!=2 || raw['schema'] is! int || raw['schema'] != 1 || raw['releases'] is! List || (raw['releases'] as List).length>2) throw bad;
     final found = <String>{};
     final result = <UmaRelease>[];
     final hex = RegExp(r'^[a-f0-9]{64}$');
     final semver = RegExp(r'^(?:0|[1-9][0-9]{0,5})(?:[.](?:0|[1-9][0-9]{0,5})){2}$');
     for(final f in raw['releases'] as List) {
-      if(f is! Map) throw bad;
+      if(f is! Map || f.length!=10) throw bad;
       final p=f['platform'],v=f['version'],c=f['code'],d=f['date'],n=f['notes'];
       final size=f['size'],sha=f['sha256'],signer=f['signer'];
       if(p is! String || !const {'windows','android'}.contains(p) || !found.add(p) ||
          v is! String || !semver.hasMatch(v) || f['status']!='published' ||
          c is! int || c<1 || c>2147483647 || size is! int || size<1 || size>536870912 ||
          sha is! String || !hex.hasMatch(sha) || signer is! String || !hex.hasMatch(signer) ||
-         n is! String || n.trim().isEmpty || n.runes.length>400 || RegExp(r'[<>\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]').hasMatch(n) ||
+         n is! String || n.trim().isEmpty || n.trim()!=n || n.runes.length>400 || RegExp(r'[<>\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]').hasMatch(n) ||
          d is! String || !RegExp(r'^\d{4}-\d\d-\d\d$').hasMatch(d) ||
-         DateTime.tryParse(d)?.toIso8601String().split('T').first!=d) throw bad;
+         DateTime.tryParse(d)?.toIso8601String().split('T').first!=d) { throw bad; }
       final suffix=p=='android'?'Android.apk':'Setup-x64.exe';
       final url='$_umaRepo/v$v/UMA-$v-$suffix';
       if(f['url']!=url) throw bad;
@@ -114,7 +114,7 @@ class _UmaUpdatesState extends State<_UmaUpdates> with WidgetsBindingObserver {
       if(!mounted)return;
       final r=maybeFirst(releases.where((x)=>x.platform==platform));
       item=r;
-      status=r==null?'Sin instalador directo verificado':kIsWeb?'Descarga verificada · ${r.version}':
+      status=r==null?'Sin instalador directo verificado':kIsWeb?'Disponible en GitHub · ${r.version}':
         r.newer?'Nueva versión · ${r.version}':'Sin versión posterior en el catálogo';
       // Android already uses Play Core. A download on GitHub is not proof of eligibility in Play.
       if(!manual && isWindows && r!=null && r.newer && visible && !widget.store.background){
@@ -152,7 +152,7 @@ class _UmaUpdatesState extends State<_UmaUpdates> with WidgetsBindingObserver {
         if(canDownload)OutlinedButton(onPressed:()=>Navigator.pop(dialog,'direct'),child:Text(r.platform=='windows'?'Descargar para Windows':'Descargar APK')),
       ])));
     if(!mounted||choice==null)return;
-    if(choice=='play'&&platform=='android'){await openLink(ctx,Uri.parse(installUrl163));return;}
+    if(choice=='play'&&platform=='android'){await openLink(context,Uri.parse(installUrl163));return;}
     if(choice=='direct'&&canDownload){
       await refresh(manual:true);
       if(!mounted)return;

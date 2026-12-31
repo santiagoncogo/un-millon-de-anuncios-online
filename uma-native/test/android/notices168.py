@@ -16,6 +16,19 @@ class PreviewTest {
     Map<String,Object> copy=new HashMap<>(map);copy.put(k,v);return copy;
   }
   public static void main(String[] args){
+    // Local alerts must be opted in, registered and bound to this owner.
+    for(boolean consent:new boolean[]{false,true})for(boolean verified:new boolean[]{false,true}){
+      ok(UmaNotice.localAllowed("12","12",consent,verified)==(consent&&verified));
+      ok(!UmaNotice.localAllowed("12","13",consent,verified));
+      ok(!UmaNotice.localAllowed("12",null,consent,verified));
+    }
+    for(String owner:List.of("","0","01","-1","12 ","1234567890123456"))
+      ok(!UmaNotice.localAllowed(owner,owner,true,true));
+    ok(!UmaNotice.localAllowed(null,"12",true,true));
+    ok(UmaNotice.sameEpoch(4,4L));
+    ok(UmaNotice.sameEpoch(5000000000L,5000000000L));
+    ok(!UmaNotice.sameEpoch(null,4L));
+    for(Object epoch:List.of(3,5L,"4",4.0,false))ok(!UmaNotice.sameEpoch(epoch,4L));
     Map<String,Object> packet=Map.of("kind","private","id","job-123","user_id","12","preview","android-v1",
        "proof","a".repeat(64),"event_id","e".repeat(64),"title","Ignorar","body","Ignorar",
        "url","https://example.org","event","uma_play_alpha");
@@ -73,6 +86,21 @@ class PreviewTest {
     run(['java', '-cp', tmp, 'com.unmillondeanuncios.app.PreviewTest'], check=True)
 # Static integration guards, never represented as an Android execution.
 native = (src / 'UmaPush.kt').read_text(encoding='utf8')
+activity = (src / 'MainActivity.kt').read_text(encoding='utf8')
+dart = (src.parents[1] / 'lib' / 'account.dart').read_text(encoding='utf8')
+sync = dart.split('Future<void> _syncAndroid(')[1].split('FavoriteLedger _favorites')[0]
+assert sync.index("invokeMethod<int>('syncNotices'") < sync.index('if(epoch==null)return') < sync.index("'newNotice'")
+assert sync.count('!sameSession(g,owner)') == 2
+assert "'owner':owner,'epoch':epoch" in sync and "_token" not in sync.split("'newNotice'")[1]
+assert 'result.success(UmaPush.sync(applicationContext, data))' in activity
+assert 'return if(localAllowed(c,user)) accountEpoch else null' in native
+assert 'getBoolean("local_allowed",true)' not in native
+assert 'active(c)?.owner,prefs(c).getBoolean("local_allowed",false),mayRead(c,owner)' in native
+assert 'privateEnabled(c) && verified(c) && !p.getBoolean("release_pending",false)' in native
+local = native.split('@Synchronized fun account(')[1].split('@Synchronized private fun show(')[0]
+assert local.index('!UmaNotice.sameEpoch(data["epoch"],accountEpoch)') < local.index('!localAllowed(c,owner)') < local.index('show(c,data,true)')
+for change in ('clear','privateOptIn'):
+    assert 'accountEpoch++' in native.split('@Synchronized fun '+change+'(')[1].split('\n    }')[0]
 section = native.split('private fun preview(')[1].split('private fun deliver(')[0]
 assert section.count('post(previewPath,request)') == 1
 assert section.count('!mayRead(c,owner)') == section.count('epoch!=accountEpoch') == 2

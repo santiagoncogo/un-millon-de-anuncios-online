@@ -220,9 +220,46 @@ class AccountSession extends ChangeNotifier{
  String _desktopOwner='';
  int _desktopSession=-1;
  final _desktopIds=<String>{};
+ static const _windows168=MethodChannel('uma/windows-notices');
+ int _desktopEpoch=0;
+ String _nativeNoticeId='';
+ Future<void> _clearDesktopWindow()async{
+  if(!isWindows)return;
+  try{await _windows168.invokeMethod<bool>('clear');}catch(_){/* El canal es opcional. */}
+ }
+ void _resetDesktopAlerts(){
+  ++_desktopEpoch;
+  _desktopIds.clear();
+  _desktopSession=-1;
+  _desktopOwner='';
+  if(_nativeNoticeId.isNotEmpty)unawaited(_clearDesktopWindow());
+  _nativeNoticeId='';
+ }
+ Future<void> _deliverDesktop(List<Json> fresh)async{
+  if(!desktopEnabled||fresh.isEmpty)return;
+  final epoch=_desktopEpoch;
+  final newest=fresh.last;
+  final title=stringOf(newest['title']),body=stringOf(newest['body']);
+  // Una sola superficie por tanda. Los demás avisos quedan en la bandeja.
+  if(_desktopIds.isEmpty&&title.isNotEmpty&&body.isNotEmpty&&title!=body){
+   _nativeNoticeId=stringOf(newest['id']);
+   bool accepted=false;
+   try{
+    accepted=await _windows168.invokeMethod<bool>('show',{'title':title,'body':body})==true;
+   }catch(_){/* La ventana integrada funciona sin el canal nativo. */}
+   if(epoch!=_desktopEpoch||!desktopEnabled)return;
+   if(accepted)return;
+  }
+  if(_nativeNoticeId.isNotEmpty){
+   _nativeNoticeId='';
+   await _clearDesktopWindow();
+   if(epoch!=_desktopEpoch||!desktopEnabled)return;
+  }
+  _desktopIds.addAll(fresh.map((r)=>stringOf(r['id'])));
+ }
  bool get desktopEnabled=>isWindows&&sameSession(_desktopSession,_desktopOwner);
  void setDesktopAlerts(bool enable){
-  _desktopIds.clear();
+  _resetDesktopAlerts();
   final owner=stringOf(profile['id']);
   _desktopOwner=enable&&isWindows&&sameSession(sessionRevision,owner)?owner:'';
   _desktopSession=_desktopOwner.isEmpty?-1:sessionRevision;
@@ -242,7 +279,7 @@ class AccountSession extends ChangeNotifier{
  }
  void _clearInbox168(){
   notices=[];seenListingIds={};noticeStatus='';_noticeOwner='';_noticeSession=-1;
-  _knownNotices={};_noticeBaseline=false;_desktopIds.clear();_desktopOwner='';_desktopSession=-1;
+  _knownNotices={};_noticeBaseline=false;_resetDesktopAlerts();
  }
  static const _alerts=MethodChannel('uma/permissions');
  Future<void> _sendToAndroid(String method,[Json? payload])async{
@@ -251,14 +288,18 @@ class AccountSession extends ChangeNotifier{
    on PlatformException catch(_){/* Android errors must leave the inbox usable. */}
    on MissingPluginException catch(_){}
  }
- Future<void> _syncAndroid(int g,String owner,Iterable<Json> fresh,Set<String> ids)async{
-   if(!isAndroid)return;
+ Future<void> _syncAndroid(int g,String owner,Iterable<Json> fresh)async{
+   if(!isAndroid||!sameSession(g,owner)||_token==null)return;
+   // Bind first. Never pass inbox text to an inactive or unconfirmed account.
+   final int? epoch;
+   try{
+     epoch=await _alerts.invokeMethod<int>('syncNotices',{'owner':owner,'token':_token,'expires':expires});
+   }on PlatformException{return;}on MissingPluginException{return;}
+   if(epoch==null)return;
    for(final row in fresh){
      if(!sameSession(g,owner))return;
-     await _sendToAndroid('newNotice',androidNotice165(row));
+     await _sendToAndroid('newNotice',{...androidNotice165(row),'owner':owner,'epoch':epoch});
    }
-   if(!sameSession(g,owner)||_token==null)return;
-   await _sendToAndroid('syncNotices',{'owner':owner,'token':_token,'expires':expires,'ids':ids.take(100).toList()});
  }
  FavoriteLedger _favorites=FavoriteLedger();String _favoriteOwner='';String favoriteStatus='Sincronizando favoritos…';
  Future<void> _favSerial=Future<void>.value();
@@ -488,11 +529,17 @@ class AccountSession extends ChangeNotifier{
    _knownNotices.addAll(ids);
    _noticeBaseline=true;notices=rows;noticeStatus='Avisos actualizados';
    if(desktopEnabled){
-    _desktopIds.retainAll(rows.where((r)=>r['read']!=true).map((r)=>stringOf(r['id'])));
-    _desktopIds.addAll(added.map((r)=>stringOf(r['id'])));
+    final unread=rows.where((r)=>r['read']!=true).map((r)=>stringOf(r['id'])).toSet();
+    _desktopIds.retainAll(unread);
+    if(_nativeNoticeId.isNotEmpty&&!unread.contains(_nativeNoticeId)){
+     _nativeNoticeId='';
+     unawaited(_clearDesktopWindow());
+    }
+    await _deliverDesktop(added);
+    if(!sameSession(g,user))return;
    }
    changed();
-   if(isAndroid)await _syncAndroid(g,user,added,ids);
+   if(isAndroid)await _syncAndroid(g,user,added);
   }catch(_){if(sameSession(g,user)){noticeStatus='No se pudieron actualizar los avisos. Se conserva la última consulta.';changed();}}
  }
  Future<void> google()async{
@@ -577,5 +624,5 @@ class AccountSession extends ChangeNotifier{
  Future<void> checkReceipt()async{final id=stringOf(pending['uuid']),owner=stringOf(pending['owner']);if(!connected||!RegExp(r'^[a-f0-9-]{36}$').hasMatch(id)||owner!=stringOf(profile['id']))return;try{final r=await call('GET','$win/submissions/$id');await _receipt(r,id,owner);}catch(_){}}
  // An unseen result can be abandoned explicitly, but never silently replayed with a new id.
  Future<void> discardUnseen()async{if(pending['state']!='unseen')return;final owner=stringOf(pending['owner']);pending={};await storage.delete(key:'uma.native.pending.v2.$owner');changed();}
- @override void dispose(){_disposed=true;_poll?.cancel();api.client.close();super.dispose();}
+ @override void dispose(){_disposed=true;_resetDesktopAlerts();_poll?.cancel();api.client.close();super.dispose();}
 }

@@ -85,8 +85,19 @@ if (root/'android').exists() and not o.windows_only:
  for density,size in [('mdpi',48),('hdpi',72),('xhdpi',96),('xxhdpi',144),('xxxhdpi',192)]:
   dst=root/'android/app/src/main/res'/('mipmap-'+density)/'ic_launcher.png'
   dst.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(brand/f'icon-{size}.png',dst)
-if (root/'windows').exists() and not o.android_only:
- shutil.copyfile(brand/'app_icon.ico',root/'windows/runner/resources/app_icon.ico')
+if 'windows' in names.split(','):
+ runner=root/'windows/runner'
+ shutil.copyfile(brand/'app_icon.ico',runner/'resources/app_icon.ico')
+ cpp=runner/'flutter_window.cpp'
+ source=cpp.read_text(encoding='utf-8')
+ include='#include "flutter_window.h"'
+ hook='RegisterPlugins(flutter_controller_->engine());'
+ if source.count(include)!=1 or source.count(hook)!=1:
+  raise SystemExit('Unexpected Flutter Windows runner, cannot register UMA notices safely.')
+ shutil.copyfile(root/'tools/windows/uma_notices.h',runner/'uma_notices.h')
+ source=source.replace(include,include+'\n#include "uma_notices.h"')
+ source=source.replace(hook,hook+'\n  uma_notices::Register(flutter_controller_->engine()->messenger(), GetHandle());')
+ cpp.write_text(source,encoding='utf-8')
 if (root/'web').exists() and not o.android_only and not o.windows_only:
  shutil.copyfile(brand/'icon-48.png',root/'web/favicon.png')
  for name,size in [('Icon-192.png',192),('Icon-512.png',512),('Icon-maskable-192.png',192),('Icon-maskable-512.png',512)]:

@@ -41,6 +41,12 @@ function uma157_inbox_rows($uid,$items){
     return $ids;
 }
 function umawn_table($name){return $name;}
+function umawn_preview($title,$body,$url){
+    $plain=static function($v){return trim(html_entity_decode(strip_tags($v),ENT_QUOTES|ENT_HTML5,'UTF-8'));};
+    $title=$plain($title);$body=$plain($body);
+    return ['title'=>$title,'body'=>$body!==''?$body:$title,
+        'url'=>umawn_same_origin_url(strpos($url,'/')===0?home_url($url):$url)];
+}
 function umawn_job_preview($j){return json_decode($j['preview'],true);}
 function umawn_preview_signature($j){return str_repeat('0',64);}
 function umawn_has_delivery_consent($r){return $GLOBALS['consent'];}
@@ -67,7 +73,7 @@ $device=substr(hash('sha256','uma-android/'.str_repeat('0',32)),0,32);
 $bound='session-A';
 $joint=['device_id'=>$device,'user_id'=>42,'session_hash'=>$bound,'token_hash'=>'token-A'];
 $row=$initialRow=$joint+['platform'=>'android','enabled'=>1,'private_enabled'=>1,'expires_at'=>time()+90];
-$preview=['title'=>'<b>Anuncio revisado</b>','body'=>'Detalles &amp; estado','url'=>home_url('/cuenta/')];
+$preview=umawn_preview('<b>Anuncio revisado</b>','Detalles &amp; estado','/cuenta/');
 $job=$initialJob=$joint+['id'=>19,'kind'=>'private','event'=>'listing_approved','post_id'=>11,'status'=>'accepted',
     'preview'=>json_encode($preview),'created_at'=>time()-100,'updated_at'=>time()-5];
 $post=(object)['ID'=>11,'post_author'=>42,'post_title'=>'Título actual','post_status'=>'publish','post_type'=>'post',
@@ -88,7 +94,18 @@ $row=$initialRow;
 foreach(['kind'=>'public','user_id'=>91,'device_id'=>'other','token_hash'=>'other','session_hash'=>'other',
     'status'=>'failed','created_at'=>time()-90000,'updated_at'=>time()-950] as $k=>$v){$job=[$k=>$v]+$initialJob;expect168(false,'queue '.$k);}
 foreach(['uma_service_notice','uma_studio_activity'] as $event){$job=['event'=>$event]+$initialJob;expect168(false,'restricted');}
+foreach(['es','en','fr','pt','zh','ar'] as $locale){
+    $label=uma168_service_label($locale);
+    check168(array_keys($label)===['title','body','url'] && $label['title']!=='' && $label['body']!=='' &&
+        $label['url']===home_url('/notificaciones/') && $label===uma168_service_label($locale.'_XX'),'service '.$locale);
+}
+check168(uma168_service_label('xx')===uma168_service_label('es'),'fixed fallback');
 $job=['status'=>'sending']+$initialJob;expect168(true,'accepted race');
+foreach([512,513] as $length){
+    $url=str_pad(home_url('/'),$length,'a');
+    $job=['preview'=>json_encode(['url'=>$url]+$preview)]+$initialJob;
+    check168(expect168(true,'URL '.$length)['url']===($length===512?$url:home_url('/notificaciones/')),'URL limit');
+}
 $job=$initialJob;
 foreach(['valid','allowed','consent','https'] as $k){$GLOBALS[$k]=false;expect168(false,$k);$GLOBALS[$k]=true;}
 $req->query=['x'=>'1'];expect168(false,'no query body');$req->query=[];
@@ -97,9 +114,14 @@ $req->json=false;expect168(false,'json only');$req->json=true;
 $actor=94;expect168(false,'actor mismatch');$actor=0;
 $post->post_author=99;expect168(false,'owner');$post->post_author=42;
 $post->post_password='protected';expect168(false,'protected');$post->post_password='';
-$records=[['date'=>gmdate('Y-m-d H:i:s',$job['created_at']),'post_id'=>11,'title'=>$preview['title'],'body'=>$preview['body'],'href'=>$preview['url']]];
-check168((expect168(true,'single inbox')['inbox_id']??'')===uma157_inbox_rows(42,$records)[0],'match');
-$records[]=$records[0];check168(!isset(expect168(true,'duplicate inbox')['inbox_id']),'ambiguous');
+$records=[['date'=>gmdate('Y-m-d H:i:s',$job['created_at']),'post_id'=>11,'title'=>'<b>Anuncio revisado</b>',
+    'body'=>'Detalles &amp; estado','href'=>'/cuenta/']];
+check168((expect168(true,'single inbox')['inbox_id']??'')===uma157_inbox_rows(42,$records)[0],'normalized match');
+$base=$records[0];
+foreach(['date'=>gmdate('Y-m-d H:i:s',$job['created_at']-61),'body'=>'Otro','post_id'=>13,'href'=>'/otra/'] as $k=>$v){
+    $records=[[$k=>$v]+$base];check168(!isset(expect168(true,'mismatch '.$k)['inbox_id']),'reject '.$k);
+}
+$records=[$base,['href'=>$preview['url']]+$base];check168(!isset(expect168(true,'duplicate inbox')['inbox_id']),'ambiguous');
 $records=[$records[0]+['hidden'=>true]];check168(!isset(expect168(true,'hidden inbox')['inbox_id']),'not visible');
 $web=['job'=>'19','proof'=>$params['proof']];
 $row['platform']='web';$actor=42;

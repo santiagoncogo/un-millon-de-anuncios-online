@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:uma_native/account.dart';
 import 'package:uma_native/main.dart' show WindowsNotices168;
@@ -18,6 +19,48 @@ class _Inbox168 extends AccountSession {
 }
 
 void main(){
+  testWidgets('Windows usa una sola ventana, retira la anterior y limpia al cambiar de cuenta',(tester)async{
+    const channel=MethodChannel('uma/windows-notices');
+    final bus=TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final sent=<MethodCall>[];
+    bool available=true;
+    bus.setMockMethodCallHandler(channel,(call)async{
+      sent.add(call);
+      return call.method=='clear'||available;
+    });
+    addTearDown(()=>bus.setMockMethodCallHandler(channel,null));
+    final a=_Inbox168();
+    addTearDown(a.dispose);
+    a.setDesktopAlerts(true);
+    await a.refreshNotices();
+    expect(sent,isEmpty);
+    a.items.add({'id':1,'title':'Respuesta','body':'Confirmada','href':'https://example.org'});
+    await a.refreshNotices();
+    expect(sent.single.method,'show');
+    expect(sent.single.arguments,{'title':'Respuesta','body':'Confirmada'});
+    expect(a.desktopNotice,isNull);
+    await a.refreshNotices();
+    expect(sent.length,1);
+    a.setDesktopAlerts(false);
+    await tester.pump();
+    expect(sent.last.method,'clear');
+    a.setDesktopAlerts(true);
+    available=false;
+    a.items.add({'id':2,'title':'Solicitud','body':'Revisada'});
+    await a.refreshNotices();
+    expect(a.desktopNotice?['id'],2);
+    a.dismissDesktopNotice(a.desktopNotice!);
+    available=true;
+    a.items.add({'id':3,'title':'Otro aviso','body':'Descripción'});
+    await a.refreshNotices();
+    expect(sent.last.method,'show');
+    a.profile={'id':32};
+    a.changed();
+    await tester.pump();
+    expect(sent.last.method,'clear');
+    expect(a.desktopEnabled,isFalse);
+    expect(a.desktopNotice,isNull);
+  },variant:TargetPlatformVariant.only(TargetPlatform.windows));
   test('Se recupera el texto del aviso frente a un encabezado genérico',(){
     final item=normalizeNotice168({
       'title':'Nuevo aviso en tu cuenta.',

@@ -18,6 +18,13 @@ final class UmaNotice {
     private static final Pattern PLACEHOLDER=Pattern.compile("(?iu)^(?:nuevo aviso en tu cuenta|new account notification|nouvelle notification de compte|nova notificação da conta|你的账户有新通知|إشعار جديد لحسابك|sign in to un millón de anuncios to read your notifications|connectez-vous à un millón de anuncios pour consulter vos notifications|entre em un millón de anuncios para consultar as suas notificações|请登录 un millón de anuncios 查看通知详情|سجّل الدخول إلى un millón de anuncios للاطلاع على إشعاراتك)[.。! ]*$");
     final String title, body, target, id;
     final Set<String> aliases;
+    static boolean localAllowed(String owner,String activeOwner,boolean optedIn,boolean privateReady){
+        return optedIn && privateReady && owner!=null && owner.matches("[1-9][0-9]{0,14}") && owner.equals(activeOwner);
+    }
+    static boolean sameEpoch(Object value,long expected){
+        // StandardMessageCodec returns an Integer or a Long depending on magnitude.
+        return (value instanceof Integer || value instanceof Long) && ((Number)value).longValue()==expected;
+    }
     static boolean personal(Map<?,?> d){
         String user=field(d,"user_id");
         return d.containsKey("preview") || d.containsKey("proof") || "private".equals(field(d,"kind"))

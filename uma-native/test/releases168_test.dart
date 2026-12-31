@@ -14,7 +14,7 @@ void main(){
   });
   test('Sin confundir canales ni aceptar destinos arbitrarios',(){
     expect(()=>read([item,item]),throwsFormatException);
-    for(final diff in [{'url':'https://example.org/x.exe'},{'code':0},{'status':'draft'},{'size':-2},{'date':'2026-02-30'},{'platform':'android'},{'notes':'<b>x</b>'},{'signer':''},{'sha256':'abc'}]){
+    for(final diff in [{'url':'https://example.org/x.exe'},{'code':0},{'status':'draft'},{'size':-2},{'date':'2026-02-30'},{'platform':'android'},{'notes':'<b>x</b>'},{'signer':''},{'sha256':'abc'},{'unexpected':true},{'notes':' Actualización'}]){
       expect(()=>read([{...item,...diff}]),throwsFormatException);
     }
   });

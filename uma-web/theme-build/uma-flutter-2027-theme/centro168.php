@@ -1,0 +1,178 @@
+<?php
+/** Centro de los módulos UMA y catálogo de instaladores verificados. */
+namespace UMA\Centro168;
+defined('ABSPATH') || exit;
+
+const REPO = 'santiagoncogo/un-millon-de-anuncios-online';
+const BRANCH = 'uma2027/centro-unificado-20261231';
+const PLATFORMS = ['android'=>'Android.apk', 'windows'=>'Setup-x64.exe'];
+function modules($plugins, $active) {
+    $rows=[];
+    foreach ($plugins as $file=>$details) {
+        if (!preg_match('~^(?:uma[-_][a-z0-9._-]+|un-millon-de-anuncios-transporte)(?:/|\.php$)~iD',$file)) continue;
+        $rows[]=[
+            'file'=>$file, 'name'=>wp_strip_all_tags($details['Name']??$file),
+            'version'=>(string)($details['Version']??''), 'active'=>in_array($file,$active,true),
+        ];
+    }
+    usort($rows, static fn($a,$b)=>strnatcasecmp($a['name'],$b['name']));
+    return $rows;
+}
+function shape($a,$keys) {
+    return is_array($a) && count($keys)===count($a) && !array_diff($keys,array_keys($a));
+}
+function valid_hash($h) {
+    return is_string($h) && preg_match('/^[a-f0-9]{64}$/D',$h);
+}
+function trusted($list) {
+    if (!shape($list,['schema','android','windows']) || $list['schema']!==1) return false;
+    foreach (PLATFORMS as $p=>$ignored) {
+        if (!is_array($list[$p]) || array_values($list[$p])!==$list[$p]) return false;
+        foreach ($list[$p] as $hash) if (!valid_hash($hash)) return false;
+        if (count(array_unique($list[$p]))!==count($list[$p])) return false;
+    }
+    return true;
+}
+function valid($m,$pins) {
+    if (!trusted($pins) || !shape($m,['schema','releases']) || $m['schema']!==1 ||
+        !is_array($m['releases']) || array_values($m['releases'])!==$m['releases'] || count($m['releases'])>2) return false;
+    $seen=[];
+    foreach ($m['releases'] as $r) {
+        if (!shape($r,['platform','version','status','url','sha256','signer','code','date','notes','size'])) return false;
+        foreach (['platform','version','status','url','sha256','signer','date','notes'] as $key) if (!is_string($r[$key])) return false;
+        $p=$r['platform'];$v=$r['version'];
+        if (!isset(PLATFORMS[$p]) || isset($seen[$p]) || $r['status']!=='published' ||
+            !preg_match('/^(?:0|[1-9][0-9]{0,5})(?:\.(?:0|[1-9][0-9]{0,5})){2}$/D',$v) ||
+            !is_int($r['code']) || $r['code']<1 || $r['code']>2147483647 ||
+            !is_int($r['size']) || $r['size']<1 || $r['size']>536870912 ||
+            !preg_match('/^\d{4}-\d\d-\d\d$/D',$r['date']) ||
+            !checkdate((int)substr($r['date'],5,2),(int)substr($r['date'],8,2),(int)substr($r['date'],0,4)) ||
+            !$r['notes'] || trim($r['notes'])!==$r['notes'] || !preg_match('/^[^<>\p{C}]{1,400}$/uD',$r['notes']) ||
+            !valid_hash($r['sha256']) || !valid_hash($r['signer']) || !in_array($r['signer'],$pins[$p],true) ||
+            $r['url']!=='https://github.com/'.REPO.'/releases/download/v'.$v.'/UMA-'.$v.'-'.PLATFORMS[$p]) return false;
+        $seen[$p]=true;
+    }
+    return true;
+}
+function crosscheck($r,$release) {
+    if (!is_array($release) || ($release['tag_name']??null)!=='v'.$r['version'] ||
+        ($release['draft']??null)!==false || ($release['prerelease']??null)!==false ||
+        !is_array($release['assets']??null) || !is_string($release['published_at']??null) ||
+        !preg_match('/^'.preg_quote($r['date'],'/').'T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\dZ$/D',$release['published_at'])) return false;
+    $hits=0;
+    foreach ($release['assets'] as $a) {
+        if (!is_array($a) || ($a['name']??null)!==basename($r['url'])) continue;
+        if (($a['state']??null)!=='uploaded' || ($a['size']??null)!==$r['size'] ||
+            ($a['browser_download_url']??null)!==$r['url'] || ($a['digest']??null)!=='sha256:'.$r['sha256']) return false;
+        $hits++;
+    }
+    return $hits===1;
+}
+function read_json($url,$limit) {
+    $response=wp_safe_remote_get($url,['timeout'=>4,'redirection'=>0,'sslverify'=>true,
+        'headers'=>['Accept'=>'application/json','User-Agent'=>'UMA-Centro/168'],
+        'limit_response_size'=>$limit+1,'cookies'=>[]]);
+    if (is_wp_error($response) || wp_remote_retrieve_response_code($response)!==200) return null;
+    $body=wp_remote_retrieve_body($response);
+    return strlen($body)<=$limit?json_decode($body,true,18):null;
+}
+function catalog($pins) {
+    if (!trusted($pins)) return null;
+    if (!$pins['android'] && !$pins['windows']) return ['schema'=>1,'releases'=>[]];
+    $key='uma168_dl_'.substr(hash('sha256',BRANCH.json_encode($pins)),0,22);
+    $cached=get_transient($key);
+    if ($cached==='offline') return null;
+    if (valid($cached,$pins)) return $cached;
+    if (get_transient($key.'_loading')) return null;
+    set_transient($key.'_loading',1,20);
+    try {
+        $m=read_json('https://raw.githubusercontent.com/'.REPO.'/'.BRANCH.'/distribucion/descargas.json',16384);
+        if (valid($m,$pins)) {
+            $ok=true;
+            foreach ($m['releases'] as $r) {
+                $release=read_json('https://api.github.com/repos/'.REPO.'/releases/tags/v'.$r['version'],1048576);
+                if (!crosscheck($r,$release)) { $ok=false; break; }
+            }
+            if ($ok) { set_transient($key,$m,300); return $m; }
+        }
+        set_transient($key,'offline',90);
+        return null;
+    } finally { delete_transient($key.'_loading'); }
+}
+function pins(){
+    $file=__DIR__.'/firmantes.json';
+    if (!is_readable($file) || filesize($file)>8192) return null;
+    return json_decode((string)file_get_contents($file),true,5);
+}
+function downloads(){
+    $m=catalog(pins());
+    return new \WP_REST_Response($m??['schema'=>1,'releases'=>[]],$m===null?503:200,
+        ['Cache-Control'=>'no-store','X-Content-Type-Options'=>'nosniff']);
+}
+add_action('rest_api_init',static function(){
+    register_rest_route('uma-centro/v1','/descargas',[
+        'methods'=>'GET','permission_callback'=>'__return_true','callback'=>__NAMESPACE__.'\\downloads']);
+});
+function admin_page(){
+    if (!current_user_can('manage_options')) return;
+    require_once ABSPATH.'wp-admin/includes/plugin.php';
+    $plugins=get_plugins();
+    $rows=modules($plugins,array_filter(array_keys($plugins),'is_plugin_active'));
+    $total=count($rows);$enabled=count(array_filter($rows,static fn($r)=>$r['active']));
+    $status=isset($_GET['grupo'])&&is_string($_GET['grupo'])?sanitize_key(wp_unslash($_GET['grupo'])):'todos';
+    $p=pins();
+    $checks=[
+      'Interfaz y archivos del tema'=>function_exists('uma158_theme_ready')&&uma158_theme_ready(),
+      'Portada y sincronización'=>function_exists('uma161_feed')&&function_exists('uma161_marker'),
+      'Vinculación de transporte'=>function_exists('uma_windows_as_user')&&function_exists('uma_windows_bearer_permission')&&function_exists('uma156_transport_type')&&function_exists('uma153_response'),
+      'Moderación de anuncios'=>has_filter('rest_endpoints','UMA\\Revision2027\\envolver')!==false,
+      'Registro de avisos'=>function_exists('uma167_ready')&&uma167_ready(),
+      'Catálogo para Android'=>trusted($p)&&!empty($p['android']),
+      'Catálogo para Windows'=>trusted($p)&&!empty($p['windows']),
+    ];
+    if (function_exists('uma167_health')&&class_exists('UMA167_Studio',false)) {
+        try {
+            $health=uma167_health()->get_data();
+            foreach (['public'=>'Avisos públicos','private'=>'Avisos privados','web'=>'Navegadores','studio_native'=>'Emisor de UMA Estudio','receipts'=>'Confirmación de entrega'] as $k=>$v)
+                $checks[$v]=($health[$k]??false)===true;
+            $checks['Última validación FCM']=($health['fcm']??'')==='validated';
+        } catch (\Throwable $e) {$checks['Estado de entrega']=false;}
+    }
+    echo '<div class="wrap"><h1>Centro UMA</h1><p>'.(int)$total.' módulos · '.(int)$enabled.' activos · '.(int)($total-$enabled).' inactivos</p>';
+    echo '<h2>Herramientas</h2><p>';
+    foreach ([
+        'themes.php?page=uma158-theme'=>'Vista del tema',
+        'options-general.php?page=uma-flutter-home'=>'Aplicación',
+        'options-general.php?page=uma-hybrid'=>'Portada y planes',
+        'admin.php?page=moderacion-anuncios'=>'Moderación',
+        'tools.php?page=uma-diagnostico-moderacion'=>'Diagnóstico de anuncios',
+        'tools.php?page=umawn-devices'=>'Avisos por dispositivo',
+        'tools.php?page=uma167-delivery'=>'Entrega y Firebase',
+    ] as $url=>$label) {
+        $slug=explode('page=',$url)[1];
+        $link=menu_page_url($slug,false);
+        if (!$link)continue;
+        echo '<a class="button" style="margin:0 5px 6px 0" href="'.esc_url($link).'">'.esc_html($label).'</a>';
+    }
+    echo '</p><p>La ficha de cada módulo conserva sus permisos y ajustes. Los avisos privados requieren la cuenta vinculada y autorización de ese dispositivo.</p>';
+    echo '<h2>Estado de los servicios</h2><ul style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px">';
+    foreach($checks as $label=>$ok) echo '<li style="background:white;border-left:4px solid '.($ok?'#078447':'#b35e0b').';padding:11px"><b>'.esc_html($label).'</b><br>'.($ok?'Disponible':'Revisar configuración').'</li>';
+    echo '</ul><p>Los indicadores comprueban componentes y ajustes. Una recepción real requiere confirmación del dispositivo. Los instaladores directos requieren huellas públicas de firma aprobadas para UMA.</p>';
+    echo '<h2>Complementos propios</h2><p>';
+    foreach(['todos'=>'Todos','activos'=>'Activos','inactivos'=>'Inactivos'] as $id=>$label)
+        echo '<a class="button '.($status===$id?'button-primary':'').'" href="'.esc_url(admin_url('themes.php?page=uma-centro&grupo='.$id)).'">'.esc_html($label).'</a> ';
+    echo '</p><table class="widefat striped"><thead><tr><th>Módulo</th><th>Versión</th><th>Estado</th><th>Acceso</th></tr></thead><tbody>';
+    foreach($rows as $row){
+        if(($status==='activos'&&!$row['active'])||($status==='inactivos'&&$row['active']))continue;
+        echo '<tr><td>'.esc_html($row['name']).'</td><td>'.esc_html($row['version']).'</td><td>'.($row['active']?'Activo':'Inactivo').'</td><td>';
+        if(current_user_can('activate_plugins'))echo '<a href="'.esc_url(add_query_arg('s',$row['name'],admin_url('plugins.php'))).'">Revisar</a>';
+        echo '</td></tr>';
+    }
+    echo '</tbody></table></div>';
+}
+add_action('admin_menu',static function(){
+    add_theme_page('Centro UMA','Centro UMA','manage_options','uma-centro',__NAMESPACE__.'\\admin_page');
+},90);
+add_action('admin_bar_menu',static function($bar){
+    if(current_user_can('manage_options'))$bar->add_node(['id'=>'uma-centro','title'=>'Centro UMA','href'=>admin_url('themes.php?page=uma-centro')]);
+},90);

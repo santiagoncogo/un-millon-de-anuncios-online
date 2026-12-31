@@ -84,7 +84,7 @@ String noticeTarget157(Obj n,List<Listing> items){
 
 int unread157(AccountSession a)=>a.connected?a.notices.where((n)=>n['read']!=true).length:0;
 
-// Se presenta en la ventana de la aplicación. No envía avisos al sistema.
+// Alternativa integrada cuando Windows no muestra la ventana temporal.
 class WindowsNotices168 extends StatelessWidget{
  final AccountSession account;
  final VoidCallback openInbox;
@@ -216,8 +216,8 @@ class _NoticesState extends State<Notices>{
      Expanded(child:RefreshIndicator(onRefresh:reload,child:ListView(padding:const EdgeInsets.fromLTRB(10,8,10,24),physics:const AlwaysScrollableScrollPhysics(),children:[
        if(isWindows&&a.connected)SwitchListTile(
          key:const ValueKey('uma-desktop-alerts'),value:a.desktopEnabled,
-         title:const UmaLabel('Mostrar avisos en esta ventana'),
-         subtitle:const UmaLabel('Solo los nuevos avisos de esta cuenta durante esta sesión de Windows.'),
+         title:const UmaLabel('Mostrar avisos de esta cuenta en Windows'),
+         subtitle:const UmaLabel('Ventanas temporales con título y descripción mientras UMA esté activa. Solo durante esta sesión.'),
          onChanged:a.setDesktopAlerts),
        if(isAndroid)ExpansionTile(
          key:const PageStorageKey('uma-device-alerts'),

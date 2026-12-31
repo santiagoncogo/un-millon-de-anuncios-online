@@ -4,8 +4,13 @@ require_once __DIR__.'/profile159.php';
 require_once __DIR__.'/alerts159.php';
 require_once __DIR__.'/seo163.php';
 require_once __DIR__.'/installed-play.php';
-// Presentation only. The existing UMA Flutter plugin remains active for API,
-// Google login, permissions, forms, synchronization and notification logic.
+require_once __DIR__.'/centro168.php';
+// The private push extension is supplied by the local theme package only.
+if (is_readable(__DIR__.'/inc/uma-push-167/uma-push-167.php')
+    && !defined('UMA167_FILE') && !function_exists('uma167_ready') && !class_exists('UMA167_Studio',false)) {
+    require_once __DIR__.'/avisos168.php';
+    require_once __DIR__.'/inc/uma-push-167/uma-push-167.php';
+}
 function uma158_theme_ready(): bool {
  return function_exists('uma156_route') && is_readable(__DIR__.'/app/index.html') && is_readable(__DIR__.'/app/main.dart.js');
 }
@@ -62,7 +67,7 @@ add_action('template_redirect',static function(){
  $google=function_exists('uma1500_social_configured')&&function_exists('uma1500_social_start_url')&&uma1500_social_configured('google')?uma1500_social_start_url('google'):'';
  $html=uma159_browser_controls($html);
  if(!$preview && $route==='/' && is_front_page()) $html=uma160_home_beacon($html);
- echo str_replace('</head>','<meta name="uma-route" content="'.esc_attr($route).'"><meta name="uma-rest-nonce" content="'.esc_attr($nonce).'"><meta name="uma-google-start" content="'.esc_attr($google).'"><meta name="uma-visual-owner" content="theme-165"></head>',$html);
+ echo str_replace('</head>','<meta name="uma-route" content="'.esc_attr($route).'"><meta name="uma-rest-nonce" content="'.esc_attr($nonce).'"><meta name="uma-google-start" content="'.esc_attr($google).'"><meta name="uma-visual-owner" content="theme-168"></head>',$html);
  exit;
 },-2);
 

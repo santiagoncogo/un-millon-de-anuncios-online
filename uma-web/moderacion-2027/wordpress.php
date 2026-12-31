@@ -502,6 +502,19 @@ if($phase==='preparar'){
     exigir(maybe_unserialize($raw)['archivo']===$src,'Respaldo de la fuente idéntico en MySQL');
     exigir(get_post_status($ids['draft'])==='draft' && get_post_status($ids['post'])==='pending','Instalar no cambia anuncios');
 }elseif($phase==='probar'){
+    require_once __DIR__.'/centro168.php';
+    $antes_centro=$GLOBALS['n'];
+    wp_set_current_user(0);
+    $desc=rest_do_request(new WP_REST_Request('GET','/uma-centro/v1/descargas'));
+    exigir($desc->get_status()===200 && $desc->get_data()===['schema'=>1,'releases'=>[]],'Sin firmas no se ofrecen binarios');
+    foreach([0,33,32,31] as $cuenta){
+        wp_set_current_user($cuenta);
+        ob_start();
+        \UMA\Centro168\admin_page();
+        $panel=ob_get_clean();
+        exigir($cuenta===31?(strpos($panel,'Centro UMA')!==false && strpos($panel,'Moderación')!==false):$panel==='','Acceso restringido al panel central');
+    }
+    echo 'Centro UMA · '.($GLOBALS['n']-$antes_centro)." comprobaciones superadas\n";
     $ids=get_option('prueba_uma');
     exigir(is_plugin_active($original) && is_plugin_active($addon),'Ambos activos');
     comprobar_permisos_uma($ids);

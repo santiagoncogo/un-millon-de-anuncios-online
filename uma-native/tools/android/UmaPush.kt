@@ -269,12 +269,12 @@ object UmaPush {
         }
         if(enabled(c) && !privateEnabled(c))refresh(c)
     }
-    @Synchronized fun sync(c:Context,data:Map<*,*>) {
-        if(c.packageName!=original)return
-        val user=data["owner"]?.toString() ?: return
-        val token=data["token"] as? String ?: return
-        val expiry=(data["expires"] as? Number)?.toLong() ?: return
-        if(!user.matches(Regex("[1-9][0-9]{0,14}"))||!token.matches(Regex("uw1_[A-Za-z0-9_-]{43}"))||expiry<=System.currentTimeMillis()/1000)return
+    @Synchronized fun sync(c:Context,data:Map<*,*>):Long? {
+        if(c.packageName!=original)return null
+        val user=data["owner"] as? String ?: return null
+        val token=data["token"] as? String ?: return null
+        val expiry=(data["expires"] as? Number)?.toLong() ?: return null
+        if(!user.matches(Regex("[1-9][0-9]{0,14}"))||!token.matches(Regex("uw1_[A-Za-z0-9_-]{43}"))||expiry<=System.currentTimeMillis()/1000)return null
         val p=prefs(c)
         if(p.contains("owner") && p.getString("owner","")!=user)clear(c)
         val next=Session(user,token,expiry)
@@ -285,6 +285,7 @@ object UmaPush {
             nextRefresh=System.currentTimeMillis()+60000L
             refresh(c){ ok -> if(ok && next==session)nextRefresh=System.currentTimeMillis()+3600000L }
         }
+        return if(localAllowed(c,user)) accountEpoch else null
     }
     private fun cancelAccount(c:Context){
         val m=manager(c)
@@ -360,8 +361,13 @@ object UmaPush {
     }
     private fun testData(c:Context)=mapOf("id" to "test", "title" to copyFor(c,1), "body" to copyFor(c,0))
     fun localTest(c:Context) = enabled(c) && show(c,testData(c),false,true)=="posted"
+    private fun localAllowed(c:Context,owner:String):Boolean =
+        UmaNotice.localAllowed(owner,active(c)?.owner,prefs(c).getBoolean("local_allowed",false),mayRead(c,owner)) &&
+            permission(c) && channelAllowed(c,accountChannel)
     @Synchronized fun account(c:Context, data:Map<*,*>) {
-        if (!prefs(c).getBoolean("local_allowed",true)) return
+        val owner=data["owner"] as? String ?: return
+        // Consent or the active account can change while a Flutter callback is queued.
+        if(!UmaNotice.sameEpoch(data["epoch"],accountEpoch) || !localAllowed(c,owner))return
         show(c,data,true)
     }
     @Synchronized private fun show(c:Context, data:Map<*,*>, personal:Boolean, test:Boolean=false):String {

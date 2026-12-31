@@ -75,6 +75,6 @@ List<Widget> actions162(BuildContext c,String path){
   for(final a in _commercial162)OutlinedButton.icon(onPressed:()=>openSite(c,a.$3),icon:Icon(a.$1),label:UmaLabel(a.$2)),
  if(path=='/ayuda-transporte/')FilledButton(onPressed:()=>openSite(c,'/transporte/'),child:const UmaLabel('Transporte y movilidad')),
  if(officialPages162.containsKey(path))TextButton.icon(
-  onPressed:()=>openLink(c,Uri.https(host,path,{'uma2027':'classic'})),icon:const Icon(Icons.open_in_new),label:const UmaLabel('Abrir página oficial')),
+  onPressed:()=>openLink(c,publicInstallRoute171(path)?downloadCentre171():Uri.https(host,path,{'uma2027':'classic'})),icon:const Icon(Icons.open_in_new),label:const UmaLabel('Abrir página oficial')),
  ];
 }

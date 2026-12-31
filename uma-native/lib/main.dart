@@ -18,6 +18,7 @@ import 'account.dart';
 import 'platform_picture.dart';
 import 'dart:convert';
 import 'web_context.dart';
+import 'install_storage171_stub.dart' if (dart.library.js_interop) 'install_storage171_web.dart';
 import 'transfer169_stub.dart' if (dart.library.io) 'transfer169_io.dart';
 part 'localization.dart';
 part 'jobs.dart';
@@ -37,6 +38,7 @@ part 'mobile164.dart';
 part 'releases168.dart';
 part 'release_copy171.dart';
 part 'news171.dart';
+part 'install171.dart';
 part 'plans162.dart';
 part 'navigation162.dart';
 part 'welcome169.dart';
@@ -95,11 +97,10 @@ const primaryKeys=['home','categories','directories','community','publish','tran
 class Shell extends StatefulWidget{final UmaStore store;const Shell({super.key,required this.store});@override State<Shell> createState()=>_ShellState();}
 class _ShellState extends State<Shell>{
  final _updater=GlobalKey<_UmaUpdatesState>();
- late final _invitations=InviteClock159(this);
  bool _permissionShown=false; bool didOpen=false;
  final history=<int>[]; int active=0;String publishCategory='';Map<String,String> rideParams={};String search='',filter='',transportFilter='';int transportJump=0;final ctrl=TextEditingController();final visited=<int>{0};final key=GlobalKey<ScaffoldState>();final contentNav=GlobalKey<NavigatorState>();final revision=ValueNotifier<int>(0);
  UmaStore get s=>widget.store;
- @override void initState(){super.initState();_internalRoute=route;unawaited(_invitations.start());if(isAndroid)attachShare159(this);
+ @override void initState(){super.initState();_internalRoute=route;if(isAndroid)attachShare159(this);
  if(isAndroid){_noticeBridge.setMethodCallHandler((call)async{if(call.method=='noticeOpened')await openNotice();return null;});}}
  static const _noticeBridge=MethodChannel('uma/push');
  Future<void> openNotice()async{
@@ -118,7 +119,7 @@ class _ShellState extends State<Shell>{
  void query(String q)async{if(!await umaLeaveForm157()||!mounted)return;contentNav.currentState?.popUntil((r)=>r.isFirst);setState((){if(active!=1)history.add(active);search=q;filter='';active=1;visited.add(1);revision.value++;});}
  void route(String p)async{if(!await umaLeaveForm157()||!mounted)return;final u=Uri.tryParse(p);final path=u?.path??p;
  if(!permittedRoute(p))return;
- if(path=='/descargas/'){await openLink(context,downloadCentre171());return;}
+ if(publicInstallRoute171(path)){await openLink(context,downloadCentre171());return;}
  void push(Widget w){contentNav.currentState?.push(MaterialPageRoute(builder:(_)=>w));}
  final params=u?.queryParameters??const <String,String>{};
  if(isPlansRoute162(path)){push(Plans162(s:s,path:p,route:route));return;}
@@ -157,7 +158,7 @@ class _ShellState extends State<Shell>{
 
  final idx=const {'/':0,'/categorias/':1,'/directorios/':2,'/comunidad-whatsapp/':3,'/publicar/':4,'/transporte/':5,'/empleos/':6,'/perfil/':7}.containsKey(path)?const {'/':0,'/categorias/':1,'/directorios/':2,'/comunidad-whatsapp/':3,'/publicar/':4,'/transporte/':5,'/empleos/':6,'/perfil/':7}[path]:null;if(idx!=null){contentNav.currentState?.popUntil((r)=>r.isFirst);select(idx);return;}if(path=='/registro/'||path=='/recuperar-cuenta/'){contentNav.currentState?.popUntil((r)=>r.isFirst);select(7);return;}if(path=='/notificaciones/'){unawaited(showInbox157(context,s,route));return;}if(path=='/video-stock/'){contentNav.currentState?.push(MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:const UmaLabel('Vídeos y Stories')),body:ListView(padding:const EdgeInsets.all(16),children:[ListingGrid(items:s.listings.where((l)=>l.videos.isNotEmpty).toList(),onTap:detail,s:s)]))));return;}if(path=='/anuncios/'){contentNav.currentState?.popUntil((r)=>r.isFirst);query('');return;}if(path=='/inmobiliarias/'){category('12');return;}if(path=='/educacion/'){category('82');return;}if(path=='/tiendas-productos/'){category('');return;}final available=s.allListings.where((l)=>Uri.tryParse(l.url)?.path==path);if(available.isNotEmpty){detail(available.first);return;}if(!permittedRoute(p))return;contentNav.currentState?.push(MaterialPageRoute(builder:(_)=>RouteScreen(s:s,path:p)));}
  void detail(Listing l)=>contentNav.currentState?.push(MaterialPageRoute(builder:(_)=>Detail(s:s,item:l)));
- @override void dispose(){_invitations.dispose();if(isAndroid)detachShare159();_internalRoute=null;if(isAndroid)_noticeBridge.setMethodCallHandler(null);ctrl.dispose();revision.dispose();super.dispose();}
+ @override void dispose(){if(isAndroid)detachShare159();_internalRoute=null;if(isAndroid)_noticeBridge.setMethodCallHandler(null);ctrl.dispose();revision.dispose();super.dispose();}
  @override Widget build(BuildContext c){final w=MediaQuery.sizeOf(c).width;final wide=w>=950;if(s.ready&&!didOpen){didOpen=true;if(isAndroid)WidgetsBinding.instance.addPostFrameCallback((_){unawaited(openNotice());unawaited(receiveShare159(this));});final p=initialUmaRoute();if(p!='/'&&permittedRoute(p)){WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)route(p);});}}if(isAndroid&&s.ready&&!_permissionShown){_permissionShown=true;WidgetsBinding.instance.addPostFrameCallback((_)async{try{if(mounted&&s.prefs.getBool('uma.permissions.151')!=true){await permissions(context);await s.prefs.setBool('uma.permissions.151',true);
       await s.prefs.setBool('uma.push.invite.167',true);
     } else if(mounted && s.prefs.getBool('uma.push.invite.167') != true) {
@@ -205,7 +206,7 @@ class _ShellState extends State<Shell>{
  Widget moreSheet(BuildContext c){
  final wide=MediaQuery.sizeOf(c).width>=740;
  final width=wide?380.0:304.0;
- final children=<Widget>[heading('Más opciones',trailing:IconButton(icon:const Icon(Icons.close),onPressed:()=>key.currentState?.closeEndDrawer())),gap(6),if(isAndroid)mobileWeb164(s,()=>key.currentState?.closeEndDrawer()),ListTile(key:const ValueKey('uma-downloads171'),leading:const Icon(Icons.download_outlined,color:green),title:Text(releaseLabel171(s.lang,'downloads')),onTap:(){key.currentState?.closeEndDrawer();unawaited(openLink(context,downloadCentre171()));}),ListTile(key:const ValueKey('uma-updates'),leading:const Icon(Icons.system_update_alt,color:green),title:Text(_copy169(s.lang,'accountUpdates')),onTap:(){key.currentState?.closeEndDrawer();_updater.currentState?.manual();}),_guideEntry169(context,s,close:()=>key.currentState?.closeEndDrawer()),noticeEntry162(s,(){key.currentState?.closeEndDrawer();route('/notificaciones/');}),ListTile(leading:const Icon(Icons.refresh,color:green),title:const UmaLabel('Actualizar contenidos'),onTap:(){key.currentState?.closeEndDrawer();s.refresh(force:true);}),ListTile(leading:const WhatsAppMark(),title:const UmaLabel('Contactar por WhatsApp'),onTap:(){key.currentState?.closeEndDrawer();showWhatsApp(context);}),ListTile(leading:const Icon(Icons.science_outlined,color:green),title:const UmaLabel('¿Quieres ser tester?'),onTap:(){key.currentState?.closeEndDrawer();unawaited(inviteDialog159(context,s));}),ListTile(leading:const Icon(Icons.shop_outlined,color:green),title:UmaLabel(isAndroid?'Buscar actualizaciones en Google Play':'Instalar desde Google Play'),onTap:(){key.currentState?.closeEndDrawer();openLink(context,Uri.parse(installUrl163));}),...menuEntries162(s,(path){key.currentState?.closeEndDrawer();route(path);}),SwitchListTile(secondary:const Icon(Icons.dark_mode_outlined),title:const UmaLabel('Modo noche'),value:s.dark,onChanged:(_){s.theme();key.currentState?.closeEndDrawer();}),const Divider(),ListTile(leading:const Icon(Icons.security_outlined,color:green),title:const UmaLabel('Permisos de la aplicación'),onTap:(){key.currentState?.closeEndDrawer();permissions(context);}),ListTile(leading:const Icon(Icons.language,color:green),title:const UmaLabel('Idiomas'),subtitle:Text(s.lang.toUpperCase()),onTap:(){key.currentState?.closeEndDrawer();languages();})];
+ final children=<Widget>[heading('Más opciones',trailing:IconButton(icon:const Icon(Icons.close),onPressed:()=>key.currentState?.closeEndDrawer())),gap(6),if(isAndroid)mobileWeb164(s,()=>key.currentState?.closeEndDrawer()),ListTile(key:const ValueKey('uma-downloads171'),leading:const Icon(Icons.download_outlined,color:green),title:Text(releaseLabel171(s.lang,'downloads')),onTap:(){key.currentState?.closeEndDrawer();unawaited(openLink(context,downloadCentre171()));}),ListTile(key:const ValueKey('uma-updates'),leading:const Icon(Icons.system_update_alt,color:green),title:Text(_copy169(s.lang,'accountUpdates')),onTap:(){key.currentState?.closeEndDrawer();_updater.currentState?.manual();}),_guideEntry169(context,s,close:()=>key.currentState?.closeEndDrawer()),noticeEntry162(s,(){key.currentState?.closeEndDrawer();route('/notificaciones/');}),ListTile(leading:const Icon(Icons.refresh,color:green),title:const UmaLabel('Actualizar contenidos'),onTap:(){key.currentState?.closeEndDrawer();s.refresh(force:true);}),ListTile(leading:const WhatsAppMark(),title:const UmaLabel('Contactar por WhatsApp'),onTap:(){key.currentState?.closeEndDrawer();showWhatsApp(context);}),installMenu171(s,()=>key.currentState?.closeEndDrawer()),...menuEntries162(s,(path){key.currentState?.closeEndDrawer();route(path);}),SwitchListTile(secondary:const Icon(Icons.dark_mode_outlined),title:const UmaLabel('Modo noche'),value:s.dark,onChanged:(_){s.theme();key.currentState?.closeEndDrawer();}),const Divider(),ListTile(leading:const Icon(Icons.security_outlined,color:green),title:const UmaLabel('Permisos de la aplicación'),onTap:(){key.currentState?.closeEndDrawer();permissions(context);}),ListTile(leading:const Icon(Icons.language,color:green),title:const UmaLabel('Idiomas'),subtitle:Text(s.lang.toUpperCase()),onTap:(){key.currentState?.closeEndDrawer();languages();})];
  return Drawer(width:width,child:SafeArea(child:Column(children:[Padding(padding:const EdgeInsets.symmetric(horizontal:16,vertical:8),child:children.first),Expanded(child:SingleChildScrollView(padding:const EdgeInsets.all(10),child:ListTileTheme(dense:true,minVerticalPadding:3,child:LayoutBuilder(builder:(c,b)=>Wrap(runSpacing:0,children:[for(final w in children.skip(2))if(w is! Divider)SizedBox(width:b.maxWidth,child:w)])))))])));
  }
  void languages(){showDialog<void>(context:context,builder:(c)=>AlertDialog(title:const UmaLabel('Idiomas'),content:SizedBox(width:310,child:Column(mainAxisSize:MainAxisSize.min,children:[for(final x in [('es','Español'),('fr','Français'),('en','English'),('pt','Português'),('zh','中文'),('ar','العربية')])ListTile(title:Text(x.$2),leading:LanguageBadge(x.$1),trailing:s.lang==x.$1?const Icon(Icons.check_circle,color:green):null,onTap:(){s.language(x.$1);Navigator.pop(c);})]))));}
@@ -240,12 +241,12 @@ class Home extends StatelessWidget{
         _Rotator(key:const ValueKey('welcome-square159'),s:s,items:art,count:1,
          square:true,route:route,interval:9,flush:true)
        ]))
-      ])),gap(10),_startGuide169(c,s),gap(10),HybridPages(home:s.home),PublicMetrics(s:s),
+      ])),gap(10),_startGuide169(c,s),gap(10),InstallOffer171(s),HybridPages(home:s.home),PublicMetrics(s:s),
      if(s.squareAds.isNotEmpty||s.wideAds.isNotEmpty)...[gap(12),CampaignGroups(s:s,route:route)]
     ]);
    }
    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-     if(s.listings.isNotEmpty)...[SizedBox(height:mobileHeroHeight162(co.maxWidth,viewport,playNotice:umaDirectBrowser()&&_releaseFromNotice(s.home.notice)!=null),child:carousel),gap(10)],HybridPages(home:s.home),PublicMetrics(s:s),
+     if(s.listings.isNotEmpty)...[SizedBox(height:mobileHeroHeight162(co.maxWidth,viewport),child:carousel),gap(10)],InstallOffer171(s),HybridPages(home:s.home),PublicMetrics(s:s),
      if(s.wideAds.isNotEmpty)...[gap(10),_Rotator(key:const ValueKey('panoramas'),s:s,items:s.wideAds,count:1,square:false,route:route)],
      gap(10),welcome,gap(10),_startGuide169(c,s),
      gap(10),Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:460),child:_Rotator(key:const ValueKey('squares'),s:s,items:art,count:1,square:true,route:route,interval:9))),

@@ -107,7 +107,7 @@ def cargar_tema(tema):
             exigir((raiz or modulo) and nombre != "wp-config.php", "Revisar contenido adicional del tema")
         archivos[nombre] = ruta.read_bytes()
     exigir({"app/" + p for p in fijos} <= archivos.keys(), "Falta la base web del tema")
-    exigir({"style.css", "functions.php", "avisos168.php", "centro168.php", "editorial169.php", "studio169.php", "almacen169.php", "comercio170.php", "conexion171.php", "firmantes.json",
+    exigir({"style.css", "functions.php", "avisos168.php", "centro168.php", "editorial169.php", "studio169.php", "almacen169.php", "comercio170.php", "conexion171.php", "descargas171.php", "clasica171.php", "firmantes.json",
             "inc/uma-push-167/uma-push-167.php", "inc/uma-push-167/transport.php",
             "inc/uma-push-167/browser/worker.js", "inc/uma-push-167/queue.php"} <= archivos.keys(),
            "Faltan módulos revisados del tema")

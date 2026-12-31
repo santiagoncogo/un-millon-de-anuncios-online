@@ -148,6 +148,9 @@ with tempfile.TemporaryDirectory() as tmp:
           u.pause();ok(AlertDialog.active==null);
           u.resume();Handler.next();AppUpdateManagerFactory.fail=true;Handler.next();AppUpdateManagerFactory.fail=false;
           ok(AlertDialog.count==3);u.pause();
+          u.setFlutterControlled(true);u.resume();
+          ok(Handler.queue.isEmpty() && AlertDialog.active==null);
+          u.resume();ok(Handler.queue.isEmpty());u.pause();
         }
         public static void main(String[] args){ verify(24);verify(28);verify(30);verify(36);System.out.println(n+" checks passed with simulated Android and Google Play"); }
       }''')

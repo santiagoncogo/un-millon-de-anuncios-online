@@ -182,16 +182,7 @@ class _WelcomeTourState169 extends State<WelcomeTour169> {
   int position = 0;
   bool loading = false;
   late var guide = welcome169(lang, data: widget.data, allowTesting: canInvite);
-  bool get canInvite {
-    if (!s.home.invitations) return false;
-    if (!s.ready) return false;
-    try {
-      return s.prefs.getBool('uma.play.skip.159') != true &&
-          (s.prefs.getInt('uma.play.after.159') ?? 0) <= DateTime.now().millisecondsSinceEpoch;
-    } catch (_) {
-      return false;
-    }
-  }
+  bool get canInvite=>s.ready&&install171.canJoin(s)&&install171.policy.play=='closed';
 
   @override void initState() {
     super.initState();
@@ -306,7 +297,7 @@ class _WelcomeTourState169 extends State<WelcomeTour169> {
       gap(),
       if (id == 'testers' && canInvite)
         FilledButton.icon(icon: const Icon(Icons.open_in_new), label: Text(label('join')),
-          onPressed: () => openLink(c, Uri.parse(joinUrl163)))
+          onPressed: () {if(canInvite){install171.decide('open');unawaited(openLink(c, Uri.parse(joinUrl163)));}})
       else if (slide.path.isNotEmpty)
         OutlinedButton.icon(icon: const Icon(Icons.arrow_forward), label: Text(
           id == 'updates' ? label('accountUpdates') : '${label('open')} · ${_target169(slide.path, lang)}'),

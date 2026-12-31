@@ -108,7 +108,7 @@ class PublicApi {
   if(path!=hybridPath&&path!=umaHealthPath171&&!RegExp(r'^/wp-json/uma/v1/(listings(?:/\d+)?|directories|categories|plans|featured|public-metrics|visits|advertising|reviews|comments|reactions/\d+|app/config|transport/live|transport/gps/nearby)$|^/wp-json/uma-flutter/v1/(?:transport/services(?:/\d+)?|transport/options|community|campaigns|revisions|plan-catalog|information|jobs(?:/talent)?|publication/categories|page)$|^/wp-json/uma/v2/transport/routes$|^/wp-json/uma-offline/v[12]/(catalog|version|capabilities)$').hasMatch(path))throw StateError('Recurso no permitido');
   final uri=Uri.https(host,path,query);final request=http.Request('GET',uri)..followRedirects=false..headers['Accept']='application/json';
   if(!kIsWeb&&path!=publicRevisionPath&&path!=umaHealthPath171)request.headers['Cache-Control']='no-cache';
-  final res=await client.send(request).timeout(Duration(seconds:path==publicRevisionPath?10:15));if(res.statusCode!=200){await res.stream.drain<void>().timeout(const Duration(seconds:5));throw UmaHttpFailure171(res.statusCode);}
+  final res=await client.send(request).timeout(Duration(seconds:path==publicRevisionPath?10:15));if(res.statusCode!=200){try{await res.stream.drain<void>().timeout(const Duration(seconds:5));}catch(_){}throw UmaHttpFailure171(res.statusCode);}
   final chunks=<int>[];await for(final c in res.stream.timeout(Duration(seconds:path==publicRevisionPath?10:15))){if(chunks.length+c.length>(path==publicRevisionPath?1024:path==umaHealthPath171?4096:path==hybridPath?16384:2500000))throw const FormatException('Respuesta demasiado grande');chunks.addAll(c);}
   final decoded=jsonDecode(utf8.decode(chunks));if(path=='/wp-json/uma/v2/transport/routes'&&decoded is List){if(decoded.any((x)=>x is! Map))throw const FormatException('Rutas no válidas');return {'items':objs(decoded)};}final json=obj(decoded);if(json.isEmpty||json['success']==false)throw const FormatException('Respuesta no válida');return json;
  }
@@ -199,7 +199,10 @@ class UmaStore extends ChangeNotifier {
  }
  String lang='es';bool dark=false,loading=false,ready=false,online=false;
  DateTime? lastSync;String message='Conectando al catálogo…';Obj draft={};
- late SharedPreferences prefs;
+ SharedPreferences? _preferences;
+ bool get hasPreferences171=>_preferences!=null;
+ SharedPreferences get prefs=>_preferences!;
+ set prefs(SharedPreferences value){_preferences=value;}
  final secure=const FlutterSecureStorage();
  Future<void>? _flight,_queuedRefresh;
  Timer? retry,noticeRetry;StreamSubscription<List<ConnectivityResult>>? network;String revision='';
@@ -241,7 +244,7 @@ class UmaStore extends ChangeNotifier {
   final before=online,priorMessage=message;
   final jobs=<Future<void>>[];
   var changed=false;
-  final healthDue=force||connection.checked==null||DateTime.now().difference(connection.checked!)>=const Duration(minutes:2);
+  final healthDue=force||(!online&&_failures>0)||connection.checked==null||DateTime.now().difference(connection.checked!)>=const Duration(minutes:2);
   final health=healthDue?connection.probe(api):null;
   bool serverAnswered=false;
   try{
@@ -306,7 +309,13 @@ class UmaStore extends ChangeNotifier {
      online=true;if(!automatic||!before)message='Catálogo al día';return;
     }
    }
-   if(!_due('listings',stamp,marks==null?const Duration(minutes:2):const Duration(minutes:10),force))return;
+   if(!_due('listings',stamp,marks==null?const Duration(minutes:2):const Duration(minutes:10),force)){
+    if(marks==null){
+     if(health!=null){await health;}else if(_failures==1){await connection.probe(api);}
+     if(connection.issue!='connected')online=false;
+    }
+    return;
+   }
    final next=await api.listings(canContinue:()=>_foreground);final at=DateTime.now();
    if(!_foreground)return;
    listings=next;lastSync=at;revision=stamp??'';online=true;message='Catálogo actualizado';changed=true;

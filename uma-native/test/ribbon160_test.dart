@@ -12,6 +12,7 @@ void main() {
     addTearDown(t.view.resetPhysicalSize);
     addTearDown(t.view.resetDevicePixelRatio);
     Future<void> show(String lang) async {
+      s.lang=lang;
       await t.pumpWidget(MaterialApp(
         locale: Locale(lang),
         supportedLocales: [Locale(lang)],
@@ -23,9 +24,10 @@ void main() {
     try {
       for (final lang in ['es','fr','en','pt','zh','ar']) {
         s.online = true;
+        s.connection.transport='wifi';
         await show(lang);
         expect(find.byIcon(Icons.wifi), findsOneWidget);
-        final status = find.text(umaTranslate(lang, 'Conectado'));
+        final status = find.text(releaseLabel171(lang, 'connected'));
         expect(t.widget<Text>(status).style!.fontSize, greaterThanOrEqualTo(16));
         final icon = t.getCenter(find.byIcon(Icons.wifi));
         final text = t.getRect(status);
@@ -33,19 +35,28 @@ void main() {
         expect(gap, inInclusiveRange(0, 20));
         expect(find.textContaining(RegExp(r'\d\d:\d\d:\d\d')), findsOneWidget);
         expect(find.byIcon(Icons.calendar_today_outlined), findsOneWidget);
+        s.connection.transport='ethernet';
+        await show(lang);
+        expect(find.byIcon(Icons.settings_ethernet),findsOneWidget);
+        expect(find.byIcon(Icons.wifi),findsNothing);
+        s.connection.transport='mobile';
+        await show(lang);
+        expect(find.byIcon(Icons.signal_cellular_alt),findsOneWidget);
+        s.connection.transport='wifi';
+        s.connection.issue='offline';
         s.online = false;
         await show(lang);
         expect(find.byIcon(Icons.wifi_off), findsOneWidget);
-        expect(find.text(umaTranslate(lang, 'Sin conexión')), findsOneWidget);
+        expect(find.text(releaseLabel171(lang, 'offline')), findsOneWidget);
         expect(t.takeException(), isNull);
       }
       s.loading = true;
       await show('es');
-      expect(find.text('Actualizando'), findsOneWidget);
+      expect(find.text('Sincronizando'), findsOneWidget);
       t.view.physicalSize = const Size(390, 844);
       await t.pumpAndSettle();
-      expect(find.text('Actualizando'), findsNothing);
-      expect(find.byTooltip('Actualizando'), findsOneWidget);
+      expect(find.text('Sincronizando'), findsNothing);
+      expect(find.byTooltip('Sincronizando'), findsOneWidget);
       expect(t.getSize(find.byKey(const Key('status-ribbon'))).height, 27);
       expect(t.takeException(), isNull);
     } finally {

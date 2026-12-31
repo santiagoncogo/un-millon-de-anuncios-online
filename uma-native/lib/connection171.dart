@@ -87,7 +87,7 @@ class UmaConnection171 {
     } catch (error) {
       if (_epoch != epoch) return;
       latency = null;
-      internet = error is UmaHttpFailure171 ? true : validated;
+      internet = error is UmaHttpFailure171 ? true : validated ?? (transport=='none'?false:null);
       issue = classify171(error, internet: internet);
     } finally {
       if (_epoch == epoch) checked = DateTime.now();

@@ -55,7 +55,7 @@ class _NewsTourState171 extends State<NewsTour171> {
       appBar:AppBar(leading:const CloseButton(),title:Text(l('discover'),style:const TextStyle(fontSize:17))),
       body:SafeArea(child:Align(alignment:Alignment.topCenter,child:ConstrainedBox(
         constraints:const BoxConstraints(maxWidth:680),
-        child:ListView(key:ValueKey(p.identity),padding:const EdgeInsets.all(20),children:[
+        child:SingleChildScrollView(key:ValueKey(p.identity),padding:const EdgeInsets.all(20),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           LinearProgressIndicator(value:(index+1)/n),
           gap(12),Text('${l(p.type)} · ${index+1} / $n'),
           gap(),_WelcomeArt169(key:ValueKey(p.image),slide:WelcomeSlide169(
@@ -70,7 +70,7 @@ class _NewsTourState171 extends State<NewsTour171> {
             TextButton(onPressed:()=>go('guide'),child:Text(l('more'))),
             TextButton(onPressed:()=>go(''),child:Text(_copy169(widget.lang,'skip'))),
           ])
-        ]),
+        ])),
       ))),
     );
   }

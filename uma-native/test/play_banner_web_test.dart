@@ -70,168 +70,125 @@ Future<void> _capture(WidgetTester t, GlobalKey key, String name) async {
 }
 
 void main() {
-  test('Reserve the Play heading on compact Android screens', () {
-    expect(mobileHeroHeight162(390, 430, playNotice: true), 302.0);
-    expect(mobileHeroHeight162(390, 300, playNotice: true), 254.0);
-    expect(mobileHeroHeight162(340, 312), 288.0);
+  const active=InstallPolicy171(install:true,testers:true,join:true,play:'closed');
+  const empty=InstallChoice171();
+  test('Public and privileged destinations are explicit and never interchangeable',(){
+    expect(downloadCentre171().toString(),'https://unmillondeanuncios.online/descargas/?app=uma');
+    expect(studioCentre171().toString(),'https://unmillondeanuncios.online/descargas/?app=studio');
+    for(final path in ['/aplicacion/','/descargas','/descargas/','/uma-estudio/descargas/','/instalar-aplicacion/']){
+      expect(publicInstallRoute171(path),isTrue);
+    }
+    expect(publicInstallRoute171('/publicar/'),isFalse);
+    expect(joinUrl163,'https://play.google.com/apps/testing/com.unmillondeanuncios.app');
+    expect(installUrl163,'https://play.google.com/store/apps/details?id=com.unmillondeanuncios.app');
+    expect(mobileHeroHeight162(390,430),greaterThan(mobileHeroHeight162(390,430,playNotice:true)));
   });
-  testWidgets('Play banner follows the live notice and opens only the two UMA links', (t) async {
-    final original = UrlLauncherPlatform.instance;
-    final links = _Links();
-    UrlLauncherPlatform.instance = links;
-    addTearDown(() { UrlLauncherPlatform.instance = original; });
-    // Exercise the Android store bridge and the external HTTPS fallback.
-    const channel = MethodChannel('uma/push');
-    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    final nativeCalls = <String>[];
-    bool nativeAvailable = false;
-    messenger.setMockMethodCallHandler(channel, (call) async {
-      nativeCalls.add(call.method);
-      return nativeAvailable;
-    });
-    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  test('Explicit choices, server policy and tester enrollment stay separate',(){
+    const now=100000;
+    String offer(InstallChoice171 state,{InstallPolicy171 policy=active,bool android=true,bool browser=true,int stamp=now})=>
+        policy.offer(state,browser:browser,android:android,member:false,now:stamp);
+    expect(offer(empty),'join');
+    expect(offer(empty,browser:false),'none');
+    expect(offer(empty,android:false),'downloads');
+    expect(offer(empty,policy:const InstallPolicy171(install:true,play:'production')),'play');
+    expect(offer(empty,policy:const InstallPolicy171(install:true,audience:'members')),'none');
+    expect(offer(empty,policy:InstallPolicy171.parse({'schema':1,'prompts':{'install':true,'play':'none'}})),'downloads');
+    final later=InstallChoice171.parse(empty.decide('later',7,now).encode());
+    expect(later.until,now+604800000);
+    expect(offer(later),'none');
+    expect(offer(later,stamp:later.until),'join');
+    expect(offer(empty.decide('installed',7,now),stamp:later.until),'none');
+    expect(offer(empty.decide('tester',7,now),stamp:later.until),'none');
+    final clicked=empty.decide('open',7,now);
+    expect(clicked.tester,isFalse);expect(clicked.installed,isFalse);
+    expect(InstallChoice171.parse('{').installed,isFalse);
+    expect(InstallChoice171.parse('{"installed":"true","tester":"0"}').tester,isFalse);
+    expect(InstallPolicy171.parse({'schema':1,'prompts':{'days':0}}).days,7);
+    expect(InstallPolicy171.parse({'schema':1,'prompts':{'days':14}}).days,14);
+  });
+
+  testWidgets('Red invitation closes without a gap and preserves other WordPress notices',(t)async{
+    final original=UrlLauncherPlatform.instance;
+    final links=_Links();
+    UrlLauncherPlatform.instance=links;
+    addTearDown((){UrlLauncherPlatform.instance=original;});
     addTearDown(t.view.resetPhysicalSize);
     addTearDown(t.view.resetDevicePixelRatio);
-    t.view.devicePixelRatio = 1;
+    t.view.devicePixelRatio=1;
     await t.runAsync(_fonts);
-
-    final key = GlobalKey();
-    final join = find.byKey(const ValueKey('play-tester-join'));
-    final update = find.byKey(const ValueKey('play-store-update'));
-    Future<void> render(HybridHome home, double width,
-        {String lang = 'es', double scale = 1, bool browser = true}) async {
-      t.view.physicalSize = Size(width, 1900);
-      await t.pumpWidget(MaterialApp(
-        locale: Locale(lang),
-        supportedLocales: const [Locale('es'), Locale('ar'), Locale('fr'), Locale('en'), Locale('pt'), Locale('zh')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        theme: ThemeData(
-          fontFamily: 'Roboto',
-          colorScheme: ColorScheme.fromSeed(seedColor: green, primary: green, surface: Colors.white),
-          filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(
-            minimumSize: const Size(48, 48), backgroundColor: green, foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          )),
-        ),
-        home: UmaLocaleScope(lang: lang, child: Scaffold(
-          body: MediaQuery(
-            data: MediaQueryData(size: Size(width, 1900), textScaler: TextScaler.linear(scale)),
-            child: SingleChildScrollView(child: RepaintBoundary(
-              key: key,
-              child: ColoredBox(color: bg, child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 14, 14, 2),
-                child: browser ? HybridPages.preview(home: home, inBrowser: true) : HybridPages(home: home),
-              )),
-            )),
-          ),
-        )),
-      ));
+    final s=UmaStore()..online=true;
+    addTearDown(s.dispose);
+    final key=GlobalKey();
+    final card=find.byKey(const ValueKey('install-card171'));
+    Finder action(String name)=>find.byKey(ValueKey('install-$name-171'));
+    final primary=find.byKey(const ValueKey('install-action171'));
+    Future<void> draw(InstallController171 controller,{String lang='es',int width=390,double scale=1,
+        bool android=true,bool browser=true,String notice=_alpha,bool page=false})async{
+      s.lang=lang;
+      t.view.physicalSize=Size(width.toDouble(),1900);
+      await t.pumpWidget(MaterialApp(locale:Locale(lang),
+        supportedLocales:const [Locale('es'),Locale('en'),Locale('fr'),Locale('pt'),Locale('zh'),Locale('ar')],
+        localizationsDelegates:GlobalMaterialLocalizations.delegates,
+        theme:ThemeData(fontFamily:'Roboto',colorScheme:ColorScheme.fromSeed(seedColor:green,primary:green)),
+        home:UmaLocaleScope(lang:lang,child:Scaffold(body:MediaQuery(
+          data:MediaQueryData(size:Size(width.toDouble(),1900),textScaler:TextScaler.linear(scale)),
+          child:SingleChildScrollView(child:RepaintBoundary(key:key,child:ColoredBox(color:bg,
+            child:Column(children:[
+              InstallOffer171.preview(s,controller:controller,browser:browser,android:android),
+              HybridPages.preview(home:_home(notice,page:page),inBrowser:browser),
+            ]),
+          ))),
+        )))));
       await t.pumpAndSettle();
-      expect(t.takeException(), isNull);
+      expect(t.takeException(),isNull);
+      expect(find.text(_alpha),findsNothing);
+      expect(find.byKey(const ValueKey('play-update-165')),findsNothing);
     }
-
-    expect(joinUrl163, 'https://play.google.com/apps/testing/com.unmillondeanuncios.app');
-    expect(installUrl163, 'https://play.google.com/store/apps/details?id=com.unmillondeanuncios.app');
-    final mobile = find.byKey(const ValueKey('play-mobile-card'));
-    final toggle = find.byKey(const ValueKey('play-instructions'));
-    for (final width in [320, 360, 375, 380, 390, 412, 430, 600, 1200]) {
-      await render(_home(_alpha), width.toDouble());
-      expect(find.text('UMA 2.0.21'), findsOneWidget);
-      expect(find.text('Quiero ser tester'), findsOneWidget);
-      expect(find.text(width < 380 ? 'Actualizar' : 'Actualizar en Google Play'), findsOneWidget);
-      expect(t.getRect(join).overlaps(t.getRect(update)), isFalse);
-      expect(links.calls, isEmpty);
-      await _capture(t, key, '$width');
-      if (width < 640) {
-        final height = t.getSize(mobile).height;
-        // The reference is 106 logical pixels at a 390-wide phone.
-        debugPrint('Mobile card at $width: $height px. Join: ${t.getSize(join)}. Store: ${t.getSize(update)}');
-        expect(height, lessThanOrEqualTo(108));
-        expect(t.getSize(join).height, greaterThanOrEqualTo(44));
-        expect(t.getSize(update).height, greaterThanOrEqualTo(44));
-        expect(t.getRect(join).center.dy, t.getRect(update).center.dy);
-        await t.tap(toggle);
+    for(final lang in ['es','fr','pt','en','zh','ar']){
+      for(final scale in [1.0,1.5,2.0]){
+        final controller=InstallController171()..policy=active;
+        await draw(controller,lang:lang,width:320,scale:scale);
+        expect(card,findsOneWidget);
+        expect(Directionality.of(t.element(card)),lang=='ar'?TextDirection.rtl:TextDirection.ltr);
+        expect(t.getRect(primary).overlaps(t.getRect(action('later'))),isFalse);
+        if(scale==1&&['es','ar'].contains(lang))await _capture(t,key,'171-$lang');
+        await t.tap(action('later'));
         await t.pumpAndSettle();
-        expect(find.textContaining('No desinstales UMA.'), findsOneWidget);
-        expect(find.textContaining('cuenta de Google invitada.'), findsOneWidget);
-        expect(t.getSize(mobile).height, greaterThan(height));
-        if (width == 390) await _capture(t, key, '390-pasos');
-        await t.tap(toggle);
-        await t.pumpAndSettle();
-        expect(t.getSize(mobile).height, height);
-        expect(links.calls, isEmpty);
-      } else {
-        expect(mobile, findsNothing);
-      }
-      await t.tap(join);
-      await t.pumpAndSettle();
-      expect(links.calls, [joinUrl163]);
-      expect(nativeCalls, isEmpty);
-      await t.tap(update);
-      await t.pumpAndSettle();
-      expect(nativeCalls, ['openPlayStore']);
-      expect(links.calls, [joinUrl163, installUrl163]);
-      nativeCalls.clear();
-      links.calls.clear();
-      nativeAvailable = true;
-      await t.tap(update);
-      await t.pumpAndSettle();
-      expect(nativeCalls, ['openPlayStore']);
-      expect(links.calls, isEmpty);
-      nativeCalls.clear();
-      nativeAvailable = false;
-    }
-
-    for (final lang in ['es','en','fr','pt','zh','ar']) {
-      for (final scale in [1.0,1.5,2.0]) {
-        await render(_home(_alpha), 320, lang: lang, scale: scale);
-        expect(t.getRect(join).overlaps(t.getRect(update)), isFalse);
-        await t.tap(toggle);
-        await t.pumpAndSettle();
-        expect(t.takeException(), isNull);
-        await t.tap(toggle);
-        await t.pumpAndSettle();
+        expect(card,findsNothing);
+        expect(t.getSize(find.byType(InstallOffer171)).height,0);
+        await draw(controller,page:true);
+        expect(card,findsNothing);
+        expect(find.text('Contacto'),findsOneWidget);
       }
     }
-    for (final text in [_alpha, _public, 'Nueva versión en Google Play', '¿Ya participas en la prueba de UMA? Abre Google Play']) {
-      await render(_home(text, page:true), 390, browser: false);
-      expect(find.byKey(const ValueKey('play-update-165')), findsNothing);
-      expect(find.text(text), findsNothing);
-      expect(find.text('Contacto'), findsOneWidget);
-      await render(_home(text), 390, browser: false);
-      expect(find.byType(FilledButton), findsNothing);
-      expect(t.getSize(find.byType(HybridPages)).height, 0);
+    for(final key in ['close','installed','tester']){
+      final ctl=InstallController171()..policy=active;
+      await draw(ctl);
+      await t.tap(key=='close'?find.byKey(const ValueKey('install-close171')):action(key));
+      await t.pumpAndSettle();
+      expect(card,findsNothing);
+      expect(ctl.choice.installed,key=='installed');
+      expect(ctl.choice.tester,key=='tester');
+      expect(t.getSize(find.byType(InstallOffer171)).height,0);
     }
-    await render(_home('Aviso general'), 390, browser: false);
-    expect(find.text('Aviso general'), findsOneWidget);
-    await render(_home(_alpha), 390, lang: 'ar', scale: 1.5);
-    expect(Directionality.of(t.element(join)), TextDirection.rtl);
-    expect(t.getRect(join).overlaps(t.getRect(update)), isFalse);
-    await _capture(t, key, 'rtl');
-
-    await render(_home(_alpha.replaceFirst('2.0.21', '2.0.22')), 320);
-    expect(find.text('UMA 2.0.21'), findsNothing);
-    expect(find.text('UMA 2.0.22'), findsOneWidget);
-    await render(_home(_public), 390);
-    expect(join, findsNothing);
-    await t.tap(update);
-    await t.pumpAndSettle();
-    expect(nativeCalls, ['openPlayStore']);
-    expect(links.calls, [installUrl163]);
-
-    await render(_home(_alpha, page: true), 360);
-    expect(join, findsOneWidget);
-    expect(update, findsOneWidget);
-    expect(find.text('Contacto'), findsOneWidget);
-    await render(_home(''), 360);
-    expect(join, findsNothing);
-    expect(update, findsNothing);
-    const message = 'Horarios de atención en https://example.invalid/aviso';
-    await render(_home(message, page: true), 390);
-    expect(find.text(message), findsOneWidget);
-    expect(find.text('Contacto'), findsOneWidget);
-    expect(join, findsNothing);
-    expect(update, findsNothing);
-    expect(links.calls, [installUrl163]);
+    expect(links.calls,isEmpty);
+    final join=InstallController171()..policy=active;
+    await draw(join);
+    await t.tap(primary);await t.pumpAndSettle();
+    expect(links.calls,[joinUrl163]);
+    expect(join.choice.tester,isFalse);
+    final windows=InstallController171()..policy=active;
+    await draw(windows,width:1200,android:false);
+    await t.tap(primary);await t.pumpAndSettle();
+    expect(links.calls.last,downloadCentre171().toString());
+    final installed=InstallController171()..policy=active;
+    for(final notice in [_alpha,_public,'¿Ya participas en la prueba de UMA? Abre Google Play']){
+      await draw(installed,browser:false,notice:notice);
+      expect(card,findsNothing);expect(find.text(notice),findsNothing);
+      expect(t.getSize(find.byType(HybridPages)).height,0);
+    }
+    await draw(installed,browser:false,notice:'Horario de atención');
+    expect(find.text('Horario de atención'),findsOneWidget);
+    await t.pumpWidget(const SizedBox.shrink());
   });
 }

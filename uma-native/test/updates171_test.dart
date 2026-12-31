@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -80,6 +82,49 @@ void main(){
     expect(read([{...row,'type':'content','image':'https://example.org/test.png'}]).single.image,isEmpty);
     expect(read(List.filled(25,row)),isEmpty);
     expect(downloadCentre171().toString(),'https://unmillondeanuncios.online/descargas/?app=uma');
+  });
+  testWidgets('Play aplaza por versión sin segunda ventana, barra ni descarga externa',(t)async{
+    debugDefaultTargetPlatformOverride=TargetPlatform.android;
+    const ch=MethodChannel('uma/updates169');
+    final messenger=TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final calls=<String>[];
+    messenger.setMockMethodCallHandler(ch,(call)async{
+      calls.add(call.method);
+      return {'state':'available','code':172};
+    });
+    SharedPreferences.setMockInitialValues({'uma.reminder.hours':6,'uma.android.defer.170':1});
+    final s=UmaStore();
+    try{
+      s.prefs=await SharedPreferences.getInstance();
+      s.ready=true;s.online=true;
+      Future<void> draw(bool home)async{
+        await t.pumpWidget(MaterialApp(home:Scaffold(body:testUpdateController171(s,home:home,loadNews:(uri)async{
+          expect(uri.queryParameters['channel'],'play');
+          return {'schema':1,'slides':[]};
+        }))));
+        await t.pumpAndSettle();
+      }
+      await draw(true);
+      expect(find.text('¡Nueva actualización disponible!'),findsOneWidget);
+      expect(find.text('Actualizar ahora'),findsOneWidget);
+      expect(find.byKey(const ValueKey('uma-version-details')),findsNothing);
+      expect(s.prefs.containsKey('uma.android.defer.170'),isFalse);
+      await t.ensureVisible(find.text('Más tarde'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Más tarde'));
+      await t.pumpAndSettle();
+      final after=s.prefs.getInt('uma.android.defer.play.172')!;
+      expect(after-DateTime.now().millisecondsSinceEpoch,closeTo(21600000,120000));
+      await draw(false);await draw(true);
+      expect(find.byType(AlertDialog),findsNothing);
+      expect(calls,['query']);
+      expect(t.takeException(),isNull);
+    }finally{
+      await t.pumpWidget(const SizedBox.shrink());
+      messenger.setMockMethodCallHandler(ch,null);
+      debugDefaultTargetPlatformOverride=null;
+      s.dispose();
+    }
   });
   testWidgets('Cortinas en seis idiomas y árabe RTL sin desbordamientos',(t)async{
     const langs=['es','en','fr','pt','zh','ar'];

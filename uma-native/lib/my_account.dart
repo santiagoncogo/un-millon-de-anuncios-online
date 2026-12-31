@@ -177,7 +177,7 @@ class _AccountBodyState extends State<_AccountBody>{
    if(!c.mounted||!current||self['studio']!=true)return;
   }
   final target=path=='web'?Uri.https(host,'/uma-estudio/'):
-   Uri.https(host,'/uma-estudio/descargas/',path=='app'?{'abrir':'1'}:null);
+   studioCentre171();
   await openLink(c,target);
  }
  Widget actions(BuildContext c,bool wide){
@@ -223,7 +223,7 @@ class _AccountBodyState extends State<_AccountBody>{
        for(final option in [
          if(defaultTargetPlatform==TargetPlatform.android)('app','Abrir aplicación',Icons.phone_android),
          ('web','Usar versión web',Icons.open_in_new),
-         ('downloads','Instalar aplicación',Icons.download_outlined),
+         ('downloads','Instalar UMA Studio',Icons.download_outlined),
        ])Material(color:Theme.of(c).colorScheme.surface,child:InkWell(
          key:ValueKey('studio-${option.$1}'),onTap:()=>openStudio163(c,option.$1),
          child:Container(constraints:const BoxConstraints(minHeight:46),padding:const EdgeInsets.symmetric(horizontal:10,vertical:6),

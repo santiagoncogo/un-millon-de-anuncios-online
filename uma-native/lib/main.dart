@@ -1,3 +1,4 @@
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:video_player/video_player.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'dart:async';
@@ -36,6 +37,7 @@ part 'visits160.dart';
 part 'home161.dart';
 part 'mobile164.dart';
 part 'releases168.dart';
+part 'release_tools172.dart';
 part 'release_copy171.dart';
 part 'news171.dart';
 part 'install171.dart';
@@ -904,11 +906,11 @@ class SessionPanel extends StatelessWidget{
    if(a.busy||a.refreshing)const LinearProgressIndicator(),
    gap(8),
    if(!a.connected)...[
-    if(isAndroid||kIsWeb)FilledButton.icon(onPressed:a.busy?null:()=>kIsWeb?a.googleWeb(s.lang):a.google(),icon:const Icon(Icons.account_circle_outlined),label:const UmaLabel('Continuar con Google')),
+    if((isAndroid&&!umaIndependentAndroid172)||umaBrowser172)FilledButton.icon(onPressed:a.busy?null:()=>kIsWeb?a.googleWeb(s.lang):a.google(),icon:const Icon(Icons.account_circle_outlined),label:const UmaLabel('Continuar con Google')),
     if(a.hasWebSession)OutlinedButton.icon(onPressed:a.busy?null:()=>a.connectWeb(),icon:const Icon(Icons.person_outline),label:const UmaLabel('Conectar mi sesión web')),
     if(a.waitingForGoogle)TextButton(onPressed:a.cancelGoogleWeb,child:const UmaLabel('Cancelar acceso')),
     gap(10),AccountAccessForm(s:s),
-    if(!kIsWeb)TextButton(onPressed:a.busy?null:()async{final u=await a.startPair();if(u!=null&&c.mounted)await openLink(c,u);},child:const UmaLabel('Acceso seguro alternativo (también Google)')),
+    if(!umaBrowser172)TextButton(onPressed:a.busy?null:()async{final u=await a.startPair();if(u!=null&&c.mounted)await openLink(c,u);},child:const UmaLabel('Acceso seguro alternativo (también Google)')),
     if(a.verificationUri!=null)...[gap(8),SelectableText(a.code,style:const TextStyle(fontSize:27,fontWeight:FontWeight.bold,letterSpacing:2)),UmaLabel(a.pairingMessage),Wrap(spacing:8,children:[TextButton(onPressed:()=>openLink(c,a.verificationUri!),child:const UmaLabel('Abrir autorización')),TextButton(onPressed:a.cancelPair,child:const UmaLabel('Cancelar'))])],
    ]else...[
     Text(clean(a.profile['name']),style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),

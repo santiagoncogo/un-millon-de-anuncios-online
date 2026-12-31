@@ -1,8 +1,8 @@
-"""Ensambla el tema preparado localmente con la compilación web UMA 2.0.28 (171).
+"""Ensambla el tema preparado localmente con la compilación web UMA 2.0.29 (172).
 
 Ejecutar con Python 3.10 o superior. Consultar --help para los argumentos.
 El directorio fuente contiene el tema hijo, sus módulos revisados para la actualización de red y PWA y la
-carpeta app de RC2. El ZIP de GitHub Actions debe contener version.json en la raíz.
+carpeta app de la plantilla original. El ZIP de GitHub Actions debe contener version.json en la raíz.
 No se descarga ni se ejecuta código del artefacto. El origen queda intacto.
 """
 import argparse
@@ -19,10 +19,10 @@ import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 TEMA = "uma-flutter-2027-theme"
-CACHE = "171rc2"
-VERSION = "2.0.28"
-CODIGO = "171"
-VERSION_TEMA = "2.0.22.6-rc2"
+CACHE = "172rc1"
+VERSION = "2.0.29"
+CODIGO = "172"
+VERSION_TEMA = "2.0.29-rc1"
 LIMITE = 128 * 1024 * 1024
 FIJOS = {".htaccess", "manifest.json", "favicon.png", "flutter_service_worker.js",
          "assets/fonts/Roboto_400Regular.ttf", "assets/fonts/Roboto_700Bold.ttf",
@@ -80,10 +80,15 @@ def leer_web(ruta, huella):
     exigir((BASE_WEB | {"assets/FontManifest.json", "assets/AssetManifest.bin", "assets/NOTICES",
                          "canvaskit/canvaskit.js", "canvaskit/canvaskit.wasm"}) <= web.keys(),
            "Faltan recursos de la compilación web")
+    # The desktop bundle also contains Flutter JavaScript with the same version.
+    # Its bootstrap and host integration must never replace the WordPress client.
+    base = f'<base href="/wp-content/themes/{TEMA}/app/">'.encode()
+    exigir(web["index.html"].count(base) == 1 and web["index.html"].count(b"<base ") == 1,
+           "La compilación web debe usar la ruta del tema de WordPress")
     version = json.loads(web["version.json"])
     exigir(version.get("app_name") == version.get("package_name") == "uma_native"
            and version.get("version") == VERSION and str(version.get("build_number")) == CODIGO
-           and VERSION.encode() in web["main.dart.js"], "Se requiere UMA 2.0.28, compilación 171")
+           and VERSION.encode() in web["main.dart.js"], "Se requiere UMA 2.0.29, compilación 172")
     exigir(web["canvaskit/canvaskit.wasm"].startswith(b"\0asm"), "CanvasKit incompleto")
     return web
 
@@ -229,7 +234,7 @@ def empaquetar(archivos, salida):
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--tema", required=True, type=Path, help="Carpeta privada RC2 (171) con app de RC2")
+    cli.add_argument("--tema", required=True, type=Path, help="Carpeta privada 2.0.29-rc1 (172) con app de la plantilla original")
     cli.add_argument("--web", required=True, type=Path, help="ZIP original de Flutter web")
     cli.add_argument("--sha256", required=True, help="Huella esperada del ZIP de GitHub Actions")
     cli.add_argument("--salida", required=True, type=Path, help="Nuevo archivo ZIP del tema")

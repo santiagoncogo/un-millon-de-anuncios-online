@@ -1,0 +1,205 @@
+//go:build windows && amd64
+
+package main
+
+import (
+	_ "embed"
+	"fmt"
+	"os"
+	"path/filepath"
+	"runtime"
+	"unsafe"
+
+	"github.com/wailsapp/go-webview2/pkg/edge"
+
+	"github.com/wailsapp/go-webview2/webviewloader"
+	"golang.org/x/sys/windows"
+)
+
+//go:embed web.zip
+var site []byte
+
+const title = "UMA 2027 · Un Millón de Anuncios · 2.0.29 (pruebas)"
+
+var (
+	user  = windows.NewLazySystemDLL("user32.dll")
+	def   = user.NewProc("DefWindowProcW")
+	view  *edge.Chromium
+	ready bool
+	hwnd  uintptr
+)
+
+type windowClass struct {
+	Size, Style                        uint32
+	Proc                               uintptr
+	ClassExtra, WindowExtra            int32
+	Instance, Icon, Cursor, Background uintptr
+	Menu, Name                         *uint16
+	IconSmall                          uintptr
+}
+type message struct {
+	Window         uintptr
+	ID             uint32
+	WParam, LParam uintptr
+	Time           uint32
+	X, Y           int32
+	Private        uint32
+}
+
+func wide(s string) *uint16 { p, _ := windows.UTF16PtrFromString(s); return p }
+func box(text string, flags uintptr) uintptr {
+	r, _, _ := user.NewProc("MessageBoxW").Call(hwnd, uintptr(unsafe.Pointer(wide(text))), uintptr(unsafe.Pointer(wide(title))), flags)
+	return r
+}
+func abort(err error) {
+	box("No se pudo abrir la aplicación.\n\n"+err.Error(), 0x10)
+	os.Exit(1)
+}
+func proc(h, id, w, l uintptr) uintptr {
+	switch id {
+	case openPending:
+		if nextLink != "" {
+			link := nextLink
+			nextLink = ""
+			external(link)
+		}
+		return 0
+	case 2: // WM_DESTROY
+		ready = false
+		user.NewProc("PostQuitMessage").Call(0)
+		return 0
+	case 5: // WM_SIZE
+		if ready && w != 1 {
+			view.Resize()
+		}
+		return 0
+	case 7: // WM_SETFOCUS
+		if ready {
+			view.Focus()
+		}
+		return 0
+	case 3: // WM_MOVE
+		if ready {
+			_ = view.NotifyParentWindowPositionChanged()
+		}
+		return 0
+	}
+	result, _, _ := def.Call(h, id, w, l)
+	return result
+}
+
+func makeWindow() uintptr {
+	instance, _, _ := windows.NewLazySystemDLL("kernel32.dll").NewProc("GetModuleHandleW").Call(0)
+	cursor, _, _ := user.NewProc("LoadCursorW").Call(0, 32512)
+	icon, _, _ := user.NewProc("LoadIconW").Call(instance, 1)
+	c := windowClass{Proc: windows.NewCallback(proc), Instance: instance, Cursor: cursor, Icon: icon, IconSmall: icon,
+		Name: wide("UMA2027DesktopLab"), Background: 6}
+	c.Size = uint32(unsafe.Sizeof(c))
+	if n, _, err := user.NewProc("RegisterClassExW").Call(uintptr(unsafe.Pointer(&c))); n == 0 {
+		abort(err)
+	}
+	// Let Windows size and position the initial overlapped window on its work area.
+	h, _, err := user.NewProc("CreateWindowExW").Call(0, uintptr(unsafe.Pointer(c.Name)), uintptr(unsafe.Pointer(wide(title))),
+		0x02cf0000, 0x80000000, 0x80000000, 0x80000000, 0x80000000, 0, 0, instance, 0)
+	if h == 0 {
+		abort(err)
+	}
+	return h
+}
+
+// Dispatch shell calls after the WebView2 event returns. Both callbacks and
+// the window procedure run in the main thread's COM apartment.
+const openPending = 0x8001
+
+var nextLink string
+
+func schedule(raw string) {
+	if nextLink == "" && externalLink(raw) {
+		nextLink = raw
+		user.NewProc("PostMessageW").Call(hwnd, openPending, 0, 0)
+	}
+}
+func external(raw string) {
+	if !externalLink(raw) {
+		return
+	}
+	if err := windows.ShellExecute(windows.Handle(hwnd), wide("open"), wide(raw), nil, nil, 1); err != nil {
+		box("Windows no encontró una aplicación para abrir el enlace.", 0x30)
+	}
+}
+func main() {
+	runtime.LockOSThread()
+	bundle, err := openBundle(site)
+	if err != nil {
+		abort(err)
+	}
+	if version, err := webviewloader.GetAvailableCoreWebView2BrowserVersionString(""); err != nil || version == "" {
+		if box("Esta edición necesita Microsoft Edge WebView2 Runtime.\n\n¿Abrir la página de Microsoft para obtenerlo? Después vuelve a abrir UMA.", 0x124) == 6 {
+			external("https://developer.microsoft.com/microsoft-edge/webview2/")
+		}
+		return
+	}
+	local, err := os.UserCacheDir()
+	if err != nil {
+		abort(err)
+	}
+	hwnd = makeWindow()
+	view = edge.NewChromium()
+	view.DataPath = filepath.Join(local, "UMA2027Lab", "WebView2")
+	view.SetErrorCallback(abort)
+	view.WebResourceRequestedCallback = func(request *edge.ICoreWebView2WebResourceRequest, args *edge.ICoreWebView2WebResourceRequestedEventArgs) {
+		raw, _ := request.GetUri()
+		method, _ := request.GetMethod()
+		data, status, reason, mime := resource(bundle, raw, method)
+		headers := fmt.Sprintf("Content-Type: %s\r\nContent-Length: %d\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n", mime, len(data))
+		response, err := view.Environment().CreateWebResourceResponse(data, status, reason, headers)
+		if err != nil {
+			abort(err)
+		}
+		defer response.Release()
+		if err := args.PutResponse(response); err != nil {
+			abort(err)
+		}
+	}
+	view.Embed(hwnd)
+	view.AddWebResourceRequestedFilter(base+"*", edge.COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL)
+	settings, err := view.GetSettings()
+	if err != nil {
+		abort(err)
+	}
+	for _, set := range []func(bool) error{settings.PutAreDevToolsEnabled, settings.PutAreHostObjectsAllowed, settings.PutIsWebMessageEnabled, settings.PutIsStatusBarEnabled} {
+		if err := set(false); err != nil {
+			abort(err)
+		}
+	}
+	settings.Release()
+	controller := view.GetController()
+	core, err := controller.GetCoreWebView2()
+	if err != nil {
+		abort(err)
+	}
+	registerNavigation(core)
+	ready = true
+	view.Resize()
+	view.Navigate(base)
+	user.NewProc("ShowWindow").Call(hwnd, 3)
+	user.NewProc("UpdateWindow").Call(hwnd)
+	if err := view.Show(); err != nil {
+		abort(err)
+	}
+	view.Focus()
+	get, translate, dispatch := user.NewProc("GetMessageW"), user.NewProc("TranslateMessage"), user.NewProc("DispatchMessageW")
+	var msg message
+	for {
+		n, _, _ := get.Call(uintptr(unsafe.Pointer(&msg)), 0, 0, 0)
+		if int32(n) <= 0 {
+			break
+		}
+		translate.Call(uintptr(unsafe.Pointer(&msg)))
+		dispatch.Call(uintptr(unsafe.Pointer(&msg)))
+	}
+	runtime.KeepAlive(&msg)
+	view.ShuttingDown()
+	core.Release()
+	closeController(controller)
+}

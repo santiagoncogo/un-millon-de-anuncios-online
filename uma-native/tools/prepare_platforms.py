@@ -1,6 +1,8 @@
 """Generate stock Flutter native Android/Windows platform scaffolds. No WebView."""
 import argparse, pathlib, shutil, subprocess, tempfile, re, os, json, xml.etree.ElementTree as ET
-a=argparse.ArgumentParser();a.add_argument('--lab',action='store_true');a.add_argument('--android-only',action='store_true');a.add_argument('--windows-only',action='store_true');a.add_argument('--web-only',action='store_true');o=a.parse_args()
+a=argparse.ArgumentParser();a.add_argument('--lab',action='store_true');a.add_argument('--direct',action='store_true');a.add_argument('--android-only',action='store_true');a.add_argument('--windows-only',action='store_true');a.add_argument('--web-only',action='store_true');o=a.parse_args()
+a_direct = o.direct
+if a_direct and (o.lab or not o.android_only): a.error('--direct requires --android-only without --lab')
 root=pathlib.Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory() as tmp:
  dest=pathlib.Path(tmp)/'app'
@@ -20,7 +22,7 @@ if (root/'android').exists() and not o.windows_only:
   r.insert(0,ET.Element('uses-permission',{f'{{{ns}}}name':'android.permission.'+name}))
  for feature in ['camera','camera.autofocus','location','location.gps','location.network']:
   r.insert(0,ET.Element('uses-feature',{f'{{{ns}}}name':'android.hardware.'+feature,f'{{{ns}}}required':'false'}))
- app=r.find('application');app.set(f'{{{ns}}}label','UMA Laboratorio' if o.lab else 'Un Millón de Anuncios');app.set(f'{{{ns}}}usesCleartextTraffic','false')
+ app=r.find('application');app.set(f'{{{ns}}}label','UMA Laboratorio' if o.lab else 'UMA 2027 Directa' if a_direct else 'Un Millón de Anuncios');app.set(f'{{{ns}}}usesCleartextTraffic','false')
  activity=next(item for item in app.findall('activity') if item.get(f'{{{ns}}}name','').endswith('MainActivity'))
  for action,mime in [('SEND','text/plain'),('SEND','image/*'),('SEND_MULTIPLE','image/*')]:
   share=ET.SubElement(activity,'intent-filter')
@@ -37,7 +39,7 @@ if (root/'android').exists() and not o.windows_only:
  ET.SubElement(app,'service',{f'{{{ns}}}name':'com.unmillondeanuncios.app.UmaRegistrationJob',f'{{{ns}}}permission':'android.permission.BIND_JOB_SERVICE',f'{{{ns}}}exported':'true'})
  if o.lab:
   ET.SubElement(app,'receiver',{f'{{{ns}}}name':'com.unmillondeanuncios.app.UmaLabNotice',f'{{{ns}}}exported':'true'})
- if not o.lab:
+ if not o.lab and not a_direct:
   values=root/'android/app/src/main/res/values/uma_firebase.xml'
   cfg=json.loads((root/'tools/android/firebase-client.json').read_text())
   resources=ET.Element('resources')
@@ -60,6 +62,9 @@ if (root/'android').exists() and not o.windows_only:
   # Production never uses debug certificate. Generate unsigned AAB unless secure release signing is configured explicitly.
   s=s.replace('signingConfig = signingConfigs.getByName("debug")','signingConfig = null')
   if 'signingConfig = null' not in s:raise SystemExit('Unable to disable debug release signing')
+ if a_direct:
+  s=s.replace('applicationId = "com.unmillondeanuncios.app"','applicationId = "com.unmillondeanuncios.app.direct"')
+  if 'applicationId = "com.unmillondeanuncios.app.direct"' not in s:raise SystemExit('Expected independent direct ID')
  s=s.replace('targetSdk = flutter.targetSdkVersion','targetSdk = 36')
  s=s.replace('minSdk = flutter.minSdkVersion','minSdk = 24')
  gradle.write_text(s)

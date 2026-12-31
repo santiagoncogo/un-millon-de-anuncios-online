@@ -16,6 +16,9 @@ class Publico171(unittest.TestCase):
         red = patch('http.client.HTTPSConnection', side_effect=AssertionError('Red prohibida'))
         red.start()
         self.addCleanup(red.stop)
+        trusted = patch.object(p.catalogo,'leer',return_value={'schema':1,'android':['a'*64,'c'*64],'windows':['b'*64]})
+        trusted.start()
+        self.addCleanup(trusted.stop)
         self.portal = '/descargas/?app=uma'
         self.staff = '/descargas/?app=studio'
         self.health = '/wp-json/uma-centro/v1/conexion?eco=171023'
@@ -30,8 +33,8 @@ class Publico171(unittest.TestCase):
             self.staff: (200, '', self.body),
             '/aplicacion/': redir,
             '/uma-estudio/descargas/': redir,
-            '/': (200, '', 'theme-171 flutter_bootstrap.js?v=171rc2'),
-            self.health: (200, '', '{"schema":1,"ok":true,"eco":"171023","build":171}'),
+            '/': (200, '', 'theme-172 flutter_bootstrap.js?v=172rc1'),
+            self.health: (200, '', '{"schema":1,"ok":true,"eco":"171023","build":172}'),
         }
         self.manifest([])
 
@@ -41,6 +44,7 @@ class Publico171(unittest.TestCase):
 
     def release(self, platform):
         return dict(app='uma', package=p.catalogo.PAQUETE, status='published', channel='direct',
+                    format='apk' if platform == 'android' else 'exe', signer=('a' if platform == 'android' else 'b') * 64,
                     platform=platform, version='2.0.28', code=171, availability='public',
                     url=p.catalogo.url(platform, '2.0.28'), size=12345, sha256='d' * 64)
 
@@ -128,6 +132,22 @@ class Publico171(unittest.TestCase):
                     self.assertIn('Conflicto en android, código 171', log)
                     self.assertNotIn('Catálogo público OK', log)
 
+    def test_signer_and_format_are_specific_to_channel(self):
+        row = self.release('android')
+        for delta in ({'signer':None},{'signer':'b'*64},{'format':'exe'},{'size':p.catalogo.MAXIMO+1}):
+            with self.subTest(delta=delta):
+                self.manifest([dict(row, **delta)])
+                self.assertIn('Catálogo público PENDIENTE', self.execute(1))
+        self.manifest([row, dict(row, signer='c'*64)])
+        self.assertIn('Conflicto en android', self.execute(1))
+
+    def test_mixed_builds_must_be_reported(self):
+        self.replies['/']=(200, '', 'theme-171 flutter_bootstrap.js?v=171rc2')
+        self.assertIn('Portada compilada PENDIENTE', self.execute(1))
+        self.replies[self.health]=(200,'','{"schema":1,"ok":true,"eco":"171023","build":171}')
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(p.run(self.replies.__getitem__,build=171),0)
+
     def test_code_must_be_a_positive_integer(self):
         for value in (0, -1, True, '171', 171.0, None, 2147483648):
             with self.subTest(value=value):
@@ -178,7 +198,7 @@ class Publico171(unittest.TestCase):
             self.assertIn(word, log)
 
     def test_stale_echo_and_http_failure_are_not_an_empty_catalog(self):
-        self.replies[self.health] = (200, '', '{"schema":1,"ok":true,"eco":"654321","build":171}')
+        self.replies[self.health] = (200, '', '{"schema":1,"ok":true,"eco":"654321","build":172}')
         self.replies[self.catalog] = (503, '', '{"schema":1,"releases":[],"prompts":{"days":7}}')
         log = self.execute(1)
         self.assertIn('Conectividad PENDIENTE', log)

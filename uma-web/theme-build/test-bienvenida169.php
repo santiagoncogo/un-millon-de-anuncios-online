@@ -2,6 +2,7 @@
 namespace UMA\Centro168;
 if (PHP_SAPI!=='cli') exit;
 define('ABSPATH',__DIR__.'/');
+function add_filter(...$a){}
 function add_action(...$a){}
 function get_option($n,$def){return $GLOBALS['track']??$def;}
 function wp_strip_all_tags($s){return strip_tags($s);}

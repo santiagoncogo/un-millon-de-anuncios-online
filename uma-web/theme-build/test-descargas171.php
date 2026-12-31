@@ -1,10 +1,38 @@
 <?php
 /** Standalone rendering tests. No WordPress, user sessions or HTTP requests. */
+namespace UMA\Centro168 {
+    function file_get_contents($name){
+        if(basename($name)!=='firmantes.json')throw new \Exception('Archivo inesperado');
+        $pins=json_decode(\file_get_contents($name),true);
+        // Windows has no approved production pin yet. An ephemeral fixture exercises the UI.
+        if(empty($GLOBALS['realPins']))$pins['windows']=[str_repeat('e',64)];
+        return json_encode($pins);
+    }
+}
+namespace {
 if(PHP_SAPI!=='cli')exit;
 define('ABSPATH',__DIR__.'/');
 use function UMA\Descargas171\{catalog,render,labels};
 use function UMA\Centro168\distribution_panel;
 function add_action(...$args){}
+function add_filter(...$args){}
+function get_option($key,$fallback){return $GLOBALS['options'][$key]??$fallback;}
+function get_transient($key){return $GLOBALS['catalog']??['schema'=>1,'releases'=>[]];}
+function wp_create_nonce($key){return 'nonce-'.$key;}
+function check_admin_referer($key){
+    if(($_POST['_wpnonce']??null)!==wp_create_nonce($key))throw new RuntimeException('nonce');
+}
+function wp_die($msg,$title,$args){throw new RuntimeException((string)$args['response']);}
+function wp_safe_redirect($target,$status){throw new RuntimeException('redirect'.$status);}
+function update_option($key,$value,$autoload){$GLOBALS['options'][$key]=$value;}
+function delete_transient($key){$GLOBALS['deleted'][]=$key;}
+class WP_REST_Response{
+    function __construct(public $data,public $status,public $headers){}
+    function get_data(){return $this->data;}
+    function get_status(){return $this->status;}
+    function set_data($d){$this->data=$d;}
+    function header($key,$value){$this->headers[$key]=$value;}
+}
 function is_user_logged_in(){return false;}
 function current_user_can($role){return $role==='manage_options' && !empty($GLOBALS['manager']);}
 function esc_html($s){return htmlspecialchars($s,ENT_QUOTES,'UTF-8');}
@@ -27,7 +55,7 @@ function sample171($p,$code,$app='uma'){
         'app'=>$app,'platform'=>$p,'code'=>$code,'version'=>$v,'channel'=>'direct','status'=>'published',
         'package'=>$public?'com.unmillondeanuncios.app':'online.uma.studio',
         'availability'=>$public?'public':'private','format'=>$p==='android'?'apk':'exe',
-        'signer'=>'02c951bc19508a76dbb8aedb0828f84ff055906492d1ce63e73f9ad82cd2f918',
+        'signer'=>$p==='windows'?str_repeat('e',64):'02c951bc19508a76dbb8aedb0828f84ff055906492d1ce63e73f9ad82cd2f918',
         'date'=>'2026-12-31','size'=>14508928,'sha256'=>str_repeat('a',64),'url'=>$url,
         'notes'=>'Prueba local de versiones y descargas.',
     ];
@@ -47,12 +75,17 @@ require __DIR__.'/uma-flutter-2027-theme/descargas171.php';
 function page171($staff=false,$app='uma',$lang='es',$panel='android'){
     ob_start();render($staff?(object)['ID'=>99]:false,$app,$lang,$panel);return ob_get_clean();
 }
-$old=sample171('android',170);$new=sample171('android',171);
-$win=sample171('windows',169);$private=sample171('android',171,'studio');
+$old=sample171('android',171);$new=sample171('android',172);
+$win=sample171('windows',172);$private=sample171('android',171,'studio');
 $other=array_replace($new,['sha256'=>str_repeat('f',64)]);
 UMA171_Distribution::$team=[$private,$old];
 if(($argv[1]??null)==='render'){
     $mode=$argv[2]??'empty';
+    if($mode==='large')UMA171_Distribution::$public=[array_replace($new,['size'=>134217729])];
+    if($mode==='verify'){
+        UMA171_Distribution::$public=[array_replace($new,['size'=>5,'sha256'=>hash('sha256','UMA72')]),$win];
+    }
+    if($mode==='hold'){$GLOBALS['options'][UMA\Centro168\HOLD_OPTION]=['android'=>true];UMA171_Distribution::$public=[$new,$win];}
     if($mode==='available')UMA171_Distribution::$public=[$new,$old,$win];
     if($mode==='conflict')UMA171_Distribution::$public=[$new,$other,$win];
     if($mode==='offline')UMA171_Distribution::$fail='network';
@@ -95,7 +128,7 @@ UMA171_Distribution::$fail=false;
 UMA171_Distribution::$public=[$new,$private];
 $html=page171(true,'studio');
 check171(str_contains($html,'data-current="studio"')&&str_contains($html,'uma171_file')&&UMA171_Distribution::$calls===1,'Panel privado');
-check171(substr_count($html,'Android.apk')===1,'Separación de catálogos');
+check171(substr_count($html,'href="https://github.com/')===1,'Separación de catálogos');
 foreach(['open','closed','production','none'] as $play){
     UMA171_Distribution::$flags['play']=$play;
     check171(str_contains(page171(),'id="invite"')===in_array($play,['open','closed'],true),'Canal '.$play);
@@ -107,5 +140,60 @@ foreach(UMA\Descargas171\NAMES as $lang=>$name){
 ob_start();distribution_panel();check171(ob_get_clean()==='','Sin privilegios de gestión');
 $GLOBALS['manager']=true;
 ob_start();distribution_panel();$panel=ob_get_clean();
-check171(str_contains($panel,'2.0.28 (171)')&&str_contains($panel,'Sin instalador publicado')&&UMA171_Distribution::$calls===1,'Resumen sin archivos privados');
+check171(str_contains($panel,'2.0.29 (172)')&&str_contains($panel,'Sin instalador publicado')&&UMA171_Distribution::$calls===1,'Resumen sin archivos privados');
+check171(str_contains($panel,'Pausar Android')&&str_contains($panel,'Pausar Windows')&&str_contains($panel,'nonce-uma172_distribution'),'Controles del gestor');
+check171(str_contains($panel,'catálogo de actualizaciones difieren'),'Diferencia entre ofertas');
+$fields=array_flip(['platform','version','code','size','date','notes','status','signer','sha256','url']);
+$GLOBALS['catalog']=['schema'=>1,'releases'=>[array_intersect_key($new,$fields),array_intersect_key($win,$fields)]];
+UMA171_Distribution::$public=[$new,$win];
+ob_start();distribution_panel();$panel=ob_get_clean();
+check171(substr_count($panel,'La oferta coincide')===2,'Acuerdo entre ofertas');
+check171(UMA\Centro168\downloads()->data===$GLOBALS['catalog'],'Catálogo nativo');
+$realPins=true;
+check171(!isset(catalog(false,'es')[0]['uma']['windows']),'No habilitar firmantes ausentes');
+$realPins=false;
+foreach(['signer'=>str_repeat('f',64),'size'=>536870913,'notes'=>"<a>","url"=>"https://other.invalid"] as $field=>$bad){
+    UMA171_Distribution::$public=[array_replace($new,[$field=>$bad]),$old,$win];
+    [$data,,$issues]=catalog(false,'es');
+    check171(isset($issues['uma']['android'])&&!isset($data['uma']['android'])&&$data['uma']['windows']===$win,'Sin degradación por '.$field);
+}
+UMA171_Distribution::$public=[$new,$win];
+foreach(UMA\Descargas171\NAMES as $lang=>$language){
+    $html=page171(false,'uma',$lang);
+    check171(str_contains($html,labels($lang)['verify'])&&str_contains($html,labels($lang)['manual'])&&
+        str_contains($html,'download="UMA-2.0.29-Android.apk"')&&str_contains($html,'download="UMA-2.0.29-Setup-x64.exe"'),'Descarga directa y verificación en '.$language);
+}
+function request172($method,$op,$platform,$nonce,$manager,$expected){
+    $GLOBALS['manager']=$manager;
+    $_SERVER['REQUEST_METHOD']=$method;
+    $_POST=['operation'=>$op,'platform'=>$platform,'_wpnonce'=>$nonce];
+    try{UMA\Centro168\manage_downloads();throw new Exception('Falta redirección');}
+    catch(RuntimeException $e){check171($e->getMessage()===$expected,'Resultado esperado '.$expected);}
+}
+$nonce=wp_create_nonce('uma172_distribution');
+request172('POST','pause','android',$nonce,false,'403');
+request172('GET','pause','android',$nonce,true,'403');
+request172('POST','pause','android','incorrecto',true,'nonce');
+request172('POST','pause','play',$nonce,true,'400');
+request172('POST','add','android',$nonce,true,'400');
+check171(UMA\Centro168\holds()===[]&&empty($deleted),'Sin efectos tras órdenes inválidas');
+request172('POST','pause','android',$nonce,true,'redirect303');
+check171(UMA\Centro168\holds()===['android']&&count($deleted)===1,'Pausa y caducidad de caché');
+[$data,$flags]=catalog((object)['ID'=>99],'es');
+check171(!isset($data['uma']['android'])&&$data['uma']['windows']===$win&&$data['studio']['android']===$private,'Pausa independiente de Studio');
+check171(str_contains(page171(),labels('es')['hold']),'Texto de pausa');
+check171(array_column(UMA\Centro168\downloads()->data['releases'],'platform')===['windows'],'Pausa de la consulta nativa');
+$request=new class{function get_route(){return '/uma-centro/v1/versiones';}};
+$playRow=array_replace($new,['channel'=>'play']);
+$response=new WP_REST_Response(['schema'=>1,'releases'=>[$private,$new,$win,$playRow],'news'=>[1]],200,[]);
+UMA\Centro168\filter_versions($response,null,$request);
+check171($response->data['releases']===[$private,$win,$playRow]&&$response->data['news']===[1],'Preservar Play, Studio y noticias');
+request172('POST','refresh','',$nonce,true,'redirect303');
+check171(UMA\Centro168\holds()===['android']&&count($deleted)===2,'Nueva consulta sin reanudar');
+request172('POST','resume','android',$nonce,true,'redirect303');
+check171(UMA\Centro168\holds()===[]&&count(UMA\Centro168\downloads()->data['releases'])===2,'Recuperar catálogo');
+check171(UMA\Centro168\visible_versions([$new,$new,$win,$old])===[$new,$win],'Ofertas duplicadas en la API');
+check171(UMA\Centro168\visible_versions([$new,$other,$old,$win])===[$win],'Bloqueo de conflictos en la API');
+check171(UMA\Centro168\visible_versions([array_replace($new,['signer'=>'']),$old,$playRow])===[$playRow],'Sin firmante ni degradación en la API');
 echo "Descargas, versiones y administración · $checked pruebas correctas\n";
+}

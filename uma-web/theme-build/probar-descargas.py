@@ -26,7 +26,11 @@ def render(scenario, app, lang, platform):
 def serve(route):
     address = urlsplit(route.request.url)
     query = parse_qs(address.query)
-    if address.netloc != "uma.invalid":
+    if address.netloc == "github.com" and mode == "verify" and address.path.endswith(("/UMA-2.0.29-Android.apk", "/UMA-2.0.29-Setup-x64.exe")):
+        name = address.path.split("/")[-1]
+        route.fulfill(content_type="application/octet-stream", body=b"UMA72",
+                      headers={"Content-Disposition":f'attachment; filename="{name}"'})
+    elif address.netloc != "uma.invalid":
         route.abort()
     elif address.path == "/descargas/":
         route.fulfill(content_type="text/html; charset=UTF-8",
@@ -119,8 +123,8 @@ with sync_playwright() as tools:
     print("OK · aplazar invitación, volver a mostrar y conservar Google Play")
     open_view("available")
     assert page.locator('a[href$=".apk"]').count() == 1
-    assert page.locator('a[href$=".apk"]').get_attribute("href").endswith("UMA-2.0.28-Android.apk")
-    page.locator(".file summary:visible").click()
+    assert page.locator('a[href$=".apk"]').get_attribute("href").endswith("UMA-2.0.29-Android.apk")
+    page.locator(".file details:not(.verify) summary:visible").click()
     page.locator("button.copy:visible").click()
     page.wait_for_function("document.querySelector('.file .result').innerText === 'Huella copiada'")
     assert page.evaluate("navigator.clipboard.readText()") == "a" * 64
@@ -130,6 +134,50 @@ with sync_playwright() as tools:
     switch("windows")
     assert page.locator("a[href$='.exe']").is_visible()
     print("OK · solo el código superior, copiar SHA-256 y alternativa sin portapapeles")
+    open_view("hold")
+    assert page.locator("#uma a[download$='.apk']").count() == 0
+    assert "en pausa" in page.locator(".file:visible").inner_text()
+    switch("windows")
+    assert page.locator("a[download$='.exe']").is_visible()
+    open_view("verify")
+    before = page.url
+    link = page.locator("#uma a[download$='.apk']")
+    with page.expect_download() as event:
+        link.click()
+    download = event.value
+    assert page.url == before and download.suggested_filename == "UMA-2.0.29-Android.apk"
+    assert download.path().read_bytes() == b"UMA72"
+    requests = []
+    page.on("request", lambda req: requests.append(req.url))
+    box = page.locator(".verify:visible")
+    box.locator("summary").click()
+    for content, state in [(b"UMA7", "mismatch"), (b"UMA72", "match"), (b"UMA73", "mismatch")]:
+        box.locator("input").set_input_files({"name":"Prueba.apk", "mimeType":"application/octet-stream", "buffer":content})
+        box.locator("[data-state=" + state + "]").wait_for()
+        if state == "match":
+            snapshot("verificacion")
+    assert not requests, requests
+    switch("windows")
+    before = page.url
+    with page.expect_download() as event:
+        page.locator("#uma a[download$='.exe']").click()
+    download = event.value
+    assert page.url == before and download.suggested_filename == "UMA-2.0.29-Setup-x64.exe"
+    assert download.path().read_bytes() == b"UMA72"
+    open_view("large")
+    page.locator(".verify:visible summary").click()
+    assert not page.locator(".verify:visible input").is_visible()
+    assert "SHA-256" in page.locator(".verify:visible [role=status]").inner_text()
+    print("OK · pausa por canal, APK y EXE simulados sin navegar, SHA-256 local, rechazo de alteraciones y límite de memoria")
+    for lang in ["es", "en", "fr", "pt", "zh", "ar"]:
+        page.set_viewport_size({"width": 320, "height": 850})
+        open_view("available", "platform=android&mv_lang=" + lang)
+        for tab in ["android","windows"]:
+            switch(tab)
+            page.locator(".verify:visible summary").click()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (lang, tab)
+    print("OK · verificación en 12 combinaciones a 320 px")
+    page.set_viewport_size({"width": 390, "height": 852})
     open_view("conflict")
     assert page.locator("a[href$='.apk']").count() == 0
     assert "No se pudo confirmar" in page.locator(".file:visible").inner_text()

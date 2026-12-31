@@ -20,7 +20,7 @@ function authorized($legacy=false) {
     return $user;
 }
 /** Only the platform and locale are navigation choices. Entries come from the distribution module. */
-function direct_row($r,$app,$platform){
+function direct_row($r,$app,$platform,$pins){
     if(!is_array($r)||($r['app']??null)!==$app||($r['platform']??null)!==$platform||
        ($r['channel']??null)!=='direct'||($r['status']??null)!=='published')return false;
     $public=$app==='uma';
@@ -31,6 +31,10 @@ function direct_row($r,$app,$platform){
     }
     foreach(['version','sha256','url','date','notes'] as $field)if(!is_string($r[$field]??null))return false;
     if(isset($r['compatibility'])&&!is_string($r['compatibility']))return false;
+    if($r['size']>536870912||!preg_match('/^[^<>\p{C}]{1,400}$/uD',$r['notes'])||
+       trim($r['notes'])!==$r['notes'])return false;
+    if($public&&(!\UMA\Centro168\trusted($pins)||!is_string($r['signer']??null)||
+       !in_array($r['signer'],$pins[$platform],true)))return false;
     if(isset($r['format'])&&$r['format']!==($platform==='android'?'apk':'exe'))return false;
     if(!preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D',$r['date'])||
         !checkdate((int)substr($r['date'],5,2),(int)substr($r['date'],8,2),(int)substr($r['date'],0,4)))return false;
@@ -43,20 +47,24 @@ function direct_row($r,$app,$platform){
 
 /** Choose once per platform. An ambiguous newest build must never fall back to an older file. */
 function select_files($rows,$app,&$issues){
-    $files=[];
+    $files=[];$pins=$app==='uma'?\UMA\Centro168\pins():null;
     foreach(['android','windows'] as $p){
-        $best=null;$ambiguous=false;$invalid=false;
+        $best=null;$ambiguous=false;$invalid=0;
         foreach($rows as $r){
             if(!is_array($r)||($r['app']??null)!==$app||($r['platform']??null)!==$p||
                ($r['channel']??null)!=='direct'||($r['status']??null)!=='published')continue;
-            if(!direct_row($r,$app,$p)){$invalid=true;continue;}
+            if(!direct_row($r,$app,$p,$pins)){
+                $invalid=max($invalid,is_int($r['code']??null)&&$r['code']>0?$r['code']:PHP_INT_MAX);
+                continue;
+            }
             if(!$best||$r['code']>$best['code']){
                 $best=$r;$ambiguous=false;
             }elseif($r['code']===$best['code']){
-                foreach(['url','size','sha256','version'] as $k)if($best[$k]!==$r[$k])$ambiguous=true;
+                foreach(['url','size','sha256','version','signer','date'] as $k)
+                    if(($best[$k]??null)!==($r[$k]??null))$ambiguous=true;
             }
         }
-        if($ambiguous||(!$best&&$invalid))$issues[$p]=true;
+        if($ambiguous||($invalid&&(!$best||$invalid>=$best['code'])))$issues[$p]=true;
         elseif($best)$files[$p]=$best;
     }
     return $files;
@@ -110,6 +118,7 @@ function catalog($user,$lang){
               'url'=>add_query_arg(['apk'=>'1.14.3','verificar'=>wp_create_nonce('ust-release-'.$user->ID.'-1.14.3')],home_url(STAFF_PATH))];
         }
     }
+    foreach(\UMA\Centro168\holds() as $p)unset($data['uma'][$p],$issues['uma'][$p]);
     return [$data,$flags,$issues];
 }
 function labels($lang){
@@ -146,28 +155,50 @@ copied|Huella copiada|Checksum copied|Empreinte copiée|Código copiado|校验�
 select|Selecciona el texto y cópialo.|Select and copy the text.|Sélectionnez et copiez le texte.|Selecione e copie o texto.|请选择并复制文本。|حدّد النص وانسخه.
 account|Mi cuenta|My account|Mon compte|Minha conta|我的账户|حسابي
 open|Abrir aplicación|Open app|Ouvrir l’application|Abrir aplicação|打开应用|فتح التطبيق
+hold|La descarga directa está en pausa. Puedes seguir usando la web.|Direct downloads are paused. You can still use the website.|Le téléchargement direct est suspendu. Le site reste disponible.|A transferência direta está suspensa. Pode continuar a usar o site.|直接下载已暂停，仍可使用网页版。|التنزيل المباشر متوقف مؤقتًا. يمكنك متابعة استخدام الموقع.
+selectfile|Elegir archivo|Choose file|Choisir un fichier|Escolher ficheiro|选择文件|اختيار ملف
+verify|Comprobar archivo descargado|Verify downloaded file|Vérifier le fichier téléchargé|Verificar ficheiro transferido|验证下载的文件|التحقق من الملف المنزّل
+local|Compara el tamaño y la huella SHA-256 en este dispositivo. El archivo se queda aquí.|Compare the size and SHA-256 on this device. The file stays here.|Comparez la taille et le SHA-256 sur cet appareil. Le fichier reste ici.|Compare o tamanho e o SHA-256 neste dispositivo. O ficheiro fica aqui.|在此设备上比较大小和 SHA-256。文件不会上传。|قارن الحجم وبصمة SHA-256 على هذا الجهاز. لن يتم رفع الملف.
+busy|Comprobando el archivo…|Checking file…|Vérification du fichier…|A verificar o ficheiro…|正在验证文件…|جارٍ التحقق من الملف…
+match|El tamaño y la huella coinciden con esta versión.|Size and checksum match this version.|La taille et l’empreinte correspondent à cette version.|O tamanho e o código correspondem a esta versão.|文件大小和校验值与此版本一致。|الحجم والبصمة يطابقان هذا الإصدار.
+mismatch|El archivo no coincide. Evita instalarlo y vuelve a descargarlo.|File mismatch. Do not install it. Download it again.|Fichier différent. Ne l’installez pas. Téléchargez-le à nouveau.|Ficheiro diferente. Não o instale. Volte a transferi-lo.|文件不匹配。请勿安装，请重新下载。|الملف غير مطابق. لا تثبّته وأعِد تنزيله.
+manual|No se pudo comprobar aquí. Compara el SHA-256 con la huella de Novedades antes de instalar.|Unable to check here. Compare SHA-256 with the checksum under What’s new before installing.|Vérification indisponible ici. Comparez le SHA-256 dans Nouveautés avant d’installer.|Verificação indisponível aqui. Compare o SHA-256 em Novidades antes de instalar.|无法在此验证。安装前请与更新内容中的 SHA-256 比较。|تعذر التحقق هنا. قارن SHA-256 بالبصمة في المستجدات قبل التثبيت.
+online|Versión web activa|Active web version|Version web active|Versão web ativa|当前网页版本|إصدار الويب النشط
 I18N;
     $out=[];foreach(explode("\n",$labels) as $line){$c=explode('|',$line);$out[$c[0]]=$c[$loc+1];}return $out;
 }
-function card($r,$key,$app,$l,$failed,$web){
+function card($r,$key,$app,$l,$failed,$web,$held){
     if(!$r){
         ?><div class="file empty"><h3><?=$l['direct']?> · <?=$key==='android'?'APK':'EXE'?></h3>
-        <p><?=$l[$failed?'retry':'wait']?></p><a class="web-link" href="<?=esc_url($web)?>"><?=$l['home']?> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a></div><?php
+        <p><?=$l[$held?'hold':($failed?'retry':'wait')]?></p><a class="web-link" href="<?=esc_url($web)?>"><?=$l['home']?> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a></div><?php
         return;
     }
     $label=$app==='studio'?'UMA Studio · '.($key==='android'?'Android':'Windows'):$l[$key==='android'?'apk':'win'];
+    $name=$app==='uma'?basename($r['url']):'UMA-Studio-'.$r['version'].($key==='android'?'-Android.apk':'-Setup-x64.exe');
     ?><div class="file"><h3><?=esc_html($l['direct'])?></h3>
-    <p><bdi><?=esc_html($r['version'])?> (<?=(int)$r['code']?>)</bdi> · <?=esc_html($r['date'])?> · <bdi><?=esc_html(number_format_i18n($r['size']/1048576,2))?> MiB</bdi></p>
+    <p><bdi><?=esc_html($r['version'])?> (<?=(int)$r['code']?>)</bdi> · <?=esc_html($r['date'])?> · <bdi><?=esc_html($r['size']<10240?number_format_i18n($r['size'],0).' B':number_format_i18n($r['size']/1048576,2).' MiB')?></bdi></p>
     <p><?=esc_html($r['compatibility']??($key==='android'?'Android 7+':'Windows x64'))?></p>
-    <a class="cta" rel="noreferrer" href="<?=esc_url($r['url'])?>"><?=esc_html($label)?></a>
+    <a class="cta" rel="noreferrer" download="<?=esc_attr($name)?>" href="<?=esc_url($r['url'])?>"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4"/></svg><?=esc_html($label)?></a>
     <details><summary><?=esc_html($l['news'])?> · SHA-256</summary><p><?=esc_html($r['notes'])?></p><code dir="ltr"><?=esc_html($r['sha256'])?></code>
     <button class="copy" hidden type="button" data-success="<?=esc_attr($l['copied'])?>" data-manual="<?=esc_attr($l['select'])?>"><?=$l['copy']?></button>
-    <span class="result" role="status"></span></details></div><?php
+    <span class="result" role="status"></span></details>
+    <details class="verify" hidden data-bytes="<?=(int)$r['size']?>" data-busy="<?=$l['busy']?>"
+       data-match="<?=$l['match']?>" data-mismatch="<?=$l['mismatch']?>" data-manual="<?=$l['manual']?>">
+      <summary><?=$l['verify']?></summary>
+      <p><?=$l['local']?></p>
+      <label class="pick"><?=$l['selectfile']?>
+        <input type="file" accept="<?=$key==='android'?'.apk':'.exe'?>">
+      </label>
+      <bdi class="filename"></bdi>
+      <p role="status"></p>
+    </details></div><?php
 }
 function render($user,$target,$lang,$platform){
     if(!isset(NAMES[$lang]))$lang='es';
     [$data,$flags,$issues]=catalog($user,$lang);
     if(!in_array($platform,['android','windows','web'],true))$platform='';
+    $hold=\UMA\Centro168\holds();
+    $active=function_exists('UMA\Conexion171\identity')&&function_exists('uma158_theme_ready')&&uma158_theme_ready()?\UMA\Conexion171\identity():[];
     $l=labels($lang);$app=($user&&$target==='studio')?'studio':'uma';
     $aud=$flags['audience']??'all';
     $invited=($flags['testers']??true)===true && ($aud==='all'||$aud==='untested'||($aud==='members'&&is_user_logged_in())||($aud==='visitors'&&!is_user_logged_in()));
@@ -199,6 +230,14 @@ function render($user,$target,$lang,$platform){
       .pane .invite~.thin{margin-top:0}.pane .invite~a{justify-self:start}
     }
     .file h3,.invite h3{margin:0 0 6px}.file.empty p{margin:0}
+    .verify .pick{display:inline-flex;align-items:center;position:relative;overflow:hidden;font-weight:650;background:#eaf4f0;border-radius:9px;min-height:44px;padding:8px 11px;color:#08633a;cursor:pointer;margin-inline-end:8px;vertical-align:middle}
+    .verify .pick:focus-within{outline:3px solid #df970d;outline-offset:2px}
+    .verify .pick:hover{background:#e0f1e8}
+    .verify input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+    .filename{font-size:14px;vertical-align:middle}
+    .verify p{font-size:14px}.verify [role=status]{font-weight:600;margin-bottom:0}
+    .verify [data-state=match]{color:#076834}.verify [data-state=mismatch]{color:#a12e20}
+    .file a svg{flex-shrink:0}
     .file code{display:block;user-select:all;font-size:14px;color:#305144}
     .copy{background:#eaf4f0;margin-block:12px 0;margin-inline-end:12px}.result{font-size:14px}
     .pane a.cta{gap:10px;max-width:100%;text-align:center}.invite p{margin-inline-end:12px}
@@ -227,10 +266,12 @@ function render($user,$target,$lang,$platform){
     <details><summary><?=$l['request']?></summary><?php if(is_user_logged_in()&&is_callable(['UMA171_Distribution','testerForm']))echo \UMA171_Distribution::testerForm();else echo '<a href="'.esc_url($account).'">'.$l['account'].'</a>';?></details>
     </div><button data-click="reset" hidden><?=$l['details']?></button>
     <?php endif;if(!$staff&&($prod||$join)):?><p class="thin"><?=$l['keep']?></p><a class="<?=$prod?'cta':'play'?>" href="<?=PLAY_LINK?>" rel="noreferrer"><?=$prod?$l['install']:$l['play']?></a><?php endif;
-    card($direct['android']??null,'android',$key,$l,!empty($issues[$key]['android']),$web);?></div>
+    card($direct['android']??null,'android',$key,$l,!empty($issues[$key]['android']),$web,!$staff&&in_array('android',$hold,true));?></div>
     <div class="pane" data-panel="windows"><h3 class="platform-label">Windows · x64</h3>
-    <?php card($direct['windows']??null,'windows',$key,$l,!empty($issues[$key]['windows']),$web);?></div>
-    <div class="pane" data-panel="web"><h3><?=$l['access']?></h3><p><?=$l[$staff?'staff':'about']?></p><a class="cta" href="<?=esc_url($web)?>"><?=$l['home']?> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a></div>
+    <?php card($direct['windows']??null,'windows',$key,$l,!empty($issues[$key]['windows']),$web,!$staff&&in_array('windows',$hold,true));?></div>
+    <div class="pane" data-panel="web"><h3><?=$l['access']?></h3>
+      <?php if(!$staff&&$active):?><p><?=$l['online']?> · <bdi><?=esc_html($active['version'])?> (<?=(int)$active['build']?>)</bdi></p><?php endif;?>
+      <p><?=$l[$staff?'staff':'about']?></p><a class="cta" href="<?=esc_url($web)?>"><?=$l['home']?> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a></div>
     <?php if($staff):?><div class="row"><a class="cta" href="<?=esc_url(home_url(STAFF_PATH.'?equipo=1'))?>"><?=$l['work']?></a></div><?php endif;?>
     </section><?php endforeach;?></main>
     <script>
@@ -278,6 +319,30 @@ function render($user,$target,$lang,$platform){
             if(selection){selection.removeAllRanges();selection.addRange(range)}
             result.textContent=button.dataset.manual;
           }
+        };
+      }
+      // Local-only integrity check. Never post a selected file or persist its name.
+      for(const box of document.querySelectorAll('.verify')){
+        const input=box.querySelector('input'),status=box.querySelector('[role=status]');
+        const expected=box.parentElement.querySelector('code').textContent;
+        const report=state=>{status.textContent=box.dataset[state];status.dataset.state=state};
+        box.hidden=false;
+        if(!window.crypto?.subtle||Number(box.dataset.bytes)>128*1024*1024){
+          input.closest('label').hidden=true;report('manual');continue;
+        }
+        input.onchange=async()=>{
+          const file=input.files[0];
+          box.querySelector('.filename').textContent=file?.name||'';
+          if(!file){status.textContent='';return}
+          if(file.size!==Number(box.dataset.bytes)){report('mismatch');return}
+          input.disabled=true;
+          report('busy');
+          try{
+            const hash=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+            const hex=Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('');
+            report(hex===expected?'match':'mismatch');
+          }catch(_){report('manual')}
+          finally{input.disabled=false}
         };
       }
       const focus=document.getElementById(b.current);

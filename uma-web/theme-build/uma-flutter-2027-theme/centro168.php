@@ -80,16 +80,19 @@ function crosscheck($r,$release) {
 }
 function read_json($url,$limit) {
     $response=wp_safe_remote_get($url,['timeout'=>4,'redirection'=>0,'sslverify'=>true,
-        'headers'=>['Accept'=>'application/json','User-Agent'=>'UMA-Centro/168'],
+        'headers'=>['Accept'=>'application/json','User-Agent'=>'UMA-Centro/172'],
         'limit_response_size'=>$limit+1,'cookies'=>[]]);
     if (is_wp_error($response) || wp_remote_retrieve_response_code($response)!==200) return null;
     $body=wp_remote_retrieve_body($response);
     return strlen($body)<=$limit?json_decode($body,true,18):null;
 }
+function cache_key($pins) {
+    return 'uma172_dl_'.substr(hash('sha256',BRANCH.json_encode($pins)),0,22);
+}
 function catalog($pins) {
     if (!trusted($pins)) return null;
     if (!$pins['android'] && !$pins['windows']) return ['schema'=>1,'releases'=>[]];
-    $key='uma171_dl2_'.substr(hash('sha256',BRANCH.json_encode($pins)),0,22);
+    $key=cache_key($pins);
     $cached=get_transient($key);
     if ($cached==='offline') return null;
     if (valid($cached,$pins)) return $cached;
@@ -98,9 +101,10 @@ function catalog($pins) {
     try {
         $m=read_json('https://raw.githubusercontent.com/'.REPO.'/'.BRANCH.'/distribucion/descargas.json',16384);
         if (valid($m,$pins)) {
-            $ok=true;
+            $ok=true;$byTag=[];
             foreach ($m['releases'] as $r) {
-                $release=read_json('https://api.github.com/repos/'.REPO.'/releases/tags/v'.$r['version'],1048576);
+                $version=$r['version'];
+                $release=$byTag[$version]??=read_json('https://api.github.com/repos/'.REPO.'/releases/tags/v'.$version,1048576);
                 if (!crosscheck($r,$release)) { $ok=false; break; }
             }
             if ($ok) { set_transient($key,$m,300); return $m; }
@@ -114,8 +118,87 @@ function pins(){
     if (!is_readable($file) || filesize($file)>8192) return null;
     return json_decode((string)file_get_contents($file),true,5);
 }
+// The switch can only remove public offers. It cannot add links, signers or permissions.
+const HOLD_OPTION='uma172_direct_holds';
+function holds(){
+    $state=get_option(HOLD_OPTION,[]);
+    if(!is_array($state))return array_keys(PLATFORMS);
+    return array_keys(array_filter(array_intersect_key($state,PLATFORMS),static fn($v)=>$v!==false));
+}
+function visible_releases($rows){
+    $hold=holds();
+    if(!$hold)return $rows;
+    return array_values(array_filter($rows,static fn($r)=>!in_array($r['platform'],$hold,true)));
+}
+function visible_versions($rows){
+    // A mixed manifest may include news, Play or a private product in its own session.
+    // Reconcile only public direct installers, using the same pins and tie rules as Descargas.
+    $issues=[];$hold=holds();$result=[];
+    $selected=\UMA\Descargas171\select_files($rows,'uma',$issues);
+    foreach($rows as $r){
+        if(!is_array($r)||($r['app']??null)!=='uma'||($r['channel']??null)!=='direct'){
+            $result[]=$r;
+            continue;
+        }
+        $platform=$r['platform']??null;
+        if(!is_string($platform)||in_array($platform,$hold,true)||($selected[$platform]??null)!==$r)continue;
+        $result[]=$r;
+        unset($selected[$platform]);
+    }
+    return $result;
+}
+// Keep the versions route in step without touching Play, editorial news or Studio.
+function filter_versions($response,$server,$request){
+    if(!($response instanceof \WP_REST_Response)||$response->get_status()!==200||
+       rtrim((string)$request->get_route(),'/')!=='/uma-centro/v1/versiones')return $response;
+    $data=$response->get_data();
+    if(is_array($data)&&($data['schema']??null)===1&&is_array($data['releases']??null)){
+        $data['releases']=visible_versions($data['releases']);
+        $response->set_data($data);
+        $response->header('Cache-Control','private, no-store');
+    }
+    return $response;
+}
+add_filter('rest_post_dispatch',__NAMESPACE__.'\\filter_versions',98,3);
+
+function manage_downloads(){
+    if(!current_user_can('manage_options')||($_SERVER['REQUEST_METHOD']??'')!=='POST'){
+        wp_die('Acceso restringido.','',['response'=>403]);return;
+    }
+    check_admin_referer('uma172_distribution');
+    $op=$_POST['operation']??null;
+    $platform=$_POST['platform']??null;
+    if(in_array($op,['pause','resume'],true)&&is_string($platform)&&isset(PLATFORMS[$platform])){
+        $state=array_fill_keys(holds(),true);
+        if($op==='pause')$state[$platform]=true;
+        else unset($state[$platform]);
+        update_option(HOLD_OPTION,$state,false);
+        if(in_array($platform,holds(),true)!==($op==='pause')){
+            wp_die('No se pudo guardar el estado del canal.','',['response'=>500]);return;
+        }
+    }elseif($op!=='refresh'){
+        wp_die('Operación desconocida.','',['response'=>400]);return;
+    }
+    // Discard positive and negative results. Never clear another request's in-flight lock.
+    $p=pins();
+    if(trusted($p))delete_transient(cache_key($p));
+    wp_safe_redirect(admin_url('themes.php?page=uma-centro#uma-distribution'),303);
+    exit;
+}
+add_action('admin_post_uma172_distribution',__NAMESPACE__.'\\manage_downloads');
+
+function distribution_button($op,$label,$platform=''){
+    echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'" style="display:inline-block;margin:5px">';
+    echo '<input type="hidden" name="_wpnonce" value="'.esc_attr(wp_create_nonce('uma172_distribution')).'">';
+    echo '<input type="hidden" name="action" value="uma172_distribution">';
+    echo '<input type="hidden" name="operation" value="'.esc_attr($op).'">';
+    if($platform!=='')echo '<input type="hidden" name="platform" value="'.esc_attr($platform).'">';
+    echo '<button class="button" type="submit">'.esc_html($label).'</button></form>';
+}
+
 function downloads(){
     $m=catalog(pins());
+    if($m!==null)$m['releases']=visible_releases($m['releases']);
     return new \WP_REST_Response($m??['schema'=>1,'releases'=>[]],$m===null?503:200,
         ['Cache-Control'=>'no-store','X-Content-Type-Options'=>'nosniff']);
 }
@@ -134,7 +217,10 @@ function distribution_panel(){
     };
     $days=$flags['days']??null;
     if(!is_int($days)||$days<1||$days>365)$days=7;
-    echo '<h2>Descargas y actualizaciones</h2>';
+    $hold=holds();
+    $update=catalog(pins());
+    $index=$update===null?[]:array_column(visible_releases($update['releases']),null,'platform');
+    echo '<h2 id="uma-distribution">Descargas y actualizaciones</h2>';
     echo '<p>El catálogo público indica qué se ofrece en Descargas. La aprobación de Google Play y la instalación en cada dispositivo se comprueban por separado.</p>';
     echo '<table class="widefat striped"><thead><tr><th>Canal</th><th>Estado público</th><th>Comprobar</th></tr></thead><tbody>';
     $rows=['android'=>'Android · APK','windows'=>'Windows x64 · EXE','play'=>'Google Play','web'=>'Web'];
@@ -149,6 +235,8 @@ function distribution_panel(){
             }
         }elseif($key==='web'){
             $state=$web?$web['version'].' ('.$web['build'].') · Tema '.$web['theme']:'Versión del sitio sin confirmar';
+        }elseif(in_array($key,$hold,true)){
+            $state='Descarga directa en pausa';
         }elseif(!empty($errors['uma'][$key])){
             $state='No se pudo verificar el instalador';
         }elseif($file){
@@ -157,9 +245,26 @@ function distribution_panel(){
         $href=add_query_arg(['app'=>'uma','platform'=>$platform,'mv_lang'=>'es'],home_url('/descargas/'));
         echo '<tr><th scope="row">'.esc_html($label).'</th><td>'.esc_html($state);
         if($file)echo '<details><summary>SHA-256</summary><code style="overflow-wrap:anywhere">'.esc_html($file['sha256']).'</code></details>';
-        echo '</td><td><a href="'.esc_url($href).'">Ver en Descargas</a></td></tr>';
+        if(isset(PLATFORMS[$key])&&!in_array($key,$hold,true)){
+            $candidate=$index[$key]??null;
+            if($update===null)$description='No se pudo verificar el catálogo de actualizaciones.';
+            elseif(!$candidate&&!$file)$description='Sin actualización directa.';
+            elseif(!$candidate||!$file||array_diff_assoc(
+                array_intersect_key($candidate,array_flip(['version','code','size','url','sha256','signer'])), $file
+            ))$description='Revisar antes de anunciar. La página y el catálogo de actualizaciones difieren.';
+            else $description='La oferta coincide con el catálogo de actualizaciones.';
+            echo '<br><small>'.esc_html($description).'</small>';
+        }
+        echo '</td><td><a href="'.esc_url($href).'">Ver en Descargas</a>';
+        if(isset(PLATFORMS[$key])){
+            $held=in_array($key,$hold,true);
+            distribution_button($held?'resume':'pause',($held?'Reanudar ':'Pausar ').$label,$key);
+        }
+        echo '</td></tr>';
     }
     echo '</tbody></table>';
+    distribution_button('refresh','Volver a consultar el catálogo');
+    echo '<p>La pausa oculta el instalador en Descargas y en las consultas de actualización de UMA. Los enlaces anteriores de GitHub siguen activos. Google Play y Studio conservan sus canales.</p>';
     if(in_array($flags['play']??'',['closed','open'],true)&&($flags['join']??false)===true)
         echo '<p>Si un visitante elige «Más tarde», la invitación se aplaza '.(int)$days.($days===1?' día.':' días.').'</p>';
 }

@@ -1,0 +1,70 @@
+import hashlib
+import http.client
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+
+if __package__:
+    from . import entrega172 as delivery
+else:
+    import entrega172 as delivery
+
+
+class DirectDownload(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name)
+        self.files = {'android':'Android.apk','windows':'Setup-x64.exe','zip':'Instaladores.zip'}
+        rows=[]
+        for platform,name in self.files.items():
+            filename = 'UMA-2.0.29-'+name
+            data = (platform*100).encode()
+            (self.folder/filename).write_bytes(data)
+            rows.append(hashlib.sha256(data).hexdigest()+'  '+filename)
+        (self.folder/'SHA256SUMS.txt').write_text('\n'.join(rows))
+        self.server=delivery.serve(('127.0.0.1',0),delivery.direct_files(self.folder))
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+        threading.Thread(target=self.server.serve_forever,args=(.02,),daemon=True).start()
+
+    def get(self,route,method='GET',**headers):
+        client=http.client.HTTPConnection(*self.server.server_address,timeout=3)
+        try:
+            client.request(method,route,headers=headers)
+            response=client.getresponse()
+            return response.status,response.headers,response.read()
+        finally:
+            client.close()
+
+    def test_direct_and_head(self):
+        for channel,name in self.files.items():
+            path='/uma/172/'+channel
+            status,headers,data=self.get(path)
+            self.assertEqual(status,200)
+            self.assertEqual(data,(channel*100).encode())
+            self.assertEqual(headers.get_content_disposition(),'attachment')
+            self.assertEqual(headers.get_filename(),'UMA-2.0.29-'+name)
+            self.assertEqual(headers['X-Content-Type-Options'],'nosniff')
+            self.assertIsNone(headers.get('Location'))
+            status,headers,body=self.get(path,'HEAD')
+            self.assertEqual((status,int(headers['Content-Length']),body),(200,len(data),b''))
+
+    def test_resume_and_stale_token(self):
+        path='/uma/172/android'
+        code,h,chunk=self.get(path,Range='bytes=0-3')
+        self.assertEqual((code,chunk,h['Content-Range']),(206,b'andr','bytes 0-3/700'))
+        self.assertEqual(self.get(path,Range='bytes=-3')[2],b'oid')
+        for end in ('700-','8-5','-0','0-1,4-5'):
+            self.assertEqual(self.get(path,Range='bytes='+end)[0],416)
+        code,_,suffix=self.get(path,Range='bytes=4-',**{'If-Range':h['ETag']})
+        self.assertEqual((code,chunk+suffix),(206,b'android'*100))
+        self.assertEqual(self.get(path,Range='bytes=4-',**{'If-Range':'"old"'})[0],200)
+
+    def test_disallows_unknown_and_corrupt_files(self):
+        for route in ('/','/uma/172/key','/uma/172/../','/uma/172/%2e%2e/key','/SHA256SUMS.txt'):
+            self.assertEqual(self.get(route)[0],404)
+        (self.folder/'UMA-2.0.29-Android.apk').write_bytes(b'changed')
+        with self.assertRaises(ValueError):
+            delivery.direct_files(self.folder)

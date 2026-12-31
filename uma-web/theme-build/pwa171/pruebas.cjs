@@ -30,6 +30,7 @@ function runtime(options={}){
    const file=url.href.slice(scope.length).split('?')[0];
    if (file==='uma-recursos.json'){
      state.checks++;
+     if(options.largeManifest)return new Response(' '.repeat(8193),{headers:{'Content-Type':'application/json'}});
      const manifest=JSON.parse(JSON.stringify(expected));
      if(options.stale)manifest.build='171';
      if(options.switchVersion&&state.checks>1)manifest.cache='172rc2';
@@ -39,6 +40,8 @@ function runtime(options={}){
    if(options.interrupt && state.files.length===0)events[options.interrupt]();
    state.files.push(file);
    if (options.error) return new Response('',{status:503});
+   if (options.largeFile) return new Response(file+'x');
+   if (options.badLength) return new Response(file,{headers:{'Content-Length':String(file.length+1)}});
    if (options.corrupt===file) return new Response('z'+file.slice(1));
    return new Response(file);
  };
@@ -65,7 +68,7 @@ for (const file of files) test('Rechaza alteraciones de '+file,async()=>{
 for(const action of ['input','keydown','beforeinput','change','popstate','pointerdown','submit'])test('Conserva cambios al recibir '+action,async()=>{
  const r=runtime({interrupt:action});await r.run();assert.equal(r.state.reload,0);assert.equal(r.state.asks,0);assert.equal(r.state.alerts,0);
 });
-for(const k of ['hidden','cancel','stale','switchVersion','invalid','error','badScope'])test('Conserva la ventana ante '+k,async()=>{
+for(const k of ['hidden','cancel','stale','switchVersion','invalid','error','badScope','largeManifest','largeFile','badLength'])test('Conserva la ventana ante '+k,async()=>{
  const r=runtime({[k]:true});await r.run();assert.equal(r.state.reload,0);
 });
 test('Sin worker, se mantiene la comprobación de archivos y el consentimiento',async()=>{

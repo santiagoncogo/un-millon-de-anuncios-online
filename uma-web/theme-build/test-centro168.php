@@ -2,6 +2,7 @@
 namespace UMA\Centro168;
 if (PHP_SAPI!=='cli') exit;
 define('ABSPATH',__DIR__.'/');
+function add_filter(...$a){}
 function add_action(...$a){}
 function wp_strip_all_tags($s){return strip_tags($s);}
 require __DIR__.'/uma-flutter-2027-theme/centro168.php';
@@ -41,4 +42,33 @@ check(crosscheck($r,array_replace($tag,['assets'=>[$a,$b]])));
 check(!crosscheck($r,array_replace($tag,['assets'=>[$a,$b,$b]])));
 foreach(['digest'=>'sha256:'.str_repeat('0',64),'size'=>1,'state'=>'new','browser_download_url'=>'https://other.invalid'] as $field=>$value)
     check(!crosscheck($r,array_replace($tag,['assets'=>[$a,array_replace($b,[$field=>$value])]])));
+// A shared tag must be loaded exactly once and checked against both assets.
+function get_transient($key){return $GLOBALS['cache'][$key]??false;}
+function set_transient($key,$value,$ttl){$GLOBALS['cache'][$key]=$value;$GLOBALS['age'][$key]=$ttl;}
+function delete_transient($key){unset($GLOBALS['cache'][$key]);}
+function wp_safe_remote_get($url,$args){
+    if(!$args['sslverify']||$args['redirection']!==0||$args['cookies']!==[])throw new \Exception('Petición inesperada');
+    $GLOBALS['requests'][]=$url;
+    return $GLOBALS['fixture'][$url]??null;
+}
+function is_wp_error($response){return $response===null;}
+function wp_remote_retrieve_response_code($response){return 200;}
+function wp_remote_retrieve_body($response){return json_encode($response);}
+$pins['windows']=[$signer];
+$w=array_replace($r,['platform'=>'windows','url'=>str_replace('Android.apk','Setup-x64.exe',$r['url'])]);
+$asset=array_replace($a,['name'=>basename($w['url']),'browser_download_url'=>$w['url']]);
+$key=cache_key($pins);
+$index='https://raw.githubusercontent.com/'.REPO.'/'.BRANCH.'/distribucion/descargas.json';
+$release='https://api.github.com/repos/'.REPO.'/releases/tags/v2.0.25';
+$fixture=[$index=>$wrap($w,$r),$release=>array_replace($tag,['assets'=>[$a,$b,$asset]])];
+check(catalog($pins)===$wrap($w,$r));
+check($requests===[$index,$release]&&$age[$key]===300&&!isset($cache[$key.'_loading']));
+check(catalog($pins)===$wrap($w,$r)&&count($requests)===2);
+delete_transient($key);
+$fixture[$release]['assets'][2]['size']++;
+check(catalog($pins)===null&&$age[$key]===90&&!isset($cache[$key.'_loading']));
+check(catalog($pins)===null&&count($requests)===4);
+delete_transient($key);
+set_transient($key.'_loading',1,20);
+check(catalog($pins)===null&&count($requests)===4&&isset($cache[$key.'_loading']));
 echo "Centro UMA · $count pruebas correctas\n";

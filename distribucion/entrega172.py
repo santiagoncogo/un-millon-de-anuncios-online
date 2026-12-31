@@ -1,0 +1,113 @@
+"""Descargas privadas con reanudación. El portal del propietario gestiona el acceso."""
+import argparse
+import hashlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+import re
+from urllib.parse import urlsplit
+
+
+def direct_files(directory):
+    checksums = {}
+    for line in (directory / 'SHA256SUMS.txt').read_text(encoding='utf-8').splitlines():
+        digest, filename = line.split('  ',1)
+        if not re.fullmatch('[a-f0-9]{64}',digest) or filename in checksums:
+            raise ValueError('Registro de integridad no válido')
+        checksums[filename] = digest
+    output = {}
+    for key, suffix, mime in [
+        ('android', '.apk', 'application/vnd.android.package-archive'),
+        ('windows', '.exe', 'application/octet-stream'),
+        ('zip', '-Instaladores.zip', 'application/zip'),
+    ]:
+        choices = [f for f in checksums if re.fullmatch(r'UMA-2\.0\.29-[A-Za-z0-9_.-]+',f)
+                   and f.endswith(suffix)]
+        if len(choices)!=1:
+            raise ValueError('Se esperaba una sola descarga para ' + key)
+        filename = choices[0]
+        path = directory / filename
+        if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= 536870912:
+            raise ValueError('Archivo no válido')
+        data = path.read_bytes()
+        if hashlib.sha256(data).hexdigest() != checksums[filename]:
+            raise ValueError('El archivo no coincide con la huella')
+        output['/uma/172/'+key] = (mime, data, filename)
+    return output
+
+
+class Download(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_HEAD(self):
+        self.send_file(False)
+
+    def do_GET(self):
+        self.send_file(True)
+
+    def send_file(self, body):
+        route = urlsplit(self.path).path
+        item = self.server.allowed.get(route)
+        if not item:
+            self.send_error(404)
+            return
+        mime, data, name = item
+        n = len(data)
+        start, end, status = 0, n-1, 200
+        etag = self.server.tags[route]
+        if (name and body and 'Range' in self.headers
+                and self.headers.get('If-Range',etag)==etag):
+            match = re.fullmatch(r'bytes=([0-9]{0,15})-([0-9]{0,15})',self.headers['Range'])
+            if match and any(match.groups()):
+                a,b = match.groups()
+                if a:
+                    start = int(a)
+                    if b:
+                        end = min(end, int(b))
+                else:
+                    start = max(0, n-int(b))
+                status = 206 if start <= end else 416
+            else:
+                status = 416
+        self.send_response(status)
+        self.send_header('Cache-Control','private, no-store')
+        self.send_header('Referrer-Policy','no-referrer')
+        self.send_header('X-Content-Type-Options','nosniff')
+        self.send_header('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'")
+        self.send_header('ETag',etag)
+        if status == 416:
+            self.send_header('Content-Range', f'bytes */{n}')
+            self.send_header('Content-Length','0')
+            self.end_headers()
+            return
+        if name:
+            self.send_header('Accept-Ranges','bytes')
+            self.send_header('Content-Disposition', f'attachment; filename="{name}"')
+        if status == 206:
+            self.send_header('Content-Range',f'bytes {start}-{end}/{n}')
+        self.send_header('Content-Type',mime)
+        self.send_header('Content-Length',str(end-start+1))
+        self.end_headers()
+        if body:
+            try:
+                self.wfile.write(memoryview(data)[start:end+1])
+            except (BrokenPipeError,ConnectionResetError):
+                pass
+
+
+def serve(address, allowed):
+    tags = {path: '"'+hashlib.sha256(item[1]).hexdigest()+'"' for path,item in allowed.items()}
+    server = ThreadingHTTPServer(address, Download)
+    server.allowed = allowed
+    server.tags = tags
+    return server
+
+
+if __name__ == '__main__':
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('root',type=Path)
+    cli.add_argument('--bind',default='127.0.0.1')
+    cli.add_argument('--port',type=int,default=3000)
+    options = cli.parse_args()
+    with serve((options.bind,options.port),direct_files(options.root)) as app:
+        app.serve_forever()

@@ -1,4 +1,5 @@
 """Comprobaciones HTTPS anónimas de UMA. No guarda respuestas ni sigue enlaces."""
+import argparse
 import http.client
 from html.parser import HTMLParser
 import json
@@ -26,7 +27,7 @@ class NoRedirect(HTTPRedirectHandler):
 
 def get(path):
     req = Request('https://' + HOST + path, headers={
-        'Accept': '*/*', 'User-Agent': 'UMA-Compatibility/171', 'Cache-Control': 'no-cache'})
+        'Accept': '*/*', 'User-Agent': 'UMA-Compatibility/172', 'Cache-Control': 'no-cache'})
     try:
         response = build_opener(NoRedirect()).open(req, timeout=12)
     except HTTPError as error:
@@ -71,6 +72,7 @@ def installers(data):
     policy = data['prompts']
     if policy.get('play', 'closed') not in ('open', 'closed', 'none', 'production') or type(policy.get('join', True)) is not bool:
         raise ValueError('Política de participación desconocida')
+    pins = catalogo.politica(catalogo.leer(catalogo.BASE / 'firmantes.json'))
     offers = {'android': {}, 'windows': {}}
     for row in rows:
         if (not isinstance(row, dict) or row.get('app') != 'uma'
@@ -83,24 +85,27 @@ def installers(data):
                 or row.get('package') != catalogo.PAQUETE or row.get('availability') != 'public'
                 or row.get('status') != 'published' or not catalogo.huella(row.get('sha256'))
                 or type(row.get('code')) is not int or not 0 < row['code'] <= 2147483647
-                or type(row.get('size')) is not int or row['size'] <= 0
+                or type(row.get('size')) is not int or not 0 < row['size'] <= catalogo.MAXIMO
+                or row.get('format') != ('apk' if platform == 'android' else 'exe')
+                or not catalogo.huella(row.get('signer')) or row['signer'] not in pins[platform]
                 or row.get('url') != catalogo.url(platform, row.get('version'))):
             raise ValueError('Datos de instalador público incompletos o incoherentes')
         by_code = offers[platform]
-        by_code.setdefault(row['code'], set()).add((row['url'], row['size'], row['sha256']))
+        by_code.setdefault(row['code'], set()).add((row['url'], row['size'], row['sha256'], row['signer']))
     links = set()
     for platform, by_code in offers.items():
         if by_code:
             code = max(by_code)
             latest = by_code[code]
             if len(latest) != 1:
-                raise ValueError(f'Conflicto en {platform}, código {code}: difieren URL, tamaño o SHA-256')
-            link, _, _ = next(iter(latest))
+                raise ValueError(f'Conflicto en {platform}, código {code}: difieren URL, tamaño, SHA-256 o firmante')
+            link, _, _, _ = next(iter(latest))
             links.add(link)
     return links
 
 
-def run(fetch=get):
+def run(fetch=get, *, build=172):
+    release = {171:'171rc2', 172:'172rc1'}[build]
     failures = 0
 
     def check(label, ok, detail=''):
@@ -168,13 +173,13 @@ def run(fetch=get):
         request(path, redirect=True)
     home = request('/')
     if home is not None:
-        check('Portada compilada', 'theme-171' in home and 'flutter_bootstrap.js?v=171rc2' in home)
+        check('Portada compilada', f'theme-{build}' in home and f'flutter_bootstrap.js?v={release}' in home)
     health = read_json('/wp-json/uma-centro/v1/conexion?eco=171023')
     if health is not None:
         check('Conectividad', type(health.get('schema')) is int and health['schema'] == 1
               and health.get('eco') == '171023' and health.get('ok') is True
-              and type(health.get('build')) is int and health['build'] == 171,
-              'Se esperan el esquema 1, el eco solicitado y la compilación 171')
+              and type(health.get('build')) is int and health['build'] == build,
+              f'Se esperan el esquema 1, el eco solicitado y la compilación {build}')
     data = read_json('/wp-json/uma-centro/v1/versiones?platform=web')
     if data is not None:
         try:
@@ -202,4 +207,6 @@ def run(fetch=get):
 
 
 if __name__ == '__main__':
-    raise SystemExit(run())
+    args = argparse.ArgumentParser(description=__doc__)
+    args.add_argument('--build', choices=(171, 172), type=int, default=172)
+    raise SystemExit(run(build=args.parse_args().build))

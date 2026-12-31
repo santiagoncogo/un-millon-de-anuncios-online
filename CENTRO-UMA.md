@@ -1,54 +1,59 @@
 # UMA 2027 · Centro, descargas y actualizaciones
 
-Revisión local del 31 de diciembre de 2026 sobre [la compilación 171](https://github.com/santiagoncogo/un-millon-de-anuncios-online/commit/31b343798c72dd623fbf510190646a4d66ffc316) de la rama `uma2027/distribucion-171-20261231`. Versión de partida 2.0.28. Se mantiene el identificador de la base para verificar la integración. Este trabajo no modifica la publicación de WordPress, GitHub ni Google Play.
+**2.0.29 (172) · Entrega privada para pruebas.** Se conserva el catálogo oficial. La web pública, Google Play y el repositorio remoto se administran por separado. La numeración local continúa la 2.0.28 (171). Comprobar la pista y el código más alto en Play antes de otra distribución pública.
 
-## Qué hay en Descargas
+## Usar las aplicaciones
 
-El [Centro público](https://unmillondeanuncios.online/descargas/?app=uma&mv_lang=es) tiene pestañas para Android, Windows y la web. En la consulta pública del 31 de diciembre el sitio devolvió la compilación 171, prueba cerrada de Google Play, participación activada y un plazo de siete días para «Más tarde». En ese momento había cero APK y cero EXE en el catálogo público. Esta lectura no confirma la admisión de una cuenta concreta en Google Play.
+- **Android 7 o posterior.** La aplicación «UMA 2027 Directa» usa `com.unmillondeanuncios.app.direct` y su propio certificado. Puede convivir con la instalación original. Mantén la versión anterior si contiene datos o borradores. Esta edición no recibe actualizaciones de Play ni notificaciones de Firebase del paquete oficial.
+- **Windows 10 u 11 x64.** El instalador crea «UMA 2027 (pruebas)» en Inicio. Incluye el cliente Flutter web y sus recursos locales y usa Microsoft Edge WebView2 Evergreen. Los datos se guardan en un perfil separado. La firma Authenticode usa un certificado de pruebas, sin confianza pública ni sello de tiempo externo. No lo añadas al almacén raíz. Consulta [la guía de Windows](windows-portable/README.md).
+- **Comprobar archivos.** En Más opciones → Actualizaciones de la aplicación → Comprobar un archivo, pega la huella de referencia y elige el APK o EXE. El cliente calcula el SHA-256 en el dispositivo y comprueba el tamaño real del archivo hasta 512 MiB. En Android independiente, al elegir un APK se compara también su identificador, certificado declarado y número de compilación con la aplicación instalada. Android verifica la firma durante la instalación. Evita instalar archivos que no coincidan.
+- **Actualizar.** Para una futura entrega independiente, utiliza el nuevo archivo de la misma edición, con la misma firma y una versión posterior. Conserva las claves fuera del repositorio. Las cuentas y la sincronización requieren conexión. La edición de Android evita presentar como actualizaciones los APK del canal oficial. El cliente de Windows comprueba el canal de escritorio y exige la huella autorizada antes de ofrecerlo. Los mensajes sobre la versión de la web no cambian la versión instalada.
 
-La revisión local mantiene el idioma al abrir Descargas desde UMA o Studio. En Android y Windows mantiene también la plataforma. En navegador el selector usa la información del dispositivo cuando el enlace no indica una plataforma. Al cambiar de idioma o volver a buscar actualizaciones se mantiene la pestaña activa. La página ofrece la web como alternativa y distingue entre un instalador ausente y un catálogo que no se ha podido consultar.
+## Administrar la distribución
 
-Si hay dos archivos para una plataforma, se escoge el código de compilación más alto entre las ofertas admitidas. Si dos entradas de ese código difieren en enlace, tamaño o SHA-256, esta revisión oculta la oferta conflictiva. La otra plataforma conserva su descarga. En una oferta disponible, abrir «Novedades» para copiar la huella. Si el navegador no permite acceder al portapapeles se selecciona el texto para copiarlo manualmente.
+En WordPress, en Apariencia → Centro UMA → Descargas y actualizaciones, se puede pausar y reanudar cada plataforma y refrescar el catálogo. La pausa oculta las ofertas en el centro y en sus respuestas filtradas. Una copia ya descargada o un enlace externo previo siguen existiendo. Studio conserva sus controles de equipo y el canal público utiliza los certificados de `distribucion/firmantes.json`. El catálogo rechaza instaladores incompatibles y conflictos entre ofertas. La página de descargas conserva plataforma e idioma, permite copiar el SHA-256 y verificar archivos locales de hasta 128 MiB si el navegador ofrece WebCrypto. Los archivos mayores se comparan manualmente o en el cliente.
 
-En WordPress, **Apariencia → Centro UMA → Descargas y actualizaciones** permite revisar por separado Android, Windows x64, Play y la web. El panel distingue la configuración de firmantes de la presencia de archivos. Lee únicamente el catálogo público. Studio conserva su propia comprobación de equipo y sus rutas privadas. Ni elegir la pestaña ni enviar un parámetro de URL da permisos.
+El servicio privado de la entrega dispone de las rutas `/uma/172/android`, `/uma/172/windows` y `/uma/172/zip`. Responde con archivos adjuntos y permite reanudar la descarga con Range e If-Range. Mantenerlo detrás de la autenticación del propietario. Carga en memoria únicamente archivos de la entrega con huellas coincidentes. No distribuye credenciales ni contiene un servicio de actualización automática.
 
-## Reproducir la verificación local
+## Repetir las pruebas
 
-Usar una copia del proyecto con Python 3.10 o posterior, PHP CLI 8.4, Node, Chromium, Playwright para Python y Flutter 3.35.7. Los tests de página generan datos locales de prueba. Se interceptan todas las peticiones del navegador. La comprobación pública se indica por separado.
+Desde la raíz, en un entorno con Python 3, PHP 8.4, Node, Playwright y Chromium, ejecutar los siguientes controles. La lectura pública es opcional y anónima. Usar `--build 171` para una web que aún conserva la versión anterior, o `--build 172` después de activar la nueva.
 
 ```sh
 python3 -B distribucion/catalogo.py validar
-python3 -B -m unittest discover -s distribucion -p 'test_*.py'
+python3 -B -m unittest discover -s distribucion
 php uma-web/theme-build/test-centro168.php
 php uma-web/theme-build/test-descargas171.php
 node uma-web/theme-build/pwa171/pruebas.cjs
-python3 -B uma-web/theme-build/probar-descargas.py --chromium /usr/bin/chromium --capturas /tmp/uma-capturas
+python3 -B uma-web/theme-build/test_ensamblar172.py
+python3 -B uma-web/theme-build/probar-descargas.py --chromium /usr/bin/chromium
+python3 -B distribucion/publico171.py --build 171
 ```
 
-La orden `python3 -B distribucion/publico171.py` hace siete lecturas HTTPS sin sesión, sin recorrer enlaces de descarga. Comprueba el portal, la redirección de rutas antiguas, la portada, la conectividad, la invitación de Play, el plazo y los archivos anunciados. Indica si una ruta falla y continúa con el resto. La comprobación de portada está vinculada a la revisión 171rc2 que sirve el sitio al preparar esta entrega.
-
-Para cotejar un instalador con una oferta del catálogo local usar `python3 -B distribucion/catalogo.py comprobar android /ruta/Un-Millon-de-Anuncios-Android.apk`. En Windows usar la plataforma `windows` y la ruta del EXE. Consultar [Distribución](distribucion/README.md) para los verificadores de firma. La orden rechaza un catálogo sin oferta para esa plataforma. Las pruebas automáticas de la herramienta usan verificadores simulados.
-
-## Compilación de prueba del cliente web
-
-Desde una copia nueva, sin directorio web generado, ejecutar estas órdenes. El archivo de bloqueo de dependencias corresponde a la compilación incluida.
+En una copia de `uma-native` usar Flutter 3.35.7 y su archivo de bloqueo.
 
 ```sh
-cd uma-native
-python3 tools/prepare_platforms.py --web-only
-flutter pub get
-flutter test --no-pub --concurrency 3 --reporter expanded --timeout 100s
+flutter pub get --enforce-lockfile
+flutter test --no-pub -r expanded --concurrency 2 --timeout 180s
+flutter test --no-pub --dart-define=UMA_ANDROID_LAB=true test/updates172_test.dart
 flutter analyze --no-pub --no-fatal-infos
+```
+
+## Compilar y firmar la edición independiente
+
+Para Android, desde una copia limpia de `uma-native`, usar Linux, JDK 21, Android SDK 36, Build Tools 35.0.0, NDK 28.2.13676358, CMake 3.22.1, Gradle 8.13 y Flutter 3.35.7. Añadir las herramientas a PATH y configurar ANDROID_HOME. El archivo PKCS12 con alias `uma-direct` y el archivo de contraseña deben estar protegidos y fuera del árbol de fuentes. Definir `UMA_KEYSTORE` y `UMA_STORE_PASS_FILE` con sus rutas y ejecutar `bash tools/build-direct.sh "$PWD/UMA-2.0.29-Android.apk"`. El modo de pruebas desactiva ofertas del paquete original y mantiene deshabilitado el receptor de prueba de notificaciones. No se firma con la clave debug ni se genera un AAB de Play. Para Windows seguir [las instrucciones de empaquetado](windows-portable/README.md).
+
+## Integrar los recursos de WordPress
+
+En otra copia de `uma-native` generar la compilación web de distribución, sin las opciones de escritorio.
+
+```sh
+python3 tools/prepare_platforms.py --web-only
+flutter pub get --enforce-lockfile
 flutter build web --release --no-pub --no-web-resources-cdn --pwa-strategy=none --base-href=/wp-content/themes/uma-flutter-2027-theme/app/
 python3 tools/web_offline.py
 ```
 
-El último paso empaqueta las variantes normal y negrita de Roboto del SDK y su licencia Apache. El ensamblador de WordPress conserva los ficheros de fuente propios de la plantilla privada. El archivo web contiene los recursos para la ruta del tema, incluido CanvasKit. El destino de compilación es JavaScript. La comprobación opcional de Dart a WebAssembly detecta incompatibilidades de flutter_secure_storage_web con ese destino.
+Comprimir los archivos de `build/web` con `version.json` en la raíz del ZIP. El destino es JavaScript y CanvasKit. La compilación experimental a WebAssembly sigue limitada por el proveedor de almacenamiento seguro web. El ensamblador exige la ruta de WordPress y el marcador de caché 172rc1. Rechaza el paquete del cliente de escritorio.
 
-## Integración y límites de esta entrega
-
-1. El ZIP de código contiene el árbol de desarrollo. Para aplicar solo los cambios sobre una copia limpia de `31b3437`, usar el parche desde la raíz del repositorio con `git apply --check` y después `git apply`. Si la base difiere, revisar las diferencias antes de integrar.
-2. Los dos módulos del tema modificados son `centro168.php` y `descargas171.php` en `uma-web/theme-build/uma-flutter-2027-theme/`. Probarlos en una copia privada del tema compatible. Conservar los módulos privados, las credenciales, el tema padre y los recursos activos. El ZIP de Flutter por sí solo no es un tema instalable.
-3. El ensamblador `uma-web/theme-build/ensamblar168.py` exige la plantilla privada, sus ficheros base y el módulo de notificaciones `inc/uma-push-167`, ausentes en el repositorio público. La entrega comprueba el ZIP de recursos y el cargador. Antes de servir otra compilación hay que coordinar la versión del tema, la identidad de caché y los manifiestos con el entorno privado. No reutilizar la misma clave de caché para archivos modificados en producción.
-4. Queda probar Studio con una cuenta autorizada, actualización real desde Play, instalación en dispositivos y el despliegue completo en WordPress de pruebas. Para un nuevo cliente distribuible, cotejar antes el mayor código admitido en Play y los certificados por canal. Seguir el [protocolo de publicación](distribucion/PROTOCOLO-171.md). El APK local de la rama 1.5.x no sustituye a una instalación de Play de UMA 2027.
-5. Para deshacer esta revisión en el laboratorio basta restaurar los dos PHP y el paquete de recursos anteriores como conjunto. La revisión no necesita migraciones de cuentas o anuncios.
+Para el despliegue completo aún se necesita la plantilla privada original y el módulo de avisos `inc/uma-push-167` compatible con el tema 2.0.29-rc1. Mantener el tema activo y las copias de respaldo hasta verificar el nuevo tema en pruebas. El ZIP de recursos por sí solo no es un tema instalable. Antes de publicar una edición oficial, validar firmantes y activos por canal con [el protocolo de distribución](distribucion/PROTOCOLO-171.md), comprobar la sesión real de Studio y probar la actualización desde versiones anteriores. No anunciar las compilaciones independientes como actualizaciones oficiales.

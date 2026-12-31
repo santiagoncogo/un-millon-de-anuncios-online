@@ -499,7 +499,7 @@ class AccountSession extends ChangeNotifier{
  Future<void> trashListing(String id)async{if(!RegExp(r'^[1-9][0-9]*$').hasMatch(id))throw const FormatException('Identificador inválido');final r=await call('POST','/wp-json/uma-flutter/v1/listings/$id/trash',body:{});if(stringOf(r['id'])!=id||r['status']!='trash')throw const FormatException('Retirada no confirmada');await refresh();}
  Future<Uri?> startPair()async{
   if(busy||connected)return null;busy=true;final g=++_generation;cancelPair();changed();
-  try{final r=await api.send('POST','$win/auth/start',body:{'device_name':'UMA 2027 · ${kIsWeb?'Web':isWindows?'Windows':'Android'}'});if(g!=_generation)return null;final c=stringOf(r['user_code']),d=stringOf(r['device_code']),uri=Uri.tryParse(stringOf(r['verification_uri']));
+  try{final r=await api.send('POST','$win/auth/start',body:{'device_name':'UMA 2027 · ${umaBrowser172?'Web':isWindows||umaWindowsDesktop172?'Windows':'Android'}'});if(g!=_generation)return null;final c=stringOf(r['user_code']),d=stringOf(r['device_code']),uri=Uri.tryParse(stringOf(r['verification_uri']));
    if(!RegExp(r'^[A-F0-9]{5}-[A-F0-9]{5}$').hasMatch(c)||!RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(d)||uri==null||!safePairing(uri,c))throw const FormatException('Invalid pairing');
    code=c;_device=d;verificationUri=uri;_pairUntil=DateTime.now().add(Duration(seconds:min(600,int.tryParse(stringOf(r['expires_in']))??600)));pairingMessage='Comprueba que coincide el código en el navegador, autoriza y vuelve a UMA.';_poll=Timer.periodic(const Duration(seconds:6),(_)=>unawaited(poll()));return uri;
   }catch(_){status='No se pudo iniciar la conexión segura';return null;}finally{busy=false;changed();}

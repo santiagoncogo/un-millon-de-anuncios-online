@@ -26,7 +26,11 @@ var payload []byte
 
 var expectedSHA string
 
-const version = "2.0.28"
+// The WebView2 build links a separate file at compile time. Never choose
+// the channel, destination or payload layout from command-line arguments.
+var desktopShortcut func(string) error
+
+const version = "2.0.29"
 const title = "Un Millón de Anuncios — Instalador " + version
 const maxSize = 250 * 1024 * 1024
 
@@ -40,8 +44,12 @@ func box(text string, flags uintptr) uintptr {
 }
 
 func main() {
-	const confirm = "Instalar o actualizar Un Millón de Anuncios " + version + " (171) en tu cuenta de Windows.\n\n" +
+	confirm := "Instalar o actualizar Un Millón de Anuncios " + version + " (172) en tu cuenta de Windows.\n\n" +
 		"Si UMA está en segundo plano, usa Salir en el icono de la bandeja. Se conservarán tus datos y una copia de la instalación anterior.\n\n¿Continuar?"
+	if desktopShortcut != nil {
+		confirm = "Instalar o actualizar UMA 2027 " + version + " (172) para esta cuenta.\n\n" +
+			"Edición de pruebas con firma local. Usa Microsoft Edge WebView2 y se instala por separado. Cierra UMA antes de continuar. Se añadirá un acceso al menú Inicio.\n\n¿Continuar?"
+	}
 	if box(confirm, 0x124) != 6 {
 		return
 	}
@@ -50,7 +58,15 @@ func main() {
 		box("No se pudo instalar.\n\n"+err.Error(), 0x10)
 		os.Exit(1)
 	}
-	if box("Instalación completada en:\n"+dir+"\n\n¿Abrir la aplicación ahora?", 0x24) == 6 {
+	notice := "Instalación completada en:\n" + dir
+	if desktopShortcut != nil {
+		if err := desktopShortcut(filepath.Join(dir, "app.exe")); err != nil {
+			notice += "\nNo se pudo añadir el acceso a Inicio. Abre app.exe en esa carpeta."
+		} else {
+			notice += "\nInicio → UMA 2027 (pruebas)"
+		}
+	}
+	if box(notice+"\n\n¿Abrir la aplicación ahora?", 0x24) == 6 {
 		c := exec.Command(filepath.Join(dir, "app.exe"))
 		c.Dir = dir
 		if err := c.Start(); err != nil {
@@ -68,7 +84,13 @@ func unpack(temp string) error {
 		return errors.New("Cantidad de archivos no admitida")
 	}
 	var total uint64
-	required := map[string]bool{"app.exe":true, "flutter_windows.dll":true, "data/app.so":true}
+	required := map[string]bool{"app.exe": true, "flutter_windows.dll": true, "data/app.so": true}
+	if desktopShortcut != nil {
+		required = map[string]bool{"app.exe": true, "Licencias.txt": true}
+		if len(reader.File) != len(required) {
+			return errors.New("Ficheros inesperados en esta edición de UMA")
+		}
+	}
 	for _, f := range reader.File {
 		name := filepath.FromSlash(f.Name)
 		if !filepath.IsLocal(name) || filepath.ToSlash(filepath.Clean(name)) != f.Name ||
@@ -134,6 +156,9 @@ func install() (string, error) {
 		return "", err
 	}
 	dest := filepath.Join(parent, "UnMillonDeAnuncios")
+	if desktopShortcut != nil {
+		dest = filepath.Join(parent, "UMA2027Lab")
+	}
 	temp, err := os.MkdirTemp(parent, "UMA-install-")
 	if err != nil {
 		return "", err
@@ -147,12 +172,20 @@ func install() (string, error) {
 		if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
 			return "", errors.New("La ruta de instalación ya existe y no es una carpeta normal")
 		}
+		if desktopShortcut != nil {
+			for _, file := range []string{"app.exe", "Licencias.txt"} {
+				item, statErr := os.Lstat(filepath.Join(dest, file))
+				if statErr != nil || !item.Mode().IsRegular() {
+					return "", errors.New("La carpeta de destino no pertenece a esta edición de UMA")
+				}
+			}
+		}
 		backup = dest + ".backup-" + time.Now().Format("20060102-150405.000000000")
 		if _, err := os.Lstat(backup); !os.IsNotExist(err) {
 			return "", errors.New("No se pudo reservar el respaldo")
 		}
 		if err := os.Rename(dest, backup); err != nil {
-			return "", fmt.Errorf("Cierra UMA desde la bandeja antes de instalar. %w", err)
+			return "", fmt.Errorf("Cierra UMA antes de instalar. %w", err)
 		}
 	} else if !os.IsNotExist(err) {
 		return "", err

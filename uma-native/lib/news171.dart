@@ -10,7 +10,9 @@ Uri _centreUri171(String app, String? lang, TargetPlatform? platform) =>
       'app': app,
       if (lang != null && const {'es','fr','en','pt','zh','ar'}.contains(lang))
         'mv_lang': lang,
-      if (!kIsWeb && platform != null &&
+      if (umaWindowsDesktop172)
+        'platform': 'windows'
+      else if (!kIsWeb && platform != null &&
           (platform == TargetPlatform.android || platform == TargetPlatform.windows))
         'platform': platform.name,
     });

@@ -180,6 +180,35 @@ class MainActivity : FlutterFragmentActivity() {
             permissionResult = null
         }
     }
+    // Read metadata for the user's selection only. Never invoke an installer,
+    // grant file access or trust an archive on the strength of this comparison.
+    @Suppress("DEPRECATION")
+    private fun localApk172(path: String): String {
+        val file = java.io.File(path).canonicalFile
+        val root = java.io.File(cacheDir, "file_picker").canonicalFile
+        if (!file.path.startsWith(root.path + java.io.File.separator) ||
+            !file.isFile || !file.extension.equals("apk", true) ||
+            file.length() !in 1L..536870912L) return "apkUnreadable"
+        val modern = Build.VERSION.SDK_INT >= 28
+        val flags = if (modern) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+        val archive = packageManager.getPackageArchiveInfo(file.path, flags) ?: return "apkUnreadable"
+        if (archive.packageName != packageName) return "apkOther"
+        val local = packageManager.getPackageInfo(packageName, flags)
+        fun single(info: android.content.pm.PackageInfo): android.content.pm.Signature? =
+            if (Build.VERSION.SDK_INT >= 28) info.signingInfo?.apkContentsSigners?.singleOrNull()
+            else info.signatures?.singleOrNull()
+        val current = single(local) ?: return "apkUnreadable"
+        val candidate = single(archive) ?: return "apkUnreadable"
+        if (candidate != current) return "apkOther"
+        fun code(info: android.content.pm.PackageInfo): Long =
+            if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+        return when {
+            code(archive) < code(local) -> "apkOlder"
+            code(archive) == code(local) -> "apkSame"
+            else -> "apkNewer"
+        }
+    }
+
     // Inspect only the active system route. Never collect SSID, IP or subscriber identifiers.
     private fun network171(): Map<String,Any?> {
         val unknown=mapOf<String,Any?>("transport" to "unknown","internet" to null)
@@ -206,7 +235,14 @@ class MainActivity : FlutterFragmentActivity() {
         }
         if (!mobile159.remember(intent)) rememberNotice(intent)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "uma/updates169").setMethodCallHandler { call,result ->
-            if (call.method in setOf("query","start","complete")) query169(call.method,result)
+            if (call.method == "inspectLocalApk" && packageName == "com.unmillondeanuncios.app.direct") {
+                val path = call.arguments as? String
+                if (path == null) result.success("apkUnreadable")
+                else CoroutineScope(Dispatchers.IO).launch {
+                    val state = try { localApk172(path) } catch (_: Exception) { "apkUnreadable" }
+                    runOnUiThread { if (!isDestroyed) result.success(state) }
+                }
+            } else if (call.method in setOf("query","start","complete")) query169(call.method,result)
             else result.notImplemented()
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "uma/permissions").setMethodCallHandler { call, result ->

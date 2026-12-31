@@ -19,23 +19,52 @@
   if (location.protocol !== 'https:' || root.dataset.umaUpdater === 'ready') return;
   let active = false;
   const endpoint = file => new URL(file, scope);
-  const request = async (url, init) => {
+  // Reject oversized responses while reading, including chunked and decompressed files.
+  // Buffer no more than the size previously validated in the resources manifest.
+  async function readBounded(response, limit) {
+    const length = response.headers.get('Content-Length');
+    if (length && !response.headers.get('Content-Encoding') &&
+        (!/^\d+$/.test(length) || Number(length) > limit)) throw Error('length');
+    if (!response.body?.getReader) {
+      const bytes = await response.arrayBuffer();
+      if (bytes.byteLength > limit) throw Error('size');
+      return bytes;
+    }
+    const reader = response.body.getReader();
+    try {
+      const bytes = new Uint8Array(limit);
+      let offset = 0;
+      for (;;) {
+        const {done,value} = await reader.read();
+        if (done) return offset === limit ? bytes : bytes.subarray(0,offset);
+        if (value.byteLength > limit-offset) {
+          await reader.cancel();
+          throw Error('size');
+        }
+        bytes.set(value,offset);
+        offset += value.byteLength;
+      }
+    } finally {reader.releaseLock();}
+  }
+  const request = async (url, init, limit) => {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 40000);
     try {
       const result = await fetch(url, {credentials:'omit',mode:'same-origin',
         redirect:'error',signal:controller.signal,...init});
       if (result.status !== 200 || result.redirected) throw Error('http');
-      const bytes = await result.arrayBuffer();
-      if (init.cache === 'no-store' && (bytes.byteLength > 8192 ||
-          !/^application\/json(?:;|$)/i.test(result.headers.get('Content-Type') || ''))) throw Error('json');
-      return bytes;
+      if (init.cache === 'no-store' &&
+          !/^application\/json(?:;|$)/i.test(result.headers.get('Content-Type') || '')) throw Error('json');
+      return await readBounded(result,limit);
+    } catch (error) {
+      controller.abort();
+      throw error;
     } finally {clearTimeout(timeout);}
   };
   async function current(build) {
     const url = endpoint('uma-recursos.json');
     url.searchParams.set('v', String(Date.now()));
-    const bytes = await request(url, {cache:'no-store'});
+    const bytes = await request(url, {cache:'no-store'}, 8192);
     const doc = JSON.parse(new TextDecoder().decode(bytes));
     if (doc.schema !== 1 || doc.build !== build || !/^[1-9][0-9]{0,9}$/.test(doc.build) ||
         typeof doc.cache !== 'string' || !doc.cache.startsWith(build) || !/^[A-Za-z0-9]{1,24}$/.test(doc.cache) ||
@@ -50,7 +79,7 @@
   async function verify(file, release) {
     const url = endpoint(file);
     if (!file.startsWith('assets/') && !file.startsWith('canvaskit/')) url.searchParams.set('v',release.cache);
-    const bytes = await request(url, {cache:'reload'});
+    const bytes = await request(url, {cache:'reload'}, release.files[file].bytes);
     if(bytes.byteLength !== release.files[file].bytes) throw Error('size');
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
     const actual = Array.from(digest, x => x.toString(16).padStart(2,'0')).join('');

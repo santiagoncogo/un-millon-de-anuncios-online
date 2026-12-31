@@ -1,0 +1,14 @@
+// Run with --init-script only in the generated Android directory for the direct APK.
+gradle.beforeProject { p ->
+    if (p.rootProject.projectDir == gradle.startParameter.currentDir && p != p.rootProject) {
+        p.buildscript.configurations.configureEach {
+            resolutionStrategy.force 'com.android.tools.build:gradle:8.11.1', 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.1.20'
+        }
+        p.pluginManager.withPlugin('com.android.library') {
+            p.androidComponents.finalizeDsl { dsl ->
+                dsl.compileSdk = 36
+                dsl.ndkVersion = '28.2.13676358'
+            }
+        }
+    }
+}

@@ -1,0 +1,4 @@
+d8c64c44018e7ae880a67bd78bcd4f7ce90f88dae96b6522be6546343aae77ea  UMA-2.0.32-Android.apk
+c161a385812515cbb351a0c7a7626fa3ed1340aea7dc4a25a01f66250ea32fdb  UMA-2.0.32-Setup-x64.exe
+b2676251df96cb5fdcee2039bcbfd368ca85fe458cc45245a8d271b92f848c63  UMA-Android-publico.cer
+7764b54d0d448a8f105665483a07001eebacf1a2af0757645dd51df92fc53ff9  UMA-Windows-publico.cer

@@ -1,0 +1,26 @@
+{
+  "aplicacion": "Un Millón de Anuncios",
+  "plataforma": "windows",
+  "version": "2.0.32",
+  "compilacion": 175,
+  "revision": "R2",
+  "fecha": "2026-12-31",
+  "estado": "preliminar",
+  "canal": "Directa",
+  "tipo": "prueba manual",
+  "actualizacionAutomatica": false,
+  "etiqueta": "v2.0.32-directa-r2",
+  "archivo": {
+    "nombre": "Un-Millon-de-Anuncios-Windows.exe",
+    "bytes": 15485408,
+    "sha256": "56d88ef30dec31e6abf9e7ba80aca04decedd6e94d0d66cb22b6034ee99df8f9",
+    "url": "https://github.com/santiagoncogo/un-millon-de-anuncios-online/releases/download/v2.0.32-directa-r2/Un-Millon-de-Anuncios-Windows.exe"
+  },
+  "certificado": {
+    "nombre": "UMA-Windows-publico.cer",
+    "sha256": "7764b54d0d448a8f105665483a07001eebacf1a2af0757645dd51df92fc53ff9",
+    "uso": "Pruebas"
+  },
+  "arquitectura": "x64",
+  "authenticode": "Autofirmado, sin confianza pública"
+}

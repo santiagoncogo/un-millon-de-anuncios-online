@@ -1,0 +1,30 @@
+{
+  "aplicacion": "Un Millón de Anuncios",
+  "plataforma": "android",
+  "version": "2.0.32",
+  "compilacion": 175,
+  "revision": "R2",
+  "fecha": "2026-12-31",
+  "estado": "preliminar",
+  "canal": "Directa",
+  "tipo": "prueba manual",
+  "actualizacionAutomatica": false,
+  "etiqueta": "v2.0.32-directa-r2",
+  "archivo": {
+    "nombre": "Un-Millon-de-Anuncios-Android.apk",
+    "bytes": 66557479,
+    "sha256": "38f4164e745f023341b225dfa4077a3f872ed3b1be48f91bc7ccdcc3a9bdc688",
+    "url": "https://github.com/santiagoncogo/un-millon-de-anuncios-online/releases/download/v2.0.32-directa-r2/Un-Millon-de-Anuncios-Android.apk"
+  },
+  "certificado": {
+    "nombre": "UMA-Android-publico.cer",
+    "sha256": "b2676251df96cb5fdcee2039bcbfd368ca85fe458cc45245a8d271b92f848c63",
+    "uso": "Pruebas"
+  },
+  "paquete": "com.unmillondeanuncios.app.direct",
+  "abi": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86_64"
+  ]
+}

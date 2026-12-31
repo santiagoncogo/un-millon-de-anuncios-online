@@ -1,0 +1,32 @@
+name: UMA · verificar descargas públicas
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, uma2027/continuidad-publica]
+    paths: ['.github/workflows/uma-verificar-publica.yml','distribucion-publica/**']
+permissions:
+  contents: read
+jobs:
+  verificar:
+    if: github.repository == 'santiagoncogo/un-millon-de-anuncios-online'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verificar los siete adjuntos, el certificado y la APK
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          python3 -B distribucion-publica/verificar.py
+      - name: Verificar la firma del EXE sin ejecutar el instalador
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./distribucion-publica/verificar.ps1

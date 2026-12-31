@@ -38,6 +38,7 @@ part 'home161.dart';
 part 'mobile164.dart';
 part 'releases168.dart';
 part 'release_tools172.dart';
+part 'manual173.dart';
 part 'release_copy171.dart';
 part 'news171.dart';
 part 'install171.dart';
@@ -199,7 +200,10 @@ class _ShellState extends State<Shell>{
  case 1:return page(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[SectionPromo(online:s.online,kind:'categories',route:route),gap(10),Categories(s:s,filter:filter,search:search,onFilter:category,detail:detail,onClear:()=>query(''))]),'categories');
  case 2:return page(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[SectionPromo(online:s.online,kind:'directories',route:route),gap(10),NativePublicModule(s:s,kind:'directories',route:route)]),'dirs');
  case 3:return page(CommunityPage(s:s,route:route),'community');
- case 4:return Publication(key:ValueKey('publication-${s.account.profile['id']??'guest'}-$publishCategory'),s:s,initialCategory:publishCategory);
+ case 4:if(s.draftUnavailable)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(
+   mainAxisSize:MainAxisSize.min,children:[Text(releaseLabel171(s.lang,'draft173')),gap(),
+   OutlinedButton(onPressed:s.retryDraft173,child:Text(releaseLabel171(s.lang,'retry')))])));
+ return Publication(key:ValueKey('publication-${s.account.profile['id']??'guest'}-$publishCategory'),s:s,initialCategory:publishCategory);
  case 5:return page(Transport(key:ValueKey('transport-$transportJump'),s:s,route:route,detail:detail,initialType:transportFilter,initialParams:rideParams),'transport');
  case 6:return page(JobsHub(s:s,route:route,detail:detail),'jobs');
  default:return page(Account(s:s,detail:detail,route:route),'account');}}
@@ -208,7 +212,7 @@ class _ShellState extends State<Shell>{
  Widget moreSheet(BuildContext c){
  final wide=MediaQuery.sizeOf(c).width>=740;
  final width=wide?380.0:304.0;
- final children=<Widget>[heading('Más opciones',trailing:IconButton(icon:const Icon(Icons.close),onPressed:()=>key.currentState?.closeEndDrawer())),gap(6),if(isAndroid)mobileWeb164(s,()=>key.currentState?.closeEndDrawer()),ListTile(key:const ValueKey('uma-downloads171'),leading:const Icon(Icons.download_outlined,color:green),title:Text(releaseLabel171(s.lang,'downloads')),onTap:(){key.currentState?.closeEndDrawer();unawaited(openLink(context,_publicDownloads171(context)));}),ListTile(key:const ValueKey('uma-updates'),leading:const Icon(Icons.system_update_alt,color:green),title:Text(_copy169(s.lang,'accountUpdates')),onTap:(){key.currentState?.closeEndDrawer();_updater.currentState?.manual();}),_guideEntry169(context,s,close:()=>key.currentState?.closeEndDrawer()),noticeEntry162(s,(){key.currentState?.closeEndDrawer();route('/notificaciones/');}),ListTile(leading:const Icon(Icons.refresh,color:green),title:const UmaLabel('Actualizar contenidos'),onTap:(){key.currentState?.closeEndDrawer();s.refresh(force:true);}),ListTile(leading:const WhatsAppMark(),title:const UmaLabel('Contactar por WhatsApp'),onTap:(){key.currentState?.closeEndDrawer();showWhatsApp(context);}),installMenu171(s,()=>key.currentState?.closeEndDrawer()),...menuEntries162(s,(path){key.currentState?.closeEndDrawer();route(path);}),SwitchListTile(secondary:const Icon(Icons.dark_mode_outlined),title:const UmaLabel('Modo noche'),value:s.dark,onChanged:(_){s.theme();key.currentState?.closeEndDrawer();}),const Divider(),ListTile(leading:const Icon(Icons.security_outlined,color:green),title:const UmaLabel('Permisos de la aplicación'),onTap:(){key.currentState?.closeEndDrawer();permissions(context);}),ListTile(leading:const Icon(Icons.language,color:green),title:const UmaLabel('Idiomas'),subtitle:Text(s.lang.toUpperCase()),onTap:(){key.currentState?.closeEndDrawer();languages();})];
+ final children=<Widget>[heading('Más opciones',trailing:IconButton(icon:const Icon(Icons.close),onPressed:()=>key.currentState?.closeEndDrawer())),gap(6),if(isAndroid)mobileWeb164(s,()=>key.currentState?.closeEndDrawer()),ListTile(key:const ValueKey('uma-downloads171'),leading:const Icon(Icons.download_outlined,color:green),title:Text(releaseLabel171(s.lang,'downloads')),onTap:(){key.currentState?.closeEndDrawer();unawaited(openLink(context,_publicDownloads171(context)));}),if(_standalone173)localUpdateEntry173(s,close:()=>key.currentState?.closeEndDrawer()),ListTile(key:const ValueKey('uma-updates'),leading:const Icon(Icons.system_update_alt,color:green),title:Text(_copy169(s.lang,'accountUpdates')),onTap:(){key.currentState?.closeEndDrawer();_updater.currentState?.manual();}),_guideEntry169(context,s,close:()=>key.currentState?.closeEndDrawer()),noticeEntry162(s,(){key.currentState?.closeEndDrawer();route('/notificaciones/');}),ListTile(leading:const Icon(Icons.refresh,color:green),title:const UmaLabel('Actualizar contenidos'),onTap:(){key.currentState?.closeEndDrawer();s.refresh(force:true);}),ListTile(leading:const WhatsAppMark(),title:const UmaLabel('Contactar por WhatsApp'),onTap:(){key.currentState?.closeEndDrawer();showWhatsApp(context);}),installMenu171(s,()=>key.currentState?.closeEndDrawer()),...menuEntries162(s,(path){key.currentState?.closeEndDrawer();route(path);}),SwitchListTile(secondary:const Icon(Icons.dark_mode_outlined),title:const UmaLabel('Modo noche'),value:s.dark,onChanged:(_){s.theme();key.currentState?.closeEndDrawer();}),const Divider(),ListTile(leading:const Icon(Icons.security_outlined,color:green),title:const UmaLabel('Permisos de la aplicación'),onTap:(){key.currentState?.closeEndDrawer();permissions(context);}),ListTile(leading:const Icon(Icons.language,color:green),title:const UmaLabel('Idiomas'),subtitle:Text(s.lang.toUpperCase()),onTap:(){key.currentState?.closeEndDrawer();languages();})];
  return Drawer(width:width,child:SafeArea(child:Column(children:[Padding(padding:const EdgeInsets.symmetric(horizontal:16,vertical:8),child:children.first),Expanded(child:SingleChildScrollView(padding:const EdgeInsets.all(10),child:ListTileTheme(dense:true,minVerticalPadding:3,child:LayoutBuilder(builder:(c,b)=>Wrap(runSpacing:0,children:[for(final w in children.skip(2))if(w is! Divider)SizedBox(width:b.maxWidth,child:w)])))))])));
  }
  void languages(){showDialog<void>(context:context,builder:(c)=>AlertDialog(title:const UmaLabel('Idiomas'),content:SizedBox(width:310,child:Column(mainAxisSize:MainAxisSize.min,children:[for(final x in [('es','Español'),('fr','Français'),('en','English'),('pt','Português'),('zh','中文'),('ar','العربية')])ListTile(title:Text(x.$2),leading:LanguageBadge(x.$1),trailing:s.lang==x.$1?const Icon(Icons.check_circle,color:green):null,onTap:(){s.language(x.$1);Navigator.pop(c);})]))));}
@@ -224,11 +228,11 @@ class Home extends StatelessWidget{
   LayoutBuilder(builder:(c,co){
    final viewport=HomeViewport162.of(c);
    final art=homeArt159(s.squareAds);final desktop=co.maxWidth>=870;
-   final carousel=LatestCarousel(items:s.listings.take(20).toList(),detail:detail);
+   final populated=s.listings.any(ListingBatches173.eligible);
+   final carousel=LatestCarousel(items:s.listings,detail:detail);
    final welcome=WelcomePanel(s:s,route:route,query:query,desktop:desktop);
    if(desktop){
     const gutter=12.0;
-    final populated=s.listings.isNotEmpty;
     final controls=art.length>1?30.0:0.0;
     final layout=homeLead162(co.maxWidth,viewport,populated:populated,controls:controls);
     final side=layout.side;
@@ -248,7 +252,7 @@ class Home extends StatelessWidget{
     ]);
    }
    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-     if(s.listings.isNotEmpty)...[SizedBox(height:mobileHeroHeight162(co.maxWidth,viewport),child:carousel),gap(10)],InstallOffer171(s),HybridPages(home:s.home),PublicMetrics(s:s),
+     if(populated)...[SizedBox(height:mobileHeroHeight162(co.maxWidth,viewport),child:carousel),gap(10)],InstallOffer171(s),HybridPages(home:s.home),PublicMetrics(s:s),
      if(s.wideAds.isNotEmpty)...[gap(10),_Rotator(key:const ValueKey('panoramas'),s:s,items:s.wideAds,count:1,square:false,route:route)],
      gap(10),welcome,gap(10),_startGuide169(c,s),
      gap(10),Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:460),child:_Rotator(key:const ValueKey('squares'),s:s,items:art,count:1,square:true,route:route,interval:9))),
@@ -549,7 +553,9 @@ class _DetailState extends State<Detail>{
  @override Widget build(BuildContext c)=>ListenableBuilder(listenable:widget.s,builder:(c,_){
   final s=widget.s;final match=maybeFirst(s.allListings.where((l)=>l.id==widget.item.id));
   if(withdrawn||((widget.item.transportService?s.transportAvailable:s.online)&&match==null&&fresh?.live!=true&&!busy))return Scaffold(body:const Center(child:UmaLabel('Este anuncio ya no está disponible.')));
-  final x=fresh??match??widget.item;final contact=x.contact;final wa=txt(contact['whatsapp']).replaceAll(RegExp(r'[^0-9]'),'');final phone=txt(contact['phone']).replaceAll(RegExp(r'[^0-9+]'),'');final email=txt(contact['email']);final showLocation=x.location['public']!=false&&x.location['visible']!=false&&x.raw['show_location']!=false;final directions=showLocation?listingDirections(x):null;
+  final x=(fresh??match??widget.item).withCover173(widget.item.cover173);
+  if(widget.item.cover173!=null&&(!x.live||match!=null&&!match.live))return Scaffold(body:const Center(child:UmaLabel('Este anuncio ya no está disponible.')));
+  final contact=x.contact;final wa=txt(contact['whatsapp']).replaceAll(RegExp(r'[^0-9]'),'');final phone=txt(contact['phone']).replaceAll(RegExp(r'[^0-9+]'),'');final email=txt(contact['email']);final showLocation=x.location['public']!=false&&x.location['visible']!=false&&x.raw['show_location']!=false;final directions=showLocation?listingDirections(x):null;
   final names=[clean(contact['name']),clean(x.author['name'])].where((a)=>a.isNotEmpty).toSet().join(' · ');
 
   final related=s.related(x);
@@ -1086,86 +1092,120 @@ class LatestCarousel extends StatefulWidget{
 class _LatestCarouselState extends State<LatestCarousel>{
  final pages=PageController(keepPage:false);
  late final _webPhotos=kIsWeb?BrowserListingPhotos(pages):null;
- final _buffer=CarouselBuffer159();
+ late final _batch=ListingBatches173(widget.items);
+ List<Listing> _slides=const [];
  int current=0;
  Timer? timer;
- bool paused=false,hover=false,held=false;
- String _source(Listing item){
-   final images=item.images;
-   return images.isEmpty?'':item.imageUrl(images.first);
+ bool held=false,rebasing=false;
+ String _source(Listing item)=>item.cover173!;
+
+ void _syncSlides(){
+   final next=_batch.following;
+   _slides=[..._batch.current,if(next!=null)next];
  }
- Future<bool> _prepare(int index){
-   final source=_source(widget.items[index]);
-   if(source.isEmpty)return Future.value(true);
-   if(kIsWeb)return _webPhotos!.prepare(index,source);
-   return _stagePicture(context,source,_SlideKind.listing);
- }
- void _warm(int index){
-   if(mounted&&!paused&&TickerMode.of(context)&&!MediaQuery.disableAnimationsOf(context)){
-     _buffer.stage(index,widget.items.length,_prepare);
+
+ void _warm(){
+   if(!mounted||current+1>=_slides.length||!TickerMode.of(context)||
+     MediaQuery.disableAnimationsOf(context))return;
+   final index=current+1;
+   final source=_source(_slides[index]);
+   if(kIsWeb){
+     unawaited(_webPhotos!.prepare(index,source));
+   }else{
+     unawaited(_stagePicture(context,source,_SlideKind.listing));
    }
  }
- @override void initState(){
-   super.initState();
-   WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)_warm(0);});
+
+ void _arm(){
+   timer?.cancel();
+   if(_slides.length<2)return;
    timer=Timer.periodic(const Duration(seconds:8),(_){
      final lifecycle=WidgetsBinding.instance.lifecycleState;
-     if(!mounted||paused||hover||held||(lifecycle!=null&&lifecycle!=AppLifecycleState.resumed)||
-       !pages.hasClients||pages.position.isScrollingNotifier.value||widget.items.length<2||
+     if(!mounted||held||rebasing||(lifecycle!=null&&lifecycle!=AppLifecycleState.resumed)||
+       !pages.hasClients||pages.position.isScrollingNotifier.value||
        !TickerMode.of(context)||MediaQuery.disableAnimationsOf(context))return;
-     final next=_buffer.advance(current,widget.items.length,_prepare);
-     if(next!=null)go(next);
+     if(_slides.any((x)=>!x.live)){
+       _refresh();
+       return;
+     }
+     if(current==_batch.current.length){_finish();return;}
+     _moveSlide(pages,current,current+1,context);
    });
  }
- @override void dispose(){timer?.cancel();_buffer.clear();_webPhotos?.dispose();pages.dispose();super.dispose();}
+
+ // One extra page bridges the end of a batch. Both automatic motion and a
+ // manual swipe display it once, then rebase on the identical first photo.
+ void _finish(){
+   if(!mounted||rebasing||current!=_batch.current.length||current>=_slides.length)return;
+   if(!_batch.next())return;
+   rebasing=true;
+   if(pages.hasClients)pages.jumpToPage(0);
+   setState((){current=0;_syncSlides();});
+   rebasing=false;
+   _arm();
+   WidgetsBinding.instance.addPostFrameCallback((_){_warm();});
+ }
+
+ void _refresh(){
+   final previous=current<_slides.length?_source(_slides[current]):null;
+   _batch.update(widget.items);
+   _syncSlides();
+   final keep=_batch.current.indexWhere((item)=>_source(item)==previous);
+   final position=keep>=0?keep:current.clamp(0,_batch.current.isEmpty?0:_batch.current.length-1).toInt();
+   setState(()=>current=position);
+   _arm();
+   WidgetsBinding.instance.addPostFrameCallback((_){
+     if(!mounted||!pages.hasClients||_slides.isEmpty)return;
+     if(pages.page?.round()!=current)pages.jumpToPage(current);
+     _warm();
+   });
+ }
+
+ @override void initState(){
+   super.initState();
+   _syncSlides();
+   _arm();
+   WidgetsBinding.instance.addPostFrameCallback((_){_warm();});
+ }
+ @override void dispose(){timer?.cancel();_webPhotos?.dispose();pages.dispose();super.dispose();}
  @override void didUpdateWidget(covariant LatestCarousel old){
    super.didUpdateWidget(old);
-   if(!listEquals(old.items.map((x)=>x.id).toList(),widget.items.map((x)=>x.id).toList())){
-     current=0;_buffer.clear();
-     WidgetsBinding.instance.addPostFrameCallback((_){
-       if(mounted&&pages.hasClients){pages.jumpToPage(0);_warm(0);}
-     });
-   }else if(widget.items.length>1){
-     final next=(current+1)%widget.items.length;
-     if(_source(old.items[next])!=_source(widget.items[next])){
-       _buffer.clear();
-       WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)_warm(current);});
-     }
-   }
+   if(!identical(old.items,widget.items))_refresh();
  }
- void go(int i)=>_moveSlide(pages,current,i,context);
  @override Widget build(BuildContext c){
-  final items=widget.items;if(items.isEmpty)return const SizedBox.shrink();
-
+  final items=_slides;if(items.isEmpty)return const SizedBox.shrink();
   return LayoutBuilder(builder:(c,co){
    final wide=co.maxWidth>=550;
-   final index=current%items.length;
-   return SizedBox(height:co.hasBoundedHeight?co.maxHeight:(co.maxWidth*.95).clamp(344.0,460.0).toDouble(),child:MouseRegion(onEnter:(_)=>hover=true,onExit:(_)=>hover=false,child:Listener(onPointerDown:(_)=>held=true,onPointerUp:(_)=>held=false,onPointerCancel:(_)=>held=false,child:Card(margin:EdgeInsets.zero,elevation:0,clipBehavior:Clip.antiAlias,child:Stack(fit:StackFit.expand,children:[
+   return SizedBox(height:co.hasBoundedHeight?co.maxHeight:(co.maxWidth*.95).clamp(344.0,460.0).toDouble(),child:Listener(onPointerDown:(_)=>held=true,onPointerUp:(_){held=false;_arm();},onPointerCancel:(_)=>held=false,child:Card(margin:EdgeInsets.zero,elevation:0,clipBehavior:Clip.antiAlias,child:Stack(fit:StackFit.expand,children:[
     if(kIsWeb)IgnorePointer(child:_webPhotos!.build(items.map(_source).toList(),Directionality.of(c)==TextDirection.rtl)),
-    PageView.builder(controller:pages,itemCount:items.length,onPageChanged:(i){setState(()=>current=i);_warm(i);},itemBuilder:(c,i){
+    NotificationListener<ScrollEndNotification>(onNotification:(notice){
+      if(!rebasing&&notice.depth==0&&current==_batch.current.length){
+        WidgetsBinding.instance.addPostFrameCallback((_){_finish();});
+      }
+      return false;
+    },child:PageView.builder(controller:pages,itemCount:items.length,onPageChanged:(i){
+      if(rebasing||i>=_slides.length)return;
+      current=i;
+      _arm();
+      _warm();
+    },itemBuilder:(c,i){
      final x=items[i];final loc=[x.city,x.country].where((n)=>n.isNotEmpty).join(' · ');
-     return InkWell(key:ValueKey(x.id),onTap:()=>widget.detail(x),child:Stack(fit:StackFit.expand,children:[
-      if(!kIsWeb||_source(x).isEmpty)IgnorePointer(child:_slidePicture(_source(x),_SlideKind.listing,label:x.title)),
-      const DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Color(0x66001c31),Colors.transparent,Color(0xcb00192b),Color(0xfa00192b)],stops:[0,.28,.77,1]))),
-      Positioned(left:16,right:16,bottom:46,top:52,child:Align(alignment:Alignment.bottomLeft,child:FittedBox(fit:BoxFit.scaleDown,child:SizedBox(width:co.maxWidth-32,child:DefaultTextStyle(style:const TextStyle(color:Colors.white,fontSize:14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
+     return InkWell(key:ValueKey((i,x.id,x.cover173)),onTap:(){
+       if(x.live&&_slides.any((entry)=>entry.id==x.id&&entry.cover173==x.cover173)){
+         widget.detail(x);
+       }else{_refresh();}
+     },child:Stack(fit:StackFit.expand,children:[
+      if(!kIsWeb)IgnorePointer(child:_slidePicture(_source(x),_SlideKind.listing,label:x.title)),
+      const DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Colors.transparent,Colors.transparent,Color(0xb500192b),Color(0xf500192b)],stops:[0,.4,.83,1]))),
+      Positioned(left:16,right:16,bottom:16,top:16,child:Align(alignment:Alignment.bottomLeft,child:FittedBox(fit:BoxFit.scaleDown,child:SizedBox(width:co.maxWidth-32,child:DefaultTextStyle(style:const TextStyle(color:Colors.white,fontSize:14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
        Container(padding:const EdgeInsets.symmetric(vertical:4,horizontal:10),decoration:BoxDecoration(color:green,borderRadius:BorderRadius.circular(7)),child:UmaLabel(x.price,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:16))),
        gap(6),Text(x.title,maxLines:2,overflow:TextOverflow.ellipsis,style:TextStyle(fontWeight:FontWeight.w800,height:1.12,fontSize:wide?27:21)),
        if(x.excerpt.isNotEmpty||x.description.isNotEmpty)...[gap(5),Text(x.excerpt.isEmpty?x.description:x.excerpt,maxLines:2,overflow:TextOverflow.ellipsis)],
        if(loc.isNotEmpty)...[gap(5),Row(children:[const Icon(Icons.location_on_outlined,color:Colors.white,size:17),const SizedBox(width:3),Expanded(child:Text(loc,maxLines:1,overflow:TextOverflow.ellipsis))])]
       ])))))),
      ]));
-    }),
-    Positioned(left:14,right:10,top:3,child:Row(children:[
-     Flexible(child:Container(decoration:BoxDecoration(color:Colors.black54,borderRadius:BorderRadius.circular(20)),padding:const EdgeInsets.symmetric(horizontal:12,vertical:5),child:const UmaLabel('Últimas publicaciones',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(color:Colors.white,fontWeight:FontWeight.w700)))),
-     if(items.length>1)IconButton(tooltip:umaLocalize(c,paused?'Reanudar':'Pausar'),onPressed:(){setState(()=>paused=!paused);if(!paused)_warm(current);},icon:Icon(paused?Icons.play_circle:Icons.pause_circle,color:Colors.white))
-    ])),
-    if(items.length>1)Positioned(bottom:0,left:4,right:4,child:Row(children:[
-     IconButton(tooltip:umaLocalize(c,'Publicación anterior'),onPressed:()=>go((index-1)%items.length),icon:const Icon(Icons.chevron_left,color:Colors.white)),
-     Expanded(child:FittedBox(fit:BoxFit.scaleDown,child:Row(children:[for(var j=0;j<items.length;j++)Container(margin:const EdgeInsets.all(2),width:index==j?16:5,height:5,decoration:BoxDecoration(color:index==j?Colors.white:Colors.white38,borderRadius:BorderRadius.circular(6)))]))),
-     const SizedBox(width:8),Text('${index+1} / ${items.length}',style:const TextStyle(color:Colors.white)),
-     IconButton(tooltip:umaLocalize(c,'Publicación siguiente'),onPressed:()=>go((index+1)%items.length),icon:const Icon(Icons.chevron_right,color:Colors.white))
-    ]))
-   ])))));
+    })),
+   ]))));
   });
  }
 }

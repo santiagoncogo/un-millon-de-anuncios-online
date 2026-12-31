@@ -6,22 +6,30 @@ package main
 
 import (
 	"errors"
-	"golang.org/x/sys/windows"
 	"os"
 	"path/filepath"
 	"runtime"
 	"syscall"
 	"unsafe"
+
+	"golang.org/x/sys/windows"
 )
 
 func init() { desktopShortcut = createShortcut }
 
 func createShortcut(target string) error {
+	if err := ensureShortcut(target, "UMA 2027 (pruebas).lnk", ""); err != nil {
+		return err
+	}
+	return ensureShortcut(target, "UMA 2027 (navegador).lnk", "--browser")
+}
+
+func ensureShortcut(target, label, params string) error {
 	start, err := windows.KnownFolderPath(windows.FOLDERID_Programs, 0)
 	if err != nil {
 		return err
 	}
-	linkPath := filepath.Join(start, "UMA 2027 (pruebas).lnk")
+	linkPath := filepath.Join(start, label)
 	if info, e := os.Lstat(linkPath); e == nil {
 		if !info.Mode().IsRegular() {
 			return errors.New("El acceso ya existe y no es un archivo")
@@ -64,6 +72,16 @@ func createShortcut(target string) error {
 	hr, _, _ = syscall.SyscallN(link.methods[20], uintptr(unsafe.Pointer(link)), uintptr(unsafe.Pointer(path))) // SetPath
 	if hr != 0 {
 		return syscall.Errno(hr)
+	}
+	if params != "" {
+		args, err := windows.UTF16PtrFromString(params)
+		if err != nil {
+			return err
+		}
+		hr, _, _ = syscall.SyscallN(link.methods[11], uintptr(unsafe.Pointer(link)), uintptr(unsafe.Pointer(args))) // SetArguments
+		if hr != 0 {
+			return syscall.Errno(hr)
+		}
 	}
 	hr, _, _ = syscall.SyscallN(link.methods[0], uintptr(unsafe.Pointer(link)), uintptr(unsafe.Pointer(&iidFile)), uintptr(unsafe.Pointer(&file)))
 	if hr != 0 {

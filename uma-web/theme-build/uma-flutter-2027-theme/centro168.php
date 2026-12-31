@@ -80,14 +80,14 @@ function crosscheck($r,$release) {
 }
 function read_json($url,$limit) {
     $response=wp_safe_remote_get($url,['timeout'=>4,'redirection'=>0,'sslverify'=>true,
-        'headers'=>['Accept'=>'application/json','User-Agent'=>'UMA-Centro/172'],
+        'headers'=>['Accept'=>'application/json','User-Agent'=>'UMA-Centro/173'],
         'limit_response_size'=>$limit+1,'cookies'=>[]]);
     if (is_wp_error($response) || wp_remote_retrieve_response_code($response)!==200) return null;
     $body=wp_remote_retrieve_body($response);
     return strlen($body)<=$limit?json_decode($body,true,18):null;
 }
 function cache_key($pins) {
-    return 'uma172_dl_'.substr(hash('sha256',BRANCH.json_encode($pins)),0,22);
+    return 'uma173_dl_'.substr(hash('sha256',BRANCH.json_encode($pins)),0,22);
 }
 function catalog($pins) {
     if (!trusted($pins)) return null;
@@ -161,6 +161,87 @@ function filter_versions($response,$server,$request){
 }
 add_filter('rest_post_dispatch',__NAMESPACE__.'\\filter_versions',98,3);
 
+// Only explicit manager commands write this bounded journal. It is never a source of offers.
+const AUDIT_OPTION='uma173_distribution_checks';
+const AUDIT_STATUS=[
+    'paused'=>'Descarga en pausa',
+    'missing_pin'=>'Falta autorizar un firmante',
+    'unreachable'=>'No se pudo verificar el catálogo',
+    'rejected'=>'El portal ha rechazado el instalador',
+    'missing'=>'Sin publicación directa',
+    'different'=>'Hay diferencias entre el portal y el catálogo',
+    'verified'=>'Coinciden los metadatos del portal y del catálogo',
+];
+const AUDIT_EVENTS=['refresh'=>'Consulta','pause'=>'Pausa','resume'=>'Reanudación'];
+function compare_offer($channel,$pins,$held,$catalog,$data,$errors){
+    if(in_array($channel,$held,true))return ['state'=>'paused'];
+    if(!trusted($pins)||empty($pins[$channel]))return ['state'=>'missing_pin'];
+    if(!valid($catalog,$pins))return ['state'=>'unreachable'];
+    if(!empty($errors['uma'][$channel]))return ['state'=>'rejected'];
+    $row=array_column($catalog['releases'],null,'platform')[$channel]??null;
+    $file=$data['uma'][$channel]??null;
+    if(!$row&&!$file)return ['state'=>'missing'];
+    foreach(['version','code','size','url','sha256','signer','date'] as $field){
+        if(!$row||!$file||($file[$field]??null)!==$row[$field])return ['state'=>'different'];
+    }
+    return ['state'=>'verified','version'=>$row['version'],'code'=>$row['code'],
+        'sha256'=>$row['sha256'],'bytes'=>$row['size']];
+}
+
+function journal(){
+    $history=get_option(AUDIT_OPTION,[]);
+    return is_array($history)?array_slice($history,0,24):[];
+}
+function record_check($op,$platform){
+    if(!current_user_can('manage_options')||!isset(AUDIT_EVENTS[$op]))return;
+    $pins=pins();
+    $catalog=catalog($pins);
+    [$data,,$errors]=\UMA\Descargas171\catalog(false,'es');
+    $entry=['event'=>$op,'time'=>time(),'channels'=>[]];
+    foreach(PLATFORMS as $channel=>$suffix){
+        if($op!=='refresh'&&$channel!==$platform)continue;
+        $entry['channels'][$channel]=compare_offer($channel,$pins,holds(),$catalog,$data,$errors);
+    }
+    if(!$entry['channels'])return;
+    $history=journal();
+    array_unshift($history,$entry);
+    update_option(AUDIT_OPTION,array_slice($history,0,24),false);
+}
+function audit_panel(){
+    if(!current_user_can('manage_options'))return;
+    $events=journal();
+    echo '<details style="margin-block:12px"><summary><strong>Historial de comprobaciones por canal</strong></summary>';
+    echo '<p>Se conservan las últimas 24 acciones de gestión. «Volver a consultar el catálogo» registra ambos canales. La coincidencia comprueba los metadatos publicados. Verifica por separado la firma y el archivo descargado.</p>';
+    foreach(['android'=>'Android · APK','windows'=>'Windows x64 · EXE'] as $key=>$label){
+        echo '<h3>'.esc_html($label).'</h3>';
+        $rows='';$last=false;
+        foreach($events as $event){
+            $entry=$event['channels'][$key]??null;
+            $state=$entry['state']??null;
+            $action=$event['event']??null;
+            $stamp=$event['time']??null;
+            if(!is_string($state)||!isset(AUDIT_STATUS[$state])||!is_string($action)||
+                !isset(AUDIT_EVENTS[$action])||!is_int($stamp)||$stamp<=0)continue;
+            $details='';
+            if($state==='verified'){
+                if(!is_string($entry['version']??null)||!preg_match('/^\d{1,6}(?:\.\d{1,6}){2}$/D',$entry['version'])||
+                    !is_int($entry['code']??null)||$entry['code']<1||!valid_hash($entry['sha256']??null)||
+                    !is_int($entry['bytes']??null)||$entry['bytes']<1)continue;
+                $title=$entry['version'].' ('.$entry['code'].')';
+                if(!$last){
+                    echo '<p>Última coincidencia registrada · <strong>'.esc_html($title).'</strong> · '.esc_html(gmdate('Y-m-d H:i:s',$stamp)).' UTC</p>';
+                    $last=true;
+                }
+                $details='<details><summary>'.esc_html($title).' · '.esc_html(number_format_i18n($entry['bytes'],0)).' B</summary><code style="overflow-wrap:anywhere">'.esc_html($entry['sha256']).'</code></details>';
+            }
+            $rows.='<tr><td>'.esc_html(gmdate('Y-m-d H:i:s',$stamp)).'</td><td>'.esc_html(AUDIT_EVENTS[$action]).'</td><td>'.esc_html(AUDIT_STATUS[$state]).$details.'</td></tr>';
+        }
+        if($rows==='')echo '<p>Aún no hay comprobaciones registradas.</p>';
+        else echo '<table class="widefat striped"><thead><tr><th>Fecha UTC</th><th>Acción</th><th>Resultado</th></tr></thead><tbody>'.$rows.'</tbody></table>';
+    }
+    echo '<p>Las versiones del historial son referencias. Reanudar vuelve a consultar el catálogo vigente y conserva los controles de confianza.</p></details>';
+}
+
 function manage_downloads(){
     if(!current_user_can('manage_options')||($_SERVER['REQUEST_METHOD']??'')!=='POST'){
         wp_die('Acceso restringido.','',['response'=>403]);return;
@@ -182,6 +263,7 @@ function manage_downloads(){
     // Discard positive and negative results. Never clear another request's in-flight lock.
     $p=pins();
     if(trusted($p))delete_transient(cache_key($p));
+    record_check($op,$platform);
     wp_safe_redirect(admin_url('themes.php?page=uma-centro#uma-distribution'),303);
     exit;
 }
@@ -218,8 +300,8 @@ function distribution_panel(){
     $days=$flags['days']??null;
     if(!is_int($days)||$days<1||$days>365)$days=7;
     $hold=holds();
-    $update=catalog(pins());
-    $index=$update===null?[]:array_column(visible_releases($update['releases']),null,'platform');
+    $signatures=pins();
+    $update=catalog($signatures);
     echo '<h2 id="uma-distribution">Descargas y actualizaciones</h2>';
     echo '<p>El catálogo público indica qué se ofrece en Descargas. La aprobación de Google Play y la instalación en cada dispositivo se comprueban por separado.</p>';
     echo '<table class="widefat striped"><thead><tr><th>Canal</th><th>Estado público</th><th>Comprobar</th></tr></thead><tbody>';
@@ -246,13 +328,12 @@ function distribution_panel(){
         echo '<tr><th scope="row">'.esc_html($label).'</th><td>'.esc_html($state);
         if($file)echo '<details><summary>SHA-256</summary><code style="overflow-wrap:anywhere">'.esc_html($file['sha256']).'</code></details>';
         if(isset(PLATFORMS[$key])&&!in_array($key,$hold,true)){
-            $candidate=$index[$key]??null;
-            if($update===null)$description='No se pudo verificar el catálogo de actualizaciones.';
-            elseif(!$candidate&&!$file)$description='Sin actualización directa.';
-            elseif(!$candidate||!$file||array_diff_assoc(
-                array_intersect_key($candidate,array_flip(['version','code','size','url','sha256','signer'])), $file
-            ))$description='Revisar antes de anunciar. La página y el catálogo de actualizaciones difieren.';
-            else $description='La oferta coincide con el catálogo de actualizaciones.';
+            $check=compare_offer($key,$signatures,$hold,$update,$data,$errors);
+            $description=match($check['state']){
+                'different'=>'Revisar antes de anunciar. La página y el catálogo de actualizaciones difieren.',
+                'verified'=>'La oferta coincide con el catálogo de actualizaciones.',
+                default=>AUDIT_STATUS[$check['state']],
+            };
             echo '<br><small>'.esc_html($description).'</small>';
         }
         echo '</td><td><a href="'.esc_url($href).'">Ver en Descargas</a>';
@@ -264,6 +345,7 @@ function distribution_panel(){
     }
     echo '</tbody></table>';
     distribution_button('refresh','Volver a consultar el catálogo');
+    audit_panel();
     echo '<p>La pausa oculta el instalador en Descargas y en las consultas de actualización de UMA. Los enlaces anteriores de GitHub siguen activos. Google Play y Studio conservan sus canales.</p>';
     if(in_array($flags['play']??'',['closed','open'],true)&&($flags['join']??false)===true)
         echo '<p>Si un visitante elige «Más tarde», la invitación se aplaza '.(int)$days.($days===1?' día.':' días.').'</p>';
@@ -391,6 +473,7 @@ function slides169($source, $language) {
     return $result;
 }
 add_action('rest_api_init',static function(){
+    if(defined('UMA173_CENTRO_ASSETS'))return;
     register_rest_route('uma-centro/v1','/bienvenida',[
         'methods'=>'GET','permission_callback'=>'__return_true',
         'callback'=>static function($request){

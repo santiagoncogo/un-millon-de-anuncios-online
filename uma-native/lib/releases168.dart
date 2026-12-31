@@ -1,8 +1,8 @@
 part of 'main.dart';
 
 // Keep these values synchronized with pubspec.yaml. Verified before building.
-const umaClientBuild = 172;
-const umaClientVersion = '2.0.29';
+const umaClientBuild = 173;
+const umaClientVersion = '2.0.30';
 const _publicSigner171 = '02c951bc19508a76dbb8aedb0828f84ff055906492d1ce63e73f9ad82cd2f918';
 const _umaRepo = 'https://github.com/santiagoncogo/un-millon-de-anuncios-online/releases/download';
 const _umaManual = '/wp-json/uma-centro/v1/descargas';
@@ -429,6 +429,7 @@ class _UmaUpdatesState extends State<_UmaUpdates> with WidgetsBindingObserver {
           webVersion!.code==umaClientBuild&&webVersion!.version==umaClientVersion?l('latest'):l('missing');
       }else{
         status=item?.newer==true?item!.notes:
+          item==null?l('noCompatible'):
           item?.code==umaClientBuild&&item?.version==umaClientVersion?l('latest'):l('missing');
       }
     }catch(_){
@@ -496,14 +497,17 @@ class _UmaUpdatesState extends State<_UmaUpdates> with WidgetsBindingObserver {
             if(canDownload)...[Text(l('browser')),FilledButton(onPressed:()=>Navigator.pop(dialog,'direct'),child:Text(l('now')))]],
           if(umaBrowser172&&web?.newer==true)FilledButton(onPressed:()=>Navigator.pop(dialog,'reload'),child:Text(l('now'))),
           if(!automatic)...[
-            if(checked!=null)Text('${l("last")} · ${stamp(checked!)}'),
+            if(checked!=null&&!independent)Text('${l("last")} · ${stamp(checked!)}'),
             if(s.lastSync!=null)Text('${l("sync")} · ${stamp(s.lastSync!)}'),
             Text('UMA · ${releaseLabel171(s.lang,s.connectionState)}'),
             if(s.connection.version!=null)Text('Web · ${s.connection.version}'),
             if(s.connection.deployed!=null)Text('${l("deployed")} · ${stamp(s.connection.deployed!)}'),
             if(_digest172.hasMatch(localPin))ExpansionTile(
               tilePadding:EdgeInsets.zero,title:Text(l('signer')),children:[_Fingerprint172(s.lang,localPin)]),
-            ExpansionTile(tilePadding:EdgeInsets.zero,title:Text(l('verifyFile')),
+            if(_standalone173)FilledButton.tonalIcon(
+              onPressed:()=>Navigator.pop(dialog,'local173'),icon:const Icon(Icons.folder_open),
+              label:Text(l('manualFile'))),
+            if(!_standalone173||canDownload)ExpansionTile(tilePadding:EdgeInsets.zero,title:Text(l('verifyFile')),
               children:[InstallerCheck172(s.lang,offer:canDownload||current?r:null)]),
             if(!independent)SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(l('alerts')),value:alerts,
               onChanged:(b){set(()=>alerts=b);unawaited(s.prefs.setBool(alertKey,b));}),
@@ -512,7 +516,7 @@ class _UmaUpdatesState extends State<_UmaUpdates> with WidgetsBindingObserver {
                 for(final h in <int>{6,12,24,48,72,delay})DropdownMenuItem(value:h,child:Text('$h h')),
               ],onChanged:(v){if(v!=null){set(()=>delay=v);unawaited(s.prefs.setInt('uma.reminder.hours',v));}}),
             ]),
-            TextButton(onPressed:()=>Navigator.pop(dialog,'retry'),child:Text(l('check'))),
+            TextButton(onPressed:()=>Navigator.pop(dialog,'retry'),child:Text(l(independent?'newsRefresh':'check'))),
             TextButton(onPressed:()=>Navigator.pop(dialog,'history'),child:Text(l('history'))),
             TextButton(onPressed:()=>Navigator.pop(dialog,'downloads'),child:Text(l('downloads'))),
             if(distribution=='play')TextButton(onPressed:()=>Navigator.pop(dialog,'play'),child:const Text('Google Play')),
@@ -528,6 +532,10 @@ class _UmaUpdatesState extends State<_UmaUpdates> with WidgetsBindingObserver {
     if(choice=='later'||choice==null){await _later();return;}
     if(!active)return;
     if(choice=='cancel'&&current){_clearPackage();_match(r);return;}
+    if(choice=='local173'&&_standalone173){
+      await Navigator.of(context,rootNavigator:true).push(MaterialPageRoute<void>(builder:(_)=>ManualUpdate173(s.lang)));
+      return;
+    }
     if(choice=='downloads'){await openLink(context,_publicDownloads171(context));return;}
     if(choice=='history'){
       final rows=(s.prefs.getStringList('$_prefix.history')??[]).take(20).map((row)=>row.split('|'));

@@ -19,7 +19,7 @@ import (
 //go:embed web.zip
 var site []byte
 
-const title = "UMA 2027 · Un Millón de Anuncios · 2.0.29 (pruebas)"
+const title = "UMA 2027 · Un Millón de Anuncios · 2.0.30 (pruebas)"
 
 var (
 	user  = windows.NewLazySystemDLL("user32.dll")
@@ -133,9 +133,22 @@ func main() {
 	if err != nil {
 		abort(err)
 	}
-	if version, err := webviewloader.GetAvailableCoreWebView2BrowserVersionString(""); err != nil || version == "" {
-		if box("Esta edición necesita Microsoft Edge WebView2 Runtime.\n\n¿Abrir la página de Microsoft para obtenerlo? Después vuelve a abrir UMA.", 0x124) == 6 {
-			external("https://developer.microsoft.com/microsoft-edge/webview2/")
+	shift, _, _ := user.NewProc("GetAsyncKeyState").Call(0x10)
+	forceBrowser := len(os.Args) == 2 && os.Args[1] == "--browser" || shift&0x8000 != 0
+	version, err := webviewloader.GetAvailableCoreWebView2BrowserVersionString("")
+	if forceBrowser || err != nil || version == "" {
+		if !forceBrowser {
+			switch box("No se encontró Microsoft Edge WebView2.\n\nSí · Abrir UMA en una pestaña temporal del navegador. Las preferencias de esta sesión no se conservan al cerrarla.\nNo · Consultar la página de Microsoft para instalar WebView2.\nCancelar · Salir.", 0x23) {
+			case 6:
+			case 7:
+				external("https://developer.microsoft.com/microsoft-edge/webview2/")
+				return
+			default:
+				return
+			}
+		}
+		if runLocal(bundle, func(link string) error { return windows.ShellExecute(0, wide("open"), wide(link), nil, nil, 1) }) != nil {
+			box("No se pudo iniciar la sesión local. Comprueba el navegador predeterminado de Windows y vuelve a abrir UMA.", 0x10)
 		}
 		return
 	}

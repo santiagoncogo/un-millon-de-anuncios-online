@@ -1,5 +1,5 @@
 // The desktop client serves exactly its signed Flutter files from memory.
-// There is no listening socket or filesystem path derived from the URL.
+// The caller never derives a filesystem path from a request URL.
 package main
 
 import (
@@ -12,7 +12,7 @@ import (
 	"strings"
 )
 
-const base = "https://unmillondeanuncios.online/uma-desktop-172/"
+const base = "https://unmillondeanuncios.online/uma-desktop-173/"
 
 var media = map[string]string{
 	".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
@@ -44,7 +44,7 @@ func localFile(raw string) string {
 	if err != nil || u.User != nil {
 		return ""
 	}
-	name := strings.TrimPrefix(u.Path, "/uma-desktop-172/")
+	name := strings.TrimPrefix(u.Path, "/uma-desktop-173/")
 	if name == "" {
 		return "index.html"
 	}

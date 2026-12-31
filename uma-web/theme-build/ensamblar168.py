@@ -1,4 +1,4 @@
-"""Ensambla el tema preparado localmente con la compilación web UMA 2.0.29 (172).
+"""Ensambla el tema preparado localmente con la compilación web UMA 2.0.30 (173).
 
 Ejecutar con Python 3.10 o superior. Consultar --help para los argumentos.
 El directorio fuente contiene el tema hijo, sus módulos revisados para la actualización de red y PWA y la
@@ -19,10 +19,10 @@ import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 TEMA = "uma-flutter-2027-theme"
-CACHE = "172rc1"
-VERSION = "2.0.29"
-CODIGO = "172"
-VERSION_TEMA = "2.0.29-rc1"
+CACHE = "173rc1"
+VERSION = "2.0.30"
+CODIGO = "173"
+VERSION_TEMA = "2.0.30-rc1"
 LIMITE = 128 * 1024 * 1024
 FIJOS = {".htaccess", "manifest.json", "favicon.png", "flutter_service_worker.js",
          "assets/fonts/Roboto_400Regular.ttf", "assets/fonts/Roboto_700Bold.ttf",
@@ -88,7 +88,7 @@ def leer_web(ruta, huella):
     version = json.loads(web["version.json"])
     exigir(version.get("app_name") == version.get("package_name") == "uma_native"
            and version.get("version") == VERSION and str(version.get("build_number")) == CODIGO
-           and VERSION.encode() in web["main.dart.js"], "Se requiere UMA 2.0.29, compilación 172")
+           and VERSION.encode() in web["main.dart.js"], "Se requiere UMA 2.0.30, compilación 173")
     exigir(web["canvaskit/canvaskit.wasm"].startswith(b"\0asm"), "CanvasKit incompleto")
     return web
 
@@ -188,7 +188,10 @@ def preparar_actualizacion(archivos):
         return 'sha256-' + base64.b64encode(hashlib.sha256(archivos["app/" + src]).digest()).decode()
     boot = '<script src="flutter_bootstrap.js?v=' + CACHE + '"'
     exigir(html.count(boot) == 1, "Se esperaba un cargador único")
-    html = html.replace(boot, '<script src="actualizar.js?v=' + CACHE + '" integrity="' + sri('actualizar.js') + '" defer></script>' +
+    recovery = (scripts / "arranque.js").read_text(encoding="utf8")
+    exigir("</script" not in recovery.lower(), "Revisar el control de arranque")
+    html = html.replace(boot, '<script id="uma-start-guard">' + recovery + '</script>' +
+                      '<script src="actualizar.js?v=' + CACHE + '" integrity="' + sri('actualizar.js') + '" defer></script>' +
                       boot + ' integrity="' + sri('flutter_bootstrap.js') + '"')
     archivos["app/index.html"] = html.encode()
     manifest = json.loads(archivos["app/manifest.json"])
@@ -234,7 +237,7 @@ def empaquetar(archivos, salida):
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--tema", required=True, type=Path, help="Carpeta privada 2.0.29-rc1 (172) con app de la plantilla original")
+    cli.add_argument("--tema", required=True, type=Path, help="Carpeta privada 2.0.30-rc1 (173) con app de la plantilla original")
     cli.add_argument("--web", required=True, type=Path, help="ZIP original de Flutter web")
     cli.add_argument("--sha256", required=True, help="Huella esperada del ZIP de GitHub Actions")
     cli.add_argument("--salida", required=True, type=Path, help="Nuevo archivo ZIP del tema")

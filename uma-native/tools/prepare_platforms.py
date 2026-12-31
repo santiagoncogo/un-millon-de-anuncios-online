@@ -36,6 +36,14 @@ if (root/'android').exists() and not o.windows_only:
  service=ET.SubElement(app,'service',{f'{{{ns}}}name':'com.unmillondeanuncios.app.UmaMessagingService',f'{{{ns}}}exported':'false'})
  event=ET.SubElement(service,'intent-filter')
  ET.SubElement(event,'action',{f'{{{ns}}}name':'com.google.firebase.MESSAGING_EVENT'})
+ if a_direct:
+  # Only this independently distributed variant can request the Android installer.
+  r.insert(0,ET.Element('uses-permission',{f'{{{ns}}}name':'android.permission.REQUEST_INSTALL_PACKAGES'}))
+  provider=ET.SubElement(app,'provider',{f'{{{ns}}}name':'com.unmillondeanuncios.app.UmaInstallProvider',f'{{{ns}}}authorities':'${applicationId}.updates',f'{{{ns}}}exported':'false',f'{{{ns}}}grantUriPermissions':'true'})
+  ET.SubElement(provider,'meta-data',{f'{{{ns}}}name':'android.support.FILE_PROVIDER_PATHS',f'{{{ns}}}resource':'@xml/uma_update_paths'})
+  paths=root/'android/app/src/main/res/xml/uma_update_paths.xml'
+  paths.parent.mkdir(parents=True,exist_ok=True)
+  paths.write_text('<paths><cache-path name="updates" path="uma-updates/" /></paths>', encoding='utf-8')
  ET.SubElement(app,'service',{f'{{{ns}}}name':'com.unmillondeanuncios.app.UmaRegistrationJob',f'{{{ns}}}permission':'android.permission.BIND_JOB_SERVICE',f'{{{ns}}}exported':'true'})
  if o.lab:
   ET.SubElement(app,'receiver',{f'{{{ns}}}name':'com.unmillondeanuncios.app.UmaLabNotice',f'{{{ns}}}exported':'true'})

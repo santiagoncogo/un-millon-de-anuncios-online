@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:uma_native/main.dart' hide main;
 import 'package:uma_native/model.dart';
+import 'carousel_fixtures173.dart';
 
 void main(){
  test('La comunidad adapta el número de tarjetas al ancho útil',(){
@@ -9,11 +10,12 @@ void main(){
  });
  testWidgets('El carrusel deja navegar y abre la ficha que corresponde',(tester)async{
   String selected='';
-  final items=[for(int i=1;i<=2;i++)Listing({'id':i,'title':'UMA $i','description':'Muestra $i','price':500,'location':{'city':'Malabo'}})];
+  final items=[for(int i=1;i<=2;i++)product173(i,fields:{'title':'UMA $i','description':'Muestra $i'})];
+  await primePhotos173(items);
   await tester.pumpWidget(MaterialApp(home:Scaffold(body:SizedBox(width:300,height:360,child:LatestCarousel(items:items,detail:(x)=>selected=x.id)))));
   expect(find.text('UMA 1'),findsOneWidget);
   expect(find.text('Malabo'),findsOneWidget);
-  await tester.tap(find.byIcon(Icons.chevron_right));
+  await tester.drag(find.byType(PageView),const Offset(-265,0));
   await tester.pumpAndSettle();
   expect(find.text('UMA 2'),findsOneWidget);
   await tester.tap(find.text('UMA 2'));

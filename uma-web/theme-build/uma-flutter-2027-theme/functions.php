@@ -74,7 +74,7 @@ add_action('template_redirect',static function(){
  $google=function_exists('uma1500_social_configured')&&function_exists('uma1500_social_start_url')&&uma1500_social_configured('google')?uma1500_social_start_url('google'):'';
  $html=uma159_browser_controls($html);
  if(!$preview && $route==='/' && is_front_page()) $html=uma160_home_beacon($html);
- echo str_replace('</head>','<meta name="uma-route" content="'.esc_attr($route).'"><meta name="uma-rest-nonce" content="'.esc_attr($nonce).'"><meta name="uma-google-start" content="'.esc_attr($google).'"><meta name="uma-visual-owner" content="theme-172"></head>',$html);
+ echo str_replace('</head>','<meta name="uma-route" content="'.esc_attr($route).'"><meta name="uma-rest-nonce" content="'.esc_attr($nonce).'"><meta name="uma-google-start" content="'.esc_attr($google).'"><meta name="uma-visual-owner" content="theme-173"></head>',$html);
  exit;
 },-2);
 

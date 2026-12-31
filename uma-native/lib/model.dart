@@ -50,9 +50,29 @@ List<Obj> classicCategoryTerms(Obj catalog){
  }
  return terms.values.toList();
 }
+// The public feed authorizes published records. Explicit moderation flags
+// override publication, including on a single attachment within an album.
+bool publicContent173(Obj record, {bool image = false}) {
+ bool marked(Object? value)=>value==true||value==1||value=='1'||value=='true';
+ for(final key in const ['mv_suspended','mv_archived','mv_expired','suspended','archived','expired','blocked','rejected','pending','password_protected','private_test']){
+  if(marked(record[key]))return false;
+ }
+ for(final key in const ['approved','visible','public']){
+  if(record.containsKey(key)&&!marked(record[key]))return false;
+ }
+ for(final key in ['moderation_status','review_status','post_status',if(image)'status']){
+  final status=txt(record[key]).toLowerCase();
+  if(status.isNotEmpty&&!const {'publish','published','approved','accepted','public','active','visible','allowed','ok'}.contains(status)&&!(image&&status=='inherit'))return false;
+ }
+ return true;
+}
+
 class Listing {
  final Obj raw;
- Listing(this.raw);
+ final String? cover173;
+ Listing(this.raw):cover173=null;
+ Listing._withCover(this.raw,this.cover173);
+ Listing withCover173(String? photo)=>photo==null?this:Listing._withCover(raw,photo);
  String get id => txt(raw['id']);
  bool get transportService => raw['transport_service']==true;
  String get title => clean(raw['title']);
@@ -68,14 +88,21 @@ class Listing {
        ?loc:const {'visible':false,'public':false};
  }
  List<Obj> get categories => objs(raw['categories']);
- List<Obj> get images => objs(raw['images']).where((i)=>imageUrl(i).isNotEmpty).toList();
+ List<Obj> get images {
+  final result=objs(raw['images']).where((i)=>publicContent173(i,image:true)&&imageUrl(i).isNotEmpty).toList();
+  if(cover173!=null){
+   final index=result.indexWhere((i)=>imageUrl(i)==cover173);
+   if(index>0)result.insert(0,result.removeAt(index));
+  }
+  return result;
+ }
  String imageUrl(Obj image){for(final candidate in [image['full_url'],image['original_url'],image['full'],obj(obj(image['sizes'])['full'])['url'],image['url']]){final u=txt(candidate);if(validSite(u))return u;}return '';}
  List<Obj> get videos => objs(raw['videos']);
  String get city => clean(location['city']);
  String get country => clean(location['country']);
  String get category => categories.map((c)=>clean(c['name'])).where((s)=>s.isNotEmpty).join(' · ');
  String get price {final n=double.tryParse(txt(raw['price']));return n==null||n<=0?'Consultar precio':'${n.toStringAsFixed(n%1==0?0:2).replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'),(_)=>'.')} ${txt(raw['currency']).isEmpty?'XAF':txt(raw['currency'])}';}
- bool get live {final end=DateTime.tryParse(txt(raw['expires_at']));return id.isNotEmpty&&title.isNotEmpty&&txt(raw['status'])=='publish'&&validSite(url)&&(end==null||end.isAfter(DateTime.now().toUtc()));}
+ bool get live {final end=DateTime.tryParse(txt(raw['expires_at']));return id.isNotEmpty&&title.isNotEmpty&&txt(raw['status'])=='publish'&&publicContent173(raw)&&validSite(url)&&(txt(raw['expires_at']).isEmpty||end!=null&&end.isAfter(DateTime.now().toUtc()));}
  bool matches(String q,String cat){final words=fold(q).split(RegExp(r'\s+')).where((x)=>x.isNotEmpty);final text=fold('$title $description $category $city $country');return (cat.isEmpty||categories.any((c)=>txt(c['id'])==cat||txt(c['slug'])==cat||txt(c['parent'])==cat))&&words.every(text.contains);}
 }
 bool transportMatches(Listing listing,String type,String origin,String destination){
@@ -144,7 +171,23 @@ class UmaStore extends ChangeNotifier {
  }
  String _draftScope='guest';
  void _accountChanged(){final next=account.connected&&account.profile['id']!=null?'user.${account.profile['id']}':'guest';if(next!=_draftScope){_draftScope=next;draft={};unawaited(_loadDraft(next));}notifyListeners();}
- Future<void> _loadDraft(String scope)async{try{String? stored=await secure.read(key:'uma.native.private.draft.$scope');if(stored==null&&scope=='guest'){stored=await secure.read(key:'uma.native.private.draft');if(stored!=null)await secure.write(key:'uma.native.private.draft.guest',value:stored);}final result=obj(jsonDecode(stored??'{}'));if(!_disposed&&_draftScope==scope){draft=result;notifyListeners();}}catch(_){}}
+ // A timeout must never turn an unread private draft into an empty writable one.
+ bool draftUnavailable=false;
+ int _draftRead=0;
+ Future<void> retryDraft173()=>_loadDraft(_draftScope);
+ Future<void> _loadDraft(String scope)async{
+  final read=++_draftRead;
+  draftUnavailable=true;
+  try{
+   final stored=await secure.read(key:'uma.native.private.draft.$scope').timeout(const Duration(seconds:3));
+   final raw=stored??(scope=='guest'?await secure.read(key:'uma.native.private.draft').timeout(const Duration(seconds:3)):null);
+   final result=jsonDecode(raw??'{}');
+   if(result is! Map<String,dynamic>||_disposed||read!=_draftRead||_draftScope!=scope)return;
+   draft=result;
+   draftUnavailable=false;
+  }catch(_){/* Keep the protected copy intact until an explicit retry. */}
+  finally{if(!_disposed&&read==_draftRead)notifyListeners();}
+ }
  List<Obj> squareAds=[],wideAds=[];Obj catalog={},metrics={};List<Obj> advertising=[];List<Listing> listings=[],transportListings=[];bool transportAvailable=false;
  List<Listing> get allListings=>{for(final l in [...listings,...transportListings])l.id:l}.values.toList();
  Set<String> _guestFavorites={};
@@ -398,6 +441,7 @@ class UmaStore extends ChangeNotifier {
  Future<void> language(String v)async{if(!['es','fr','en','pt','zh','ar'].contains(v))return;lang=v;notifyListeners();await prefs.setString('uma.native.lang',v);unawaited(refreshPresentation());}
  Future<void> theme()async{dark=!dark;notifyListeners();await prefs.setBool('uma.native.dark',dark);}
  Future<void> saveDraft(Obj v)async{
+  if(draftUnavailable)throw StateError('Draft not loaded');
   final scope=_draftScope,g=account.sessionRevision;
   final snapshot=Map<String,dynamic>.of(v);
   for(final field in objs(catalog['publicationForm'])){

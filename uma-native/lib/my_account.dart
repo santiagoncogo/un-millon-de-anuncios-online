@@ -279,6 +279,7 @@ class _AccountBodyState extends State<_AccountBody>{
       leading:const Icon(Icons.system_update_alt,color:green),
       title:Text(_copy169(s.lang,'accountUpdates')),subtitle:Text(_copy169(s.lang,'check')),
       onTap:()=>_openUpdates169(c)),
+    if(_standalone173)localUpdateEntry173(s),
     ListTile(key:const ValueKey('account-news171'),leading:const Icon(Icons.auto_awesome_outlined,color:green),
       title:Text(releaseLabel171(s.lang,'news')),onTap:()=>openNews171(c)),
     ListTile(leading:const Icon(Icons.download_outlined,color:green),title:Text(releaseLabel171(s.lang,'downloads')),

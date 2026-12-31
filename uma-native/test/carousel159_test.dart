@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:uma_native/main.dart' hide main;
-import 'package:uma_native/model.dart';
+import 'carousel_fixtures173.dart';
 
 void main() {
   test('Autoplay waits for the next decoded image, even after multiple ticks', () async {
@@ -66,29 +66,33 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('Pause and reduced motion keep the visible listing clickable', (tester) async {
-    String selected = '';
-    Widget page(bool reduced) => MaterialApp(home: Scaffold(body: MediaQuery(
-      data: MediaQueryData(disableAnimations: reduced),
-      child: SizedBox(width: 320, height: 350, child: LatestCarousel(
-        items: [for (int i=1; i<=3; i++) Listing({'id':i,'title':'Listing $i'})],
-        detail: (item) => selected=item.id,
-      )),
-    )));
-    await tester.pumpWidget(page(false));
-    await tester.tap(find.byIcon(Icons.pause_circle));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 9));
-    expect(find.text('Listing 1'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.chevron_left));
+  testWidgets('Reduced motion keeps the listing still, gestures and details remain available',(tester)async{
+    final rows=[for(int i=1;i<=3;i++)product173(i)];
+    await primePhotos173(rows);
+    String selected='';
+    await tester.pumpWidget(MaterialApp(home:Scaffold(body:MediaQuery(
+      data:const MediaQueryData(disableAnimations:true),
+      child:SizedBox(width:320,height:350,child:LatestCarousel(items:rows,detail:(x)=>selected=x.id)),
+    ))));
+    await tester.pump(const Duration(seconds:18));
+    expect(find.text('Producto 1'),findsOneWidget);
+    expect(find.text('Últimas publicaciones'),findsNothing);
+    expect(find.byType(IconButton),findsNothing);
+    for(final icon in [Icons.chevron_left,Icons.chevron_right,Icons.play_circle,Icons.pause_circle]){
+      expect(find.byIcon(icon),findsNothing);
+    }
+    expect(find.byType(LinearProgressIndicator),findsNothing);
+    expect(find.textContaining(RegExp(r'^\d+\s*/\s*\d+$')),findsNothing);
+    await tester.drag(find.byType(PageView),const Offset(-280,0));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Listing 3'));
-    expect(selected, '3');
-    await tester.tap(find.byIcon(Icons.play_circle));
-    await tester.pumpWidget(page(true));
-    await tester.pump(const Duration(seconds: 9));
+    expect(find.text('Producto 2'),findsOneWidget);
+    await tester.pump(const Duration(seconds:17));
+    await tester.tap(find.text('Producto 2'));
+    expect(selected,'2');
+    await tester.drag(find.byType(PageView),const Offset(280,0));
     await tester.pumpAndSettle();
-    expect(find.text('Listing 3'), findsOneWidget);
+    expect(find.text('Producto 1'),findsOneWidget);
+    expect(tester.takeException(),isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

@@ -11,7 +11,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 PROJECT = ROOT.parent
-VERSION, CODE = "2.0.29", "172"
+VERSION, CODE = "2.0.30", "173"
 FILENAME = f"UMA-{VERSION}-Setup-x64.exe"
 
 
@@ -43,8 +43,10 @@ def web_assets(web, signer):
     version = json.loads((web / "version.json").read_bytes())
     if (version["version"], version["build_number"], version["package_name"]) != (VERSION, CODE, "uma_native"):
         raise ValueError("La versión de Flutter no corresponde al instalador")
-    if b'<base href="/uma-desktop-172/">' not in (web / "index.html").read_bytes():
+    if b'<base href="/uma-desktop-173/">' not in (web / "index.html").read_bytes():
         raise ValueError("Falta la base de escritorio")
+    if (web / "index.html").read_bytes().count(b'<script src="flutter_bootstrap.js" async></script>') != 1:
+        raise ValueError("El archivo inicial de Flutter ha cambiado")
     if signer.encode() not in (web / "main.dart.js").read_bytes():
         raise ValueError("El cliente no incluye la huella de este firmante")
     files = {}
@@ -78,7 +80,7 @@ def notices(web):
     return b"\n\n".join(result)
 
 
-def build(web, key, cert, output):
+def build(web, key, cert, output, qa_dir=None):
     output.mkdir(parents=True, exist_ok=True)
     if (output / FILENAME).exists():
         raise ValueError("El instalador de destino ya existe")
@@ -91,7 +93,10 @@ def build(web, key, cert, output):
     print(f"Flutter {VERSION} ({CODE}) • {len(files)} recursos • firmante {signer}", flush=True)
     run("go", "mod", "download")
     run("go", "mod", "verify")
-    run("go", "test", "-trimpath", "-buildvcs=false", "./client")
+    if qa_dir is not None:
+        if qa_dir.is_relative_to(PROJECT) or qa_dir.is_relative_to(output):
+            raise ValueError("Guarda las pruebas fuera de la entrega y del repositorio")
+        qa_dir.mkdir(parents=True, exist_ok=False)
     with tempfile.TemporaryDirectory() as work:
         stage = Path(work)
         for name in ("go.mod", "go.sum"):
@@ -100,14 +105,21 @@ def build(web, key, cert, output):
             (stage / name).mkdir()
             for file in (ROOT / name).glob("*.go"):
                 shutil.copy2(file, stage / name)
+        shutil.copy2(ROOT / "client/browser.js", stage / "client")
         shutil.copy2(PROJECT / "windows-installer/main.go", stage / "setup")
         assets = stage / "client/web.zip"
         payload = stage / "setup/payload.zip"
         archive(assets, files)
+        run("go", "test", "-trimpath", "-buildvcs=false", "./client", cwd=stage)
+        if qa_dir is not None:
+            shutil.copy2(PROJECT / "windows-installer/main_test.go", stage / "setup")
         for module, filename in (("client", "app.exe"), ("setup", FILENAME)):
             icon = PROJECT / "uma-native/tools/brand/app_icon.ico"
             run("go", "run", "-trimpath", "-buildvcs=false", "./resources", icon, module,
                 stage / module / "info_windows_amd64.syso")
+            if qa_dir is not None:
+                run("go", "test", "-c", "-buildvcs=false", "-trimpath",
+                    "-o", qa_dir / (module + "-tests.exe"), "./" + module, cwd=stage, windows=True)
             raw = stage / (module + ".unsigned.exe")
             signed = stage / filename
             flags = "-s -w -H=windowsgui"
@@ -132,4 +144,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     for name in ("web", "key", "cert", "output"):
         parser.add_argument("--"+name, type=lambda value: Path(value).resolve(), required=True)
+    parser.add_argument("--qa-dir", type=lambda value: Path(value).resolve())
     build(**vars(parser.parse_args()))

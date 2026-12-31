@@ -5,25 +5,25 @@ const { readFileSync } = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 const script = readFileSync(path.join(__dirname,'actualizar.js'),'utf8')
-  .replace('__UMA_BUILD__','171').replace('__UMA_CACHE__','171rc2');
-const sw = readFileSync(path.join(__dirname,'worker.js'),'utf8').replace('__UMA_CACHE__','172rc1');
+  .replace('__UMA_BUILD__','172').replace('__UMA_CACHE__','172rc1');
+const sw = readFileSync(path.join(__dirname,'worker.js'),'utf8').replace('__UMA_CACHE__','173rc1');
 const base='https://uma.invalid';
 const scope=base+'/wp-content/themes/uma-flutter-2027-theme/app/';
 const files=['flutter_bootstrap.js','main.dart.js','manifest.json','actualizar.js','flutter_service_worker.js',
     'assets/FontManifest.json','assets/AssetManifest.bin','canvaskit/canvaskit.js','canvaskit/canvaskit.wasm'];
 function runtime(options={}){
  const events={}, attrs={}, state={reload:0,alerts:0,asks:0,checks:0,files:[],activations:0};
- const expected={schema:1,build:'172',cache:'172rc1',files:{}};
+ const expected={schema:1,build:'173',cache:'173rc1',files:{}};
  for (const f of files) expected.files[f]={bytes:f.length,sha256:createHash('sha256').update(f).digest('hex')};
  const root={lang:'es',dataset:{},setAttribute:(k,v)=>attrs[k]=v, getAttribute:k=>attrs[k],removeAttribute:k=>delete attrs[k]};
  const window={addEventListener:(e,fn)=>events[e]=fn,removeEventListener:e=>delete events[e],
     confirm:()=>{state.asks++;return !options.cancel;},alert:()=>state.alerts++,matchMedia:()=>({matches:false})};
  const location={origin:base,protocol:'https:',reload:()=>state.reload++};
  const document={documentElement:root,visibilityState:options.hidden?'hidden':'visible'};
- const navigator={serviceWorker:options.unsupported?undefined:{register:async (url,opt)=>{
-   assert.equal(url,scope+'flutter_service_worker.js?v=172rc1');assert.equal(opt.scope,scope);
+ const navigator={onLine:!options.offline,serviceWorker:options.unsupported?undefined:{register:async (url,opt)=>{
+   assert.equal(url,scope+'flutter_service_worker.js?v=173rc1');assert.equal(opt.scope,scope);
    return {scope:options.badScope?base+'/':scope,waiting:{scriptURL:url,state:'installed',
-    postMessage:m=>{assert.equal(m.type,'uma-activate');assert.equal(m.cache,'172rc1');state.activations++;}}};
+    postMessage:m=>{assert.equal(m.type,'uma-activate');assert.equal(m.cache,'173rc1');state.activations++;}}};
  }}};
  const fetch=async(url,opt)=>{
    if (!url.href.startsWith(scope)|| opt.redirect!=='error' || opt.credentials!=='omit'||opt.mode!=='same-origin')throw Error('unsafe');
@@ -32,8 +32,9 @@ function runtime(options={}){
      state.checks++;
      if(options.largeManifest)return new Response(' '.repeat(8193),{headers:{'Content-Type':'application/json'}});
      const manifest=JSON.parse(JSON.stringify(expected));
-     if(options.stale)manifest.build='171';
-     if(options.switchVersion&&state.checks>1)manifest.cache='172rc2';
+     if(options.stale)manifest.build='172';
+     if(options.wrongCache)manifest.cache='1735rc1';
+     if(options.switchVersion&&state.checks>1)manifest.cache='173rc2';
      if(options.invalid)manifest.files['../wp-config.php']=manifest.files['actualizar.js'];
      return new Response(JSON.stringify(manifest),{headers:{'Content-Type':'application/json'}});
    }
@@ -48,13 +49,13 @@ function runtime(options={}){
  vm.runInNewContext(script,{location,window,navigator,document,fetch,URL,AbortController,
    clearTimeout,setTimeout,TextDecoder,crypto:webcrypto});
  assert.equal(root.dataset.umaUpdater,'ready');
- return {state,run:async(code='172')=>{
+ return {state,run:async(code='173')=>{
    attrs['data-uma-target']=code;await events['uma:prepare-web-update']();
    assert.equal(attrs['aria-busy'],undefined);assert.equal(attrs['data-uma-target'],undefined);
  }};
 }
 test('No hay recarga automática y una versión actual o inferior se ignora',async()=>{
- const r=runtime();await r.run('170');await r.run('171');await r.run('https://example.org');
+ const r=runtime();await r.run('170');await r.run('172');await r.run('https://example.org');
  assert.equal(r.state.reload,0);assert.equal(r.state.checks,0);
 });
 test('Una petición explícita valida dos manifiestos idénticos y nueve archivos antes de confirmar',async()=>{
@@ -65,10 +66,13 @@ for (const file of files) test('Rechaza alteraciones de '+file,async()=>{
  const r=runtime({corrupt:file});await r.run();assert.equal(r.state.reload,0);assert.equal(r.state.alerts,1);
  assert.equal(r.state.asks,0);assert.equal(r.state.activations,0);
 });
-for(const action of ['input','keydown','beforeinput','change','popstate','pointerdown','submit'])test('Conserva cambios al recibir '+action,async()=>{
- const r=runtime({interrupt:action});await r.run();assert.equal(r.state.reload,0);assert.equal(r.state.asks,0);assert.equal(r.state.alerts,0);
+for(const action of ['pagehide','visibilitychange','offline','input','keydown','beforeinput','change','popstate','pointerdown','submit'])test('Conserva cambios al recibir '+action,async()=>{
+ const r=runtime({interrupt:action});await r.run();assert.equal(r.state.files.length,1);assert.equal(r.state.reload,0);assert.equal(r.state.asks,0);assert.equal(r.state.alerts,0);
 });
-for(const k of ['hidden','cancel','stale','switchVersion','invalid','error','badScope','largeManifest','largeFile','badLength'])test('Conserva la ventana ante '+k,async()=>{
+for(const k of ['hidden','offline'])test('No transfiere archivos si la pestaña está en estado '+k,async()=>{
+ const r=runtime({[k]:true});await r.run();assert.equal(r.state.checks,0);assert.equal(r.state.reload,0);
+});
+for(const k of ['wrongCache','cancel','stale','switchVersion','invalid','error','badScope','largeManifest','largeFile','badLength'])test('Conserva la ventana ante '+k,async()=>{
  const r=runtime({[k]:true});await r.run();assert.equal(r.state.reload,0);
 });
 test('Sin worker, se mantiene la comprobación de archivos y el consentimiento',async()=>{
@@ -81,6 +85,6 @@ test('El worker no intercepta visitantes, peticiones ni el sistema de notificaci
  vm.runInNewContext(sw,{URL,self});
  assert.deepEqual(Object.keys(handlers),['message']);
  const msg=(url,cache)=>handlers.message({source:{url},data:{type:'uma-activate',cache},waitUntil:()=>{}});
- msg('https://example.org/','172rc1');msg(base+'/','171rc2');assert.equal(count,0);
- msg(base+'/','172rc1');assert.equal(count,1);
+ msg('https://example.org/','173rc1');msg(base+'/','172rc1');assert.equal(count,0);
+ msg(base+'/','173rc1');assert.equal(count,1);
 });

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:uma_native/main.dart' hide main;
 import 'package:uma_native/account.dart';
@@ -70,6 +71,24 @@ class _ApprovalStore extends UmaStore{
  @override Future<void> refresh({bool force=false,bool automatic=false})async{refreshes++;}
 }
 void main(){
+ // Account transitions also read the protected per-owner draft.
+ setUp(()=>FlutterSecureStorage.setMockInitialValues({}));
+ test('A failed draft read prevents writes until a valid retry',()async{
+   const key='uma.native.private.draft.guest';
+   FlutterSecureStorage.setMockInitialValues({key:'malformed'});
+   final store=UmaStore();
+   addTearDown(store.dispose);
+   await store.retryDraft173();
+   expect(store.draftUnavailable,isTrue);
+   await expectLater(store.saveDraft({'title':'new'}),throwsStateError);
+   expect(await store.secure.read(key:key),'malformed');
+   await store.secure.write(key:key,value:'{"title":"older"}');
+   await store.retryDraft173();
+   expect(store.draftUnavailable,isFalse);
+   expect(store.draft['title'],'older');
+   await store.saveDraft({'title':'saved'});
+   expect(store.draft['title'],'saved');
+ });
  for(final outcome in ['confirmed','pending','reverted','changed','offline']){
   testWidgets('Only confirm approval after matching WordPress read, result=$outcome',(tester)async{
    final member=_ApprovalMember(outcome)..profile={'id':13};

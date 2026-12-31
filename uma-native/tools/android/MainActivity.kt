@@ -7,6 +7,11 @@ import com.google.android.play.core.install.model.InstallStatus
 import com.google.android.play.core.install.model.UpdateAvailability
 import android.Manifest
 import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import java.io.File
+import java.security.MessageDigest
+import androidx.core.content.FileProvider
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Build
@@ -28,6 +33,8 @@ import io.flutter.plugin.common.MethodChannel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+
+class UmaInstallProvider : FileProvider()
 
 class MainActivity : FlutterFragmentActivity() {
     private val manager169 by lazy { AppUpdateManagerFactory.create(applicationContext) }
@@ -180,15 +187,20 @@ class MainActivity : FlutterFragmentActivity() {
             permissionResult = null
         }
     }
-    // Read metadata for the user's selection only. Never invoke an installer,
-    // grant file access or trust an archive on the strength of this comparison.
+    private fun picked173(path: String): File? {
+        val file = File(path).canonicalFile
+        val root = File(cacheDir, "file_picker").canonicalFile
+        return file.takeIf {
+            it.path.startsWith(root.path + File.separator) && it.isFile &&
+                it.extension.equals("apk", true) && it.length() in 1L..536870912L
+        }
+    }
+
+    private fun localApk172(path: String): String =
+        picked173(path)?.let { inspect173(it) } ?: "apkUnreadable"
+
     @Suppress("DEPRECATION")
-    private fun localApk172(path: String): String {
-        val file = java.io.File(path).canonicalFile
-        val root = java.io.File(cacheDir, "file_picker").canonicalFile
-        if (!file.path.startsWith(root.path + java.io.File.separator) ||
-            !file.isFile || !file.extension.equals("apk", true) ||
-            file.length() !in 1L..536870912L) return "apkUnreadable"
+    private fun inspect173(file: File): String {
         val modern = Build.VERSION.SDK_INT >= 28
         val flags = if (modern) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
         val archive = packageManager.getPackageArchiveInfo(file.path, flags) ?: return "apkUnreadable"
@@ -205,8 +217,69 @@ class MainActivity : FlutterFragmentActivity() {
         return when {
             code(archive) < code(local) -> "apkOlder"
             code(archive) == code(local) -> "apkSame"
+            !laterRelease173(archive.versionName, local.versionName) -> "apkUnreadable"
             else -> "apkNewer"
         }
+    }
+
+    private fun laterRelease173(next: String?, installed: String?): Boolean {
+        fun parts(value: String?): List<Int>? {
+            if (value == null || !value.matches(Regex("[0-9]{1,8}([.][0-9]{1,8}){2}"))) return null
+            return value.split('.').map { it.toInt() }
+        }
+        val a = parts(next) ?: return false
+        val b = parts(installed) ?: return false
+        for (i in a.indices) if (a[i] != b[i]) return a[i] > b[i]
+        return false
+    }
+
+    // Recheck the exact bytes that Android will read, independent of the picker.
+    // The provider exposes only this private folder and only by explicit URI grant.
+    private fun stage173(path: String, expected: String): File? {
+        if (!expected.matches(Regex("[0-9a-f]{64}"))) return null
+        val source = picked173(path) ?: return null
+        val dir = File(cacheDir, "uma-updates")
+        if (!dir.isDirectory && !dir.mkdirs()) return null
+        val stale = System.currentTimeMillis() - 24L * 60 * 60 * 1000
+        dir.listFiles()?.filter { it.isFile && it.lastModified() < stale }?.forEach { it.delete() }
+        val copy = File.createTempFile("uma-", ".apk", dir)
+        var keep = false
+        try {
+            val digest = MessageDigest.getInstance("SHA-256")
+            source.inputStream().use { input ->
+                copy.outputStream().use { output ->
+                    val buffer = ByteArray(65536)
+                    var total = 0L
+                    while (true) {
+                        val n = input.read(buffer)
+                        if (n == -1) break
+                        total += n
+                        if (total > 536870912L) return null
+                        digest.update(buffer, 0, n)
+                        output.write(buffer, 0, n)
+                    }
+                }
+            }
+            val actual = digest.digest().joinToString("") { "%02x".format(it) }
+            if (expected != actual || inspect173(copy) != "apkNewer") return null
+            keep = true
+            return copy
+        } finally {
+            if (!keep) copy.delete()
+        }
+    }
+
+    private fun prompt173(copy: File): String {
+        if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+            startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + packageName)))
+            return "settings"
+        }
+        val uri = FileProvider.getUriForFile(this, packageName + ".updates", copy)
+        startActivity(Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        })
+        return "opened"
     }
 
     // Inspect only the active system route. Never collect SSID, IP or subscriber identifiers.
@@ -241,6 +314,22 @@ class MainActivity : FlutterFragmentActivity() {
                 else CoroutineScope(Dispatchers.IO).launch {
                     val state = try { localApk172(path) } catch (_: Exception) { "apkUnreadable" }
                     runOnUiThread { if (!isDestroyed) result.success(state) }
+                }
+            } else if (call.method == "openLocalApk" && packageName == "com.unmillondeanuncios.app.direct") {
+                val path = call.argument<String>("path").orEmpty()
+                val hash = call.argument<String>("sha256").orEmpty()
+                val started = android.os.SystemClock.elapsedRealtime()
+                CoroutineScope(Dispatchers.IO).launch {
+                    val copy = try { stage173(path, hash) } catch (_: Exception) { null }
+                    runOnUiThread {
+                        val response = try {
+                            if (copy != null && !isDestroyed && !isFinishing && hasWindowFocus() &&
+                                android.os.SystemClock.elapsedRealtime() - started < 44000L)
+                                prompt173(copy) else "rejected"
+                        } catch (_: Exception) { "rejected" }
+                        if (response != "opened") copy?.delete()
+                        if (!isDestroyed) result.success(response)
+                    }
                 }
             } else if (call.method in setOf("query","start","complete")) query169(call.method,result)
             else result.notImplemented()

@@ -33,8 +33,8 @@ class Publico171(unittest.TestCase):
             self.staff: (200, '', self.body),
             '/aplicacion/': redir,
             '/uma-estudio/descargas/': redir,
-            '/': (200, '', 'theme-172 flutter_bootstrap.js?v=172rc1'),
-            self.health: (200, '', '{"schema":1,"ok":true,"eco":"171023","build":172}'),
+            '/': (200, '', 'theme-173 flutter_bootstrap.js?v=173rc1'),
+            self.health: (200, '', '{"schema":1,"ok":true,"eco":"171023","build":173}'),
         }
         self.manifest([])
 
@@ -198,7 +198,7 @@ class Publico171(unittest.TestCase):
             self.assertIn(word, log)
 
     def test_stale_echo_and_http_failure_are_not_an_empty_catalog(self):
-        self.replies[self.health] = (200, '', '{"schema":1,"ok":true,"eco":"654321","build":172}')
+        self.replies[self.health] = (200, '', '{"schema":1,"ok":true,"eco":"654321","build":173}')
         self.replies[self.catalog] = (503, '', '{"schema":1,"releases":[],"prompts":{"days":7}}')
         log = self.execute(1)
         self.assertIn('Conectividad PENDIENTE', log)

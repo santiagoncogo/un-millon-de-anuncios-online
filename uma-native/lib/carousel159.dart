@@ -137,3 +137,77 @@ void _moveSlide(PageController controller, int from, int target, BuildContext co
         curve: Curves.easeOut));
   }
 }
+
+// A cycle is keyed by photo, not by position: a refresh may insert, withdraw
+// or reorder listings between two ticks. Only 50 page models are displayed.
+class ListingBatches173 {
+  static const size = 50;
+  final _shown = <String>{};
+  Map<String, Listing> _catalog = {};
+  List<String> _keys = [];
+  List<Listing> current = const [];
+
+  ListingBatches173(List<Listing> items) { update(items); }
+
+  static bool eligible(Listing item) => item.live && !item.transportService &&
+      RegExp(r'^[1-9][0-9]{0,18}$').hasMatch(item.id) && item.images.isNotEmpty;
+
+  static Map<String, Listing> _photos(List<Listing> items) {
+    final ids = <String>{};
+    final entries = <({int order, int? date, Listing item, List<Obj> photos})>[];
+    for (final item in items) {
+      if (!eligible(item) || !ids.add(item.id)) continue;
+      final when = DateTime.tryParse(txt(item.raw['created_at']))?.millisecondsSinceEpoch;
+      entries.add((order:entries.length, date:when, item:item, photos:item.images));
+    }
+    entries.sort((a,b) {
+      final byDate = (b.date ?? 0).compareTo(a.date ?? 0);
+      return byDate == 0 ? a.order.compareTo(b.order) : byDate;
+    });
+    final result = <String, Listing>{};
+    // Give each product a turn before showing its additional photos.
+    for (var layer = 0; entries.isNotEmpty; layer++) {
+      entries.removeWhere((e) => layer >= e.photos.length);
+      for (final e in entries) {
+        final source = e.item.imageUrl(e.photos[layer]);
+        result.putIfAbsent(source, () => e.item.withCover173(source));
+      }
+    }
+    return result;
+  }
+
+  void update(List<Listing> items) {
+    _catalog = _photos(items);
+    _keys = _keys.where(_catalog.containsKey).toList();
+    _fill();
+  }
+
+  void _fill() {
+    final picked = _keys.toSet();
+    for (final key in _catalog.keys) {
+      if (_keys.length >= size) break;
+      if (!_shown.contains(key) && picked.add(key)) _keys.add(key);
+    }
+    if (_keys.isEmpty && _catalog.isNotEmpty) {
+      _shown.clear();
+      _keys = _catalog.keys.take(size).toList();
+    }
+    current = List.unmodifiable(_keys.map((k) => _catalog[k]!));
+  }
+
+  Listing? get following {
+    if (_catalog.length < 2 || current.isEmpty) return null;
+    for (final key in _catalog.keys) {
+      if (!_shown.contains(key) && !_keys.contains(key)) return _catalog[key];
+    }
+    return _catalog.values.first;
+  }
+
+  bool next() {
+    if (_catalog.length < 2) return false;
+    _shown.addAll(_keys);
+    _keys = [];
+    _fill();
+    return true;
+  }
+}

@@ -7,7 +7,13 @@ import re
 from urllib.parse import urlsplit
 
 
-def direct_files(directory):
+RELEASES = {172: '2.0.29', 173: '2.0.30'}
+
+
+def direct_files(directory, code=172):
+    if code not in RELEASES:
+        raise ValueError('Compilación desconocida')
+    version = RELEASES[code]
     checksums = {}
     for line in (directory / 'SHA256SUMS.txt').read_text(encoding='utf-8').splitlines():
         digest, filename = line.split('  ',1)
@@ -16,22 +22,20 @@ def direct_files(directory):
         checksums[filename] = digest
     output = {}
     for key, suffix, mime in [
-        ('android', '.apk', 'application/vnd.android.package-archive'),
-        ('windows', '.exe', 'application/octet-stream'),
-        ('zip', '-Instaladores.zip', 'application/zip'),
+        ('android', 'Android.apk', 'application/vnd.android.package-archive'),
+        ('windows', 'Setup-x64.exe', 'application/octet-stream'),
+        ('zip', 'Instaladores.zip', 'application/zip'),
     ]:
-        choices = [f for f in checksums if re.fullmatch(r'UMA-2\.0\.29-[A-Za-z0-9_.-]+',f)
-                   and f.endswith(suffix)]
-        if len(choices)!=1:
-            raise ValueError('Se esperaba una sola descarga para ' + key)
-        filename = choices[0]
+        filename = f'UMA-{version}-{suffix}'
+        if filename not in checksums:
+            raise ValueError('Falta la descarga de ' + key)
         path = directory / filename
         if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= 536870912:
             raise ValueError('Archivo no válido')
         data = path.read_bytes()
         if hashlib.sha256(data).hexdigest() != checksums[filename]:
             raise ValueError('El archivo no coincide con la huella')
-        output['/uma/172/'+key] = (mime, data, filename)
+        output[f'/uma/{code}/'+key] = (mime, data, filename)
     return output
 
 
@@ -106,8 +110,9 @@ def serve(address, allowed):
 if __name__ == '__main__':
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('root',type=Path)
+    cli.add_argument('--build',type=int,choices=RELEASES,default=173)
     cli.add_argument('--bind',default='127.0.0.1')
     cli.add_argument('--port',type=int,default=3000)
     options = cli.parse_args()
-    with serve((options.bind,options.port),direct_files(options.root)) as app:
+    with serve((options.bind,options.port),direct_files(options.root,options.build)) as app:
         app.serve_forever()

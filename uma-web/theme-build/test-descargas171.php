@@ -75,8 +75,8 @@ require __DIR__.'/uma-flutter-2027-theme/descargas171.php';
 function page171($staff=false,$app='uma',$lang='es',$panel='android'){
     ob_start();render($staff?(object)['ID'=>99]:false,$app,$lang,$panel);return ob_get_clean();
 }
-$old=sample171('android',171);$new=sample171('android',172);
-$win=sample171('windows',172);$private=sample171('android',171,'studio');
+$old=sample171('android',172);$new=sample171('android',173);
+$win=sample171('windows',173);$private=sample171('android',171,'studio');
 $other=array_replace($new,['sha256'=>str_repeat('f',64)]);
 UMA171_Distribution::$team=[$private,$old];
 if(($argv[1]??null)==='render'){
@@ -140,7 +140,7 @@ foreach(UMA\Descargas171\NAMES as $lang=>$name){
 ob_start();distribution_panel();check171(ob_get_clean()==='','Sin privilegios de gestión');
 $GLOBALS['manager']=true;
 ob_start();distribution_panel();$panel=ob_get_clean();
-check171(str_contains($panel,'2.0.29 (172)')&&str_contains($panel,'Sin instalador publicado')&&UMA171_Distribution::$calls===1,'Resumen sin archivos privados');
+check171(str_contains($panel,'2.0.30 (173)')&&str_contains($panel,'Sin instalador publicado')&&UMA171_Distribution::$calls===1,'Resumen sin archivos privados');
 check171(str_contains($panel,'Pausar Android')&&str_contains($panel,'Pausar Windows')&&str_contains($panel,'nonce-uma172_distribution'),'Controles del gestor');
 check171(str_contains($panel,'catálogo de actualizaciones difieren'),'Diferencia entre ofertas');
 $fields=array_flip(['platform','version','code','size','date','notes','status','signer','sha256','url']);
@@ -161,7 +161,7 @@ UMA171_Distribution::$public=[$new,$win];
 foreach(UMA\Descargas171\NAMES as $lang=>$language){
     $html=page171(false,'uma',$lang);
     check171(str_contains($html,labels($lang)['verify'])&&str_contains($html,labels($lang)['manual'])&&
-        str_contains($html,'download="UMA-2.0.29-Android.apk"')&&str_contains($html,'download="UMA-2.0.29-Setup-x64.exe"'),'Descarga directa y verificación en '.$language);
+        str_contains($html,'download="UMA-2.0.30-Android.apk"')&&str_contains($html,'download="UMA-2.0.30-Setup-x64.exe"'),'Descarga directa y verificación en '.$language);
 }
 function request172($method,$op,$platform,$nonce,$manager,$expected){
     $GLOBALS['manager']=$manager;
@@ -195,5 +195,42 @@ check171(UMA\Centro168\holds()===[]&&count(UMA\Centro168\downloads()->data['rele
 check171(UMA\Centro168\visible_versions([$new,$new,$win,$old])===[$new,$win],'Ofertas duplicadas en la API');
 check171(UMA\Centro168\visible_versions([$new,$other,$old,$win])===[$win],'Bloqueo de conflictos en la API');
 check171(UMA\Centro168\visible_versions([array_replace($new,['signer'=>'']),$old,$playRow])===[$playRow],'Sin firmante ni degradación en la API');
+$history=UMA\Centro168\journal();
+check171(count($history)===3&&array_column($history,'event')===['resume','refresh','pause'],'Las acciones inválidas quedan fuera del registro');
+check171(array_keys($history[0]['channels'])===['android']&&$history[0]['channels']['android']['state']==='verified','Reanudar solo registra la plataforma seleccionada');
+check171($history[1]['channels']['android']['state']==='paused'&&$history[1]['channels']['windows']['state']==='verified','Consulta simultánea con pausa independiente');
+check171(!str_contains(json_encode($history),'https')&&!str_contains(json_encode($history),'studio')&&!str_contains(json_encode($history),'nonce'),'Historial sin enlaces ni datos de sesión');
+$baseline=$GLOBALS['catalog'];
+$GLOBALS['catalog']='offline';
+request172('POST','refresh','',$nonce,true,'redirect303');
+check171(UMA\Centro168\journal()[0]['channels']['android']['state']==='unreachable','El fallo de red no se confunde con una retirada');
+check171(UMA\Centro168\downloads()->status===503&&UMA\Centro168\downloads()->data['releases']===[],'Sin publicación desde el historial');
+ob_start();distribution_panel();$panel=ob_get_clean();
+check171(str_contains($panel,'Última coincidencia registrada')&&str_contains($panel,$new['sha256']),'Última coincidencia visible al gestor');
+$GLOBALS['catalog']=$baseline;
+$GLOBALS['manager']=false;
+ob_start();UMA\Centro168\audit_panel();check171(ob_get_clean()==='','El historial exige privilegios');
+$history=UMA\Centro168\journal();
+UMA\Centro168\record_check('refresh',null);
+check171(UMA\Centro168\journal()===$history,'El registro exige gestión');
+$GLOBALS['manager']=true;
+foreach([['different',[$old]],['rejected',[$new,$other]],['verified',[$new]]] as [$expected,$rows]){
+    UMA171_Distribution::$public=$rows;
+    UMA\Centro168\record_check('refresh',null);
+    check171(UMA\Centro168\journal()[0]['channels']['android']['state']===$expected,'Diagnóstico de '.$expected);
+}
+$realPins=true;
+$GLOBALS['catalog']=['schema'=>1,'releases'=>[]];
+UMA171_Distribution::$public=[];
+UMA\Centro168\record_check('refresh',null);
+$channels=UMA\Centro168\journal()[0]['channels'];
+check171($channels['android']['state']==='missing'&&$channels['windows']['state']==='missing_pin','Canal vacío y canal sin firmante');
+$realPins=false;
+for($i=0;$i<30;$i++)UMA\Centro168\record_check('refresh',null);
+check171(count(UMA\Centro168\journal())===24,'Historial acotado');
+$bad=['event'=>'pause','time'=>1,'channels'=>['android'=>['state'=>'<script>error</script>']]];
+$GLOBALS['options'][UMA\Centro168\AUDIT_OPTION]=[$bad,false,[],null,'corrupto'];
+ob_start();UMA\Centro168\audit_panel();$panel=ob_get_clean();
+check171(!str_contains($panel,'<script>')&&str_contains($panel,'Aún no hay'),'Ignorar eventos dañados');
 echo "Descargas, versiones y administración · $checked pruebas correctas\n";
 }

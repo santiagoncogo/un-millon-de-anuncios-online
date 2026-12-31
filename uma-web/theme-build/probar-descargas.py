@@ -26,7 +26,7 @@ def render(scenario, app, lang, platform):
 def serve(route):
     address = urlsplit(route.request.url)
     query = parse_qs(address.query)
-    if address.netloc == "github.com" and mode == "verify" and address.path.endswith(("/UMA-2.0.29-Android.apk", "/UMA-2.0.29-Setup-x64.exe")):
+    if address.netloc == "github.com" and mode == "verify" and address.path.endswith(("/UMA-2.0.30-Android.apk", "/UMA-2.0.30-Setup-x64.exe")):
         name = address.path.split("/")[-1]
         route.fulfill(content_type="application/octet-stream", body=b"UMA72",
                       headers={"Content-Disposition":f'attachment; filename="{name}"'})
@@ -123,14 +123,19 @@ with sync_playwright() as tools:
     print("OK · aplazar invitación, volver a mostrar y conservar Google Play")
     open_view("available")
     assert page.locator('a[href$=".apk"]').count() == 1
-    assert page.locator('a[href$=".apk"]').get_attribute("href").endswith("UMA-2.0.29-Android.apk")
+    assert page.locator('a[href$=".apk"]').get_attribute("href").endswith("UMA-2.0.30-Android.apk")
     page.locator(".file details:not(.verify) summary:visible").click()
     page.locator("button.copy:visible").click()
     page.wait_for_function("document.querySelector('.file .result').innerText === 'Huella copiada'")
     assert page.evaluate("navigator.clipboard.readText()") == "a" * 64
+    page.locator(".permalink button:visible").click()
+    page.wait_for_function("document.querySelector('.permalink .result').innerText === 'Enlace copiado'")
+    assert page.evaluate("navigator.clipboard.readText()") == page.locator('a[href$=".apk"]').get_attribute("href")
     page.evaluate("Object.defineProperty(navigator,'clipboard',{value:null})")
     page.locator("button.copy:visible").click()
     assert page.evaluate("getSelection().toString()") == "a" * 64
+    page.locator(".permalink button:visible").click()
+    assert page.evaluate("getSelection().toString()") == page.locator('a[href$=".apk"]').get_attribute("href")
     switch("windows")
     assert page.locator("a[href$='.exe']").is_visible()
     print("OK · solo el código superior, copiar SHA-256 y alternativa sin portapapeles")
@@ -145,7 +150,7 @@ with sync_playwright() as tools:
     with page.expect_download() as event:
         link.click()
     download = event.value
-    assert page.url == before and download.suggested_filename == "UMA-2.0.29-Android.apk"
+    assert page.url == before and download.suggested_filename == "UMA-2.0.30-Android.apk"
     assert download.path().read_bytes() == b"UMA72"
     requests = []
     page.on("request", lambda req: requests.append(req.url))
@@ -162,8 +167,23 @@ with sync_playwright() as tools:
     with page.expect_download() as event:
         page.locator("#uma a[download$='.exe']").click()
     download = event.value
-    assert page.url == before and download.suggested_filename == "UMA-2.0.29-Setup-x64.exe"
+    assert page.url == before and download.suggested_filename == "UMA-2.0.30-Setup-x64.exe"
     assert download.path().read_bytes() == b"UMA72"
+    switch("android")
+    context.set_offline(True)
+    page.locator("#network").wait_for()
+    assert "Sin conexión" in page.locator("#network").inner_text()
+    assert page.locator("a[download][href]").count() == 0
+    assert not page.locator(".permalink").first.is_visible()
+    box.locator("input").set_input_files({"name":"Original.apk", "mimeType":"application/octet-stream", "buffer":b"UMA72"})
+    box.locator("[data-state=match]").wait_for()
+    context.set_offline(False)
+    page.wait_for_function("document.querySelector('#network').textContent.includes('recuperó')")
+    assert page.locator("a[download][href]").count() == 0
+    page.locator("#refresh").click()
+    page.wait_for_load_state()
+    assert page.locator("a[download][href]").count() == 2
+    print("OK · copia del enlace público, verificación sin conexión y nueva consulta tras reconectar")
     open_view("large")
     page.locator(".verify:visible summary").click()
     assert not page.locator(".verify:visible input").is_visible()
@@ -191,6 +211,7 @@ with sync_playwright() as tools:
     open_view("team", "app=studio&mv_lang=es&platform=android")
     check_panel("android", "studio")
     assert page.locator("#studio a[href*=uma171_file]").count() == 1
+    assert page.locator("#studio .permalink").count() == 0
     assert page.locator("#uma a[href*=uma171_file]").count() == 0
     switch("windows", "studio")
     page.locator("#refresh").click()

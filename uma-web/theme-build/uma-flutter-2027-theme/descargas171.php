@@ -164,6 +164,10 @@ match|El tamaño y la huella coinciden con esta versión.|Size and checksum matc
 mismatch|El archivo no coincide. Evita instalarlo y vuelve a descargarlo.|File mismatch. Do not install it. Download it again.|Fichier différent. Ne l’installez pas. Téléchargez-le à nouveau.|Ficheiro diferente. Não o instale. Volte a transferi-lo.|文件不匹配。请勿安装，请重新下载。|الملف غير مطابق. لا تثبّته وأعِد تنزيله.
 manual|No se pudo comprobar aquí. Compara el SHA-256 con la huella de Novedades antes de instalar.|Unable to check here. Compare SHA-256 with the checksum under What’s new before installing.|Vérification indisponible ici. Comparez le SHA-256 dans Nouveautés avant d’installer.|Verificação indisponível aqui. Compare o SHA-256 em Novidades antes de instalar.|无法在此验证。安装前请与更新内容中的 SHA-256 比较。|تعذر التحقق هنا. قارن SHA-256 بالبصمة في المستجدات قبل التثبيت.
 online|Versión web activa|Active web version|Version web active|Versão web ativa|当前网页版本|إصدار الويب النشط
+link|Copiar enlace directo|Copy direct link|Copier le lien direct|Copiar ligação direta|复制直接链接|نسخ الرابط المباشر
+linked|Enlace copiado|Link copied|Lien copié|Ligação copiada|链接已复制|تم نسخ الرابط
+lost|Sin conexión. Puedes comprobar un archivo guardado en este dispositivo. Vuelve a consultar las actualizaciones cuando tengas red.|Offline. You can verify a file saved on this device. Check for updates when you reconnect.|Hors ligne. Vérifiez un fichier sur cet appareil. Recherchez les mises à jour une fois en ligne.|Sem ligação. Pode verificar um ficheiro local. Procure atualizações ao recuperar a ligação.|当前离线，可验证此设备上保存的文件。重新联网后请检查更新。|أنت غير متصل. يمكنك التحقق من ملف محفوظ على هذا الجهاز. تحقق من التحديثات عند عودة الاتصال.
+restored|Se recuperó la conexión. Comprueba las actualizaciones para confirmar que el archivo sigue disponible.|Back online. Check for updates to confirm the file is still available.|Connexion rétablie. Vérifiez les mises à jour pour confirmer la disponibilité du fichier.|Ligação restabelecida. Procure atualizações para confirmar que o ficheiro continua disponível.|连接已恢复。请检查更新，确认文件仍可下载。|عاد الاتصال. تحقق من التحديثات للتأكد من أن الملف لا يزال متاحًا.
 I18N;
     $out=[];foreach(explode("\n",$labels) as $line){$c=explode('|',$line);$out[$c[0]]=$c[$loc+1];}return $out;
 }
@@ -181,7 +185,14 @@ function card($r,$key,$app,$l,$failed,$web,$held){
     <a class="cta" rel="noreferrer" download="<?=esc_attr($name)?>" href="<?=esc_url($r['url'])?>"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4"/></svg><?=esc_html($label)?></a>
     <details><summary><?=esc_html($l['news'])?> · SHA-256</summary><p><?=esc_html($r['notes'])?></p><code dir="ltr"><?=esc_html($r['sha256'])?></code>
     <button class="copy" hidden type="button" data-success="<?=esc_attr($l['copied'])?>" data-manual="<?=esc_attr($l['select'])?>"><?=$l['copy']?></button>
-    <span class="result" role="status"></span></details>
+    <span class="result" role="status"></span>
+    <?php if($app==='uma'):?>
+    <div class="permalink" hidden>
+      <code dir="ltr" hidden><?=esc_html($r['url'])?></code>
+      <button type="button" data-success="<?=$l['linked']?>" data-manual="<?=$l['select']?>"><?=$l['link']?></button>
+      <span class="result" role="status"></span>
+    </div>
+    <?php endif;?></details>
     <details class="verify" hidden data-bytes="<?=(int)$r['size']?>" data-busy="<?=$l['busy']?>"
        data-match="<?=$l['match']?>" data-mismatch="<?=$l['mismatch']?>" data-manual="<?=$l['manual']?>">
       <summary><?=$l['verify']?></summary>
@@ -204,7 +215,9 @@ function render($user,$target,$lang,$platform){
     $invited=($flags['testers']??true)===true && ($aud==='all'||$aud==='untested'||($aud==='members'&&is_user_logged_in())||($aud==='visitors'&&!is_user_logged_in()));
     $days=is_int($flags['days'])&&$flags['days']>=1&&$flags['days']<=365?$flags['days']:7;$prod=$flags['play']==='production';
     $join=in_array($flags['play'],['closed','open'],true)&&$flags['join']===true;
-    $logo=get_stylesheet_directory_uri().'/app/assets/assets/logo.webp';
+    $standalone=defined('UMA173_CENTRO_ASSETS');
+    $logo=$standalone?UMA173_CENTRO_ASSETS.'/logo.webp':get_stylesheet_directory_uri().'/app/assets/assets/logo.webp';
+    $icon=$standalone?UMA173_CENTRO_ASSETS.'/icon.png':get_stylesheet_directory_uri().'/app/icons/Icon-192.png';
     $home=home_url('/');$account=home_url('/perfil/');
     ?><!doctype html><html lang="<?=$lang?>" dir="<?=$lang==='ar'?'rtl':'ltr'?>"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title><?=$l['downloads']?> · Un Millón de Anuncios</title>
@@ -230,6 +243,9 @@ function render($user,$target,$lang,$platform){
       .pane .invite~.thin{margin-top:0}.pane .invite~a{justify-self:start}
     }
     .file h3,.invite h3{margin:0 0 6px}.file.empty p{margin:0}
+    #network{padding:12px 16px;border-inline-start:4px solid #b1690a;background:#fff6df;color:#5b3e16;border-radius:8px;margin-bottom:18px}
+    a[aria-disabled=true]{filter:grayscale(1);cursor:not-allowed}
+    .permalink{margin-top:8px}.permalink button{margin-inline-end:12px;background:#eaf4f0}.permalink button:hover{background:#dceedf}
     .verify .pick{display:inline-flex;align-items:center;position:relative;overflow:hidden;font-weight:650;background:#eaf4f0;border-radius:9px;min-height:44px;padding:8px 11px;color:#08633a;cursor:pointer;margin-inline-end:8px;vertical-align:middle}
     .verify .pick:focus-within{outline:3px solid #df970d;outline-offset:2px}
     .verify .pick:hover{background:#e0f1e8}
@@ -255,9 +271,10 @@ function render($user,$target,$lang,$platform){
     <main><div class="tools"><h1><?=$l['downloads']?></h1>
     <?php $query=['app'=>$app,'mv_lang'=>$lang];if($platform!=='')$query['platform']=$platform;?>
     <a id="refresh" href="<?=esc_url(add_query_arg($query,home_url(PUBLIC_PATH)))?>"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></svg><?=$l['refresh']?></a></div>
+    <p id="network" hidden role="status" data-lost="<?=$l['lost']?>" data-restored="<?=$l['restored']?>"></p>
     <?php foreach($user?['uma','studio']:['uma'] as $key):$staff=$key==='studio';$direct=$data[$key];$web=$staff?home_url('/uma-estudio/'):$home;?>
     <section class="group <?=$key===$app?'highlight':''?>" id="<?=$key?>">
-    <div class="line"><img alt="" src="<?=esc_url($staff?home_url('/uma-estudio/studio-icon.png'):get_stylesheet_directory_uri().'/app/icons/Icon-192.png')?>"><div><h2><?=$staff?'UMA Studio':'Un Millón de Anuncios'?></h2><p><?=$l[$staff?'staff':'about']?></p></div></div>
+    <div class="line"><img alt="" src="<?=esc_url($staff?home_url('/uma-estudio/studio-icon.png'):$icon)?>"><div><h2><?=$staff?'UMA Studio':'Un Millón de Anuncios'?></h2><p><?=$l[$staff?'staff':'about']?></p></div></div>
     <div class="switch" role="group" aria-label="<?=$l['choose']?>"><?php foreach(['android'=>'Android','windows'=>'Windows','web'=>$l['access']] as $p=>$label):?><button type="button" data-platform="<?=$p?>"><?=$label?></button><?php endforeach;?></div>
     <div class="pane" data-panel="android"><h3 class="platform-label">Android</h3>
     <?php if(!$staff&&$join):?>
@@ -306,14 +323,29 @@ function render($user,$target,$lang,$platform){
       one('#locale').onchange=e=>{
         const u=new URL(refresh.href);u.searchParams.set('mv_lang',e.target.value);location.assign(u.href);
       };
-      for(const button of document.querySelectorAll('.copy')){
+      const notice=one('#network');
+      function offline(){
+        const lost=navigator.onLine===false;
+        if(!lost&&notice.hidden)return;
+        notice.hidden=false;
+        notice.textContent=lost?notice.dataset.lost:notice.dataset.restored;
+        // A disconnected tab must revalidate the availability of a previously shown installer.
+        for(const a of document.querySelectorAll('a[download]')){
+          a.setAttribute('aria-disabled','true');
+          a.removeAttribute('href');
+        }
+        for(const link of document.querySelectorAll('.permalink'))link.hidden=true;
+      }
+      for(const button of document.querySelectorAll('.copy,.permalink button')){
         button.hidden=false;
+        if(button.closest('.permalink'))button.parentElement.hidden=false;
         button.onclick=async()=>{
           const code=button.previousElementSibling,result=button.nextElementSibling;
           try{
             await navigator.clipboard.writeText(code.textContent);
             result.textContent=button.dataset.success;
           }catch(_){
+            code.hidden=false;
             const range=document.createRange();range.selectNodeContents(code);
             const selection=window.getSelection();
             if(selection){selection.removeAllRanges();selection.addRange(range)}
@@ -321,6 +353,9 @@ function render($user,$target,$lang,$platform){
           }
         };
       }
+      window.addEventListener('offline',offline);
+      window.addEventListener('online',offline);
+      offline();
       // Local-only integrity check. Never post a selected file or persist its name.
       for(const box of document.querySelectorAll('.verify')){
         const input=box.querySelector('input'),status=box.querySelector('[role=status]');
@@ -373,6 +408,7 @@ function intercept(){
     if(!is_string($path))return;
     $path=rtrim($path,'/').'/';$legacy=$path===STAFF_PATH;
     if(!$legacy&&$path!==PUBLIC_PATH)return;
+    if($legacy&&defined('UMA173_CENTRO_ASSETS')&&!class_exists('UMA_Studio_Downloads131'))return;
     $method=$_SERVER['REQUEST_METHOD']??'GET';
     if(!$legacy&&(!in_array($method,['GET','HEAD'],true)||is_preview()||is_customize_preview()))return;
     if(!defined('DONOTCACHEPAGE'))define('DONOTCACHEPAGE',true);

@@ -30,7 +30,7 @@ var expectedSHA string
 // the channel, destination or payload layout from command-line arguments.
 var desktopShortcut func(string) error
 
-const version = "2.0.29"
+const version = "2.0.30"
 const title = "Un Millón de Anuncios — Instalador " + version
 const maxSize = 250 * 1024 * 1024
 
@@ -44,11 +44,11 @@ func box(text string, flags uintptr) uintptr {
 }
 
 func main() {
-	confirm := "Instalar o actualizar Un Millón de Anuncios " + version + " (172) en tu cuenta de Windows.\n\n" +
+	confirm := "Instalar o actualizar Un Millón de Anuncios " + version + " (173) en tu cuenta de Windows.\n\n" +
 		"Si UMA está en segundo plano, usa Salir en el icono de la bandeja. Se conservarán tus datos y una copia de la instalación anterior.\n\n¿Continuar?"
 	if desktopShortcut != nil {
-		confirm = "Instalar o actualizar UMA 2027 " + version + " (172) para esta cuenta.\n\n" +
-			"Edición de pruebas con firma local. Usa Microsoft Edge WebView2 y se instala por separado. Cierra UMA antes de continuar. Se añadirá un acceso al menú Inicio.\n\n¿Continuar?"
+		confirm = "Instalar o actualizar UMA 2027 " + version + " (173) para esta cuenta.\n\n" +
+			"Edición de pruebas con firma local. Se instala por separado y usa WebView2 o una pestaña temporal del navegador. Cierra UMA antes de continuar. Se añadirán dos accesos al menú Inicio.\n\n¿Continuar?"
 	}
 	if box(confirm, 0x124) != 6 {
 		return
@@ -61,9 +61,9 @@ func main() {
 	notice := "Instalación completada en:\n" + dir
 	if desktopShortcut != nil {
 		if err := desktopShortcut(filepath.Join(dir, "app.exe")); err != nil {
-			notice += "\nNo se pudo añadir el acceso a Inicio. Abre app.exe en esa carpeta."
+			notice += "\nNo se pudieron crear todos los accesos en Inicio. Abre app.exe en esa carpeta."
 		} else {
-			notice += "\nInicio → UMA 2027 (pruebas)"
+			notice += "\nInicio → UMA 2027 (pruebas)\nInicio → UMA 2027 (navegador)"
 		}
 	}
 	if box(notice+"\n\n¿Abrir la aplicación ahora?", 0x24) == 6 {

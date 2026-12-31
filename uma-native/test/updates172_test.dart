@@ -180,7 +180,7 @@ void main() {
       state.manual();
       await t.pumpAndSettle();
       expect(count, 2);
-      expect(find.text('Comprobar actualizaciones'), findsOneWidget);
+      expect(find.text(umaIndependentAndroid172?'Actualizar novedades':'Comprobar actualizaciones'), findsOneWidget);
       expect(calls, umaIndependentAndroid172 ? 0 : 2);
       if (umaIndependentAndroid172) {
         expect(find.text('Google Play'), findsNothing);
@@ -188,9 +188,9 @@ void main() {
         expect(
             find.text(releaseLabel171('es', 'localUpdates')), findsOneWidget);
       }
-      await t.ensureVisible(find.text('Comprobar actualizaciones'));
+      await t.ensureVisible(find.text(umaIndependentAndroid172?'Actualizar novedades':'Comprobar actualizaciones'));
       await t.pumpAndSettle();
-      await t.tap(find.text('Comprobar actualizaciones'));
+      await t.tap(find.text(umaIndependentAndroid172?'Actualizar novedades':'Comprobar actualizaciones'));
       await t.pumpAndSettle();
       expect(count, 3);
       expect(find.byType(AlertDialog), findsOneWidget);

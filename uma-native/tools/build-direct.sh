@@ -10,10 +10,11 @@ export UMA_ANDROID_DIRECT_SHA256
 UMA_ANDROID_DIRECT_SHA256=$(keytool -exportcert -alias uma-direct -keystore "$UMA_KEYSTORE" -storepass:file "$UMA_STORE_PASS_FILE" | sha256sum | cut -c1-64)
 python3 tools/prepare_platforms.py --android-only --direct
 flutter pub get --enforce-lockfile
-flutter test --dart-define=UMA_ANDROID_LAB=true --dart-define=UMA_ANDROID_DIRECT_SHA256="$UMA_ANDROID_DIRECT_SHA256" --no-pub test/updates172_test.dart
+flutter test --dart-define=UMA_ANDROID_LAB=true --dart-define=UMA_ANDROID_DIRECT_SHA256="$UMA_ANDROID_DIRECT_SHA256" --no-pub test/updates172_test.dart test/manual173_test.dart
+python3 -B test/android/manual173.py
 (
     cd android
-    printf '\nflutter.versionCode=172\nflutter.versionName=2.0.29\nflutter.buildMode=release\n' >> local.properties
+    printf '\nflutter.versionCode=173\nflutter.versionName=2.0.30\nflutter.buildMode=release\n' >> local.properties
     sed -i 's/8\.9\.1/8.11.1/;s/2\.1\.0/2.1.20/' settings.gradle.kts
     sed -i 's/ndkVersion = flutter.ndkVersion/ndkVersion = "28.2.13676358"/' app/build.gradle.kts
     grep -F 'applicationId = "com.unmillondeanuncios.app.direct"' app/build.gradle.kts

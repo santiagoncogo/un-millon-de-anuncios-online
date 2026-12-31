@@ -46,9 +46,12 @@
       }
     } finally {reader.releaseLock();}
   }
-  const request = async (url, init, limit) => {
+  const request = async (url, init, limit, cancellation) => {
+    if(cancellation?.aborted)throw Error('cancelled');
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 40000);
+    const abort=()=>controller.abort();
+    cancellation?.addEventListener('abort',abort,{once:true});
+    const timeout = setTimeout(abort, 40000);
     try {
       const result = await fetch(url, {credentials:'omit',mode:'same-origin',
         redirect:'error',signal:controller.signal,...init});
@@ -59,15 +62,19 @@
     } catch (error) {
       controller.abort();
       throw error;
-    } finally {clearTimeout(timeout);}
+    } finally {
+      clearTimeout(timeout);
+      cancellation?.removeEventListener('abort',abort);
+    }
   };
-  async function current(build) {
+  async function current(build, cancellation) {
     const url = endpoint('uma-recursos.json');
     url.searchParams.set('v', String(Date.now()));
-    const bytes = await request(url, {cache:'no-store'}, 8192);
+    const bytes = await request(url, {cache:'no-store'}, 8192, cancellation);
     const doc = JSON.parse(new TextDecoder().decode(bytes));
     if (doc.schema !== 1 || doc.build !== build || !/^[1-9][0-9]{0,9}$/.test(doc.build) ||
-        typeof doc.cache !== 'string' || !doc.cache.startsWith(build) || !/^[A-Za-z0-9]{1,24}$/.test(doc.cache) ||
+        Number(build)>2147483647 || typeof doc.cache !== 'string' ||
+        !new RegExp('^'+build+'(?:rc[1-9][0-9]{0,3})?$').test(doc.cache) ||
         !doc.files || Object.keys(doc.files).length !== files.length) throw Error('release');
     for(const file of files) {
       const f = doc.files[file];
@@ -76,10 +83,11 @@
     }
     return doc;
   }
-  async function verify(file, release) {
+  async function verify(file, release, cancellation) {
     const url = endpoint(file);
     if (!file.startsWith('assets/') && !file.startsWith('canvaskit/')) url.searchParams.set('v',release.cache);
-    const bytes = await request(url, {cache:'reload'}, release.files[file].bytes);
+    const bytes = await request(url, {cache:'reload'}, release.files[file].bytes, cancellation);
+    if(cancellation?.aborted)throw Error('cancelled');
     if(bytes.byteLength !== release.files[file].bytes) throw Error('size');
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
     const actual = Array.from(digest, x => x.toString(16).padStart(2,'0')).join('');
@@ -115,20 +123,23 @@
     const build = root.getAttribute('data-uma-target');
     root.removeAttribute('data-uma-target');
     if(active || !/^[1-9][0-9]{0,9}$/.test(build || '') || Number(build)<=Number(here))return;
+    if(document.visibilityState!=='visible')return;
+    if(navigator.onLine===false){window.alert(label(1));return}
     active=true;
     let changed = false;
-    const stop = () => {changed=true;};
-    const events=['beforeinput','input','change','submit','pointerdown','keydown','popstate'];
+    const cancellation=new AbortController();
+    const stop = () => {changed=true;cancellation.abort();};
+    const events=['pagehide','offline','visibilitychange','beforeinput','input','change','submit','pointerdown','keydown','popstate'];
     events.forEach(e=>window.addEventListener(e,stop,true));
     try {
       root.setAttribute('aria-busy','true');
-      const release = await current(build);
+      const release = await current(build,cancellation.signal);
       for(let i=0;i<files.length;i+=3) {
         if(changed)return;
-        await Promise.all(files.slice(i,i+3).map(file=>verify(file,release)));
+        await Promise.all(files.slice(i,i+3).map(file=>verify(file,release,cancellation.signal)));
       }
       if (changed || document.visibilityState !== 'visible') return;
-      const again = await current(build);
+      const again = await current(build,cancellation.signal);
       if (JSON.stringify(release) !== JSON.stringify(again)) throw Error('changed');
       if (changed || document.visibilityState !== 'visible') return;
       await worker(release.cache);
@@ -136,6 +147,7 @@
     } catch (_) {
       if(!changed && document.visibilityState==='visible')window.alert(label(1));
     } finally {
+      cancellation.abort();
       events.forEach(e=>window.removeEventListener(e,stop,true));
       root.removeAttribute('aria-busy');active=false;
     }
@@ -143,7 +155,7 @@
   // No timer, worker event or automatic page navigation can request a reload.
   window.addEventListener('uma:prepare-web-update',prepare);
   root.dataset.umaUpdater='ready';
-  if (window.matchMedia('(display-mode: standalone)').matches && navigator.serviceWorker) {
+  if (navigator.onLine!==false && window.matchMedia('(display-mode: standalone)').matches && navigator.serviceWorker) {
     // A still-open, older tab must never roll the current worker back.
     current(here).then(doc=>doc.cache===cacheId && worker(cacheId)).catch(()=>{});
   }

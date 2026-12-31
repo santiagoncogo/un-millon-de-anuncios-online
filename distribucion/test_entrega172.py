@@ -68,3 +68,21 @@ class DirectDownload(unittest.TestCase):
         (self.folder/'UMA-2.0.29-Android.apk').write_bytes(b'changed')
         with self.assertRaises(ValueError):
             delivery.direct_files(self.folder)
+
+    def test_isolates_builds_and_limits_route_names(self):
+        for code in (173, 999):
+            with self.assertRaises(ValueError):
+                delivery.direct_files(self.folder, code)
+        for f in self.folder.glob('UMA-2.0.29-*'):
+            f.rename(f.with_name(f.name.replace('2.0.29', '2.0.30')))
+        ledger = self.folder / 'SHA256SUMS.txt'
+        ledger.write_text(ledger.read_text().replace('2.0.29', '2.0.30'))
+        routes = delivery.direct_files(self.folder, 173)
+        self.assertEqual(set(routes), {'/uma/173/'+key for key in self.files})
+        for key, filename in self.files.items():
+            self.assertEqual(routes['/uma/173/'+key][2], 'UMA-2.0.30-'+filename)
+        with self.assertRaises(ValueError):
+            delivery.direct_files(self.folder, 172)
+        ledger.write_text(ledger.read_text().replace('Android.apk','Secret.apk'))
+        with self.assertRaises(ValueError):
+            delivery.direct_files(self.folder, 173)

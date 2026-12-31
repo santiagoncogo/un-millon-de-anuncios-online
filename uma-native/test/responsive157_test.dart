@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:uma_native/main.dart';
 import 'package:uma_native/model.dart';
+import 'carousel_fixtures173.dart';
 
 const _screens157=<String,Size>{
   'phone S':Size(320,568),
@@ -78,6 +79,7 @@ Future<void> _mount157(WidgetTester t,UmaStore s,Size screen) async {
     await precacheImage(const AssetImage('assets/logo.webp'),context)
       .timeout(const Duration(seconds:10));
   });
+  await primePhotos173(s.listings);
   await t.pumpWidget(MaterialApp(home:Shell(store:s)));
   await t.pumpAndSettle();
 }
@@ -87,7 +89,7 @@ UmaStore _home157()=>UmaStore()
   ..message='Copia local'
   ..ready=true
   ..listings=[
-    Listing({'id':12,'status':'publish','title':'Bicicleta de paseo',
+    product173(12,fields:{'title':'Bicicleta de paseo',
       'excerpt':'Disponible en Malabo','location':{'city':'Malabo'},
       'url':'$root/bicicleta/','price':50000,'currency':'XAF'}),
   ];

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:uma_native/main.dart';
 import 'package:uma_native/account.dart';
@@ -30,6 +31,7 @@ class _Account157 extends AccountSession {
 }
 
 void main(){
+ setUp(()=>FlutterSecureStorage.setMockInitialValues({}));
  test('Unseen listings are separate from unread events, public and unique',()async{
    final s=UmaStore()..listings=[demo157('1'),demo157('1'),demo157('2',live:false)];
    expect(unseen157(s).length,1);

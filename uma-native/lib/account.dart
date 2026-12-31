@@ -225,7 +225,7 @@ class AccountSession extends ChangeNotifier{
  String _nativeNoticeId='';
  Future<void> _clearDesktopWindow()async{
   if(!isWindows)return;
-  try{await _windows168.invokeMethod<bool>('clear');}catch(_){/* El canal es opcional. */}
+  try{await _windows168.invokeMethod<bool>('clear').timeout(const Duration(seconds:2));}catch(_){/* El canal es opcional. */}
  }
  void _resetDesktopAlerts(){
   ++_desktopEpoch;
@@ -245,7 +245,7 @@ class AccountSession extends ChangeNotifier{
    _nativeNoticeId=stringOf(newest['id']);
    bool accepted=false;
    try{
-    accepted=await _windows168.invokeMethod<bool>('show',{'title':title,'body':body})==true;
+    accepted=await _windows168.invokeMethod<bool>('show',{'title':title,'body':body}).timeout(const Duration(seconds:2))==true;
    }catch(_){/* La ventana integrada funciona sin el canal nativo. */}
    if(epoch!=_desktopEpoch||!desktopEnabled)return;
    if(accepted)return;

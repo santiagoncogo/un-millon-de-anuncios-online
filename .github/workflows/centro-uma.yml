@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: uma-centro-168
+  group: uma-centro-168-${{ github.sha }}
   cancel-in-progress: false
 jobs:
   servidor:
@@ -69,7 +69,7 @@ jobs:
           python3 tools/prepare_platforms.py --web-only
           flutter pub get
       - name: Pruebas de Flutter
-        run: flutter test --no-pub --timeout 90s -r expanded
+        run: timeout 210s flutter test --no-pub --timeout 90s -r expanded
       - name: Analizar
         if: always()
         run: flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings

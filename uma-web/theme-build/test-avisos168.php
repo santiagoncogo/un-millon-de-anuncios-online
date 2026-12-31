@@ -15,8 +15,8 @@ class Request168 {
     function get_body(){return json_encode($this->data);}
 }
 $wpdb=new class {
-    function prepare($sql,$id,$uid){return [$id,$uid];}
-    function get_row($args,$fmt){return $GLOBALS['job'];}
+    function prepare($sql,$id,$uid){return [$id,$uid,$sql];}
+    function get_row($args,$fmt){return strpos($args[2],'FROM inbox168 ')!==false ? ($GLOBALS['service']??null) : $GLOBALS['job'];}
 };
 function add_action($hook,$f){if ($hook==='rest_api_init') $f();}
 function register_rest_route($ns,$suffix,$opts){$GLOBALS['registered']=[$ns.$suffix,$opts['methods'],$opts['callback']];}
@@ -94,6 +94,35 @@ $row=$initialRow;
 foreach(['kind'=>'public','user_id'=>91,'device_id'=>'other','token_hash'=>'other','session_hash'=>'other',
     'status'=>'failed','created_at'=>time()-90000,'updated_at'=>time()-950] as $k=>$v){$job=[$k=>$v]+$initialJob;expect168(false,'queue '.$k);}
 foreach(['uma_service_notice','uma_studio_activity'] as $event){$job=['event'=>$event]+$initialJob;expect168(false,'restricted');}
+function uma235541_notice_table(){return 'inbox168';}
+function wp_json_encode($v){return json_encode($v);}
+function umawn_service_source_valid($n){return $GLOBALS['sourceValid']??false;}
+function umawn_android_notice_id($uid,$item){return hash('sha256',json_encode([$uid,$item]));}
+foreach(['Nuevo aviso en tu cuenta','Tienes un nuevo aviso en tu cuenta.','New account notification','Nouvelle notification de compte','Nova notificação da conta','你的账户有新通知','إشعار جديد لحسابك'] as $v){
+    check168(uma168_field($v,105)==='','texto de transporte');
+}
+$job=['preview'=>json_encode(['title'=>'Nuevo aviso en tu cuenta','body'=>'Entra en Un Millón de Anuncios para consultar tus notificaciones.'])]+$initialJob;
+$out=expect168(true,'normalizar el texto de reserva');
+check168($out['title']==='Título actual' && $out['body']==='Descripción pública.','usar la ficha autorizada');
+$sourceValid=true;
+foreach(['sol-test','transporte-test'] as $key){
+    $baseKey='uma-service|'.hash('sha256',wp_json_encode([42,$key]));
+    $job=['event'=>'uma_service_notice','dedupe_key'=>hash('sha256','private|'.$baseKey.'|'.$device.'|')]+$initialJob;
+    $item=['title'=>'<b>Solicitud confirmada</b>','description'=>'Consulta la hora de recogida','uma_event'=>$key,'href'=>'https://other.invalid/'];
+    $service=$initialService=['id'=>11,'user_id'=>42,'event_key'=>$key,'read_at'=>null,'created_at'=>gmdate('Y-m-d H:i:s',time()-50),'payload'=>json_encode($item)];
+    $out=expect168(true,'servicio privado');
+    check168($out['title']==='Solicitud confirmada' && $out['body']==='Consulta la hora de recogida' &&
+        $out['url']===home_url('/notificaciones/') && $out['inbox_id']===umawn_android_notice_id(42,$item),'sin vista heredada ni URL ajena');
+    foreach(['user_id'=>41,'id'=>12,'read_at'=>'2026-12-30','event_key'=>'otro','created_at'=>'2019-05-05','payload'=>'{}'] as $field=>$value){
+        $service=[$field=>$value]+$initialService;expect168(false,'origen '.$field);
+    }
+    $service=$initialService;$sourceValid=false;expect168(false,'omitido');$sourceValid=true;
+    $actor=42;$row['platform']='web';
+    check168(uma168_resolve(['job'=>'19','proof'=>$params['proof']],'web')===[],'solo canal de servicio permitido');
+    $actor=0;$row=$initialRow;
+    $job['dedupe_key']=str_repeat('0',64);expect168(false,'evento no vinculado');
+}
+$service=null;
 foreach(['es','en','fr','pt','zh','ar'] as $locale){
     $label=uma168_service_label($locale);
     check168(array_keys($label)===['title','body','url'] && $label['title']!=='' && $label['body']!=='' &&

@@ -70,12 +70,52 @@ function uma168_inbox_id($uid,$job,$preview) {
     return $found;
 }
 
+// El texto heredado de transporte no sirve de título o descripción.
+function uma168_field($value,$limit) {
+    $plain=uma168_text($value,$limit);
+    $generic='~^(?:(?:tienes un )?nuevo aviso en tu cuenta|new account notification|nouvelle notification de compte|nova notificação da conta|你的账户有新通知|إشعار جديد لحسابك|entra en un millón de anuncios para consultar tus notificaciones|sign in to un millón de anuncios to read your notifications|connectez-vous à un millón de anuncios pour consulter vos notifications|entre em un millón de anuncios para consultar as suas notificações|请登录 un millón de anuncios 查看通知详情|سجّل الدخول إلى un millón de anuncios للاطلاع على إشعاراتك)[!。 .]*$~iuD';
+    return preg_match($generic,$plain)?'':$plain;
+}
+
+// Solo tras autenticar instalación, trabajo de la cola, usuario y sesión.
+// El ID del evento de servicio pertenece al buzón canónico, nunca a wp_posts.
+function uma168_service_content($job,$uid) {
+    global $wpdb;
+    if (($job['event']??null)!=='uma_service_notice' || $uid<1 || (int)$job['user_id']!==$uid ||
+        !function_exists('uma235541_notice_table') || !function_exists('umawn_service_source_valid') ||
+        !function_exists('umawn_android_notice_id') || (int)$job['post_id']<1) return [];
+    $table=uma235541_notice_table();
+    if (!is_string($table) || !preg_match('/^[a-zA-Z0-9_]+$/D',$table)) return [];
+    $notice=$wpdb->get_row($wpdb->prepare("SELECT id,user_id,event_key,payload,read_at,created_at FROM $table WHERE id=%d AND user_id=%d",
+        (int)$job['post_id'],$uid),ARRAY_A);
+    if (!empty($wpdb->last_error) || !is_array($notice) || (int)$notice['id']!==(int)$job['post_id'] ||
+        (int)$notice['user_id']!==$uid || !array_key_exists('read_at',$notice) || $notice['read_at']!==null ||
+        !umawn_service_source_valid($notice)) return [];
+    $stamp=strtotime($notice['created_at'].' UTC');
+    if (!$stamp || $stamp>time()+60 || $stamp<time()-86400) return [];
+    $base='uma-service|'.hash('sha256',wp_json_encode([$uid,$notice['event_key']]));
+    $expected=hash('sha256','private|'.$base.'|'.$job['device_id'].'|');
+    if (!is_string($job['dedupe_key']??null) || !hash_equals($expected,$job['dedupe_key'])) return [];
+    $item=json_decode($notice['payload'],true);
+    if (!is_array($item) || ($item['uma_event']??null)!==$notice['event_key']) return [];
+    $title=uma168_field($item['title']??null,105);
+    if ($title==='') return [];
+    $body='';
+    foreach (['body','description','message','descripcion','mensaje'] as $key) {
+        $text=uma168_field($item[$key]??null,200);
+        if ($text!=='' && $text!==$title) { $body=$text; break; }
+    }
+    $id=umawn_android_notice_id($uid,$item);
+    if (!is_string($id) || !preg_match('/^[a-f0-9]{64}$/D',$id)) return [];
+    return ['title'=>$title,'body'=>$body,'url'=>home_url('/notificaciones/'),'inbox_id'=>$id];
+}
+
 function uma168_content($job,$uid) {
     if (!uma168_private_event($job['event']??null)) return [];
     $preview=umawn_job_preview($job);
     if (!is_array($preview)) return [];
-    $title=uma168_text($preview['title']??'',105);
-    $body=uma168_text($preview['body']??'',200);
+    $title=uma168_field($preview['title']??'',105);
+    $body=uma168_field($preview['body']??'',200);
     $id=(int)($job['post_id']??0);
     if ($id && strpos($job['event'],'listing_')===0) {
         $post=get_post($id);
@@ -124,7 +164,8 @@ function uma168_resolve($p,$platform) {
     }
     $job=$wpdb->get_row($wpdb->prepare('SELECT * FROM '.umawn_table('jobs')." WHERE id=%d AND user_id=%d AND kind='private'",(int)$id,$uid),ARRAY_A);
     if (!$job || (string)$job['id']!==$id || (int)$job['user_id']!==$uid || $job['kind']!=='private' ||
-        !uma168_private_event($job['event']??null) || !in_array($job['status'],['sending','accepted'],true) ||
+        (!uma168_private_event($job['event']??null) && ($web || ($job['event']??null)!=='uma_service_notice')) ||
+        !in_array($job['status'],['sending','accepted'],true) ||
         (int)$job['created_at']<time()-86400 || (int)$job['created_at']>time() ||
         (int)$job['updated_at']<time()-900 || (int)$job['updated_at']>time() ||
         empty($job['device_id']) || !hash_equals(umawn_preview_signature($job),$proof)) return [];
@@ -137,7 +178,7 @@ function uma168_resolve($p,$platform) {
         empty($row['token_hash']) || $row['token_hash']!==$job['token_hash'] ||
         empty($row['enabled']) || empty($row['private_enabled']) || (int)$row['expires_at']<=time() ||
         !umawn_has_delivery_consent($row) || !umawn_session_valid($uid,$row['session_hash']) || !uma167_allowed($job,$row)) return [];
-    $data=uma168_content($job,$uid);
+    $data=$job['event']==='uma_service_notice' ? uma168_service_content($job,$uid) : uma168_content($job,$uid);
     return $data ? ['success'=>true,'user_id'=>(string)$uid,'job'=>$id]+$data : [];
 }
 

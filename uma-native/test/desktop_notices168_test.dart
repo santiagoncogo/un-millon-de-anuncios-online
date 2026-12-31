@@ -89,6 +89,10 @@ void main(){
   testWidgets('Windows exige consentimiento, descarta duplicados y aísla cada sesión',(tester)async{
     final a=_Inbox168();
     addTearDown(a.dispose);
+    const channel=MethodChannel('uma/windows-notices');
+    final bus=TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    bus.setMockMethodCallHandler(channel,(call)async=>call.method=='clear');
+    addTearDown(()=>bus.setMockMethodCallHandler(channel,null));
     int opens=0;
     await tester.pumpWidget(MaterialApp(home:Scaffold(body:WindowsNotices168(account:a,openInbox:(){opens++;}))));
     a.items=[{'id':80,'title':'Existente'}];

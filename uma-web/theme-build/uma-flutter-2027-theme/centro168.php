@@ -127,9 +127,24 @@ function admin_page(){
       'Vinculación de transporte'=>function_exists('uma_windows_as_user')&&function_exists('uma_windows_bearer_permission')&&function_exists('uma156_transport_type')&&function_exists('uma153_response'),
       'Moderación de anuncios'=>has_filter('rest_endpoints','UMA\\Revision2027\\envolver')!==false,
       'Registro de avisos'=>function_exists('uma167_ready')&&uma167_ready(),
+      'Lectura privada en este tema'=>function_exists('uma168_android_preview')&&function_exists('uma168_web_preview')&&function_exists('umawn_owned_device')&&function_exists('umawn_preview_signature'),
+      'Buzón de SOL y Transporte'=>function_exists('uma235541_notice_table')&&function_exists('umawn_service_source_valid')&&function_exists('umawn_android_notice_id'),
       'Catálogo para Android'=>trusted($p)&&!empty($p['android']),
       'Catálogo para Windows'=>trusted($p)&&!empty($p['windows']),
     ];
+    try {
+        $routes=rest_get_server()->get_routes();
+        foreach (['/uma-web-notifications/v1/android'=>'Registro de Android','/uma-live/v1/android-preview'=>'Vista previa de Android'] as $route=>$label) {
+            $checks[$label]=false;
+            foreach (($routes[$route]??[]) as $endpoint) {
+                $methods=$endpoint['methods']??[];
+                if ((is_array($methods)&&(!empty($methods['POST'])||in_array('POST',$methods,true))) || $methods==='POST') {
+                    $checks[$label]=true;
+                    break;
+                }
+            }
+        }
+    } catch (\Throwable $e) { $checks['Rutas de Android']=false; }
     if (function_exists('uma167_health')&&class_exists('UMA167_Studio',false)) {
         try {
             $health=uma167_health()->get_data();
@@ -145,6 +160,7 @@ function admin_page(){
         'options-general.php?page=uma-flutter-home'=>'Aplicación',
         'options-general.php?page=uma-hybrid'=>'Portada y planes',
         'admin.php?page=moderacion-anuncios'=>'Moderación',
+        'tools.php?page=uma-revision-2027'=>'Revisión UMA',
         'tools.php?page=uma-diagnostico-moderacion'=>'Diagnóstico de anuncios',
         'tools.php?page=umawn-devices'=>'Avisos por dispositivo',
         'tools.php?page=uma167-delivery'=>'Entrega y Firebase',
@@ -158,6 +174,12 @@ function admin_page(){
     echo '<h2>Estado de los servicios</h2><ul style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px">';
     foreach($checks as $label=>$ok) echo '<li style="background:white;border-left:4px solid '.($ok?'#078447':'#b35e0b').';padding:11px"><b>'.esc_html($label).'</b><br>'.($ok?'Disponible':'Revisar configuración').'</li>';
     echo '</ul><p>Los indicadores comprueban componentes y ajustes. Una recepción real requiere confirmación del dispositivo. Los instaladores directos requieren huellas públicas de firma aprobadas para UMA.</p>';
+    echo '<details><summary><strong>Cómo configurar los avisos</strong></summary><ol>';
+    echo '<li>Consulta los permisos de cada equipo en Avisos por dispositivo y el estado de la cola en Entrega y Firebase.</li>';
+    echo '<li>En la campana de UMA elige Avisos en el navegador o Avisos en este teléfono. Habilita los avisos de cuenta solo en un dispositivo de confianza.</li>';
+    echo '<li>En Windows abre la campana y activa Mostrar avisos de esta cuenta en Windows. La autorización dura hasta cerrar la sesión y solo se muestran avisos mientras la aplicación está activa.</li>';
+    echo '<li>El registro de Android debe admitir la cuenta vinculada. Una ruta disponible solo indica que el servidor admite solicitudes.</li>';
+    echo '<li>UMA Estudio utiliza su propia configuración. Comprueba el emisor de Estudio antes de dar por válida la entrega en el móvil.</li></ol></details>';
     echo '<h2>Complementos propios</h2><p>';
     foreach(['todos'=>'Todos','activos'=>'Activos','inactivos'=>'Inactivos'] as $id=>$label)
         echo '<a class="button '.($status===$id?'button-primary':'').'" href="'.esc_url(admin_url('themes.php?page=uma-centro&grupo='.$id)).'">'.esc_html($label).'</a> ';

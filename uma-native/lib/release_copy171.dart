@@ -6,6 +6,15 @@ String releaseLabel171(String lang, String key) {
 }
 
 const releaseCopy171 = <String, List<String>>{
+  'size175': ['El tamaño no coincide con el catálogo. Descarga el archivo completo y vuelve a comprobarlo.','File size differs from the catalog. Download the complete file and try again.','Taille différente du catalogue. Téléchargez le fichier complet et réessayez.','O tamanho difere do catálogo. Transfira o ficheiro completo e tente novamente.','文件大小与目录不符。请重新下载完整文件后再试。','حجم الملف يختلف عن الدليل. نزّل الملف كاملًا وأعد المحاولة.'],
+  'suspended175': ['Suspendido','Suspended','Suspendu','Suspenso','已暂停','موقوف'],
+  'pending175': ['Pasar a pendiente','Send for review','Mettre en attente','Enviar para revisão','转为待审核','إرسال للمراجعة'],
+  'suspend175': ['Suspender anuncio','Suspend listing','Suspendre l’annonce','Suspender anúncio','暂停广告','إيقاف الإعلان'],
+  'reactivate175': ['Reactivar para revisión','Reactivate for review','Réactiver pour vérification','Reativar para revisão','重新启用并送审','إعادة التفعيل للمراجعة'],
+  'pendingDone175': ['Anuncio pendiente de revisión.','Listing pending review.','Annonce en attente de vérification.','Anúncio pendente de revisão.','广告待审核。','الإعلان قيد المراجعة.'],
+  'suspendDone175': ['Suspensión confirmada.','Suspension confirmed.','Suspension confirmée.','Suspensão confirmada.','已确认暂停。','تم تأكيد الإيقاف.'],
+  'reactivateDone175': ['Anuncio reactivado. Queda pendiente de revisión.','Reactivated and awaiting review.','Annonce réactivée en attente de vérification.','Anúncio reativado e a aguardar revisão.','广告已重新启用，等待审核。','أعيد تفعيل الإعلان وهو بانتظار المراجعة.'],
+  'verify175': ['Estado sin confirmar. Vuelve a abrir el anuncio antes de repetir la acción.','Status unconfirmed. Reopen before trying again.','État non confirmé. Rouvrez avant de réessayer.','Estado por confirmar. Reabra antes de repetir.','状态未确认。请重新打开后再试。','لم تتأكد الحالة. أعد فتح الإعلان قبل المحاولة مجددًا.'],
   'checks174': ['Historial de comprobaciones','Verification history','Historique des vérifications','Histórico de verificações','检查记录','سجل الفحوصات'],
   'privacy174': ['Se guardan las 10 últimas lecturas en este dispositivo, sin nombres ni rutas. El resultado corresponde a la referencia usada al leer el archivo.', 'The last 10 checks stay on this device without names or paths. Results use the reference available at the time of reading.', 'Les 10 dernières vérifications restent sur cet appareil sans nom ni chemin. Le résultat utilise la référence disponible à la lecture.', 'As últimas 10 verificações ficam neste dispositivo, sem nomes nem caminhos. O resultado usa a referência disponível na leitura.', '仅在此设备保留最近 10 次检查，不记录文件名或路径。结果以读取时的参考值为准。', 'تُحفظ آخر ١٠ فحوصات على هذا الجهاز بلا أسماء أو مسارات. تعكس النتيجة المرجع المتوفر وقت القراءة.'],
   'erase174': ['Borrar historial','Clear history','Effacer l’historique','Apagar histórico','清除记录','مسح السجل'],

@@ -290,9 +290,15 @@ class _InstallerCheck172State extends State<InstallerCheck172> {
       final file = await (widget.pick ?? choose)();
       if (!mounted || file == null) return;
       setState(() => name = file.name);
-      if (guided &&
-          !file.name.toLowerCase().endsWith(android ? '.apk' : '.exe')) {
+      final offer = widget.offer;
+      final apk = guided ? android : offer?.platform == 'android';
+      if ((guided || offer != null) &&
+          !file.name.toLowerCase().endsWith(apk ? '.apk' : '.exe')) {
         setState(() => result = 'wrongOS');
+        return;
+      }
+      if (offer != null && file.size != offer.size) {
+        setState(() => result = 'size175');
         return;
       }
       final stop = ValueNotifier(false);
@@ -527,6 +533,7 @@ class _InstallerCheck172State extends State<InstallerCheck172> {
         if (!busy &&
             (failed ||
                 result == 'stalled174' ||
+                result == 'size175' ||
                 result == 'rejected' ||
                 result == 'wrongOS' ||
                 (guided &&

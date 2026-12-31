@@ -34,11 +34,11 @@ void main() {
   test('History ignores foreign fields and malformed or excessive entries',
       () async {
     const record = LocalCheck174(123456, 3, digest, 'mismatch',
-        version: '2.0.31', apk: 'apkNewer');
+        version: '2.0.32', apk: 'apkNewer');
     final raw = record.encode();
     for (final invalid in [
       raw.replaceFirst(digest, '/tmp/private'),
-      raw.replaceFirst('2.0.31', 'bad.txt'),
+      raw.replaceFirst('2.0.32', 'bad.txt'),
       raw.replaceFirst('mismatch', 'installed'),
       raw.replaceFirst('apkNewer', '/tmp/file'),
       raw.replaceFirst('123456', '-1'),
@@ -65,7 +65,7 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     const langs = ['es', 'en', 'fr', 'pt', 'zh', 'ar'];
     const entry = LocalCheck174(1726340000000, 18479842, digest, 'match',
-        version: '2.0.31', apk: 'apkSame');
+        version: '2.0.32', apk: 'apkSame');
     SharedPreferences.setMockInitialValues({
       LocalCheck174.key: [entry.encode()]
     });

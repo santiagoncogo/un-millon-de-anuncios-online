@@ -202,7 +202,8 @@ class _ShellState extends State<Shell>{
  case 1:return page(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[SectionPromo(online:s.online,kind:'categories',route:route),gap(10),Categories(s:s,filter:filter,search:search,onFilter:category,detail:detail,onClear:()=>query(''))]),'categories');
  case 2:return page(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[SectionPromo(online:s.online,kind:'directories',route:route),gap(10),NativePublicModule(s:s,kind:'directories',route:route)]),'dirs');
  case 3:return page(CommunityPage(s:s,route:route),'community');
- case 4:if(s.draftUnavailable)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(
+ case 4:if(s.readingDraft175)return const Center(child:CircularProgressIndicator());
+ if(s.draftUnavailable)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(
    mainAxisSize:MainAxisSize.min,children:[Text(releaseLabel171(s.lang,'draft173')),gap(),
    OutlinedButton(onPressed:s.retryDraft173,child:Text(releaseLabel171(s.lang,'retry')))])));
  return Publication(key:ValueKey('publication-${s.account.profile['id']??'guest'}-$publishCategory'),s:s,initialCategory:publishCategory);
@@ -985,7 +986,7 @@ class _AccountAccessFormState extends State<AccountAccessForm>{
 }
 class ReceiptPanel extends StatelessWidget{
  final UmaStore s;const ReceiptPanel({super.key,required this.s});
- @override Widget build(BuildContext c)=>ListenableBuilder(listenable:s.account,builder:(c,_){final a=s.account,p=a.pending;if(!a.connected||p.isEmpty)return const SizedBox.shrink();
+ @override Widget build(BuildContext c)=>ListenableBuilder(listenable:s.account,builder:(c,_){final a=s.account,p=a.pending;if(!a.connected||p.isEmpty||txt(p['owner'])!=txt(a.profile['id']))return const SizedBox.shrink();
   return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[gap(8),UmaLabel('Último envío: ${txt(p['state'])}',style:const TextStyle(fontWeight:FontWeight.bold)),if(txt(p['message']).isNotEmpty)Text(clean(p['message'])),if(p['post_id']!=null)UmaLabel('Identificador: ${txt(p['post_id'])}'),Wrap(spacing:8,children:[TextButton(onPressed:a.checkReceipt,child:const UmaLabel('Consultar estado')),if(p['state']=='unseen')TextButton(onPressed:()async{final ok=await showDialog<bool>(context:c,builder:(d)=>AlertDialog(title:const UmaLabel('Descartar solicitud sin registro'),content:const UmaLabel('El servidor no encuentra este identificador. Confirma antes de preparar otro envío.'),actions:[TextButton(onPressed:()=>Navigator.pop(d,false),child:const UmaLabel('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(d,true),child:const UmaLabel('Descartar'))]));if(ok==true)await a.discardUnseen();},child:const UmaLabel('Descartar solicitud'))])]);
  });
 }

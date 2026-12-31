@@ -35,6 +35,10 @@ void main(){
   store.prefs=await SharedPreferences.getInstance();
   await store.refresh();
   expect(store.online,isTrue);
+  final firstPage=api.requests.indexOf('/wp-json/uma/v1/listings');
+  expect(firstPage,greaterThanOrEqualTo(0));
+  expect(firstPage,lessThan(api.requests.indexOf('/wp-json/uma-flutter/v1/transport/services')));
+  expect(firstPage,lessThan(api.requests.indexOf('/wp-json/uma/v1/advertising')));
   expect(store.categories.single['label'],'Servicios');
   api.requests.clear();
   await Future.wait([store.refresh(automatic:true),store.refresh(automatic:true)]);

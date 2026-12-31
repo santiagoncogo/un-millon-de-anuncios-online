@@ -199,21 +199,22 @@ class UmaStore extends ChangeNotifier {
  String _draftScope='guest';
  void _accountChanged(){final next=account.connected&&account.profile['id']!=null?'user.${account.profile['id']}':'guest';if(next!=_draftScope){_draftScope=next;draft={};unawaited(_loadDraft(next));}notifyListeners();}
  // A timeout must never turn an unread private draft into an empty writable one.
- bool draftUnavailable=false;
+ bool draftUnavailable=false,readingDraft175=false;
  int _draftRead=0;
  Future<void> retryDraft173()=>_loadDraft(_draftScope);
  Future<void> _loadDraft(String scope)async{
   final read=++_draftRead;
-  draftUnavailable=true;
+  draftUnavailable=true;readingDraft175=true;
   try{
    final stored=await secure.read(key:'uma.native.private.draft.$scope').timeout(const Duration(seconds:3));
+   if(_disposed||read!=_draftRead||_draftScope!=scope)return;
    final raw=stored??(scope=='guest'?await secure.read(key:'uma.native.private.draft').timeout(const Duration(seconds:3)):null);
    final result=jsonDecode(raw??'{}');
    if(result is! Map<String,dynamic>||_disposed||read!=_draftRead||_draftScope!=scope)return;
    draft=result;
    draftUnavailable=false;
   }catch(_){/* Keep the protected copy intact until an explicit retry. */}
-  finally{if(!_disposed&&read==_draftRead)notifyListeners();}
+  finally{if(!_disposed&&read==_draftRead){readingDraft175=false;notifyListeners();}}
  }
  List<Obj> squareAds=[],wideAds=[];Obj catalog={},metrics={};List<Obj> advertising=[];List<Listing> listings=[],transportListings=[];bool transportAvailable=false;
  List<Listing> get allListings=>{for(final l in [...listings,...transportListings])l.id:l}.values.toList();
@@ -225,7 +226,14 @@ class UmaStore extends ChangeNotifier {
  Timer? _links;
  int connectivityRevision=0;
  void networkChanged171(List<ConnectivityResult> results){
-  if(_disposed||!connection.update(results))return;
+  if(_disposed)return;
+  // Initial connectivity describes the network our first sync already uses.
+  // Preserve its health probe, but do not hide a later handover or reconnect.
+  if(_autoSync&&connection.transport=='unknown'&&(_flight!=null||online)){
+   connection.transport=transport171(results);
+   return;
+  }
+  if(!connection.update(results))return;
   // The browser may report offline after sleep or a transient handover.
   // Never permanently suppress retry or a user-initiated refresh.
   _links?.cancel();
@@ -277,14 +285,18 @@ class UmaStore extends ChangeNotifier {
  Future<void>? _flight,_queuedRefresh;
  Timer? retry,noticeRetry;StreamSubscription<List<ConnectivityResult>>? network;String revision='';
  Future<void> init({bool synchronize=true}) async {
-  catalog=obj(jsonDecode(await rootBundle.loadString('assets/catalog.json')));
-  prefs=await SharedPreferences.getInstance();
+  final (bundled,storage)=await (rootBundle.loadString('assets/catalog.json'),SharedPreferences.getInstance()).wait;
+  if(_disposed)return;
+  catalog=obj(jsonDecode(bundled));
+  prefs=storage;
   _hybrid.restore(prefs);
   _guestFavorites=(prefs.getStringList('uma.native.favorites.guest')??[]).where(FavoriteLedger.validId).toSet();lang=prefs.getString('uma.native.lang')??'es';dark=prefs.getBool('uma.native.dark')??false;
   try{final c=obj(jsonDecode(prefs.getString('uma.native.public.v1')??'{}'));lastSync=DateTime.tryParse(txt(c['at']));revision=txt(c['revision']);if(lastSync!=null&&DateTime.now().difference(lastSync!)<const Duration(days:2)){listings=objs(c['items']).map(Listing.new).where((l)=>l.live).toList();}}catch(_){}
   try{final c=obj(jsonDecode(prefs.getString('uma.native.transport.v1')??'{}'));final at=DateTime.tryParse(txt(c['at']));if(at!=null&&DateTime.now().difference(at)<const Duration(days:2))transportListings=objs(c['items']).map(Listing.new).where((x)=>x.live&&x.transportService).toList();}catch(_){}
   // Private drafts are never saved in public cache or cleartext preferences.
-  await _loadDraft('guest');
+  // Public browsing does not depend on a keychain read. _loadDraft blocks
+  // all edits synchronously until the correct owner's read has completed.
+  final privateRead=_loadDraft(_draftScope);
   try{final old=obj(jsonDecode(prefs.getString('uma.native.presentation.v1')??'{}'));final at=DateTime.tryParse(txt(old['at']));if(at!=null&&DateTime.now().difference(at)<const Duration(hours:12)){advertising=publicAds(old['ads']);metrics=obj(old['metrics']);}}catch(_){}
   if(_disposed)return;
   ready=true;message=listings.isEmpty?'Sin catálogo local. Conéctate para actualizar.':'Mostrando copia local';notifyListeners();
@@ -299,6 +311,7 @@ class UmaStore extends ChangeNotifier {
     if(connection.transport=='unknown')networkChanged171(value);
    }).catchError((Object _){}));
   }
+  await privateRead;
  }
  Future<void> refresh({bool force=false,bool automatic=false}){
   if(!_foreground)return Future.value();
@@ -340,20 +353,24 @@ class UmaStore extends ChangeNotifier {
     _hybrid.clear();_seen.remove('home');_checked.remove('home');changed=true;
     try{await prefs.remove(hybridCacheKey);}catch(_){}
    }
-   final promo=marks?['campaigns'];
-   if(_due('campaigns',promo,const Duration(minutes:1),force)){
-    jobs.add(refreshGroups().then((_)=>_record('campaigns',promo,_groupsOk)));
-   }
-   if(_due('presentation',promo,const Duration(minutes:1),force)){
-    jobs.add(refreshPresentation().then((_)=>_record('presentation',promo,_presentationOk)));
-   }
-   final mobility=marks?['transport'];
-   if(_due('transport',mobility,const Duration(minutes:2),force)){
-    jobs.add(refreshTransport().then((_)=>_record('transport',mobility,transportAvailable)));
-   }
-   final categoriesMarker=marks?['categories'];
-   if(_due('categories',categoriesMarker,const Duration(minutes:10),force)){
-    jobs.add(_updateCategories(categoriesMarker));
+   // Public photos and titles take the first free HTTP slot. Additional
+   // feeds can run in parallel, regardless of whether the catalog changed.
+   void secondary(){
+    final promo=marks?['campaigns'];
+    if(_due('campaigns',promo,const Duration(minutes:1),force)){
+     jobs.add(refreshGroups().then((_)=>_record('campaigns',promo,_groupsOk)));
+    }
+    if(_due('presentation',promo,const Duration(minutes:1),force)){
+     jobs.add(refreshPresentation().then((_)=>_record('presentation',promo,_presentationOk)));
+    }
+    final mobility=marks?['transport'];
+    if(_due('transport',mobility,const Duration(minutes:2),force)){
+     jobs.add(refreshTransport().then((_)=>_record('transport',mobility,transportAvailable)));
+    }
+    final categoriesMarker=marks?['categories'];
+    if(_due('categories',categoriesMarker,const Duration(minutes:10),force)){
+     jobs.add(_updateCategories(categoriesMarker));
+    }
    }
    // A missed hook is reconciled periodically. The legacy endpoint is
    // queried only on fallback, never alongside a successful fast probe.
@@ -376,17 +393,20 @@ class UmaStore extends ChangeNotifier {
    if(!force&&marks!=null&&stamp!=null&&stamp==revision&&lastSync!=null){
     final age=DateTime.now().difference(lastSync!);
     if (!age.isNegative && age < const Duration(minutes: 10)) {
-     online=true;if(!automatic||!before)message='Catálogo al día';return;
+     secondary();online=true;if(!automatic||!before)message='Catálogo al día';return;
     }
    }
    if(!_due('listings',stamp,marks==null?const Duration(minutes:2):const Duration(minutes:10),force)){
+    secondary();
     if(marks==null){
      if(health!=null){await health;}else if(_failures==1){await connection.probe(api);}
      if(connection.issue!='connected')online=false;
     }
     return;
    }
-   final next=await api.listings(canContinue:()=>_foreground);final at=DateTime.now();
+   final primary=api.listings(canContinue:()=>_foreground);
+   secondary();
+   final next=await primary;final at=DateTime.now();
    if(!_foreground)return;
    listings=next;lastSync=at;revision=stamp??'';online=true;message='Catálogo actualizado';changed=true;
    _record('listings',stamp,true);
@@ -467,6 +487,14 @@ class UmaStore extends ChangeNotifier {
  Future<void> favorite(String id)async {if(!FavoriteLedger.validId(id))return;if(account.connected){await account.changeFavorite(id);return;}if(_guestFavorites.contains(id)){_guestFavorites.remove(id);}else{_guestFavorites.add(id);}notifyListeners();await prefs.setStringList('uma.native.favorites.guest',_guestFavorites.toList());}
  Future<void> language(String v)async{if(!['es','fr','en','pt','zh','ar'].contains(v))return;lang=v;notifyListeners();await prefs.setString('uma.native.lang',v);unawaited(refreshPresentation());}
  Future<void> theme()async{dark=!dark;notifyListeners();await prefs.setBool('uma.native.dark',dark);}
+ // Remove a confirmed withdrawal even if the following sync goes offline.
+ void withdrawListing175(String id){
+  if(_disposed||!listings.any((l)=>l.id==id))return;
+  listings=listings.where((l)=>l.id!=id).toList();
+  revision='';_checked.remove('listings');
+  if(_preferences!=null)unawaited(prefs.remove('uma.native.public.v1').catchError((Object _)=>false));
+  notifyListeners();
+ }
  Future<void> saveDraft(Obj v)async{
   if(draftUnavailable)throw StateError('Draft not loaded');
   final scope=_draftScope,g=account.sessionRevision;

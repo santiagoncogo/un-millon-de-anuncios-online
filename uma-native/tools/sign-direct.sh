@@ -9,7 +9,7 @@ umask 077
 work=$(mktemp -d)
 trap 'rm -f "$work/aligned.apk" "$work/release.apk" "$work/report.txt" && rmdir "$work"' EXIT
 aapt2 dump badging "$1" > "$work/report.txt"
-grep -F "package: name='com.unmillondeanuncios.app.direct' versionCode='174' versionName='2.0.31'" "$work/report.txt"
+grep -F "package: name='com.unmillondeanuncios.app.direct' versionCode='175' versionName='2.0.32'" "$work/report.txt"
 if grep -q 'application-debuggable' "$work/report.txt"; then exit 1; fi
 zipalign -P 16 -f 4 "$1" "$work/aligned.apk"
 apksigner sign --ks "$UMA_KEYSTORE" --ks-key-alias uma-direct --ks-pass "file:$UMA_STORE_PASS_FILE" \

@@ -6,3 +6,12 @@ windows/
 *.keystore
 *.p12
 key.properties
+
+# Signing material is local to the distribution environment.
+*.mobileprovision
+*.p8
+*.pfx
+*.key
+*.pem
+.env
+.env.*

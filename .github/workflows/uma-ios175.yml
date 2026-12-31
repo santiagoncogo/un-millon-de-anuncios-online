@@ -1,0 +1,38 @@
+name: UMA 2027 · compilación Xcode
+on:
+  push:
+    branches: ['uma2027/release-175']
+    paths: ['uma-native/ios/**', 'uma-native/lib/**', 'uma-native/pubspec.*', '.github/workflows/uma-ios175.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: uma-ios-175-checked
+  cancel-in-progress: true
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 28
+    defaults:
+      run:
+        working-directory: uma-native
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
+        with:
+          channel: stable
+          flutter-version: '3.35.7'
+          cache: false
+      - name: Verificar proyecto y compilar sin credenciales de Apple
+        run: |
+          set -eu
+          xcodebuild -version
+          flutter pub get --enforce-lockfile
+          flutter build ios --release --no-codesign --no-pub
+          p=build/ios/iphoneos/Runner.app/Info.plist
+          test -s "$p"
+          test "$(plutil -extract CFBundleIdentifier raw "$p")" = com.unmillondeanuncios.app
+          test "$(plutil -extract CFBundleShortVersionString raw "$p")" = 2.0.32
+          test "$(plutil -extract CFBundleVersion raw "$p")" = 175

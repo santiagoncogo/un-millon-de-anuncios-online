@@ -1,8 +1,8 @@
 part of 'main.dart';
 
 // Keep these values synchronized with pubspec.yaml. Verified before building.
-const umaClientBuild = 174;
-const umaClientVersion = '2.0.31';
+const umaClientBuild = 175;
+const umaClientVersion = '2.0.32';
 const _publicSigner171 = '02c951bc19508a76dbb8aedb0828f84ff055906492d1ce63e73f9ad82cd2f918';
 const _umaRepo = 'https://github.com/santiagoncogo/un-millon-de-anuncios-online/releases/download';
 const _umaManual = '/wp-json/uma-centro/v1/descargas';

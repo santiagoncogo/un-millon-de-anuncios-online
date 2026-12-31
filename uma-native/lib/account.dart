@@ -677,13 +677,37 @@ class AccountSession extends ChangeNotifier{
   try{
    final r=await call('POST','$win/submissions/$id',body:fields,files:files);
    if(!sameSession(g,owner))throw const ApiFailure(401);
-   await _receipt(r,id,owner);
+   await _receipt(r,id,owner,g);
    if(!sameSession(g,owner))throw const ApiFailure(401);
    return r;
   }catch(_){if(sameSession(g,owner)){status='Envío sin confirmación. Consulta su estado antes de repetir.';changed();}rethrow;}
  }
- Future<void> _receipt(Json r,String id,String owner)async{if(!sameSession(_generation,owner)||pending['uuid']!=id||stringOf(pending['owner'])!=owner)return;final state=stringOf(r['state']);if(!['received','rejected','processing','unseen','unknown','uncertain'].contains(state))throw const FormatException('Missing receipt');pending={'uuid':id,'owner':owner,'state':state,'post_id':r['post_id'],'message':r['message']};await storage.write(key:'uma.native.pending.v2.$owner',value:jsonEncode(pending));changed();}
- Future<void> checkReceipt()async{final id=stringOf(pending['uuid']),owner=stringOf(pending['owner']);if(!connected||!RegExp(r'^[a-f0-9-]{36}$').hasMatch(id)||owner!=stringOf(profile['id']))return;try{final r=await call('GET','$win/submissions/$id');await _receipt(r,id,owner);}catch(_){}}
+ Future<void> _receipt(Json r,String id,String owner,int session)async{
+  if(!sameSession(session,owner)||pending['uuid']!=id||stringOf(pending['owner'])!=owner)throw const ApiFailure(401);
+  final state=stringOf(r['state']);
+  if(!['received','rejected','processing','unseen','unknown','uncertain'].contains(state)||
+    (r.containsKey('uuid')&&r['uuid']!=id)||
+    (r.containsKey('actor')&&stringOf(r['actor'])!=owner)||
+    (r.containsKey('owner')&&stringOf(r['owner'])!=owner)){
+   throw const FormatException('Mismatched receipt');
+  }
+  final received=state=='received'&&pending['state']!='received';
+  pending={'uuid':id,'owner':owner,'state':state,'post_id':r['post_id'],'message':r['message']};
+  await storage.write(key:'uma.native.pending.v2.$owner',value:jsonEncode(pending));
+  if(!sameSession(session,owner)||pending['uuid']!=id)return;
+  if(received){_listingSession=session;_listingRevision++;}
+  changed();
+ }
+ int _receiptSerial=0;
+ Future<void> checkReceipt()async{
+  final id=stringOf(pending['uuid']),owner=stringOf(pending['owner']),g=_generation;
+  if(!sameSession(g,owner)||!RegExp(r'^[a-f0-9-]{36}$').hasMatch(id))return;
+  final serial=++_receiptSerial;
+  try{
+   final r=await call('GET','$win/submissions/$id');
+   if(serial==_receiptSerial)await _receipt(r,id,owner,g);
+  }catch(_){/* Keep the last verified receipt and never replay the submission. */}
+ }
  // An unseen result can be abandoned explicitly, but never silently replayed with a new id.
  Future<void> discardUnseen()async{if(pending['state']!='unseen')return;final owner=stringOf(pending['owner']);pending={};await storage.delete(key:'uma.native.pending.v2.$owner');changed();}
  @override void dispose(){_disposed=true;_resetDesktopAlerts();_poll?.cancel();api.client.close();super.dispose();}

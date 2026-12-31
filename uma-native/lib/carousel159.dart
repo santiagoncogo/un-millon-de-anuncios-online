@@ -149,16 +149,22 @@ class ListingBatches173 {
 
   ListingBatches173(List<Listing> items) { update(items); }
 
-  static bool eligible(Listing item) => item.live && !item.transportService &&
-      RegExp(r'^[1-9][0-9]{0,18}$').hasMatch(item.id) && item.images.isNotEmpty;
+  static final _id175 = RegExp(r'^[1-9][0-9]{0,18}$');
+  static bool _published(Listing item) =>
+      item.live && !item.transportService && _id175.hasMatch(item.id);
+  static bool eligible(Listing item) => _published(item) && item.images.isNotEmpty;
 
   static Map<String, Listing> _photos(List<Listing> items) {
     final ids = <String>{};
     final entries = <({int order, int? date, Listing item, List<Obj> photos})>[];
     for (final item in items) {
-      if (!eligible(item) || !ids.add(item.id)) continue;
+      if (!_published(item) || ids.contains(item.id)) continue;
+      // Moderation walks the complete album, so do it just once per feed item.
+      final photos = item.images;
+      if (photos.isEmpty) continue;
+      ids.add(item.id);
       final when = DateTime.tryParse(txt(item.raw['created_at']))?.millisecondsSinceEpoch;
-      entries.add((order:entries.length, date:when, item:item, photos:item.images));
+      entries.add((order:entries.length, date:when, item:item, photos:photos));
     }
     entries.sort((a,b) {
       final byDate = (b.date ?? 0).compareTo(a.date ?? 0);

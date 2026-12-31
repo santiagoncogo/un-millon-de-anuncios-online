@@ -1,7 +1,7 @@
 part of 'main.dart';
 const _selfApi='/wp-json/uma-flutter/v1/account';
 const _stateTitles=<String,String>{'publish':'Activo','pending':'Pendiente','rejected':'Rechazado','expired':'Caducado','draft':'Borrador','private':'Privado','suspended':'Suspendido','archived':'Archivado'};
-const _statusFilters=<String,String>{'':'Mis anuncios','publish':'Anuncios activos','pending':'Anuncios pendientes','rejected':'Anuncios rechazados','expired':'Anuncios caducados','draft':'Borradores'};
+const _statusFilters=<String,String>{'':'Mis anuncios','suspended':'Suspendido','publish':'Anuncios activos','pending':'Anuncios pendientes','rejected':'Anuncios rechazados','expired':'Anuncios caducados','draft':'Borradores'};
 String accountListingState(dynamic source){
  final state=fold(txt(source));
  return switch(state){

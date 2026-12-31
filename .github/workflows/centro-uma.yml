@@ -8,7 +8,34 @@ concurrency:
   group: uma-centro-169-${{ github.sha }}
   cancel-in-progress: false
 jobs:
+  compilador-privado:
+    if: "contains(github.event.head_commit.message, '[solo-go]')"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verificar la distribución oficial de Go para Linux x64
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir -p go-uma
+          curl --fail --location --proto '=https' --retry 2 'https://go.dev/dl/?mode=json' -o lista.json
+          file=$(jq -er '[.[]|select(.stable==true)|.files[]|select(.os=="linux" and .arch=="amd64" and .kind=="archive")][0].filename' lista.json)
+          [[ "$file" =~ ^go1\.[0-9]+\.[0-9]+\.linux-amd64\.tar\.gz$ ]]
+          digest=$(jq -er --arg file "$file" '[.[].files[]|select(.filename==$file)][0].sha256' lista.json)
+          [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+          cd go-uma
+          curl --fail --location --proto '=https' --retry 2 "https://go.dev/dl/$file" -o "$file"
+          echo "$digest  $file" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: go-oficial-amd64
+          path: ${{ runner.temp }}/go-uma/
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
   herramientas:
+    if: "!contains(github.event.head_commit.message, '[solo-go]')"
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -25,6 +52,7 @@ jobs:
           retention-days: 1
           if-no-files-found: error
   servidor:
+    if: "!contains(github.event.head_commit.message, '[solo-go]')"
     runs-on: ubuntu-24.04
     timeout-minutes: 9
     steps:
@@ -57,6 +85,7 @@ jobs:
         working-directory: uma-web/moderacion-2027
         run: bash laboratorio.sh
   estado:
+    if: "!contains(github.event.head_commit.message, '[solo-go]')"
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
@@ -66,6 +95,7 @@ jobs:
       - name: Solo GET y OPTIONS públicos sin sesión
         run: python3 uma-web/comprobar-publico.py
   aplicacion:
+    if: "!contains(github.event.head_commit.message, '[solo-go]')"
     runs-on: ubuntu-24.04
     timeout-minutes: 17
     defaults:
@@ -104,6 +134,7 @@ jobs:
           retention-days: 1
           if-no-files-found: error
   android:
+    if: "!contains(github.event.head_commit.message, '[solo-go]')"
     runs-on: ubuntu-24.04
     timeout-minutes: 4
     steps:
@@ -117,7 +148,7 @@ jobs:
           python3 test/android/notifications.py
           if test -f test/android/notices168.py; then python3 test/android/notices168.py; fi
   compilacion-android:
-    if: "!contains(github.event.head_commit.message, '[windows-qa]')"
+    if: "!contains(github.event.head_commit.message, '[solo-go]') && !contains(github.event.head_commit.message, '[windows-qa]')"
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     defaults:
@@ -177,6 +208,7 @@ jobs:
           compression-level: 0
           if-no-files-found: error
   compilacion-windows:
+    if: "!contains(github.event.head_commit.message, '[solo-go]')"
     runs-on: windows-2022
     timeout-minutes: 22
     defaults:

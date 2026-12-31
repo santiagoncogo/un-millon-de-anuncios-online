@@ -1,0 +1,40 @@
+name: UMA 175 · verificar los instaladores firmados y adjuntarlos al borrador
+on:
+  push:
+    branches: ['uma2027/release-175']
+    paths: ['.github/workflows/uma-assets175.yml']
+permissions:
+  contents: write
+jobs:
+  archivos:
+    if: github.repository == 'santiagoncogo/un-millon-de-anuncios-online'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '655dc771337b9f936a816b6cb3efc06c2869ec2f'
+          persist-credentials: false
+      - name: Verificar los seis archivos de la edición Directa
+        run: |
+          set -eu
+          sha256sum -c - <<'HASHES'
+          d8c64c44018e7ae880a67bd78bcd4f7ce90f88dae96b6522be6546343aae77ea  UMA-2.0.32-Android.apk
+          c161a385812515cbb351a0c7a7626fa3ed1340aea7dc4a25a01f66250ea32fdb  UMA-2.0.32-Setup-x64.exe
+          1622737b03aca9d5573c286a946d3f933adfcd25fee228bcf5cc97d5799336e3  UMA-2.0.32-Instaladores.zip
+          b2676251df96cb5fdcee2039bcbfd368ca85fe458cc45245a8d271b92f848c63  UMA-Android-publico.cer
+          7764b54d0d448a8f105665483a07001eebacf1a2af0757645dd51df92fc53ff9  UMA-Windows-publico.cer
+          a842f57db97cd4652ad61616e708b6d0f98260ff2eae31bdaa12a9a5b5cf7c24  SHA256SUMS.txt
+          HASHES
+          unzip -t UMA-2.0.32-Instaladores.zip
+          unzip -p UMA-2.0.32-Instaladores.zip SHA256SUMS.txt | cmp - SHA256SUMS.txt
+      - name: Adjuntar exclusivamente al borrador 505304186
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          repo=santiagoncogo/un-millon-de-anuncios-online
+          gh api "repos/$repo/releases/505304186" | jq -e '.draft == true and .prerelease == true and .tag_name == "v2.0.32-directa" and (.assets|length == 0)' > /dev/null
+          gh release upload v2.0.32-directa --repo "$repo" \
+            UMA-2.0.32-Android.apk UMA-2.0.32-Setup-x64.exe UMA-2.0.32-Instaladores.zip \
+            UMA-Android-publico.cer UMA-Windows-publico.cer SHA256SUMS.txt

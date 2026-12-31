@@ -86,3 +86,42 @@ class DirectDownload(unittest.TestCase):
         ledger.write_text(ledger.read_text().replace('Android.apk','Secret.apk'))
         with self.assertRaises(ValueError):
             delivery.direct_files(self.folder, 173)
+
+    def test_manifest_174_matches_only_verified_update_inputs(self):
+        target = 'UMA-2.0.31-'
+        names = {}
+        for kind, suffix in self.files.items():
+            name = target + suffix
+            names[name] = (kind * 100).encode()
+        for platform in ('Android', 'Windows'):
+            names['UMA-' + platform + '-publico.cer'] = platform.encode()
+        lines = {}
+        for name, value in names.items():
+            (self.folder / name).write_bytes(value)
+            lines[name] = hashlib.sha256(value).hexdigest() + '  ' + name + '\n'
+        (self.folder / 'SHA256SUMS.txt').write_text(
+            ''.join(lines.values()) + '0' * 64 + '  private.txt\n')
+        files = delivery.direct_files(self.folder, 174)
+        route = '/uma/174/sha256'
+        mime, data, filename = files[route]
+        self.assertEqual(filename, 'SHA256SUMS.txt')
+        self.assertEqual(mime, 'application/octet-stream')
+        expected = ''.join(lines[n] for n in sorted(lines) if not n.endswith('.zip'))
+        self.assertEqual(data, expected.encode())
+        self.server.allowed[route] = files[route]
+        self.server.tags[route] = '"' + hashlib.sha256(data).hexdigest() + '"'
+        code, headers, body = self.get(route)
+        self.assertEqual((code, body), (200, data))
+        self.assertEqual(headers.get_content_disposition(), 'attachment')
+        self.assertEqual(headers.get_filename(), filename)
+        name = 'UMA-Android-publico.cer'
+        cert = self.folder / name
+        cert.write_bytes(b'bad')
+        with self.assertRaises(ValueError):
+            delivery.direct_files(self.folder, 174)
+        other = self.folder / 'outside.cer'
+        other.write_bytes(names[name])
+        cert.unlink()
+        cert.symlink_to(other)
+        with self.assertRaises(ValueError):
+            delivery.direct_files(self.folder, 174)

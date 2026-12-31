@@ -29,8 +29,9 @@ var expectedSHA string
 // The WebView2 build links a separate file at compile time. Never choose
 // the channel, destination or payload layout from command-line arguments.
 var desktopShortcut func(string) error
+var desktopLock func() (func(), error)
 
-const version = "2.0.30"
+const version = "2.0.31"
 const title = "Un Millón de Anuncios — Instalador " + version
 const maxSize = 250 * 1024 * 1024
 
@@ -44,17 +45,29 @@ func box(text string, flags uintptr) uintptr {
 }
 
 func main() {
-	confirm := "Instalar o actualizar Un Millón de Anuncios " + version + " (173) en tu cuenta de Windows.\n\n" +
+	confirm := "Instalar o actualizar Un Millón de Anuncios " + version + " (174) en tu cuenta de Windows.\n\n" +
 		"Si UMA está en segundo plano, usa Salir en el icono de la bandeja. Se conservarán tus datos y una copia de la instalación anterior.\n\n¿Continuar?"
 	if desktopShortcut != nil {
-		confirm = "Instalar o actualizar UMA 2027 " + version + " (173) para esta cuenta.\n\n" +
+		confirm = "Instalar o actualizar UMA 2027 " + version + " (174) para esta cuenta.\n\n" +
 			"Edición de pruebas con firma local. Se instala por separado y usa WebView2 o una pestaña temporal del navegador. Cierra UMA antes de continuar. Se añadirán dos accesos al menú Inicio.\n\n¿Continuar?"
 	}
 	if box(confirm, 0x124) != 6 {
 		return
 	}
+	// Keep the desktop client and other installers out of the replacement
+	// window, including shortcut creation. Unlock before launching the app.
+	release := func() {}
+	if desktopLock != nil {
+		var err error
+		release, err = desktopLock()
+		if err != nil {
+			box("No se inició la instalación.\n\n"+err.Error(), 0x30)
+			return
+		}
+	}
 	dir, err := install()
 	if err != nil {
+		release()
 		box("No se pudo instalar.\n\n"+err.Error(), 0x10)
 		os.Exit(1)
 	}
@@ -66,7 +79,9 @@ func main() {
 			notice += "\nInicio → UMA 2027 (pruebas)\nInicio → UMA 2027 (navegador)"
 		}
 	}
-	if box(notice+"\n\n¿Abrir la aplicación ahora?", 0x24) == 6 {
+	launch := box(notice+"\n\n¿Abrir la aplicación ahora?", 0x24) == 6
+	release()
+	if launch {
 		c := exec.Command(filepath.Join(dir, "app.exe"))
 		c.Dir = dir
 		if err := c.Start(); err != nil {

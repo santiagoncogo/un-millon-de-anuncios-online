@@ -11,7 +11,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 PROJECT = ROOT.parent
-VERSION, CODE = "2.0.30", "173"
+VERSION, CODE = "2.0.31", "174"
 FILENAME = f"UMA-{VERSION}-Setup-x64.exe"
 
 
@@ -43,7 +43,7 @@ def web_assets(web, signer):
     version = json.loads((web / "version.json").read_bytes())
     if (version["version"], version["build_number"], version["package_name"]) != (VERSION, CODE, "uma_native"):
         raise ValueError("La versión de Flutter no corresponde al instalador")
-    if b'<base href="/uma-desktop-173/">' not in (web / "index.html").read_bytes():
+    if f'<base href="/uma-desktop-{CODE}/">'.encode() not in (web / "index.html").read_bytes():
         raise ValueError("Falta la base de escritorio")
     if (web / "index.html").read_bytes().count(b'<script src="flutter_bootstrap.js" async></script>') != 1:
         raise ValueError("El archivo inicial de Flutter ha cambiado")
@@ -101,7 +101,7 @@ def build(web, key, cert, output, qa_dir=None):
         stage = Path(work)
         for name in ("go.mod", "go.sum"):
             shutil.copy2(ROOT / name, stage)
-        for name in ("client", "setup"):
+        for name in ("client", "setup", "session"):
             (stage / name).mkdir()
             for file in (ROOT / name).glob("*.go"):
                 shutil.copy2(file, stage / name)

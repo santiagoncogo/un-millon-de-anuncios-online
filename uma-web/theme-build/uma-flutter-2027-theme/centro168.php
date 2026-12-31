@@ -80,14 +80,14 @@ function crosscheck($r,$release) {
 }
 function read_json($url,$limit) {
     $response=wp_safe_remote_get($url,['timeout'=>4,'redirection'=>0,'sslverify'=>true,
-        'headers'=>['Accept'=>'application/json','User-Agent'=>'UMA-Centro/173'],
+        'headers'=>['Accept'=>'application/json','User-Agent'=>'UMA-Centro/174'],
         'limit_response_size'=>$limit+1,'cookies'=>[]]);
     if (is_wp_error($response) || wp_remote_retrieve_response_code($response)!==200) return null;
     $body=wp_remote_retrieve_body($response);
     return strlen($body)<=$limit?json_decode($body,true,18):null;
 }
 function cache_key($pins) {
-    return 'uma173_dl_'.substr(hash('sha256',BRANCH.json_encode($pins)),0,22);
+    return 'uma174_dl_'.substr(hash('sha256',BRANCH.json_encode($pins)),0,22);
 }
 function catalog($pins) {
     if (!trusted($pins)) return null;
@@ -353,6 +353,9 @@ function distribution_panel(){
 
 function admin_page(){
     if (!current_user_can('manage_options')) return;
+    if(($_GET['fotos']??null)==='1'&&function_exists('UMA\Fotos174\page')){
+        \UMA\Fotos174\page();return;
+    }
     require_once ABSPATH.'wp-admin/includes/plugin.php';
     $plugins=get_plugins();
     $rows=modules($plugins,array_filter(array_keys($plugins),'is_plugin_active'));
@@ -413,6 +416,10 @@ function admin_page(){
         echo '<a class="button" style="margin:0 5px 6px 0" href="'.esc_url($link).'">'.esc_html($label).'</a>';
     }
     echo '</p><p>La ficha de cada módulo conserva sus permisos y ajustes. Los avisos privados requieren la cuenta vinculada y autorización de ese dispositivo.</p>';
+    if(function_exists('UMA\Fotos174\link')){
+        echo '<h2>Fotos del carrusel</h2><p>'.(\UMA\Fotos174\strict_mode()?'Aprobación individual activa':'Visibilidad heredada del anuncio publicado').'</p>';
+        echo '<p><a class="button button-primary" href="'.esc_url(\UMA\Fotos174\link()).'">Revisar fotos</a></p>';
+    }
     distribution_panel();
     echo '<h2>Estado de los servicios</h2><ul style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px">';
     foreach($checks as $label=>$ok) echo '<li style="background:white;border-left:4px solid '.($ok?'#078447':'#b35e0b').';padding:11px"><b>'.esc_html($label).'</b><br>'.($ok?'Disponible':'Revisar configuración').'</li>';

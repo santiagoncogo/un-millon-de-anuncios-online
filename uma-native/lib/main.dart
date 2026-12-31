@@ -12,6 +12,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'model.dart';
 import 'package:http/http.dart' as umaHttp;
 import 'package:country_flags/country_flags.dart' as flags163;
@@ -39,6 +40,7 @@ part 'mobile164.dart';
 part 'releases168.dart';
 part 'release_tools172.dart';
 part 'manual173.dart';
+part 'checks174.dart';
 part 'release_copy171.dart';
 part 'news171.dart';
 part 'install171.dart';
@@ -527,12 +529,16 @@ class Detail extends StatefulWidget{
 }
 class _DetailState extends State<Detail>{
  Listing? fresh;bool busy=true,withdrawn=false;int serial=0;
- @override void initState(){super.initState();unawaited(seenListing157(widget.s,widget.item));unawaited(load());}
+ late final List<Listing> initialCatalog;
+ @override void initState(){super.initState();initialCatalog=widget.s.listings;unawaited(seenListing157(widget.s,widget.item));unawaited(load());}
  Future<void> load()async{
   final id=widget.item.id;if(!RegExp(r'^\d+$').hasMatch(id)){busy=false;return;}
   final n=++serial;if(mounted)setState(()=>busy=true);
   Future<void> section(String endpoint,void Function(Obj) accept,{Map<String,String>? query})async{
-   try{final data=await widget.s.api.get('/wp-json/uma/v1/$endpoint',query:query);if(mounted&&n==serial)setState(()=>accept(obj(data['data'])));}catch(_){}
+   try{final data=await widget.s.api.get('/wp-json/uma/v1/$endpoint',query:query);if(mounted&&n==serial)setState(()=>accept(obj(data['data'])));}
+   on UmaHttpFailure171 catch(e){
+    if(mounted&&n==serial&&const {403,404,410}.contains(e.code))setState(()=>withdrawn=true);
+   }catch(_){}
   }
   if(widget.item.transportService){
    try{final r=await widget.s.api.get('/wp-json/uma-flutter/v1/transport/services/$id');final l=Listing(obj(r['data']));if(mounted&&n==serial&&l.id==id&&l.transportService)setState((){withdrawn=!l.live;if(l.live)fresh=l;});}catch(_){}
@@ -553,7 +559,11 @@ class _DetailState extends State<Detail>{
  @override Widget build(BuildContext c)=>ListenableBuilder(listenable:widget.s,builder:(c,_){
   final s=widget.s;final match=maybeFirst(s.allListings.where((l)=>l.id==widget.item.id));
   if(withdrawn||((widget.item.transportService?s.transportAvailable:s.online)&&match==null&&fresh?.live!=true&&!busy))return Scaffold(body:const Center(child:UmaLabel('Este anuncio ya no está disponible.')));
-  final x=(fresh??match??widget.item).withCover173(widget.item.cover173);
+  // A previous detail response cannot bring back a photo removed by the
+  // latest feed, even if that response arrived after synchronization.
+  final updated=!widget.item.transportService&&!identical(initialCatalog,s.listings);
+  if(updated&&match==null&&s.online)return Scaffold(body:const Center(child:UmaLabel('Este anuncio ya no está disponible.')));
+  final x=((updated?match:fresh)??match??widget.item).withCover173(widget.item.cover173);
   if(widget.item.cover173!=null&&(!x.live||match!=null&&!match.live))return Scaffold(body:const Center(child:UmaLabel('Este anuncio ya no está disponible.')));
   final contact=x.contact;final wa=txt(contact['whatsapp']).replaceAll(RegExp(r'[^0-9]'),'');final phone=txt(contact['phone']).replaceAll(RegExp(r'[^0-9+]'),'');final email=txt(contact['email']);final showLocation=x.location['public']!=false&&x.location['visible']!=false&&x.raw['show_location']!=false;final directions=showLocation?listingDirections(x):null;
   final names=[clean(contact['name']),clean(x.author['name'])].where((a)=>a.isNotEmpty).toSet().join(' · ');
@@ -1097,6 +1107,11 @@ class _LatestCarouselState extends State<LatestCarousel>{
  int current=0;
  Timer? timer;
  bool held=false,rebasing=false;
+ int _generation=0;
+ int _attempts=0;
+ bool _loading=false;
+ String? _failed;
+
  String _source(Listing item)=>item.cover173!;
 
  void _syncSlides(){
@@ -1109,11 +1124,28 @@ class _LatestCarouselState extends State<LatestCarousel>{
      MediaQuery.disableAnimationsOf(context))return;
    final index=current+1;
    final source=_source(_slides[index]);
-   if(kIsWeb){
-     unawaited(_webPhotos!.prepare(index,source));
-   }else{
-     unawaited(_stagePicture(context,source,_SlideKind.listing));
+   final generation=++_generation;
+   _loading=true;
+   _failed=null;
+   Future<void> prepare()async{
+     var loaded=false;
+     try{
+       loaded=await (kIsWeb?_webPhotos!.prepare(index,source):
+         _stagePicture(context,source,_SlideKind.listing)).timeout(const Duration(seconds:14));
+     }catch(_){/* The current photo stays visible if the next one is unavailable. */}
+     if(!mounted||generation!=_generation||index!=current+1||index>=_slides.length||
+        source!=_source(_slides[index]))return;
+     _loading=false;
+     _failed=loaded?null:source;
    }
+   unawaited(prepare());
+ }
+
+ void _invalidate(){
+   _generation++;
+   _loading=false;
+   _failed=null;
+   _attempts=0;
  }
 
  void _arm(){
@@ -1129,6 +1161,22 @@ class _LatestCarouselState extends State<LatestCarousel>{
        return;
      }
      if(current==_batch.current.length){_finish();return;}
+     if(_loading)return;
+     final failed=_failed;
+     if(failed!=null){
+       if(_attempts==0||_slides.length==2){
+         _attempts++;
+         _warm();
+         return;
+       }
+       if(_batch.skipFailed174(failed)){
+         _invalidate();
+         setState(_syncSlides);
+         _arm();
+         WidgetsBinding.instance.addPostFrameCallback((_){_warm();});
+       }
+       return;
+     }
      _moveSlide(pages,current,current+1,context);
    });
  }
@@ -1138,6 +1186,7 @@ class _LatestCarouselState extends State<LatestCarousel>{
  void _finish(){
    if(!mounted||rebasing||current!=_batch.current.length||current>=_slides.length)return;
    if(!_batch.next())return;
+   _invalidate();
    rebasing=true;
    if(pages.hasClients)pages.jumpToPage(0);
    setState((){current=0;_syncSlides();});
@@ -1148,12 +1197,13 @@ class _LatestCarouselState extends State<LatestCarousel>{
 
  void _refresh(){
    final previous=current<_slides.length?_source(_slides[current]):null;
+   _invalidate();
    _batch.update(widget.items);
    _syncSlides();
    final keep=_batch.current.indexWhere((item)=>_source(item)==previous);
    final position=keep>=0?keep:current.clamp(0,_batch.current.isEmpty?0:_batch.current.length-1).toInt();
    setState(()=>current=position);
-   _arm();
+   if(timer==null||!timer!.isActive||keep<0||_slides.length<2)_arm();
    WidgetsBinding.instance.addPostFrameCallback((_){
      if(!mounted||!pages.hasClients||_slides.isEmpty)return;
      if(pages.page?.round()!=current)pages.jumpToPage(current);
@@ -1185,13 +1235,14 @@ class _LatestCarouselState extends State<LatestCarousel>{
       return false;
     },child:PageView.builder(controller:pages,itemCount:items.length,onPageChanged:(i){
       if(rebasing||i>=_slides.length)return;
+      _invalidate();
       current=i;
       _arm();
       _warm();
     },itemBuilder:(c,i){
      final x=items[i];final loc=[x.city,x.country].where((n)=>n.isNotEmpty).join(' · ');
      return InkWell(key:ValueKey((i,x.id,x.cover173)),onTap:(){
-       if(x.live&&_slides.any((entry)=>entry.id==x.id&&entry.cover173==x.cover173)){
+       if(x.live&&x.images.any((photo)=>x.imageUrl(photo)==x.cover173)&&_slides.any((entry)=>entry.id==x.id&&entry.cover173==x.cover173)){
          widget.detail(x);
        }else{_refresh();}
      },child:Stack(fit:StackFit.expand,children:[

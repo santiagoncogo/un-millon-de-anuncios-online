@@ -3,12 +3,48 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
+	"runtime"
 	"testing"
 	"unsafe"
 
 	"github.com/wailsapp/go-webview2/pkg/edge"
 	"golang.org/x/sys/windows"
+	"uma.local/desktop/session"
 )
+
+func TestSingleSession(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", "relative")
+	if release, err := session.Acquire(); err == nil {
+		release()
+		t.Fatal("accepted a relative user cache path")
+	}
+	root := t.TempDir()
+	t.Setenv("LOCALAPPDATA", root)
+	release, err := session.Acquire()
+	if err != nil {
+		t.Fatal(err)
+	}
+	another, err := session.Acquire()
+	release()
+	if another != nil {
+		another()
+		t.Fatal("two simultaneous sessions")
+	}
+	if err != session.ErrBusy {
+		t.Fatalf("expected a busy session, got %v", err)
+	}
+	lock, err := os.Stat(filepath.Join(root, "UMA2027Lab", "session.lock"))
+	if err != nil || lock.Size() != 0 {
+		t.Fatal("unexpected session data", err)
+	}
+	reopen, err := session.Acquire()
+	if err != nil {
+		t.Fatal("cannot reopen", err)
+	}
+	reopen()
+}
 
 func TestActualArchive(t *testing.T) {
 	bundle, err := openBundle(site)
@@ -24,11 +60,20 @@ func TestActualArchive(t *testing.T) {
 }
 
 func TestWindow(t *testing.T) {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
 	h := makeWindow()
 	if h == 0 {
 		t.Fatal("empty window")
 	}
-	user.NewProc("DestroyWindow").Call(h)
+	defer user.NewProc("DestroyWindow").Call(h)
+	if focusExisting() {
+		t.Fatal("should not activate an incomplete window")
+	}
+	user.NewProc("ShowWindow").Call(h, 1)
+	if !focusExisting() {
+		t.Fatal("could not locate the existing window")
+	}
 }
 
 // Exercise the x64 calling convention with small mock COM objects. No page,

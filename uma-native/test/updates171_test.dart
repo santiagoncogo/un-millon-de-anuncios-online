@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uma_native/main.dart' hide main;
 import 'package:uma_native/model.dart';
+import 'package:uma_native/web_context.dart';
 
 class TestApi171 extends PublicApi {
   int? code;
@@ -100,24 +101,24 @@ void main(){
     expect(api.healthChecks,greaterThanOrEqualTo(6));
   });
   test('Novedades se limitan a instalación, idioma, versión y rutas públicas',(){
-    const row={'id':'search','title':'Buscar','description':'Aplica filtros.','image':'','lang':'es','order':1,'button':'Probar','route':'/buscar/','type':'app','code':173,'minCode':173,'maxCode':0,'channel':'direct','platform':'android','revision':2};
+    const row={'id':'search','title':'Buscar','description':'Aplica filtros.','image':'','lang':'es','order':1,'button':'Probar','route':'/buscar/','type':'app','code':174,'minCode':174,'maxCode':0,'channel':'direct','platform':'android','revision':2};
     List<UmaNews171> read(List data)=>parseNews171({'schema':1,'slides':data},lang:'es',platform:'android',channel:'direct');
     expect(read([row,row]).single.route,'/buscar/');
-    for(final changed in [{'code':174},{'minCode':174},{'maxCode':170},{'platform':'studio'},{'channel':'play'},{'route':'/wp-admin/'},{'route':'https://example.org/'},{'title':'<b>x</b>'},{'lang':'ar'},{'revision':0}]){
+    for(final changed in [{'code':175},{'minCode':175},{'maxCode':170},{'platform':'studio'},{'channel':'play'},{'route':'/wp-admin/'},{'route':'https://example.org/'},{'title':'<b>x</b>'},{'lang':'ar'},{'revision':0}]){
       expect(read([{...row,...changed}]),isEmpty);
     }
     expect(read([{...row,'type':'content','image':'https://example.org/test.png'}]).single.image,isEmpty);
     expect(read(List.filled(25,row)),isEmpty);
     expect(downloadCentre171().toString(),'https://unmillondeanuncios.online/descargas/?app=uma');
   });
-  testWidgets('Play aplaza por versión sin segunda ventana, barra ni descarga externa',(t)async{
+  testWidgets(umaIndependentAndroid172 ? 'La edición independiente omite Play y sus avisos' : 'Play aplaza por versión sin segunda ventana, barra ni descarga externa',(t)async{
     debugDefaultTargetPlatformOverride=TargetPlatform.android;
     const ch=MethodChannel('uma/updates169');
     final messenger=TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     final calls=<String>[];
     messenger.setMockMethodCallHandler(ch,(call)async{
       calls.add(call.method);
-      return {'state':'available','code':174};
+      return {'state':'available','code':175};
     });
     SharedPreferences.setMockInitialValues({'uma.reminder.hours':6,'uma.android.defer.170':1});
     final s=UmaStore();
@@ -126,12 +127,19 @@ void main(){
       s.ready=true;s.online=true;
       Future<void> draw(bool home)async{
         await t.pumpWidget(MaterialApp(home:Scaffold(body:testUpdateController171(s,home:home,loadNews:(uri)async{
-          expect(uri.queryParameters['channel'],'play');
+          expect(uri.queryParameters['channel'],umaIndependentAndroid172?'direct':'play');
           return {'schema':1,'slides':[]};
         }))));
         await t.pumpAndSettle();
       }
       await draw(true);
+      if(umaIndependentAndroid172){
+        expect(find.text('¡Nueva actualización disponible!'),findsNothing);
+        expect(find.text('Actualizar ahora'),findsNothing);
+        expect(calls,isEmpty);
+        expect(t.takeException(),isNull);
+        return;
+      }
       expect(find.text('¡Nueva actualización disponible!'),findsOneWidget);
       expect(find.text('Actualizar ahora'),findsOneWidget);
       expect(find.byKey(const ValueKey('uma-version-details')),findsNothing);
@@ -140,7 +148,7 @@ void main(){
       await t.pumpAndSettle();
       await t.tap(find.text('Más tarde'));
       await t.pumpAndSettle();
-      final after=s.prefs.getInt('uma.android.defer.play.174')!;
+      final after=s.prefs.getInt('uma.android.defer.play.175')!;
       expect(after-DateTime.now().millisecondsSinceEpoch,closeTo(21600000,120000));
       await draw(false);await draw(true);
       expect(find.byType(AlertDialog),findsNothing);

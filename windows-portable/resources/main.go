@@ -21,7 +21,7 @@ func main() {
 	var r winres.ResourceSet
 	check(r.SetIcon(winres.ID(1), icon))
 	name := "Un Millón de Anuncios"
-	product := "2.0.30"
+	product := "2.0.31"
 	file := "app.exe"
 	desc := "UMA 2027 · Windows x64 · Pruebas"
 	if os.Args[2] == "setup" {
@@ -37,7 +37,7 @@ func main() {
 		check(vi.Set(version.LangDefault, k, v))
 	}
 	vi.SetProductVersion(product)
-	vi.SetFileVersion(product + ".173")
+	vi.SetFileVersion(product + ".174")
 	r.SetVersionInfo(vi)
 	r.SetManifest(winres.AppManifest{Description: desc, Compatibility: winres.Win10AndAbove, ExecutionLevel: winres.AsInvoker,
 		DPIAwareness: winres.DPIAware, UseCommonControlsV6: true, LongPathAware: true})

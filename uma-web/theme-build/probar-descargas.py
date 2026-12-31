@@ -26,7 +26,7 @@ def render(scenario, app, lang, platform):
 def serve(route):
     address = urlsplit(route.request.url)
     query = parse_qs(address.query)
-    if address.netloc == "github.com" and mode == "verify" and address.path.endswith(("/UMA-2.0.30-Android.apk", "/UMA-2.0.30-Setup-x64.exe")):
+    if address.netloc == "github.com" and mode == "verify" and address.path.endswith(("/UMA-2.0.31-Android.apk", "/UMA-2.0.31-Setup-x64.exe")):
         name = address.path.split("/")[-1]
         route.fulfill(content_type="application/octet-stream", body=b"UMA72",
                       headers={"Content-Disposition":f'attachment; filename="{name}"'})
@@ -123,8 +123,14 @@ with sync_playwright() as tools:
     print("OK · aplazar invitación, volver a mostrar y conservar Google Play")
     open_view("available")
     assert page.locator('a[href$=".apk"]').count() == 1
-    assert page.locator('a[href$=".apk"]').get_attribute("href").endswith("UMA-2.0.30-Android.apk")
+    assert page.locator('a[href$=".apk"]').get_attribute("href").endswith("UMA-2.0.31-Android.apk")
     page.locator(".file details:not(.verify) summary:visible").click()
+    with page.expect_download() as digest_event:
+        page.locator("button.checksum:visible").click()
+    digest = digest_event.value
+    assert digest.suggested_filename == "UMA-2.0.31-Android.apk.sha256"
+    assert digest.path().read_text() == "a"*64 + "  UMA-2.0.31-Android.apk\n"
+    print("OK · archivo SHA-256 compatible con sha256sum")
     page.locator("button.copy:visible").click()
     page.wait_for_function("document.querySelector('.file .result').innerText === 'Huella copiada'")
     assert page.evaluate("navigator.clipboard.readText()") == "a" * 64
@@ -150,7 +156,7 @@ with sync_playwright() as tools:
     with page.expect_download() as event:
         link.click()
     download = event.value
-    assert page.url == before and download.suggested_filename == "UMA-2.0.30-Android.apk"
+    assert page.url == before and download.suggested_filename == "UMA-2.0.31-Android.apk"
     assert download.path().read_bytes() == b"UMA72"
     requests = []
     page.on("request", lambda req: requests.append(req.url))
@@ -167,7 +173,7 @@ with sync_playwright() as tools:
     with page.expect_download() as event:
         page.locator("#uma a[download$='.exe']").click()
     download = event.value
-    assert page.url == before and download.suggested_filename == "UMA-2.0.30-Setup-x64.exe"
+    assert page.url == before and download.suggested_filename == "UMA-2.0.31-Setup-x64.exe"
     assert download.path().read_bytes() == b"UMA72"
     switch("android")
     context.set_offline(True)
@@ -184,6 +190,9 @@ with sync_playwright() as tools:
     page.wait_for_load_state()
     assert page.locator("a[download][href]").count() == 2
     print("OK · copia del enlace público, verificación sin conexión y nueva consulta tras reconectar")
+    page.evaluate("window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))")
+    assert page.locator("a[download][href]").count() == 0
+    assert "volver a habilitar" in page.locator("#network").inner_text()
     open_view("large")
     page.locator(".verify:visible summary").click()
     assert not page.locator(".verify:visible input").is_visible()
@@ -211,7 +220,7 @@ with sync_playwright() as tools:
     open_view("team", "app=studio&mv_lang=es&platform=android")
     check_panel("android", "studio")
     assert page.locator("#studio a[href*=uma171_file]").count() == 1
-    assert page.locator("#studio .permalink").count() == 0
+    assert page.locator("#studio .permalink,#studio .checksum").count() == 0
     assert page.locator("#uma a[href*=uma171_file]").count() == 0
     switch("windows", "studio")
     page.locator("#refresh").click()

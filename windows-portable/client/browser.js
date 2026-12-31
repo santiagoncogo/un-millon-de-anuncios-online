@@ -8,7 +8,9 @@
     method: 'POST', headers: {'X-UMA-Session': token}, credentials: 'omit',
     cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer'
   });
+  let endSession = () => {};
   const closed = () => {
+    endSession();
     document.body.replaceChildren();
     const message = document.createElement('p');
     message.textContent = 'Esta sesión temporal de UMA ha terminado. Cierra la pestaña y abre UMA desde el menú Inicio.';
@@ -21,10 +23,16 @@
     if (!opened.ok) throw new Error();
     const key = await opened.text();
     if (!/^[a-zA-Z0-9_-]{43}$/.test(key)) throw new Error();
+    let active = true, heartbeat;
+    endSession = () => {
+      if (!active) return;
+      active = false;
+      clearInterval(heartbeat);
+      send('/_end', {...init(key), keepalive:true}).catch(() => {});
+    };
     // Keep preferences in this tab. The desktop fallback must not leave
     // localStorage credentials at an ephemeral loopback origin.
     Object.defineProperty(window, 'localStorage', {value: window.sessionStorage});
-    let active = true;
     window.fetch = (input, options = {}) => {
       if (!active) return Promise.reject(new Error('Sesión terminada'));
       const uri = new URL(typeof input === 'string' ? input : input.url || input, location.href);
@@ -35,11 +43,9 @@
       headers.set('X-UMA-Session', key);
       return send(uri.pathname + uri.search, {...options, headers, credentials:'omit', redirect:'error', cache:'no-store', referrerPolicy:'no-referrer'});
     };
-    const heartbeat = setInterval(async () => {
+    heartbeat = setInterval(async () => {
       try { if ((await send('/_ping', init(key))).ok) return; } catch (_) {}
-      active = false;
-      clearInterval(heartbeat);
-      closed();
+      if (active) closed();
     }, 30000);
     // A tab can disappear before a final fetch is delivered. Reading a
     // pending response lets the server also detect the socket disconnect.
@@ -47,13 +53,9 @@
       if (!response.ok || !response.body) return;
       const reader = response.body.getReader();
       while (!(await reader.read()).done) { /* wait for session end */ }
-      if (active) { active = false; clearInterval(heartbeat); closed(); }
+      if (active) closed();
     }).catch(() => { /* heartbeat still handles a failed connection */ });
-    addEventListener('pagehide', () => {
-      active = false;
-      clearInterval(heartbeat);
-      send('/_end', {...init(key), keepalive:true}).catch(() => {});
-    }, {once:true});
+    addEventListener('pagehide', endSession, {once:true});
     addEventListener('pageshow', event => { if (event.persisted && !active) closed(); });
     const boot = document.createElement('script');
     boot.src = 'flutter_bootstrap.js';

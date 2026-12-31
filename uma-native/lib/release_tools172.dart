@@ -28,6 +28,8 @@ Future<String> installerDigest172(
   PlatformFile file, {
   void Function(double)? progress,
   bool Function()? canceled,
+  ValueListenable<bool>? stop,
+  Duration idleLimit = const Duration(seconds: 20),
 }) async {
   final stream = file.readStream;
   if (stream == null ||
@@ -38,25 +40,65 @@ Future<String> installerDigest172(
   }
   int count = 0;
   final clock = Stopwatch()..start();
-  final digest = await crypto.sha256.bind(
+  final done = Completer<crypto.Digest>();
+  Timer? idle;
+  void restart() {
+    idle?.cancel();
+    idle = Timer(idleLimit, () {
+      if (!done.isCompleted) done.completeError(TimeoutException('idle'));
+    });
+  }
+
+  final subscription = crypto.sha256.bind(
     stream.map((chunk) {
+      if (chunk.isNotEmpty) restart();
       if (canceled?.call() == true) throw const FormatException();
       count += chunk.length;
-      if (count > file.size) throw const FormatException();
+      if (count > file.size) throw const FormatException('size');
       if (clock.elapsedMilliseconds >= 90 || count == file.size) {
         progress?.call(count / file.size);
         clock.reset();
       }
       return chunk;
     }),
-  ).single;
-  if (count != file.size) throw const FormatException();
-  return digest.toString();
+  ).listen(
+    (v) {
+      if (!done.isCompleted) done.complete(v);
+    },
+    onError: (Object e, StackTrace stack) {
+      if (!done.isCompleted) done.completeError(e, stack);
+    },
+    cancelOnError: true,
+  );
+  void abort() {
+    if (stop?.value == true && !done.isCompleted) {
+      done.completeError(const FormatException());
+    }
+  }
+
+  restart();
+  stop?.addListener(abort);
+  try {
+    abort();
+    final digest = await done.future;
+    if (count != file.size) throw const FormatException('size');
+    return digest.toString();
+  } finally {
+    idle?.cancel();
+    stop?.removeListener(abort);
+    unawaited(subscription.cancel().catchError((Object _) {}));
+  }
 }
 
 class _Fingerprint172 extends StatefulWidget {
   final String lang, value;
-  const _Fingerprint172(this.lang, this.value, {super.key});
+  final bool summary;
+  const _Fingerprint172(
+    this.lang,
+    this.value, {
+    super.key,
+    this.summary = false,
+  });
   @override
   State<_Fingerprint172> createState() => _FingerprintState172();
 }
@@ -84,7 +126,12 @@ class _FingerprintState172 extends State<_Fingerprint172> {
           TextButton.icon(
             onPressed: copy,
             icon: const Icon(Icons.copy_outlined, size: 18),
-            label: Text(releaseLabel171(widget.lang, message ?? 'copy')),
+            label: Text(
+              releaseLabel171(
+                widget.lang,
+                message ?? (widget.summary ? 'copy174' : 'copy'),
+              ),
+            ),
           ),
         ],
       );
@@ -98,8 +145,14 @@ class InstallerCheck172 extends StatefulWidget {
   final Future<PlatformFile?> Function()? pick;
   final bool manual;
   final Future<PlatformFile?> Function()? pickList;
-  const InstallerCheck172(this.lang,
-      {super.key, this.offer, this.pick, this.pickList, this.manual = false});
+  const InstallerCheck172(
+    this.lang, {
+    super.key,
+    this.offer,
+    this.pick,
+    this.pickList,
+    this.manual = false,
+  });
   @override
   State<InstallerCheck172> createState() => _InstallerCheck172State();
 }
@@ -108,6 +161,12 @@ class _InstallerCheck172State extends State<InstallerCheck172> {
   String l(String key) => releaseLabel171(widget.lang, key);
   late final expected = TextEditingController(text: widget.offer?.sha256);
   String? digest, name, apkStatus, selectedPath, result;
+  final checks = GlobalKey<_HistoryState174>();
+  ValueNotifier<bool>? reading;
+  void stopReading() {
+    reading?.value = true;
+  }
+
   LocalReference173? reference;
   bool get android => isAndroid && umaIndependentAndroid172;
   bool get guided => widget.manual && _standalone173;
@@ -124,6 +183,7 @@ class _InstallerCheck172State extends State<InstallerCheck172> {
   void reset() {
     digest = null;
     name = null;
+    totalBytes = null;
     apkStatus = null;
     selectedPath = null;
     failed = false;
@@ -144,9 +204,11 @@ class _InstallerCheck172State extends State<InstallerCheck172> {
         reference = null;
         expected.clear();
       });
-      final record = await LocalReference173.read(file,
-          platform: android ? 'android' : 'windows',
-          certificate: _standalonePin173);
+      final record = await LocalReference173.read(
+        file,
+        platform: android ? 'android' : 'windows',
+        certificate: _standalonePin173,
+      );
       if (mounted) {
         setState(() {
           reference = record;
@@ -154,7 +216,14 @@ class _InstallerCheck172State extends State<InstallerCheck172> {
         });
       }
     } catch (_) {
-      if (mounted) setState(() => result = 'badList');
+      if (mounted) {
+        setState(() {
+          reset();
+          reference = null;
+          expected.clear();
+          result = 'badList';
+        });
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -176,22 +245,27 @@ class _InstallerCheck172State extends State<InstallerCheck172> {
         'sha256': hash
       }).timeout(const Duration(seconds: 45));
       if (mounted) {
-        setState(() => result = const {'opened', 'settings'}.contains(answer)
-            ? answer
-            : 'rejected');
+        setState(
+          () => result = const {'opened', 'settings'}.contains(answer)
+              ? answer
+              : 'rejected',
+        );
       }
     } catch (_) {
       if (mounted) setState(() => result = 'rejected');
     } finally {
+      if (result == 'rejected') selectedPath = null;
       if (mounted) setState(() => busy = false);
     }
   }
 
   bool busy = false, failed = false;
   double? fraction;
+  int? totalBytes;
 
   @override
   void dispose() {
+    stopReading();
     expected.dispose();
     super.dispose();
   }
@@ -221,13 +295,22 @@ class _InstallerCheck172State extends State<InstallerCheck172> {
         setState(() => result = 'wrongOS');
         return;
       }
+      final stop = ValueNotifier(false);
+      setState(() {
+        reading = stop;
+        totalBytes = file.size;
+      });
       final value = await installerDigest172(
         file,
+        stop: stop,
         canceled: () => !mounted,
         progress: (v) {
-          if (mounted) setState(() => fraction = v);
+          if (mounted && !stop.value) setState(() => fraction = v);
         },
       );
+      if (!mounted || stop.value) return;
+      setState(() => reading = null);
+      stop.dispose();
       String? status;
       if (mounted &&
           umaIndependentAndroid172 &&
@@ -247,21 +330,52 @@ class _InstallerCheck172State extends State<InstallerCheck172> {
           digest = value;
           // The web picker only supplies a stream, its path getter throws.
           selectedPath = android ? file.path : null;
-          apkStatus = const {
-            'apkSame',
-            'apkNewer',
-            'apkOlder',
-            'apkOther',
-            'apkUnreadable'
-          }.contains(status)
+          apkStatus = LocalCheck174.statuses.contains(status)
               ? status
               : (guided && android ? 'apkUnreadable' : null);
         });
+        final target = expected.text.trim().toLowerCase();
+        if (guided) {
+          unawaited(
+            checks.currentState?.load(
+              add: LocalCheck174(
+                DateTime.now().millisecondsSinceEpoch,
+                file.size,
+                value,
+                !_digest172.hasMatch(target)
+                    ? 'noReference'
+                    : target == value
+                        ? 'match'
+                        : 'mismatch',
+                version: reference?.version,
+                apk: apkStatus,
+              ),
+            ),
+          );
+        }
       }
-    } catch (_) {
-      if (mounted) setState(() {reset(); failed = true;});
+    } catch (e) {
+      if (mounted && reading?.value != true) {
+        setState(() {
+          reset();
+          if (e is TimeoutException ||
+              (e is FormatException && e.message == 'size')) {
+            result = 'stalled174';
+          } else {
+            failed = true;
+          }
+        });
+      }
     } finally {
-      if (mounted) setState(() => busy = false);
+      final canceled = reading?.value == true;
+      reading?.dispose();
+      reading = null;
+      if (mounted) {
+        setState(() {
+          if (canceled) reset();
+          busy = false;
+        });
+      }
     }
   }
 
@@ -280,25 +394,31 @@ class _InstallerCheck172State extends State<InstallerCheck172> {
           Text(l('trustList')),
           gap(6),
           OutlinedButton.icon(
-              onPressed: busy ? null : loadList,
-              icon: const Icon(Icons.description_outlined),
-              label: Text(l('readList'))),
+            onPressed: busy ? null : loadList,
+            icon: const Icon(Icons.description_outlined),
+            label: Text(l('readList')),
+          ),
           if (reference != null) ...[
             Text(reference!.file, textDirection: TextDirection.ltr),
-            Text(l(reference!.comparison == 0
-                ? 'sameList'
-                : reference!.comparison < 0
-                    ? 'oldList'
-                    : 'nextList')),
+            Text(
+              l(
+                reference!.comparison == 0
+                    ? 'sameList'
+                    : reference!.comparison < 0
+                        ? 'oldList'
+                        : 'nextList',
+              ),
+            ),
             TextButton(
-                onPressed: busy
-                    ? null
-                    : () => setState(() {
-                          reset();
-                          reference = null;
-                          expected.clear();
-                        }),
-                child: Text(l('clear173'))),
+              onPressed: busy
+                  ? null
+                  : () => setState(() {
+                        reset();
+                        reference = null;
+                        expected.clear();
+                      }),
+              child: Text(l('clear173')),
+            ),
           ],
         ] else
           Text(l('localFile')),
@@ -330,12 +450,15 @@ class _InstallerCheck172State extends State<InstallerCheck172> {
         OutlinedButton.icon(
           onPressed: busy ? null : check,
           icon: const Icon(Icons.folder_open),
-          label:
-              Text(l(guided ? (android ? 'pickApk' : 'pickExe') : 'pickFile')),
+          label: Text(
+            l(guided ? (android ? 'pickApk' : 'pickExe') : 'pickFile'),
+          ),
         ),
         if (busy && fraction != null)
-          Text('${(fraction! * 100).floor()} %',
-              textDirection: TextDirection.ltr),
+          Text(
+            '${(fraction! * 100).floor()} %',
+            textDirection: TextDirection.ltr,
+          ),
         if (name != null)
           Text(
             name!,
@@ -343,7 +466,17 @@ class _InstallerCheck172State extends State<InstallerCheck172> {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
+        if (totalBytes != null && (reading != null || digest != null))
+          Text(
+              '${(totalBytes! / 1048576).toStringAsFixed(2)} MB · $totalBytes B',
+              textDirection: TextDirection.ltr),
         if (busy) LinearProgressIndicator(value: fraction),
+        if (reading != null)
+          TextButton.icon(
+            onPressed: stopReading,
+            icon: const Icon(Icons.stop_circle_outlined),
+            label: Text(l('stop174')),
+          ),
         if (failed) Text(l('readError'), style: TextStyle(color: colors.error)),
         if (digest != null) ...[
           if (target.isNotEmpty && !invalid)
@@ -371,21 +504,42 @@ class _InstallerCheck172State extends State<InstallerCheck172> {
             gap(10),
             Text(l('permission173')),
             FilledButton.icon(
-                onPressed: busy ? null : install,
-                icon: const Icon(Icons.system_update),
-                label: Text(l(result == 'settings' ? 'retry' : 'install'))),
+              onPressed: busy ? null : install,
+              icon: const Icon(Icons.system_update),
+              label: Text(l(result == 'settings' ? 'retry' : 'install')),
+            ),
           ],
           if (guided && target.isNotEmpty && !matches) Text(l('recover173')),
           _Fingerprint172(widget.lang, digest!, key: ValueKey(digest)),
         ],
         if (result != null)
           Semantics(
-              liveRegion: true,
-              child: Text(l(result!),
-                  style: TextStyle(
-                      color: const {'settings', 'opened'}.contains(result)
-                          ? colors.primary
-                          : colors.error))),
+            liveRegion: true,
+            child: Text(
+              l(result!),
+              style: TextStyle(
+                color: const {'settings', 'opened'}.contains(result)
+                    ? colors.primary
+                    : colors.error,
+              ),
+            ),
+          ),
+        if (!busy &&
+            (failed ||
+                result == 'stalled174' ||
+                result == 'rejected' ||
+                result == 'wrongOS' ||
+                (guided &&
+                    target.isNotEmpty &&
+                    !invalid &&
+                    digest != null &&
+                    !matches)))
+          TextButton.icon(
+            onPressed: check,
+            icon: const Icon(Icons.refresh),
+            label: Text(l('retry')),
+          ),
+        if (guided) _CheckHistory174(widget.lang, key: checks),
       ],
     );
   }

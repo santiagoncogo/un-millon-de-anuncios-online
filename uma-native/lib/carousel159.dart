@@ -165,12 +165,17 @@ class ListingBatches173 {
       return byDate == 0 ? a.order.compareTo(b.order) : byDate;
     });
     final result = <String, Listing>{};
+    final attachments = <String>{};
     // Give each product a turn before showing its additional photos.
     for (var layer = 0; entries.isNotEmpty; layer++) {
       entries.removeWhere((e) => layer >= e.photos.length);
       for (final e in entries) {
         final source = e.item.imageUrl(e.photos[layer]);
-        result.putIfAbsent(source, () => e.item.withCover173(source));
+        final key = photoKey174(source);
+        final attachment = txt(e.photos[layer]['id']);
+        if (result.containsKey(key)) continue;
+        if (attachment.isNotEmpty && attachment!='0' && !attachments.add(attachment)) continue;
+        result[key] = e.item.withCover173(source);
       }
     }
     return result;
@@ -178,6 +183,8 @@ class ListingBatches173 {
 
   void update(List<Listing> items) {
     _catalog = _photos(items);
+    // Keep only active or recently seen keys when the server changes mid-cycle.
+    if (_shown.length > 10000) _shown.retainAll(_catalog.keys);
     _keys = _keys.where(_catalog.containsKey).toList();
     _fill();
   }
@@ -193,6 +200,17 @@ class ListingBatches173 {
       _keys = _catalog.keys.take(size).toList();
     }
     current = List.unmodifiable(_keys.map((k) => _catalog[k]!));
+  }
+
+  // Exclude broken images for this pass and use the next eligible one to
+  // fill the gap. The next successful catalogue refresh can retry the URL.
+  bool skipFailed174(String url) {
+    final key = photoKey174(url);
+    if (_catalog.length < 2 || !_catalog.containsKey(key)) return false;
+    _catalog.remove(key);
+    _keys.remove(key);
+    _fill();
+    return true;
   }
 
   Listing? get following {

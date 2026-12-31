@@ -28,7 +28,7 @@ def main():
         mode = parse_qs(address.query)['mode'][0]
         attempts.append(mode)
         body = {
-            'fail': '<script src="/app/flutter_bootstrap.js?v=173rc1"></script>',
+            'fail': '<script src="/app/flutter_bootstrap.js?v=174rc1"></script>',
             'ready': '<script>window.dispatchEvent(new Event("flutter-first-frame"))</script>',
             'early': '<input id="name">',
             'slow': '',

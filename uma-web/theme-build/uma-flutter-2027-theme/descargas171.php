@@ -168,6 +168,8 @@ link|Copiar enlace directo|Copy direct link|Copier le lien direct|Copiar ligaç�
 linked|Enlace copiado|Link copied|Lien copié|Ligação copiada|链接已复制|تم نسخ الرابط
 lost|Sin conexión. Puedes comprobar un archivo guardado en este dispositivo. Vuelve a consultar las actualizaciones cuando tengas red.|Offline. You can verify a file saved on this device. Check for updates when you reconnect.|Hors ligne. Vérifiez un fichier sur cet appareil. Recherchez les mises à jour une fois en ligne.|Sem ligação. Pode verificar um ficheiro local. Procure atualizações ao recuperar a ligação.|当前离线，可验证此设备上保存的文件。重新联网后请检查更新。|أنت غير متصل. يمكنك التحقق من ملف محفوظ على هذا الجهاز. تحقق من التحديثات عند عودة الاتصال.
 restored|Se recuperó la conexión. Comprueba las actualizaciones para confirmar que el archivo sigue disponible.|Back online. Check for updates to confirm the file is still available.|Connexion rétablie. Vérifiez les mises à jour pour confirmer la disponibilité du fichier.|Ligação restabelecida. Procure atualizações para confirmar que o ficheiro continua disponível.|连接已恢复。请检查更新，确认文件仍可下载。|عاد الاتصال. تحقق من التحديثات للتأكد من أن الملف لا يزال متاحًا.
+checksum|Guardar archivo SHA-256|Save SHA-256 file|Enregistrer le fichier SHA-256|Guardar ficheiro SHA-256|保存 SHA-256 文件|حفظ ملف SHA-256
+stale|Comprueba las actualizaciones para volver a habilitar las descargas de esta página.|Check for updates to enable downloads on this page again.|Recherchez les mises à jour pour réactiver les téléchargements de cette page.|Procure atualizações para reativar as transferências desta página.|请检查更新，以重新启用此页下载。|تحقق من التحديثات لإعادة تمكين التنزيلات في هذه الصفحة.
 I18N;
     $out=[];foreach(explode("\n",$labels) as $line){$c=explode('|',$line);$out[$c[0]]=$c[$loc+1];}return $out;
 }
@@ -187,6 +189,7 @@ function card($r,$key,$app,$l,$failed,$web,$held){
     <button class="copy" hidden type="button" data-success="<?=esc_attr($l['copied'])?>" data-manual="<?=esc_attr($l['select'])?>"><?=$l['copy']?></button>
     <span class="result" role="status"></span>
     <?php if($app==='uma'):?>
+    <button class="checksum" hidden type="button" data-filename="<?=esc_attr($name)?>"><?=$l['checksum']?></button>
     <div class="permalink" hidden>
       <code dir="ltr" hidden><?=esc_html($r['url'])?></code>
       <button type="button" data-success="<?=$l['linked']?>" data-manual="<?=$l['select']?>"><?=$l['link']?></button>
@@ -271,7 +274,7 @@ function render($user,$target,$lang,$platform){
     <main><div class="tools"><h1><?=$l['downloads']?></h1>
     <?php $query=['app'=>$app,'mv_lang'=>$lang];if($platform!=='')$query['platform']=$platform;?>
     <a id="refresh" href="<?=esc_url(add_query_arg($query,home_url(PUBLIC_PATH)))?>"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></svg><?=$l['refresh']?></a></div>
-    <p id="network" hidden role="status" data-lost="<?=$l['lost']?>" data-restored="<?=$l['restored']?>"></p>
+    <p id="network" hidden role="status" data-lost="<?=$l['lost']?>" data-restored="<?=$l['restored']?>" data-stale="<?=$l['stale']?>"></p>
     <?php foreach($user?['uma','studio']:['uma'] as $key):$staff=$key==='studio';$direct=$data[$key];$web=$staff?home_url('/uma-estudio/'):$home;?>
     <section class="group <?=$key===$app?'highlight':''?>" id="<?=$key?>">
     <div class="line"><img alt="" src="<?=esc_url($staff?home_url('/uma-estudio/studio-icon.png'):$icon)?>"><div><h2><?=$staff?'UMA Studio':'Un Millón de Anuncios'?></h2><p><?=$l[$staff?'staff':'about']?></p></div></div>
@@ -324,11 +327,11 @@ function render($user,$target,$lang,$platform){
         const u=new URL(refresh.href);u.searchParams.set('mv_lang',e.target.value);location.assign(u.href);
       };
       const notice=one('#network');
-      function offline(){
+      function offline(event){
         const lost=navigator.onLine===false;
-        if(!lost&&notice.hidden)return;
+        if(!lost&&notice.hidden&&!event?.persisted)return;
         notice.hidden=false;
-        notice.textContent=lost?notice.dataset.lost:notice.dataset.restored;
+        notice.textContent=lost?notice.dataset.lost:event?.persisted?notice.dataset.stale:notice.dataset.restored;
         // A disconnected tab must revalidate the availability of a previously shown installer.
         for(const a of document.querySelectorAll('a[download]')){
           a.setAttribute('aria-disabled','true');
@@ -353,6 +356,23 @@ function render($user,$target,$lang,$platform){
           }
         };
       }
+      // A text checksum can travel with an installer and be checked later with sha256sum -c.
+      for(const button of document.querySelectorAll('.checksum')){
+        if(!URL.createObjectURL)continue;
+        const name=button.dataset.filename;
+        const hash=button.parentElement.querySelector('code').textContent;
+        if(!/^UMA-[0-9]+[.][0-9]+[.][0-9]+-(Android[.]apk|Setup-x64[.]exe)$/.test(name)||
+           !/^[a-f0-9]{64}$/.test(hash))continue;
+        button.hidden=false;
+        button.onclick=()=>{
+          const link=document.createElement('a');
+          link.href=URL.createObjectURL(new Blob([hash+'  '+name+'\n'],{type:'text/plain;charset=utf-8'}));
+          link.download=name+'.sha256';link.hidden=true;
+          document.body.append(link);link.click();link.remove();
+          setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+        };
+      }
+      window.addEventListener('pageshow',offline);
       window.addEventListener('offline',offline);
       window.addEventListener('online',offline);
       offline();

@@ -53,19 +53,22 @@ List<Obj> classicCategoryTerms(Obj catalog){
 // The public feed authorizes published records. Explicit moderation flags
 // override publication, including on a single attachment within an album.
 bool publicContent173(Obj record, {bool image = false}) {
- bool marked(Object? value)=>value==true||value==1||value=='1'||value=='true';
- for(final key in const ['mv_suspended','mv_archived','mv_expired','suspended','archived','expired','blocked','rejected','pending','password_protected','private_test']){
+ bool marked(Object? value)=>const {'1','yes','true','on'}.contains(txt(value).toLowerCase());
+ for(final key in const ['mv_suspended','mv_archived','mv_expired','suspended','archived','expired','blocked','rejected','pending','hidden','removed','disabled','password_protected','private_test']){
   if(marked(record[key]))return false;
  }
  for(final key in const ['approved','visible','public']){
   if(record.containsKey(key)&&!marked(record[key]))return false;
  }
- for(final key in ['moderation_status','review_status','post_status',if(image)'status']){
+ for(final key in ['moderation_status','review_status','post_status',if(image)'status',if(image)'state']){
   final status=txt(record[key]).toLowerCase();
   if(status.isNotEmpty&&!const {'publish','published','approved','accepted','public','active','visible','allowed','ok'}.contains(status)&&!(image&&status=='inherit'))return false;
  }
  return true;
 }
+
+// Never discard query parameters: image endpoints may identify content there.
+String photoKey174(String url)=>url.split('#').first;
 
 class Listing {
  final Obj raw;
@@ -89,7 +92,30 @@ class Listing {
  }
  List<Obj> get categories => objs(raw['categories']);
  List<Obj> get images {
-  final result=objs(raw['images']).where((i)=>publicContent173(i,image:true)&&imageUrl(i).isNotEmpty).toList();
+  // A reviewed feed must not fall back to approval of the parent listing.
+  final strict=raw.containsKey('image_approval_required') && raw['image_approval_required']!=false;
+  final photos=objs(raw['images']);
+  final denied=<String>{};
+  final deniedIds=<String>{};
+  final urls=<String>{};
+  final ids=<String>{};
+  final result=<Obj>[];
+  for(final photo in photos){
+   final id=txt(photo['id']);
+   if(!publicContent173(photo,image:true) || (strict &&
+       (photo['moderation_status']!='approved'||!RegExp(r'^[1-9][0-9]{0,18}$').hasMatch(id)))){
+    denied.add(photoKey174(imageUrl(photo)));
+    if(id.isNotEmpty&&id!='0')deniedIds.add(id);
+   }
+  }
+  for(final photo in photos){
+   final key=photoKey174(imageUrl(photo));
+   final id=txt(photo['id']);
+   if(key.isEmpty||denied.contains(key)||deniedIds.contains(id)||urls.contains(key))continue;
+   if(id.isNotEmpty&&id!='0'&&!ids.add(id))continue;
+   urls.add(key);
+   result.add(photo);
+  }
   if(cover173!=null){
    final index=result.indexWhere((i)=>imageUrl(i)==cover173);
    if(index>0)result.insert(0,result.removeAt(index));
@@ -143,10 +169,11 @@ class PublicApi {
   var all=<String,Listing>{};int? total;
   for(int page=1;page<=20;page++){
    if(canContinue?.call()==false)throw StateError('Paused');
-   final envelope=await get(transport?'/wp-json/uma-flutter/v1/transport/services':'/wp-json/uma/v1/listings',query:{'per_page':'24','page':'$page'}); final body=obj(envelope['data']);if(body['items'] is! List)throw const FormatException('Catálogo incompleto');
+   final envelope=await get(transport?'/wp-json/uma-flutter/v1/transport/services':'/wp-json/uma/v1/listings',query:{'per_page':transport?'24':'50','page':'$page'}); final body=obj(envelope['data']);if(body['items'] is! List)throw const FormatException('Catálogo incompleto');
    final pg=obj(body['pagination']);if(pg['page']!=page||pg['has_next'] is! bool)throw const FormatException('Paginación no válida');
    final t=pg['total'];if(t is! int || t<0 || (total!=null&&total!=t))throw const FormatException('Catálogo cambió durante la consulta');total=t;
    for(final i in objs(body['items'])){final l=Listing(i);if(l.id.isEmpty)throw const FormatException('Sin identificador');if(all.containsKey(l.id))throw const FormatException('Duplicado durante la consulta');all[l.id]=l;}
+   if(pg['has_next']==true&&(body['items'] as List).isEmpty)throw const FormatException('Página vacía');
    if(pg['has_next']==false){if(all.length!=total)throw const FormatException('Catálogo parcial');return all.values.where((l)=>l.live).toList();}
   }
   throw const FormatException('Paginación excedida');

@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: UMA 2027 · Centro y Descargas
- * Description: Gestión del catálogo oficial y portal de descargas de UMA en sitios sin los módulos del tema privado.
- * Version: 2.0.30
+ * Description: Revisión de fotos, gestión del catálogo y descargas de UMA en sitios sin los módulos del tema privado.
+ * Version: 2.0.31
  * Requires at least: 6.4
  * Requires PHP: 8.0
  * Author: Un Millón de Anuncios
@@ -23,5 +23,6 @@ function start(){
     define('UMA173_CENTRO_ASSETS',plugins_url('assets',__FILE__));
     require_once __DIR__.'/centro168.php';
     require_once __DIR__.'/descargas171.php';
+    require_once __DIR__.'/fotos174.php';
 }
 add_action('after_setup_theme',__NAMESPACE__.'\\start',99);

@@ -1,18 +1,24 @@
-# UMA 2027 para Windows x64 · edición de pruebas 2.0.30 (173)
+# UMA 2027 para Windows x64 · edición de pruebas 2.0.31 (174)
 
 Esta edición instala la aplicación Flutter compilada para JavaScript y CanvasKit con dos opciones de inicio. La ventana integrada usa Microsoft Edge WebView2. El modo temporal usa el navegador predeterminado de Windows. El instalador y el cliente contienen firmas Authenticode SHA-256 independientes con un certificado local de pruebas. La firma identifica esta compilación de laboratorio. Windows puede mostrar «Editor desconocido» o una advertencia de SmartScreen. El certificado público incluido permite comparar huellas. No hace falta añadirlo a los almacenes de confianza. El instalador no altera la configuración de seguridad.
 
 ## Instalación y datos
 
-1. En Windows 10 u 11 x64, cerrar la edición de pruebas anterior y sus pestañas temporales. Abrir `UMA-2.0.30-Setup-x64.exe` y confirmar la instalación en la cuenta actual. La aplicación y sus licencias quedan en `%LOCALAPPDATA%\Programs\UMA2027Lab`.
-2. Elegir **Inicio → UMA 2027 (pruebas)** para abrir la ventana integrada. Conserva el perfil de la edición 172 en `%LOCALAPPDATA%\UMA2027Lab\WebView2`. Si falta WebView2, pulsar **Sí** para abrir una sesión temporal o **No** para consultar la [página oficial de Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/).
+1. En Windows 10 u 11 x64, cerrar la edición de pruebas anterior y sus pestañas temporales. Abrir `UMA-2.0.31-Setup-x64.exe` y confirmar la instalación en la cuenta actual. La aplicación y sus licencias quedan en `%LOCALAPPDATA%\Programs\UMA2027Lab`.
+2. Elegir **Inicio → UMA 2027 (pruebas)** para abrir la ventana integrada. Conserva el perfil de las ediciones 172 y 173 en `%LOCALAPPDATA%\UMA2027Lab\WebView2`. Si falta WebView2, pulsar **Sí** para abrir una sesión temporal o **No** para consultar la [página oficial de Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/).
 3. Elegir **Inicio → UMA 2027 (navegador)** para usar el navegador predeterminado actualizado, incluso cuando WebView2 está disponible. El mismo modo se activa mediante `app.exe --browser` o manteniendo Mayús al iniciar. La sesión se limita a esa pestaña. Guardar los cambios antes de recargar o salir. Para volver, abrir de nuevo el acceso en Inicio.
 4. La actualización conserva la carpeta anterior con el sufijo `.backup-…`. Esta edición se instala por separado del cliente Flutter Win32 original y no migra sus cuentas.
 5. Para retirarla, cerrar las ventanas y pestañas de UMA y eliminar ambos accesos de Inicio y la carpeta de instalación de esta edición. Se puede conservar el perfil para otra instalación de pruebas. Borrar ese perfil elimina sus preferencias y datos locales.
 
+## Si UMA ya está abierta
+
+Desde la compilación 174 solo se abre una sesión por cuenta. Un segundo inicio recupera la ventana integrada si está disponible. Si ya hay una pestaña temporal o el instalador está actualizando, aparece un aviso. Para cambiar de modo, cerrar primero la ventana o pestaña actual. El instalador comprueba el mismo bloqueo antes de cambiar la instalación. Las versiones anteriores deben cerrarse manualmente antes de actualizar.
+
+Windows libera el bloqueo al terminar el proceso, incluso si se interrumpe. El archivo vacío `%LOCALAPPDATA%\UMA2027Lab\session.lock` puede quedar en disco y no hace falta borrarlo. Si falla la carga del script inicial de Flutter en el navegador, se cierra la sesión local para poder volver a abrir UMA.
+
 ## Funcionamiento y privacidad
 
-Ambos modos ejecutan los recursos de Flutter incrustados en el cliente firmado. Se necesita conexión para consultar datos nuevos. El filtro WebView2 solo cubre el prefijo `https://unmillondeanuncios.online/uma-desktop-173/` de su perfil. Las peticiones HTTPS al catálogo, cuentas y Centro UMA usan los servicios de UMA.
+Ambos modos ejecutan los recursos de Flutter incrustados en el cliente firmado. Se necesita conexión para consultar datos nuevos. El filtro WebView2 solo cubre el prefijo `https://unmillondeanuncios.online/uma-desktop-174/` de su perfil. Las peticiones HTTPS al catálogo, cuentas y Centro UMA usan los servicios de UMA.
 
 El modo navegador inicia un servidor temporal en un puerto aleatorio de `127.0.0.1`. Solo acepta conexiones desde el mismo equipo. Una credencial de un solo uso abre la sesión y se retira de la dirección antes de cargar Flutter. Las llamadas de la aplicación requieren una segunda credencial en memoria. No se guardan en la configuración ni se envían al sitio. No compartir la dirección temporal.
 
@@ -33,12 +39,12 @@ cd uma-native
 python3 tools/prepare_platforms.py --web-only
 flutter pub get
 flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run --pwa-strategy=none \
-  --base-href=/uma-desktop-173/ --dart-define=UMA_WINDOWS_DESKTOP=true \
+  --base-href=/uma-desktop-174/ --dart-define=UMA_WINDOWS_DESKTOP=true \
   --dart-define=UMA_WINDOWS_BUNDLE=true --dart-define=UMA_WINDOWS_SIGNERS_SHA256="$PIN"
 python3 tools/web_offline.py
 cd ..
 python3 windows-portable/build.py --web uma-native/build/web --cert "$CERT" --key "$KEY" --output "$OUTPUT"
-osslsigncode verify -CAfile "$CERT" -in "$OUTPUT/UMA-2.0.30-Setup-x64.exe"
+osslsigncode verify -CAfile "$CERT" -in "$OUTPUT/UMA-2.0.31-Setup-x64.exe"
 ```
 
 El script valida versión, código, ruta, huella incluida y activos mínimos. Verifica los módulos Go, ejecuta pruebas de rutas y enlaces, firma y verifica cada PE. La comprobación usa explícitamente el certificado de prueba como referencia. No demuestra confianza pública ni incluye sello de tiempo de una entidad certificadora.

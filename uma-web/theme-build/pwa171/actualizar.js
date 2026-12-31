@@ -7,14 +7,15 @@
     'flutter_service_worker.js','assets/FontManifest.json','assets/AssetManifest.bin',
     'canvaskit/canvaskit.js','canvaskit/canvaskit.wasm'];
   const messages = {
-    es:['La actualización está preparada. ¿Recargar ahora? Guarda los cambios pendientes antes de continuar.','No se ha recargado la página. Comprueba tu conexión y vuelve a intentarlo.'],
-    en:['The update is ready. Reload now? Save any changes first.','The page was not reloaded. Check your connection and try again.'],
-    fr:['Mise à jour prête. Actualiser maintenant ? Enregistrez vos modifications.','La page reste ouverte. Vérifiez la connexion et réessayez.'],
-    pt:['A atualização está pronta. Recarregar agora? Guarde as alterações primeiro.','Página mantida aberta. Verifique a ligação e tente de novo.'],
-    ar:['التحديث جاهز. هل تريد إعادة التحميل الآن؟ احفظ أي تغييرات أولاً.','لم تتم إعادة تحميل الصفحة. تحقق من الاتصال وحاول مجدداً.'],
-    zh:['更新已就绪。现在重新加载吗？请先保存更改。','页面未重新加载。请检查网络并重试。']
+    es:['La actualización está preparada. ¿Recargar ahora? Guarda los cambios pendientes antes de continuar.','No se ha recargado la página. Comprueba tu conexión y vuelve a intentarlo.','Verificando archivos','Cancelar'],
+    en:['The update is ready. Reload now? Save any changes first.','The page was not reloaded. Check your connection and try again.','Verifying files','Cancel'],
+    fr:['Mise à jour prête. Actualiser maintenant ? Enregistrez vos modifications.','La page reste ouverte. Vérifiez la connexion et réessayez.','Vérification des fichiers','Annuler'],
+    pt:['A atualização está pronta. Recarregar agora? Guarde as alterações primeiro.','Página mantida aberta. Verifique a ligação e tente de novo.','A verificar ficheiros','Cancelar'],
+    ar:['التحديث جاهز. هل تريد إعادة التحميل الآن؟ احفظ أي تغييرات أولاً.','لم تتم إعادة تحميل الصفحة. تحقق من الاتصال وحاول مجدداً.','جارٍ التحقق من الملفات','إلغاء'],
+    zh:['更新已就绪。现在重新加载吗？请先保存更改。','页面未重新加载。请检查网络并重试。','正在验证文件','取消']
   };
-  const label = i => (messages[document.documentElement.lang.split('-')[0]] || messages.es)[i];
+  const locale=()=>new URL(location.href || location.origin).searchParams.get('mv_lang') || document.documentElement.lang.split('-')[0];
+  const label = i => (Object.prototype.hasOwnProperty.call(messages,locale())?messages[locale()]:messages.es)[i];
   const root = document.documentElement;
   if (location.protocol !== 'https:' || root.dataset.umaUpdater === 'ready') return;
   let active = false;
@@ -119,6 +120,21 @@
     if (candidate.state==='installed')candidate.postMessage({type:'uma-activate',cache:buildTag});
     return true;
   }
+  // Show only completed integrity checks, with no estimate from elapsed time.
+  function progress(stop) {
+    const bar=document.createElement('aside');
+    bar.dir=locale()==='ar'?'rtl':'ltr';
+    bar.style.cssText='position:fixed;z-index:2147483646;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(420px,94vw);box-sizing:border-box;padding:14px 18px;background:white;color:#133327;border:1px solid #b5d8c3;border-radius:16px;box-shadow:0 6px 30px #16352422;font:600 15px/1.4 system-ui,sans-serif';
+    const text=document.createElement('div'),meter=document.createElement('progress'),cancel=document.createElement('button');
+    text.setAttribute('role','status');
+    meter.max=files.length;meter.setAttribute('aria-label',label(2));
+    meter.style.cssText='width:100%;display:block;accent-color:#08633a;margin:5px 0';
+    cancel.type='button';cancel.textContent=label(3);cancel.onclick=stop;
+    cancel.style.cssText='background:#edf5ef;color:#08633a;font:inherit;padding:10px 14px;border:0;border-radius:10px;cursor:pointer;min-height:44px';
+    const show=n=>{text.textContent=label(2)+' · '+n+' / '+files.length;meter.value=n;};
+    show(0);bar.append(text,meter,cancel);document.body.append(bar);
+    return {show,remove:()=>bar.remove()};
+  }
   async function prepare() {
     const build = root.getAttribute('data-uma-target');
     root.removeAttribute('data-uma-target');
@@ -128,15 +144,20 @@
     active=true;
     let changed = false;
     const cancellation=new AbortController();
-    const stop = () => {changed=true;cancellation.abort();};
+    let view=null,verified=0;
+    const stop = () => {changed=true;cancellation.abort();view?.remove();};
     const events=['pagehide','offline','visibilitychange','beforeinput','input','change','submit','pointerdown','keydown','popstate'];
     events.forEach(e=>window.addEventListener(e,stop,true));
     try {
       root.setAttribute('aria-busy','true');
+      view=progress(stop);
       const release = await current(build,cancellation.signal);
       for(let i=0;i<files.length;i+=3) {
         if(changed)return;
-        await Promise.all(files.slice(i,i+3).map(file=>verify(file,release,cancellation.signal)));
+        await Promise.all(files.slice(i,i+3).map(async file=>{
+          await verify(file,release,cancellation.signal);
+          if(!cancellation.signal.aborted)view.show(++verified);
+        }));
       }
       if (changed || document.visibilityState !== 'visible') return;
       const again = await current(build,cancellation.signal);
@@ -149,7 +170,7 @@
     } finally {
       cancellation.abort();
       events.forEach(e=>window.removeEventListener(e,stop,true));
-      root.removeAttribute('aria-busy');active=false;
+      view?.remove();root.removeAttribute('aria-busy');active=false;
     }
   }
   // No timer, worker event or automatic page navigation can request a reload.

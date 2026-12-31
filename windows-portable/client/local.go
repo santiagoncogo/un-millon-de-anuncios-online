@@ -24,7 +24,7 @@ import (
 // This fallback is confined to an ephemeral IPv4 loopback port. The one-use
 // fragment is exchanged for a second key kept only in a JS closure. Neither
 // credential goes to WordPress, cookies, storage, logs, or a query string.
-const desktopPath = "/uma-desktop-173/"
+const desktopPath = "/uma-desktop-174/"
 const umaHost = "unmillondeanuncios.online"
 const sessionHeader = "X-UMA-Session"
 

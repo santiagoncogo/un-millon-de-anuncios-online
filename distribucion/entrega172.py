@@ -7,7 +7,7 @@ import re
 from urllib.parse import urlsplit
 
 
-RELEASES = {172: '2.0.29', 173: '2.0.30'}
+RELEASES = {172: '2.0.29', 173: '2.0.30', 174: '2.0.31'}
 
 
 def direct_files(directory, code=172):
@@ -20,6 +20,18 @@ def direct_files(directory, code=172):
         if not re.fullmatch('[a-f0-9]{64}',digest) or filename in checksums:
             raise ValueError('Registro de integridad no válido')
         checksums[filename] = digest
+
+    def verified(filename):
+        if filename not in checksums:
+            raise ValueError('Falta la huella de ' + filename)
+        path = directory / filename
+        if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= 536870912:
+            raise ValueError('Archivo no válido')
+        data = path.read_bytes()
+        if hashlib.sha256(data).hexdigest() != checksums[filename]:
+            raise ValueError('El archivo no coincide con la huella')
+        return data
+
     output = {}
     for key, suffix, mime in [
         ('android', 'Android.apk', 'application/vnd.android.package-archive'),
@@ -27,15 +39,16 @@ def direct_files(directory, code=172):
         ('zip', 'Instaladores.zip', 'application/zip'),
     ]:
         filename = f'UMA-{version}-{suffix}'
-        if filename not in checksums:
-            raise ValueError('Falta la descarga de ' + key)
-        path = directory / filename
-        if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= 536870912:
-            raise ValueError('Archivo no válido')
-        data = path.read_bytes()
-        if hashlib.sha256(data).hexdigest() != checksums[filename]:
-            raise ValueError('El archivo no coincide con la huella')
+        data = verified(filename)
         output[f'/uma/{code}/'+key] = (mime, data, filename)
+    if code >= 174:
+        # Only include known update inputs, never arbitrary local ledger rows.
+        names = [output[f'/uma/{code}/'+key][2] for key in ('android', 'windows')]
+        for cert in ('UMA-Android-publico.cer', 'UMA-Windows-publico.cer'):
+            verified(cert)
+            names.append(cert)
+        manifest = ''.join(f'{checksums[name]}  {name}\n' for name in sorted(names))
+        output[f'/uma/{code}/sha256'] = ('application/octet-stream', manifest.encode(), 'SHA256SUMS.txt')
     return output
 
 
@@ -110,7 +123,7 @@ def serve(address, allowed):
 if __name__ == '__main__':
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('root',type=Path)
-    cli.add_argument('--build',type=int,choices=RELEASES,default=173)
+    cli.add_argument('--build',type=int,choices=RELEASES,default=174)
     cli.add_argument('--bind',default='127.0.0.1')
     cli.add_argument('--port',type=int,default=3000)
     options = cli.parse_args()

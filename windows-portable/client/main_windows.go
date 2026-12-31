@@ -14,12 +14,14 @@ import (
 
 	"github.com/wailsapp/go-webview2/webviewloader"
 	"golang.org/x/sys/windows"
+	"uma.local/desktop/session"
 )
 
 //go:embed web.zip
 var site []byte
 
-const title = "UMA 2027 · Un Millón de Anuncios · 2.0.30 (pruebas)"
+const title = "UMA 2027 · Un Millón de Anuncios · 2.0.31 (pruebas)"
+const className = "UMA2027DesktopLab"
 
 var (
 	user  = windows.NewLazySystemDLL("user32.dll")
@@ -93,7 +95,7 @@ func makeWindow() uintptr {
 	cursor, _, _ := user.NewProc("LoadCursorW").Call(0, 32512)
 	icon, _, _ := user.NewProc("LoadIconW").Call(instance, 1)
 	c := windowClass{Proc: windows.NewCallback(proc), Instance: instance, Cursor: cursor, Icon: icon, IconSmall: icon,
-		Name: wide("UMA2027DesktopLab"), Background: 6}
+		Name: wide(className), Background: 6}
 	c.Size = uint32(unsafe.Sizeof(c))
 	if n, _, err := user.NewProc("RegisterClassExW").Call(uintptr(unsafe.Pointer(&c))); n == 0 {
 		abort(err)
@@ -127,8 +129,34 @@ func external(raw string) {
 		box("Windows no encontró una aplicación para abrir el enlace.", 0x30)
 	}
 }
+func focusExisting() bool {
+	h, _, _ := user.NewProc("FindWindowW").Call(uintptr(unsafe.Pointer(wide(className))), uintptr(unsafe.Pointer(wide(title))))
+	if h == 0 {
+		return false
+	}
+	if visible, _, _ := user.NewProc("IsWindowVisible").Call(h); visible == 0 {
+		return false
+	}
+	if minimized, _, _ := user.NewProc("IsIconic").Call(h); minimized != 0 {
+		user.NewProc("ShowWindowAsync").Call(h, 9) // SW_RESTORE
+	}
+	user.NewProc("SetForegroundWindow").Call(h)
+	return true
+}
+
 func main() {
 	runtime.LockOSThread()
+	release, err := session.Acquire()
+	if err == session.ErrBusy {
+		if !focusExisting() {
+			box(err.Error(), 0x40)
+		}
+		return
+	}
+	if err != nil {
+		abort(err)
+	}
+	defer release()
 	bundle, err := openBundle(site)
 	if err != nil {
 		abort(err)

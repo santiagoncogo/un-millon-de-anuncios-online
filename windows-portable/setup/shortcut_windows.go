@@ -13,9 +13,13 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+	"uma.local/desktop/session"
 )
 
-func init() { desktopShortcut = createShortcut }
+func init() {
+	desktopShortcut = createShortcut
+	desktopLock = session.Acquire
+}
 
 func createShortcut(target string) error {
 	if err := ensureShortcut(target, "UMA 2027 (pruebas).lnk", ""); err != nil {

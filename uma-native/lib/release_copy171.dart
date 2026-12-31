@@ -6,6 +6,14 @@ String releaseLabel171(String lang, String key) {
 }
 
 const releaseCopy171 = <String, List<String>>{
+  'checks174': ['Historial de comprobaciones','Verification history','Historique des vérifications','Histórico de verificações','检查记录','سجل الفحوصات'],
+  'privacy174': ['Se guardan las 10 últimas lecturas en este dispositivo, sin nombres ni rutas. El resultado corresponde a la referencia usada al leer el archivo.', 'The last 10 checks stay on this device without names or paths. Results use the reference available at the time of reading.', 'Les 10 dernières vérifications restent sur cet appareil sans nom ni chemin. Le résultat utilise la référence disponible à la lecture.', 'As últimas 10 verificações ficam neste dispositivo, sem nomes nem caminhos. O resultado usa a referência disponível na leitura.', '仅在此设备保留最近 10 次检查，不记录文件名或路径。结果以读取时的参考值为准。', 'تُحفظ آخر ١٠ فحوصات على هذا الجهاز بلا أسماء أو مسارات. تعكس النتيجة المرجع المتوفر وقت القراءة.'],
+  'erase174': ['Borrar historial','Clear history','Effacer l’historique','Apagar histórico','清除记录','مسح السجل'],
+  'empty174': ['Aún no hay comprobaciones.','No checks yet.','Aucune vérification.','Sem verificações.','暂无检查。','لا توجد فحوصات بعد.'],
+  'saveError174': ['El historial local no está disponible.','Local history unavailable.','Historique local indisponible.','Histórico local indisponível.','本地记录不可用。','السجل المحلي غير متاح.'],
+  'copy174': ['Copiar resumen','Copy summary','Copier le résumé','Copiar resumo','复制摘要','نسخ الملخص'],
+  'stop174': ['Cancelar comprobación','Cancel check','Annuler la vérification','Cancelar verificação','取消检查','إلغاء الفحص'],
+  'stalled174': ['La lectura se interrumpió. Vuelve a elegir la descarga completa desde este dispositivo.', 'Reading stalled. Select the completed download on this device again.', 'Lecture interrompue. Sélectionnez à nouveau le fichier complet sur cet appareil.', 'Leitura interrompida. Volte a escolher o ficheiro completo neste dispositivo.', '读取中断。请重新选择设备上下载完整的文件。','توقفت القراءة. اختر الملف المكتمل على جهازك مجددًا.'],
   'draft173': ['Aún no se ha leído el borrador protegido. Reintenta antes de editar.', 'The protected draft has not loaded. Retry before editing.', 'Le brouillon protégé n’est pas chargé. Réessayez avant de modifier.', 'O rascunho protegido ainda não foi carregado. Tente novamente antes de editar.', '尚未读取受保护的草稿。请重试后再编辑。', 'لم تُحمّل المسودة المحمية بعد. حاول مجددًا قبل التحرير.'],
   'manualFile': ["Actualizar desde un archivo", "Update from a file", "Mettre à jour depuis un fichier", "Atualizar a partir de um ficheiro", "从文件更新", "تحديث من ملف"],
   'source173': ["1. Elige una referencia", "1. Choose a reference", "1. Choisir une référence", "1. Escolha uma referência", "1. 选择参考值", "١. اختر مرجعًا"],

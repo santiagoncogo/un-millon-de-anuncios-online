@@ -30,7 +30,7 @@ if($argv[2]==='existing'){
     check173(defined('UMA173_CENTRO_ASSETS')&&function_exists('UMA\Descargas171\intercept'));
     run173('rest_api_init');
     check173($routes===['uma-centro/v1/descargas']);
-    check173(isset($actions['admin_menu'],$actions['template_redirect'],$actions['admin_post_uma172_distribution']));
+    check173(isset($actions['admin_menu'],$actions['template_redirect'],$actions['admin_post_uma172_distribution'],$actions['admin_post_uma174_photo']));
     ob_start();UMA\Descargas171\render(false,'studio','es','android');$html=ob_get_clean();
     check173(str_contains($html,'plugins/uma-centro/assets/logo.webp')&&str_contains($html,'plugins/uma-centro/assets/icon.png'));
     check173(!str_contains($html,'id="studio"')&&!str_contains($html,' download='));

@@ -75,8 +75,8 @@ require __DIR__.'/uma-flutter-2027-theme/descargas171.php';
 function page171($staff=false,$app='uma',$lang='es',$panel='android'){
     ob_start();render($staff?(object)['ID'=>99]:false,$app,$lang,$panel);return ob_get_clean();
 }
-$old=sample171('android',172);$new=sample171('android',173);
-$win=sample171('windows',173);$private=sample171('android',171,'studio');
+$old=sample171('android',173);$new=sample171('android',174);
+$win=sample171('windows',174);$private=sample171('android',171,'studio');
 $other=array_replace($new,['sha256'=>str_repeat('f',64)]);
 UMA171_Distribution::$team=[$private,$old];
 if(($argv[1]??null)==='render'){
@@ -140,7 +140,7 @@ foreach(UMA\Descargas171\NAMES as $lang=>$name){
 ob_start();distribution_panel();check171(ob_get_clean()==='','Sin privilegios de gestión');
 $GLOBALS['manager']=true;
 ob_start();distribution_panel();$panel=ob_get_clean();
-check171(str_contains($panel,'2.0.30 (173)')&&str_contains($panel,'Sin instalador publicado')&&UMA171_Distribution::$calls===1,'Resumen sin archivos privados');
+check171(str_contains($panel,'2.0.31 (174)')&&str_contains($panel,'Sin instalador publicado')&&UMA171_Distribution::$calls===1,'Resumen sin archivos privados');
 check171(str_contains($panel,'Pausar Android')&&str_contains($panel,'Pausar Windows')&&str_contains($panel,'nonce-uma172_distribution'),'Controles del gestor');
 check171(str_contains($panel,'catálogo de actualizaciones difieren'),'Diferencia entre ofertas');
 $fields=array_flip(['platform','version','code','size','date','notes','status','signer','sha256','url']);
@@ -161,7 +161,7 @@ UMA171_Distribution::$public=[$new,$win];
 foreach(UMA\Descargas171\NAMES as $lang=>$language){
     $html=page171(false,'uma',$lang);
     check171(str_contains($html,labels($lang)['verify'])&&str_contains($html,labels($lang)['manual'])&&
-        str_contains($html,'download="UMA-2.0.30-Android.apk"')&&str_contains($html,'download="UMA-2.0.30-Setup-x64.exe"'),'Descarga directa y verificación en '.$language);
+        str_contains($html,'download="UMA-2.0.31-Android.apk"')&&str_contains($html,'download="UMA-2.0.31-Setup-x64.exe"'),'Descarga directa y verificación en '.$language);
 }
 function request172($method,$op,$platform,$nonce,$manager,$expected){
     $GLOBALS['manager']=$manager;

@@ -12,7 +12,7 @@ import (
 	"strings"
 )
 
-const base = "https://unmillondeanuncios.online/uma-desktop-173/"
+const base = "https://" + umaHost + desktopPath
 
 var media = map[string]string{
 	".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
@@ -44,7 +44,7 @@ func localFile(raw string) string {
 	if err != nil || u.User != nil {
 		return ""
 	}
-	name := strings.TrimPrefix(u.Path, "/uma-desktop-173/")
+	name := strings.TrimPrefix(u.Path, desktopPath)
 	if name == "" {
 		return "index.html"
 	}

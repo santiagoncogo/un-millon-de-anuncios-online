@@ -9,6 +9,7 @@ require_once __DIR__.'/editorial169.php';
 require_once __DIR__.'/studio169.php';
 require_once __DIR__.'/almacen169.php';
 require_once __DIR__.'/comercio170.php';
+require_once __DIR__.'/conexion171.php';
 // The private push extension is supplied by the local theme package only.
 if (is_readable(__DIR__.'/inc/uma-push-167/uma-push-167.php')
     && !defined('UMA167_FILE') && !function_exists('uma167_ready') && !class_exists('UMA167_Studio',false)) {
@@ -71,7 +72,7 @@ add_action('template_redirect',static function(){
  $google=function_exists('uma1500_social_configured')&&function_exists('uma1500_social_start_url')&&uma1500_social_configured('google')?uma1500_social_start_url('google'):'';
  $html=uma159_browser_controls($html);
  if(!$preview && $route==='/' && is_front_page()) $html=uma160_home_beacon($html);
- echo str_replace('</head>','<meta name="uma-route" content="'.esc_attr($route).'"><meta name="uma-rest-nonce" content="'.esc_attr($nonce).'"><meta name="uma-google-start" content="'.esc_attr($google).'"><meta name="uma-visual-owner" content="theme-170"></head>',$html);
+ echo str_replace('</head>','<meta name="uma-route" content="'.esc_attr($route).'"><meta name="uma-rest-nonce" content="'.esc_attr($nonce).'"><meta name="uma-google-start" content="'.esc_attr($google).'"><meta name="uma-visual-owner" content="theme-171"></head>',$html);
  exit;
 },-2);
 

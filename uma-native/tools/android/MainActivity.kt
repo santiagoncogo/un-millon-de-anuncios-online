@@ -7,6 +7,8 @@ import com.google.android.play.core.install.model.InstallStatus
 import com.google.android.play.core.install.model.UpdateAvailability
 import android.Manifest
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.content.pm.PackageManager
 import androidx.credentials.CredentialManager
@@ -125,6 +127,7 @@ class MainActivity : FlutterFragmentActivity() {
         lastResumeRefresh=now
         playUpdate.setStart { query169("start",null) }
         listen169()
+        playUpdate.setFlutterControlled(true)
         playUpdate.resume()
     }
     override fun onPause() {
@@ -177,9 +180,30 @@ class MainActivity : FlutterFragmentActivity() {
             permissionResult = null
         }
     }
+    // Inspect only the active system route. Never collect SSID, IP or subscriber identifiers.
+    private fun network171(): Map<String,Any?> {
+        val unknown=mapOf<String,Any?>("transport" to "unknown","internet" to null)
+        return try {
+            val cm=getSystemService(ConnectivityManager::class.java) ?: return unknown
+            val route=cm.activeNetwork ?: return mapOf("transport" to "none","internet" to false)
+            val caps=cm.getNetworkCapabilities(route) ?: return unknown
+            val kind=when {
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "ethernet"
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "mobile"
+                else -> "other"
+            }
+            val validated=caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            mapOf("transport" to kind,"internet" to validated)
+        } catch (_: Exception) { unknown }
+    }
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         mobile159.bind(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "uma/network171").setMethodCallHandler { call,result ->
+            if (call.method == "read") result.success(network171()) else result.notImplemented()
+        }
         if (!mobile159.remember(intent)) rememberNotice(intent)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "uma/updates169").setMethodCallHandler { call,result ->
             if (call.method in setOf("query","start","complete")) query169(call.method,result)

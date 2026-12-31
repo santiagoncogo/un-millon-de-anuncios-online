@@ -39,4 +39,14 @@ void sessionChanged165(){web.window.dispatchEvent(web.Event('uma:session-changed
 bool umaDirectBrowser() => !web.window.matchMedia('(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)').matches
     && !web.document.referrer.startsWith('android-app://com.unmillondeanuncios.app/');
 
-void reloadUmaWeb169(){web.window.location.reload();}
+void reloadUmaWeb169([int? build]){
+  if(build==null||build<1||build>2147483647)return;
+  final doc=web.document.documentElement;
+  if(doc==null)return;
+  if(doc.getAttribute('data-uma-updater')!='ready'){
+    web.window.alert('No se pudo preparar la actualización. Guarda los cambios y vuelve a intentarlo.');
+    return;
+  }
+  doc.setAttribute('data-uma-target',build.toString());
+  web.window.dispatchEvent(web.Event('uma:prepare-web-update'));
+}

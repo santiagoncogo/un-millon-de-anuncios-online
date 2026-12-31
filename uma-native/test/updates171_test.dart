@@ -1,0 +1,109 @@
+import 'dart:async';
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uma_native/main.dart' hide main;
+import 'package:uma_native/model.dart';
+
+class TestApi171 extends PublicApi {
+  int? code;
+  bool stale=false;
+  int healthChecks=0;
+  @override Future<Obj> get(String path,{Map<String,String>? query}) async {
+    if(path==umaHealthPath171){
+      healthChecks++;
+      return {'schema':1,'ok':true,'eco':stale?'123456':query!['eco'],'version':'2.0.28','build':171};
+    }
+    if(path==publicRevisionPath)return {'success':true,'data':{
+      for(final group in ['listings','campaigns','categories','transport'])group:'e'*32,
+    }};
+    if(path.endsWith('/listings')||path.endsWith('/services')){
+      if(code!=null)throw UmaHttpFailure171(code!);
+      return {'data':{'items':[],'pagination':{'page':1,'total':0,'has_next':false}}};
+    }
+    if(path.endsWith('/campaigns'))return {'square':[],'wide':[]};
+    if(path.endsWith('/advertising'))return {'data':{'items':[]}};
+    if(path.endsWith('/public-metrics'))return {'values':{}};
+    if(path.endsWith('/publication/categories'))return {'items':[{'id':4,'name':'Servicios'}]};
+    throw StateError('Unexpected request');
+  }
+}
+
+void main(){
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test('Transporte, acceso a Internet y estado UMA se evalúan por separado',(){
+    for(final kind in [ConnectivityResult.wifi,ConnectivityResult.mobile,ConnectivityResult.ethernet,ConnectivityResult.none]){
+      expect(transport171([kind]),kind.name);
+    }
+    expect(transport171([ConnectivityResult.none,ConnectivityResult.ethernet]),'ethernet');
+    expect(classify171(TimeoutException(''),internet:false),'offline');
+    expect(classify171(TimeoutException(''),internet:true),'timeout');
+    expect(classify171(Exception('certificate error')),'tls');
+    expect(classify171(Exception('failed host lookup')),'dns');
+    expect(classify171(Exception('Failed to fetch')),'unconfirmed');
+    expect(classify171(Exception('Failed to fetch'),internet:true),'server');
+    expect(classify171(const FormatException()),'response');
+    expect(freshHealth171({'schema':1,'ok':true,'eco':'123456'},'654321'),isFalse);
+    expect(freshHealth171({'schema':1,'ok':true,'eco':'654321'},'654321'),isTrue);
+  });
+  test('Red perdida no bloquea actualizar y HTTP nunca significa sin Internet',()async{
+    SharedPreferences.setMockInitialValues({});
+    final api=TestApi171();
+    final s=UmaStore(api:api);
+    addTearDown(s.dispose);
+    s.prefs=await SharedPreferences.getInstance();
+    s.networkChanged171([ConnectivityResult.none]);
+    await s.refresh(force:true);
+    expect(s.connectionState,'connected');
+    expect(s.connection.version,'2.0.28 · 171');
+    for(final e in {401:'auth',403:'forbidden',429:'limit',503:'server'}.entries){
+      api.code=e.key;
+      await s.refresh(force:true);
+      expect(s.connectionState,e.value);
+    }
+    api.code=null;
+    s.networkChanged171([ConnectivityResult.wifi]);
+    await s.refresh(force:true);
+    expect(s.online,isTrue);
+    expect(s.connection.transport,'wifi');
+    expect(api.healthChecks,greaterThanOrEqualTo(6));
+  });
+  test('Novedades se limitan a instalación, idioma, versión y rutas públicas',(){
+    const row={'id':'search','title':'Buscar','description':'Aplica filtros.','image':'','lang':'es','order':1,'button':'Probar','route':'/buscar/','type':'app','code':171,'minCode':171,'maxCode':0,'channel':'direct','platform':'android','revision':2};
+    List<UmaNews171> read(List data)=>parseNews171({'schema':1,'slides':data},lang:'es',platform:'android',channel:'direct');
+    expect(read([row,row]).single.route,'/buscar/');
+    for(final changed in [{'code':172},{'minCode':172},{'maxCode':170},{'platform':'studio'},{'channel':'play'},{'route':'/wp-admin/'},{'route':'https://example.org/'},{'title':'<b>x</b>'},{'lang':'ar'},{'revision':0}]){
+      expect(read([{...row,...changed}]),isEmpty);
+    }
+    expect(read([{...row,'type':'content','image':'https://example.org/test.png'}]).single.image,isEmpty);
+    expect(read(List.filled(25,row)),isEmpty);
+    expect(downloadCentre171().toString(),'https://unmillondeanuncios.online/descargas/?app=uma');
+  });
+  testWidgets('Cortinas en seis idiomas y árabe RTL sin desbordamientos',(t)async{
+    const langs=['es','en','fr','pt','zh','ar'];
+    for(final labels in releaseCopy171.values){
+      expect(labels,hasLength(6));
+      expect(labels.every((s)=>s.trim().isNotEmpty),isTrue);
+    }
+    addTearDown(()=>t.binding.setSurfaceSize(null));
+    for(final lang in langs){
+      await t.binding.setSurfaceSize(lang=='fr'?const Size(1200,800):const Size(320,520));
+      await t.pumpWidget(MaterialApp(key:ValueKey(lang),locale:Locale(lang),
+        supportedLocales:langs.map((s)=>Locale(s)),
+        localizationsDelegates:GlobalMaterialLocalizations.delegates,
+        home:NewsTour171(lang:lang,pages:installedNews171(lang))));
+      await t.pumpAndSettle();
+      expect(find.text(releaseLabel171(lang,'discover')),findsOneWidget);
+      expect(Directionality.of(t.element(find.byType(NewsTour171))),lang=='ar'?TextDirection.rtl:TextDirection.ltr);
+      final next=find.byType(FilledButton);
+      await t.ensureVisible(next);
+      await t.pumpAndSettle();
+      await t.tap(next);
+      await t.pumpAndSettle();
+      expect(find.text(releaseLabel171(lang,'net')),findsOneWidget);
+      expect(t.takeException(),isNull);
+    }
+  });
+}

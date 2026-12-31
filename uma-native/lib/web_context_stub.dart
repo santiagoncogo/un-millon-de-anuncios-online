@@ -13,4 +13,4 @@ void sessionChanged165(){}
 // The tester invitation belongs to the public browser, never to the installed app.
 bool umaDirectBrowser() => false;
 
-void reloadUmaWeb169(){}
+void reloadUmaWeb169([int? build]){}

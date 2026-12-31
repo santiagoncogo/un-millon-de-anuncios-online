@@ -137,6 +137,7 @@ Future<void> _openGuide169(BuildContext context, UmaStore s, {bool index = true}
     MaterialPageRoute(builder: (_) => WelcomeTour169(store: s, index: index)),
   );
   if (!context.mounted || path == null) return;
+  if(path=='news'){openNews171(context);return;}
   if (path == 'updates') {
     _openUpdates169(context);
   } else if (path.isNotEmpty) {
@@ -260,6 +261,8 @@ class _WelcomeTourState169 extends State<WelcomeTour169> {
       FilledButton.icon(onPressed: () => showPage(0), icon: const Icon(Icons.slideshow),
         label: Text(label('start'))),
     gap(10),
+    ListTile(leading:const Icon(Icons.auto_awesome_outlined),title:Text(releaseLabel171(lang,'discover')),
+        onTap:()=>Navigator.pop(c,'news')),
     for (var i = 0; i < guide.index.length; i++)
       ListTile(
         key: ValueKey('article169-${guide.index[i].id}'),

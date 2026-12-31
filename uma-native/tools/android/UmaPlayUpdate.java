@@ -32,6 +32,13 @@ final class UmaPlayUpdate {
     private AlertDialog dialog;
     private long nextCheck;
     private int session;
+    // The current Flutter shell owns the versioned, localized reminder.
+    // Older hosts retain the native prompt, never both at the same time.
+    private boolean flutterControlled;
+    void setFlutterControlled(boolean enabled) {
+        flutterControlled = enabled;
+        if (enabled) pause();
+    }
     private Runnable start = this::openStore;
     void setStart(Runnable action) {start = action;}
 
@@ -41,6 +48,7 @@ final class UmaPlayUpdate {
     }
 
     void resume() {
+        if (flutterControlled) return;
         int current = ++session;
         handler.removeCallbacksAndMessages(null);
         if (UMA.equals(activity.getPackageName())) {

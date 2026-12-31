@@ -16,8 +16,17 @@ class _StatusRibbonState extends State<StatusRibbon> with WidgetsBindingObserver
   final s=widget.s;
   final loc=MaterialLocalizations.of(c);
   final date=loc.formatFullDate(now),time=[now.hour,now.minute,now.second].map((e)=>e.toString().padLeft(2,'0')).join(':');
-  final connection=umaLocalize(c,s.online?'Conectado':s.loading?'Actualizando':'Sin conexión');
-  final wifi=s.online?Icons.wifi:Icons.wifi_off;
+  final state=s.connectionState;
+  final cached=!s.online&&!s.loading&&s.listings.isNotEmpty;
+  final connection=[releaseLabel171(s.lang,state),if(cached)releaseLabel171(s.lang,'local')].join(' · ');
+  final wifi=switch(state){
+    'syncing'||'checking'=>Icons.sync,
+    'offline'=>s.connection.transport=='wifi'?Icons.wifi_off:Icons.cloud_off,
+    'connected'=>switch(s.connection.transport){
+      'wifi'=>Icons.wifi,'ethernet'=>Icons.settings_ethernet,'mobile'=>Icons.signal_cellular_alt,_=>Icons.cloud_done_outlined,
+    },
+    'auth'||'forbidden'=>Icons.lock_outline,_=>Icons.cloud_off_outlined,
+  };
   if(MediaQuery.sizeOf(c).width>=950){
    // Natural-sized icon/label pairs keep the clock and the connection next
    // to their respective symbols, including on ultrawide and RTL displays.

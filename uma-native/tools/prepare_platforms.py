@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory() as tmp:
   shutil.copytree(dest/plat,root/plat)
 if (root/'android').exists() and not o.windows_only:
  ns='http://schemas.android.com/apk/res/android';ET.register_namespace('android',ns);p=root/'android/app/src/main/AndroidManifest.xml';doc=ET.parse(p);r=doc.getroot()
- for name in ['INTERNET','ACCESS_COARSE_LOCATION','ACCESS_FINE_LOCATION','POST_NOTIFICATIONS','CAMERA','USE_BIOMETRIC','USE_FINGERPRINT']:
+ for name in ['INTERNET','ACCESS_NETWORK_STATE','ACCESS_COARSE_LOCATION','ACCESS_FINE_LOCATION','POST_NOTIFICATIONS','CAMERA','USE_BIOMETRIC','USE_FINGERPRINT']:
   r.insert(0,ET.Element('uses-permission',{f'{{{ns}}}name':'android.permission.'+name}))
  for feature in ['camera','camera.autofocus','location','location.gps','location.network']:
   r.insert(0,ET.Element('uses-feature',{f'{{{ns}}}name':'android.hardware.'+feature,f'{{{ns}}}required':'false'}))
@@ -94,10 +94,10 @@ if 'windows' in names.split(','):
  hook='RegisterPlugins(flutter_controller_->engine());'
  if source.count(include)!=1 or source.count(hook)!=1:
   raise SystemExit('Unexpected Flutter Windows runner, cannot register UMA notices safely.')
- for header in ('uma_notices.h','uma_tray.h'):
+ for header in ('uma_notices.h','uma_tray.h','uma_network171.h'):
   shutil.copyfile(root/'tools/windows'/header,runner/header)
- source=source.replace(include,include+'\n#include "uma_notices.h"')
- source=source.replace(hook,hook+'\n  uma_notices::Register(flutter_controller_->engine()->messenger(), GetHandle());')
+ source=source.replace(include,include+'\n#include "uma_notices.h"\n#include "uma_network171.h"')
+ source=source.replace(hook,hook+'\n  uma_notices::Register(flutter_controller_->engine()->messenger(), GetHandle());\n  uma_network171::Register(flutter_controller_->engine()->messenger());')
  cpp.write_text(source,encoding='utf-8')
 if (root/'web').exists() and not o.android_only and not o.windows_only:
  shutil.copyfile(brand/'icon-48.png',root/'web/favicon.png')

@@ -1,11 +1,12 @@
-"""Ensambla el tema preparado localmente con la compilación web UMA 2.0.27 (170).
+"""Ensambla el tema preparado localmente con la compilación web UMA 2.0.28 (171).
 
 Ejecutar con Python 3.10 o superior. Consultar --help para los argumentos.
-El directorio fuente contiene el tema hijo, sus módulos revisados para la primera fase de comercio y la
+El directorio fuente contiene el tema hijo, sus módulos revisados para la actualización de red y PWA y la
 carpeta app de RC2. El ZIP de GitHub Actions debe contener version.json en la raíz.
 No se descarga ni se ejecuta código del artefacto. El origen queda intacto.
 """
 import argparse
+import base64
 import hashlib
 import io
 import json
@@ -18,10 +19,10 @@ import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 TEMA = "uma-flutter-2027-theme"
-CACHE = "170rc1"
-VERSION = "2.0.27"
-CODIGO = "170"
-VERSION_TEMA = "2.0.22.6-rc1"
+CACHE = "171rc2"
+VERSION = "2.0.28"
+CODIGO = "171"
+VERSION_TEMA = "2.0.22.6-rc2"
 LIMITE = 128 * 1024 * 1024
 FIJOS = {".htaccess", "manifest.json", "favicon.png", "flutter_service_worker.js",
          "assets/fonts/Roboto_400Regular.ttf", "assets/fonts/Roboto_700Bold.ttf",
@@ -82,7 +83,7 @@ def leer_web(ruta, huella):
     version = json.loads(web["version.json"])
     exigir(version.get("app_name") == version.get("package_name") == "uma_native"
            and version.get("version") == VERSION and str(version.get("build_number")) == CODIGO
-           and VERSION.encode() in web["main.dart.js"], "Se requiere UMA 2.0.27, compilación 170")
+           and VERSION.encode() in web["main.dart.js"], "Se requiere UMA 2.0.28, compilación 171")
     exigir(web["canvaskit/canvaskit.wasm"].startswith(b"\0asm"), "CanvasKit incompleto")
     return web
 
@@ -106,7 +107,7 @@ def cargar_tema(tema):
             exigir((raiz or modulo) and nombre != "wp-config.php", "Revisar contenido adicional del tema")
         archivos[nombre] = ruta.read_bytes()
     exigir({"app/" + p for p in fijos} <= archivos.keys(), "Falta la base web del tema")
-    exigir({"style.css", "functions.php", "avisos168.php", "centro168.php", "editorial169.php", "studio169.php", "almacen169.php", "comercio170.php", "firmantes.json",
+    exigir({"style.css", "functions.php", "avisos168.php", "centro168.php", "editorial169.php", "studio169.php", "almacen169.php", "comercio170.php", "conexion171.php", "firmantes.json",
             "inc/uma-push-167/uma-push-167.php", "inc/uma-push-167/transport.php",
             "inc/uma-push-167/browser/worker.js", "inc/uma-push-167/queue.php"} <= archivos.keys(),
            "Faltan módulos revisados del tema")
@@ -167,6 +168,42 @@ def combinar(tema, web):
     exigir(all(archivos.get("app/assets/" + f["asset"]) for familia in fuentes + roboto
                for f in familia["fonts"]), "No se encuentra una fuente declarada")
     exigir(not any("skwasm" in k for k in archivos), "Se mezclaron dos motores de renderizado")
+    return preparar_actualizacion(archivos)
+
+
+def preparar_actualizacion(archivos):
+    scripts = Path(__file__).resolve().parent / "pwa171"
+    for src, dest in [("actualizar.js", "actualizar.js"), ("worker.js", "flutter_service_worker.js")]:
+        text = (scripts / src).read_text(encoding="utf8")
+        archivos["app/" + dest] = text.replace("__UMA_BUILD__", CODIGO).replace("__UMA_CACHE__", CACHE).encode()
+    html = archivos["app/index.html"].decode()
+    exigir("actualizar.js?v=" not in html, "El origen debe ser la plantilla original")
+    html = re.sub(r'manifest[.]json(?:[?]v=[A-Za-z0-9]+)?(?=")', "manifest.json?v=" + CACHE, html)
+    def sri(src):
+        return 'sha256-' + base64.b64encode(hashlib.sha256(archivos["app/" + src]).digest()).decode()
+    boot = '<script src="flutter_bootstrap.js?v=' + CACHE + '"'
+    exigir(html.count(boot) == 1, "Se esperaba un cargador único")
+    html = html.replace(boot, '<script src="actualizar.js?v=' + CACHE + '" integrity="' + sri('actualizar.js') + '" defer></script>' +
+                      boot + ' integrity="' + sri('flutter_bootstrap.js') + '"')
+    archivos["app/index.html"] = html.encode()
+    manifest = json.loads(archivos["app/manifest.json"])
+    for icon in manifest['icons']:
+        icon['src'] += "?v=" + sha(archivos['app/' + icon['src']])[:16]
+    archivos["app/manifest.json"] = json.dumps(manifest, ensure_ascii=False, separators=(',', ':')).encode()
+    paths = ["flutter_bootstrap.js", "main.dart.js", "manifest.json", "actualizar.js", "flutter_service_worker.js",
+             "assets/FontManifest.json", "assets/AssetManifest.bin", "canvaskit/canvaskit.js", "canvaskit/canvaskit.wasm"]
+    files = {name:{"sha256":sha(archivos['app/'+name]),"bytes":len(archivos['app/'+name])} for name in paths}
+    archivos['app/uma-recursos.json'] = json.dumps(dict(schema=1,build=CODIGO,cache=CACHE,files=files),
+        ensure_ascii=True,separators=(',', ':')).encode()
+    ht = archivos['app/.htaccess'].decode()
+    exigir('flutter_bootstrap' in ht and 'main' in ht, "No se reconocen las reglas originales de caché")
+    archivos['app/.htaccess'] = (ht.rstrip() + """
+<IfModule mod_headers.c>
+ <FilesMatch "^(version[.]json|manifest[.]json|uma-recursos[.]json|actualizar[.]js|flutter_service_worker[.]js|AssetManifest[.]bin|FontManifest[.]json|canvaskit[.](js|wasm))$">
+  Header set Cache-Control "no-cache, must-revalidate"
+ </FilesMatch>
+</IfModule>
+""").encode()
     return archivos
 
 
@@ -192,7 +229,7 @@ def empaquetar(archivos, salida):
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--tema", required=True, type=Path, help="Carpeta privada RC4 con app de RC2")
+    cli.add_argument("--tema", required=True, type=Path, help="Carpeta privada RC2 (171) con app de RC2")
     cli.add_argument("--web", required=True, type=Path, help="ZIP original de Flutter web")
     cli.add_argument("--sha256", required=True, help="Huella esperada del ZIP de GitHub Actions")
     cli.add_argument("--salida", required=True, type=Path, help="Nuevo archivo ZIP del tema")

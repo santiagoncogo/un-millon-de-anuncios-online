@@ -104,3 +104,11 @@ if (root/'web').exists() and not o.android_only and not o.windows_only:
  for name,size in [('Icon-192.png',192),('Icon-512.png',512),('Icon-maskable-192.png',192),('Icon-maskable-512.png',512)]:
   shutil.copyfile(brand/f'icon-{size}.png',root/'web/icons'/name)
  p=root/'web/manifest.json';m=json.loads(p.read_text());m.update({'name':'Un Millón de Anuncios','short_name':'UMA','theme_color':'#102e4c','background_color':'#ffffff'});p.write_text(json.dumps(m))
+
+ m['description']='Publica lo que vendes y encuentra lo que buscas.'
+ p.write_text(json.dumps(m,ensure_ascii=False),encoding='utf-8')
+ page=root/'web/index.html'
+ html=page.read_text(encoding='utf-8').replace('<title>app</title>','<title>Un Millón de Anuncios</title>')
+ html=html.replace('name="apple-mobile-web-app-title" content="app"', 'name="apple-mobile-web-app-title" content="UMA"')
+ html=html.replace('A new Flutter project.',m['description'])
+ page.write_text(html,encoding='utf-8')

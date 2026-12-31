@@ -305,7 +305,7 @@ class UmaStore extends ChangeNotifier {
    }
    if(!force&&marks!=null&&stamp!=null&&stamp==revision&&lastSync!=null){
     final age=DateTime.now().difference(lastSync!);
-    if(!age.isNegative&&age<(marks==null?const Duration(minutes:2):const Duration(minutes:10))){
+    if (!age.isNegative && age < const Duration(minutes: 10)) {
      online=true;if(!automatic||!before)message='Catálogo al día';return;
     }
    }

@@ -19,6 +19,8 @@ REPO = 'santiagoncogo/un-millon-de-anuncios-online'
 PAQUETE = 'com.unmillondeanuncios.app'
 PRODUCTO = 'Un Millón de Anuncios'
 TIPOS = {'android': 'Android.apk', 'windows': 'Setup-x64.exe'}
+ALIAS = {'android': 'Un-Millon-de-Anuncios-Android.apk',
+         'windows': 'Un-Millon-de-Anuncios-Windows.exe'}
 SEMVER = r'(?:0|[1-9][0-9]{0,5})(?:[.](?:0|[1-9][0-9]{0,5})){2}'
 CAMPOS = set('platform version code status date size sha256 notes url signer'.split())
 MAXIMO = 536870912
@@ -120,12 +122,19 @@ def cotejar(f, r):
     exigir(isinstance(fecha, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z', fecha)
            and dt.datetime.fromisoformat(fecha[:-1]).date().isoformat() == f['date'],
            'La fecha UTC no coincide con la publicación')
-    archivos = [a for a in r['assets'] if isinstance(a, dict) and a.get('name') == nombre(p, v)]
-    exigir(len(archivos) == 1, 'El archivo debe aparecer una sola vez en la publicación')
-    a = archivos[0]
-    exigir(a.get('state') == 'uploaded' and a.get('browser_download_url') == f['url'] == url(p, v)
-           and type(a.get('size')) is int and a['size'] == f['size']
-           and a.get('digest') == 'sha256:' + f['sha256'], 'Activo, tamaño o digest de GitHub incorrectos')
+    exigir(f['url'] == url(p, v), 'Enlace histórico incorrecto')
+    historico = nombre(p, v)
+    for activo in (historico, ALIAS[p]):
+        archivos = [a for a in r['assets'] if isinstance(a, dict) and a.get('name') == activo]
+        if activo != historico and not archivos:
+            continue
+        exigir(len(archivos) == 1, 'Falta el archivo histórico o hay nombres repetidos: ' + activo)
+        a = archivos[0]
+        destino = f['url'].removesuffix(historico) + activo
+        exigir(a.get('state') == 'uploaded' and a.get('browser_download_url') == destino
+               and type(a.get('size')) is int and a['size'] == f['size']
+               and a.get('digest') == 'sha256:' + f['sha256'],
+               'Enlace, estado, tamaño o digest de GitHub incorrectos: ' + activo)
 
 
 def ejecutar(programa, *args, entorno=None):
@@ -183,10 +192,43 @@ def digest(ruta):
     return h.hexdigest()
 
 
+def verificar_binario(archivo, p, v, codigo, esperado=None):
+    """Comprueba una copia temporal con el verificador oficial de su plataforma."""
+    historico = nombre(p, v)
+    exigir(archivo.name == historico or (esperado is not None and archivo.name == ALIAS[p]),
+           'Se requiere el nombre oficial del instalador de ' + p)
+    exigir(archivo.is_file() and not archivo.is_symlink(), 'Se requiere un archivo local')
+    tam = archivo.stat().st_size
+    exigir(0 < tam <= MAXIMO, 'Tamaño del archivo fuera del límite')
+    if esperado is not None:
+        exigir(tam == esperado['size'], 'El tamaño de la descarga no coincide con el catálogo')
+    with tempfile.TemporaryDirectory() as tmp:
+        copia = Path(tmp) / historico
+        shutil.copyfile(archivo, copia)
+        suma = digest(copia)
+        if esperado is not None:
+            exigir(suma == esperado['sha256'], 'El SHA-256 de la descarga no coincide con el catálogo')
+        firmante = android(copia, v, codigo) if p == 'android' else windows(copia, v)
+        exigir(copia.stat().st_size == tam and digest(copia) == suma and not archivo.is_symlink()
+               and archivo.is_file() and archivo.stat().st_size == tam and digest(archivo) == suma,
+               'El archivo varió durante la revisión')
+        if esperado is not None:
+            exigir(firmante == esperado['signer'], 'El firmante de la descarga no coincide con el catálogo')
+    return tam, suma, firmante
+
+
+def comprobar(actual, confianza, archivo, p):
+    validar(actual, confianza)
+    exigir(isinstance(p, str) and p in TIPOS, 'Plataforma desconocida')
+    oferta = next((f for f in actual['releases'] if f['platform'] == p), None)
+    exigir(oferta is not None, 'No hay una descarga directa de ' + p.capitalize() + ' en el catálogo')
+    verificar_binario(archivo, p, oferta['version'], oferta['code'], oferta)
+    return oferta
+
+
 def incorporar(actual, confianza, archivo, p, v, codigo, dia, notas, consultar, referencia=None):
     validar(actual, confianza)
-    exigir(archivo.name == nombre(p, v) and archivo.is_file() and not archivo.is_symlink(),
-           'Se requiere el archivo local con el nombre oficial')
+    exigir(isinstance(p, str) and p in TIPOS, 'Plataforma desconocida')
     exigir(confianza[p], 'Falta registrar la huella pública verificada de UMA')
     exigir(type(codigo) is int and codigo > 0, 'Código de versión incorrecto')
     # Límites del repositorio para nuevas altas. Nunca se deduce el código de la versión.
@@ -201,14 +243,7 @@ def incorporar(actual, confianza, archivo, p, v, codigo, dia, notas, consultar, 
         exigir(type(anterior['code']) is int and codigo > anterior['code'] > 0
                and version(v) > version(anterior['version']),
                'Se requiere una versión y un código superiores')
-    tam = archivo.stat().st_size
-    exigir(0 < tam <= MAXIMO, 'Tamaño del archivo fuera del límite')
-    with tempfile.TemporaryDirectory() as tmp:
-        copia = Path(tmp) / archivo.name
-        shutil.copyfile(archivo, copia)
-        suma = digest(copia)
-        firmante = android(copia, v, codigo) if p == 'android' else windows(copia, v)
-        exigir(copia.stat().st_size == tam and digest(copia) == suma, 'El archivo varió durante la revisión')
+    tam, suma, firmante = verificar_binario(archivo, p, v, codigo)
     fila = dict(platform=p, version=v, code=codigo, status='published', date=dia, size=tam,
                 sha256=suma, notes=notas, url=url(p, v), signer=firmante)
     nuevo = validar({'schema': 1, 'releases': [f for f in actual['releases'] if f['platform'] != p] + [fila]},
@@ -269,6 +304,9 @@ def main():
     acciones = cli.add_subparsers(dest='accion', required=True)
     validar_cmd = acciones.add_parser('validar')
     validar_cmd.add_argument('--consultar-github', action='store_true')
+    descarga = acciones.add_parser('comprobar', help='Contrasta un instalador descargado con el catálogo local')
+    descarga.add_argument('plataforma', choices=TIPOS)
+    descarga.add_argument('archivo', type=Path)
     alta = acciones.add_parser('incorporar')
     baja = acciones.add_parser('retirar')
     web = acciones.add_parser('retencion')
@@ -296,7 +334,13 @@ def main():
     destino = BASE / 'descargas.json'
     politica_local = BASE / 'firmantes.json'
     confianza = politica(leer(politica_local))
-    actual = validar(leer(destino), confianza)
+    actual = leer(destino)
+    if args.accion == 'comprobar':
+        f = comprobar(actual, confianza, args.archivo, args.plataforma)
+        print('Descarga verificada:', f['platform'], f['version'], 'código', f['code'], '·', f['size'], 'bytes')
+        print('SHA-256:', f['sha256'])
+        return
+    validar(actual, confianza)
     if args.accion == 'validar':
         if args.consultar_github:
             for f in actual['releases']:

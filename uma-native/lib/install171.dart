@@ -3,7 +3,8 @@ part of 'main.dart';
 /// Only a privileged action in My account may choose the Studio route.
 /// Query parameters, account roles and the latest GitHub release never select
 /// Studio implicitly. WordPress authenticates every administrative download.
-Uri studioCentre171()=>Uri.https(host,'/descargas/',{'app':'studio'});
+Uri studioCentre171({String? lang, TargetPlatform? platform}) =>
+    _centreUri171('studio', lang, platform);
 bool publicInstallRoute171(String path)=>const {
   '/descargas','/descargar','/aplicacion','/aplicaciones','/instalar-aplicacion',
   '/nuestras-aplicaciones','/centro-de-descargas','/descargar-aplicacion',
@@ -44,8 +45,9 @@ class InstallPolicy171 {
     final p=data['prompts'] as Map;
     final days=p['days'],delay=p['delay'],audience=p['audience']??'all';
     if(!const {'all','visitors','members','testers','untested'}.contains(audience))return const InstallPolicy171();
-    final play=const {'production','closed'}.contains(p['play'])?p['play'] as String:'none';
+    final play=const {'production','closed','open'}.contains(p['play'])?p['play'] as String:'none';
     UmaRelease? direct;
+    var ambiguous=false;
     final rows=data['releases'];
     if(rows is List&&rows.length<=24){
       for(final row in rows){
@@ -56,23 +58,32 @@ class InstallPolicy171 {
           final release=UmaRelease.parse({'schema':1,'releases':[
             {for(final k in ['status','platform','version','code','date','size','url','sha256','signer','notes'])k:row[k]},
           ]}).single;
-          if(direct==null||release.code>direct.code)direct=release;
+          if (direct == null || release.code > direct.code) {
+            direct = release;
+            ambiguous = false;
+          } else if (release.code == direct.code &&
+              (release.url != direct.url || release.size != direct.size ||
+               release.sha256 != direct.sha256)) {
+            // Conflicting artifacts must not be resolved by list order.
+            ambiguous = true;
+          }
         }catch(_){/* Never follow the URL from a malformed release. */}
       }
     }
     return InstallPolicy171(install:p['install']==true,testers:p['testers']==true,
-      updates:p['updates']!=false,join:p['join']==true&&play!='none',play:play,
+      updates:p['updates']!=false,join:p['join']==true&&_testingTrack(play),play:play,
       audience:audience as String,days:days is int&&days>=1&&days<=365?days:7,
-      delay:delay is int&&delay>=0&&delay<=365?delay:0,apk:direct);
+      delay:delay is int&&delay>=0&&delay<=365?delay:0,apk:ambiguous?null:direct);
   }
   bool matches(InstallChoice171 choice,bool member)=>switch(audience){
     'all'=>true,'members'=>member,'visitors'=>!member,
     'testers'=>choice.tester,'untested'=>!choice.tester,_=>false,
   };
-  bool canJoin(InstallChoice171 c)=>testers&&join&&!c.tester&&!c.installed;
+  static bool _testingTrack(String play)=>play=='closed'||play=='open';
+  bool canJoin(InstallChoice171 c)=>_testingTrack(play)&&testers&&join&&!c.tester&&!c.installed;
   String offer(InstallChoice171 c,{required bool browser,required bool android,required bool member,required int now}){
     if(!browser||c.installed||c.tester||now<c.until||!matches(c,member))return 'none';
-    if(android&&play=='closed'&&canJoin(c))return 'join';
+    if(android&&canJoin(c))return 'join';
     if(!install)return 'none';
     return android&&play=='production'?'play':'downloads';
   }
@@ -144,7 +155,7 @@ class InstallOffer171 extends StatelessWidget {
         state.decide(action);
         if(uri!=null)unawaited(openLink(c,uri));
       }
-      final primary=join?Uri.parse(joinUrl163):mode=='play'?Uri.parse(installUrl163):downloadCentre171();
+      final primary=join?Uri.parse(joinUrl163):mode=='play'?Uri.parse(installUrl163):downloadCentre171(lang:store.lang);
       final apk=policy.apk;
       return Padding(padding:const EdgeInsets.only(bottom:12),child:Material(
         key:const ValueKey('install-card171'),color:const Color(0xffa70e27),

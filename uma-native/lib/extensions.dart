@@ -98,7 +98,7 @@ class _RouteScreenState extends State<RouteScreen>{
     if(const {'/aplicacion/','/centro-de-informacion/','/sobre-nosotros/'}.contains(path))
      _guideEntry169(c, widget.s),
     if(path=='/aplicacion/')...[
-     FilledButton(onPressed:()=>openLink(c,downloadCentre171()),child:Text(releaseLabel171(widget.s.lang,'downloads'))),gap()],
+     FilledButton(onPressed:()=>openLink(c,_publicDownloads171(c)),child:Text(releaseLabel171(widget.s.lang,'downloads'))),gap()],
     if(live.isEmpty&&body.isNotEmpty&&snap.connectionState==ConnectionState.done)const UmaLabel('Copia local. Consulta la página oficial para ver la última versión.'),
     if(body.isNotEmpty)for(final p in body)Padding(padding:const EdgeInsets.only(bottom:12),child:SelectableText(txt(p)))
     else if(!officialPages162.containsKey(path)&&snap.connectionState==ConnectionState.done)...[empty('Contenido no disponible.'),OutlinedButton(onPressed:()=>setState(()=>data=read()),child:const UmaLabel('Reintentar'))],

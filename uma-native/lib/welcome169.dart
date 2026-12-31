@@ -182,7 +182,7 @@ class _WelcomeTourState169 extends State<WelcomeTour169> {
   int position = 0;
   bool loading = false;
   late var guide = welcome169(lang, data: widget.data, allowTesting: canInvite);
-  bool get canInvite=>s.ready&&install171.canJoin(s)&&install171.policy.play=='closed';
+  bool get canInvite=>s.ready&&install171.canJoin(s);
 
   @override void initState() {
     super.initState();

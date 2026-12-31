@@ -46,7 +46,7 @@ class HybridPages extends StatelessWidget {
           onTap:()async{
             if(RegExp(r'^(?:instalar aplicacion|descargar aplicacion|nuestras aplicaciones|centro de descargas|descargas|ir a la aplicacion|abrir aplicacion)$')
                 .hasMatch(fold(page.title))){
-              await openLink(c,downloadCentre171());return;
+              await openLink(c,_publicDownloads171(c));return;
             }
             final uri=Uri.https(host,'/',{'page_id':page.id.toString()});
             if(isAndroid){

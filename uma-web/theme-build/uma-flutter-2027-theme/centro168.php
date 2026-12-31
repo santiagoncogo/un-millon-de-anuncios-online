@@ -59,9 +59,19 @@ function crosscheck($r,$release) {
         ($release['draft']??null)!==false || ($release['prerelease']??null)!==false ||
         !is_array($release['assets']??null) || !is_string($release['published_at']??null) ||
         !preg_match('/^'.preg_quote($r['date'],'/').'T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\dZ$/D',$release['published_at'])) return false;
-    $hits=0;
+    $hits=0;$aliases=0;
+    $alias='Un-Millon-de-Anuncios-'.($r['platform']==='android'?'Android.apk':'Windows.exe');
     foreach ($release['assets'] as $a) {
-        if (!is_array($a) || ($a['name']??null)!==basename($r['url'])) continue;
+        if (!is_array($a))continue;
+        $name=$a['name']??null;
+        if($name===$alias){
+            ++$aliases;
+            if($aliases>1||($a['state']??null)!=='uploaded'||($a['size']??null)!==$r['size']||
+               ($a['browser_download_url']??null)!==dirname($r['url']).'/'.$alias||
+               ($a['digest']??null)!=='sha256:'.$r['sha256'])return false;
+            continue;
+        }
+        if ($name!==basename($r['url'])) continue;
         if (($a['state']??null)!=='uploaded' || ($a['size']??null)!==$r['size'] ||
             ($a['browser_download_url']??null)!==$r['url'] || ($a['digest']??null)!=='sha256:'.$r['sha256']) return false;
         $hits++;
@@ -79,7 +89,7 @@ function read_json($url,$limit) {
 function catalog($pins) {
     if (!trusted($pins)) return null;
     if (!$pins['android'] && !$pins['windows']) return ['schema'=>1,'releases'=>[]];
-    $key='uma168_dl_'.substr(hash('sha256',BRANCH.json_encode($pins)),0,22);
+    $key='uma171_dl2_'.substr(hash('sha256',BRANCH.json_encode($pins)),0,22);
     $cached=get_transient($key);
     if ($cached==='offline') return null;
     if (valid($cached,$pins)) return $cached;
@@ -113,6 +123,47 @@ add_action('rest_api_init',static function(){
     register_rest_route('uma-centro/v1','/descargas',[
         'methods'=>'GET','permission_callback'=>'__return_true','callback'=>__NAMESPACE__.'\\downloads']);
 });
+/** This view shares the public selection logic with the download page. Never request a staff manifest. */
+function distribution_panel(){
+    if(!current_user_can('manage_options')||!function_exists('UMA\Descargas171\catalog'))return;
+    [$data,$flags,$errors]=\UMA\Descargas171\catalog(false,'es');
+    $web=function_exists('UMA\Conexion171\identity')?\UMA\Conexion171\identity():[];
+    $play=match($flags['play']??''){
+        'production'=>'Producción', 'closed'=>'Prueba cerrada', 'open'=>'Prueba abierta',
+        default=>'Sin canal anunciado'
+    };
+    $days=$flags['days']??null;
+    if(!is_int($days)||$days<1||$days>365)$days=7;
+    echo '<h2>Descargas y actualizaciones</h2>';
+    echo '<p>El catálogo público indica qué se ofrece en Descargas. La aprobación de Google Play y la instalación en cada dispositivo se comprueban por separado.</p>';
+    echo '<table class="widefat striped"><thead><tr><th>Canal</th><th>Estado público</th><th>Comprobar</th></tr></thead><tbody>';
+    $rows=['android'=>'Android · APK','windows'=>'Windows x64 · EXE','play'=>'Google Play','web'=>'Web'];
+    foreach($rows as $key=>$label){
+        $platform=$key==='play'?'android':$key;
+        $file=$data['uma'][$key]??null;
+        $state='Sin instalador publicado';
+        if($key==='play'){
+            $state=$play;
+            if(in_array($flags['play']??'',['closed','open'],true)){
+                $state.=($flags['join']??false)===true?' · Participación habilitada':' · Participación desactivada';
+            }
+        }elseif($key==='web'){
+            $state=$web?$web['version'].' ('.$web['build'].') · Tema '.$web['theme']:'Versión del sitio sin confirmar';
+        }elseif(!empty($errors['uma'][$key])){
+            $state='No se pudo verificar el instalador';
+        }elseif($file){
+            $state=$file['version'].' ('.$file['code'].') · '.$file['date'].' · '.number_format_i18n($file['size']/1048576,2).' MiB';
+        }
+        $href=add_query_arg(['app'=>'uma','platform'=>$platform,'mv_lang'=>'es'],home_url('/descargas/'));
+        echo '<tr><th scope="row">'.esc_html($label).'</th><td>'.esc_html($state);
+        if($file)echo '<details><summary>SHA-256</summary><code style="overflow-wrap:anywhere">'.esc_html($file['sha256']).'</code></details>';
+        echo '</td><td><a href="'.esc_url($href).'">Ver en Descargas</a></td></tr>';
+    }
+    echo '</tbody></table>';
+    if(in_array($flags['play']??'',['closed','open'],true)&&($flags['join']??false)===true)
+        echo '<p>Si un visitante elige «Más tarde», la invitación se aplaza '.(int)$days.($days===1?' día.':' días.').'</p>';
+}
+
 function admin_page(){
     if (!current_user_can('manage_options')) return;
     require_once ABSPATH.'wp-admin/includes/plugin.php';
@@ -129,8 +180,8 @@ function admin_page(){
       'Registro de avisos'=>function_exists('uma167_ready')&&uma167_ready(),
       'Lectura privada en este tema'=>function_exists('uma168_android_preview')&&function_exists('uma168_web_preview')&&function_exists('umawn_owned_device')&&function_exists('umawn_preview_signature'),
       'Buzón de SOL y Transporte'=>function_exists('uma235541_notice_table')&&function_exists('umawn_service_source_valid')&&function_exists('umawn_android_notice_id'),
-      'Catálogo para Android'=>trusted($p)&&!empty($p['android']),
-      'Catálogo para Windows'=>trusted($p)&&!empty($p['windows']),
+      'Firmantes autorizados de Android'=>trusted($p)&&!empty($p['android']),
+      'Firmantes autorizados de Windows'=>trusted($p)&&!empty($p['windows']),
     ];
     try {
         $routes=rest_get_server()->get_routes();
@@ -175,6 +226,7 @@ function admin_page(){
         echo '<a class="button" style="margin:0 5px 6px 0" href="'.esc_url($link).'">'.esc_html($label).'</a>';
     }
     echo '</p><p>La ficha de cada módulo conserva sus permisos y ajustes. Los avisos privados requieren la cuenta vinculada y autorización de ese dispositivo.</p>';
+    distribution_panel();
     echo '<h2>Estado de los servicios</h2><ul style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px">';
     foreach($checks as $label=>$ok) echo '<li style="background:white;border-left:4px solid '.($ok?'#078447':'#b35e0b').';padding:11px"><b>'.esc_html($label).'</b><br>'.($ok?'Disponible':'Revisar configuración').'</li>';
     echo '</ul><p>Los indicadores comprueban componentes y ajustes. Una recepción real requiere confirmación del dispositivo. Los instaladores directos requieren huellas públicas de firma aprobadas para UMA.</p>';

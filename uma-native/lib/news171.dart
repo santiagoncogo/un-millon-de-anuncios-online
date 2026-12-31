@@ -1,6 +1,25 @@
 part of 'main.dart';
 
-Uri downloadCentre171() => Uri.https(host, '/descargas/', {'app': 'uma'});
+Uri downloadCentre171({String? lang, TargetPlatform? platform}) =>
+    _centreUri171('uma', lang, platform);
+
+// Only the two fixed destinations use this builder. Browser/PWA downloads
+// rely on the centre's own detection, even when Flutter reports Android.
+Uri _centreUri171(String app, String? lang, TargetPlatform? platform) =>
+    Uri.https(host, '/descargas/', {
+      'app': app,
+      if (lang != null && const {'es','fr','en','pt','zh','ar'}.contains(lang))
+        'mv_lang': lang,
+      if (!kIsWeb && platform != null &&
+          (platform == TargetPlatform.android || platform == TargetPlatform.windows))
+        'platform': platform.name,
+    });
+
+Uri _publicDownloads171(BuildContext context) => downloadCentre171(
+  lang: context.getInheritedWidgetOfExactType<UmaLocaleScope>()?.lang ??
+      Localizations.maybeLocaleOf(context)?.languageCode,
+  platform: defaultTargetPlatform,
+);
 
 class UmaNews171 {
   final String id, title, body, route, image, type, button;

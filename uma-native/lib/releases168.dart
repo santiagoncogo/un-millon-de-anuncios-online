@@ -338,7 +338,7 @@ class _UmaUpdatesState extends State<_UmaUpdates> with WidgetsBindingObserver {
     if(!active||path==null||path.isEmpty)return;
     if(path=='updates'){await manual();}
     else if(path=='guide'){await _openGuide169(context,s);}
-    else if(path=='/descargas/'){await openLink(context,downloadCentre171());}
+    else if(path=='/descargas/'){await openLink(context,_publicDownloads171(context));}
     else{openSite(context,path);}
   }
   void _observe(){
@@ -511,7 +511,7 @@ class _UmaUpdatesState extends State<_UmaUpdates> with WidgetsBindingObserver {
     if(choice=='later'||choice==null){await _later();return;}
     if(!active)return;
     if(choice=='cancel'&&current){_clearPackage();_match(r);return;}
-    if(choice=='downloads'){await openLink(context,downloadCentre171());return;}
+    if(choice=='downloads'){await openLink(context,_publicDownloads171(context));return;}
     if(choice=='history'){
       final rows=(s.prefs.getStringList('$_prefix.history')??[]).take(20).map((row)=>row.split('|'));
       presenting=true;

@@ -35,4 +35,10 @@ $rows=modules(['uma-demo/p.php'=>['Name'=>'<b>Beta</b>'],'uma_unit.php'=>['Name'
 check(count($rows)===3);
 check(array_column($rows,'name')===['Alpha','Beta','Otros']);
 check(array_column($rows,'active')===[false,true,false]);
+$alias='Un-Millon-de-Anuncios-Android.apk';
+$b=array_replace($a,['name'=>$alias,'browser_download_url'=>dirname($r['url']).'/'.$alias]);
+check(crosscheck($r,array_replace($tag,['assets'=>[$a,$b]])));
+check(!crosscheck($r,array_replace($tag,['assets'=>[$a,$b,$b]])));
+foreach(['digest'=>'sha256:'.str_repeat('0',64),'size'=>1,'state'=>'new','browser_download_url'=>'https://other.invalid'] as $field=>$value)
+    check(!crosscheck($r,array_replace($tag,['assets'=>[$a,array_replace($b,[$field=>$value])]])));
 echo "Centro UMA · $count pruebas correctas\n";

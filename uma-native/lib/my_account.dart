@@ -177,7 +177,7 @@ class _AccountBodyState extends State<_AccountBody>{
    if(!c.mounted||!current||self['studio']!=true)return;
   }
   final target=path=='web'?Uri.https(host,'/uma-estudio/'):
-   studioCentre171();
+   studioCentre171(lang:s.lang,platform:defaultTargetPlatform);
   await openLink(c,target);
  }
  Widget actions(BuildContext c,bool wide){
@@ -282,7 +282,7 @@ class _AccountBodyState extends State<_AccountBody>{
     ListTile(key:const ValueKey('account-news171'),leading:const Icon(Icons.auto_awesome_outlined,color:green),
       title:Text(releaseLabel171(s.lang,'news')),onTap:()=>openNews171(c)),
     ListTile(leading:const Icon(Icons.download_outlined,color:green),title:Text(releaseLabel171(s.lang,'downloads')),
-      onTap:()=>openLink(c,downloadCentre171())),
+      onTap:()=>openLink(c,_publicDownloads171(c))),
     KeyedSubtree(key:anchor,child:body()),
   ])));
   return Container(

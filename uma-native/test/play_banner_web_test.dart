@@ -1,6 +1,7 @@
 // Run with flutter test test/play_banner_web_test.dart on the Ubuntu runner.
 import 'dart:io';
 import 'dart:ui' as ui;
+import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -83,6 +84,77 @@ void main() {
     expect(installUrl163,'https://play.google.com/store/apps/details?id=com.unmillondeanuncios.app');
     expect(mobileHeroHeight162(390,430),greaterThan(mobileHeroHeight162(390,430,playNotice:true)));
   });
+  test('Descargas conserva seis idiomas y solo envía plataformas nativas conocidas', () {
+    for (final lang in ['es', 'en', 'fr', 'pt', 'zh', 'ar']) {
+      for (final platform in [TargetPlatform.android, TargetPlatform.windows, TargetPlatform.iOS, null]) {
+        for (final app in ['uma', 'studio']) {
+          final uri = app == 'uma'
+              ? downloadCentre171(lang: lang, platform: platform)
+              : studioCentre171(lang: lang, platform: platform);
+          expect(uri.origin, 'https://unmillondeanuncios.online');
+          expect(uri.path, '/descargas/');
+          expect(uri.queryParameters, {
+            'app': app,
+            'mv_lang': lang,
+            if (platform != null && platform != TargetPlatform.iOS) 'platform': platform.name,
+          });
+        }
+      }
+    }
+    expect(downloadCentre171(lang: 'fr&app=studio'), downloadCentre171());
+    expect(studioCentre171(lang: 'de'), studioCentre171());
+  });
+
+  testWidgets('Abrir Descargas usa el idioma actual de UMA y la plataforma del dispositivo', (t) async {
+    final original = UrlLauncherPlatform.instance;
+    final links = _Links();
+    UrlLauncherPlatform.instance = links;
+    try {
+      for (final platform in [TargetPlatform.android, TargetPlatform.windows]) {
+        debugDefaultTargetPlatformOverride = platform;
+        for (final lang in ['fr', 'ar']) {
+          await t.pumpWidget(MaterialApp(home: UmaLocaleScope(lang: lang, child: Scaffold(
+            body: Builder(builder: (c) => Column(children: actions162(c, '/aplicacion/'))),
+          ))));
+          await t.pumpAndSettle();
+          await t.tap(find.byIcon(Icons.open_in_new));
+          await t.pumpAndSettle();
+          final url = Uri.parse(links.calls.last);
+          expect(url.queryParameters, {'app':'uma', 'mv_lang':lang, 'platform':platform.name});
+          expect(t.takeException(), isNull);
+        }
+      }
+      expect(links.calls, hasLength(4));
+    } finally {
+      await t.pumpWidget(const SizedBox.shrink());
+      debugDefaultTargetPlatformOverride = null;
+      UrlLauncherPlatform.instance = original;
+    }
+  });
+
+  test('Solo las pruebas abiertas o cerradas de Play permiten invitar al usuario', () {
+    InstallPolicy171 policy(String play, {bool testers = true, bool join = true}) =>
+        InstallPolicy171.parse({'schema': 1, 'prompts': {
+          'install': true, 'play': play, 'testers': testers, 'join': join,
+        }});
+    String offer(InstallPolicy171 p) => p.offer(empty, browser:true, android:true, member:false, now:1);
+    for (final play in ['open', 'closed']) {
+      final enabled = policy(play);
+      expect(enabled.play, play);
+      expect(enabled.canJoin(empty), isTrue);
+      expect(offer(enabled), 'join');
+      expect(offer(policy(play, testers:false)), 'downloads');
+      expect(offer(policy(play, join:false)), 'downloads');
+      expect(enabled.canJoin(const InstallChoice171(tester:true)), isFalse);
+      expect(enabled.canJoin(const InstallChoice171(installed:true)), isFalse);
+    }
+    expect(offer(policy('production')), 'play');
+    expect(offer(policy('unknown')), 'downloads');
+    for (final track in ['none', 'unknown', 'production']) {
+      expect(policy(track).canJoin(empty), isFalse);
+    }
+  });
+
   test('Explicit choices, server policy and tester enrollment stay separate',(){
     const now=100000;
     String offer(InstallChoice171 state,{InstallPolicy171 policy=active,bool android=true,bool browser=true,int stamp=now})=>
@@ -177,10 +249,16 @@ void main() {
     await t.tap(primary);await t.pumpAndSettle();
     expect(links.calls,[joinUrl163]);
     expect(join.choice.tester,isFalse);
-    final windows=InstallController171()..policy=active;
-    await draw(windows,width:1200,android:false);
+    final openTest=InstallController171()..policy=InstallPolicy171.parse({
+      'schema':1,'prompts':{'play':'open','testers':true,'join':true},
+    });
+    await draw(openTest,lang:'fr');
     await t.tap(primary);await t.pumpAndSettle();
-    expect(links.calls.last,downloadCentre171().toString());
+    expect(links.calls,[joinUrl163,joinUrl163]);
+    final windows=InstallController171()..policy=active;
+    await draw(windows,width:1200,android:false,lang:'fr');
+    await t.tap(primary);await t.pumpAndSettle();
+    expect(links.calls.last,'https://unmillondeanuncios.online/descargas/?app=uma&mv_lang=fr');
     final installed=InstallController171()..policy=active;
     for(final notice in [_alpha,_public,'¿Ya participas en la prueba de UMA? Abre Google Play']){
       await draw(installed,browser:false,notice:notice);

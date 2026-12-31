@@ -34,6 +34,33 @@ class TestApi171 extends PublicApi {
 }
 
 void main(){
+  test('Solo ofrece el APK más reciente si sus datos son inequívocos', () {
+    Map<String, dynamic> file(int build, String digest) {
+      final version = '2.0.${build - 143}';
+      return {
+        'app': 'uma', 'availability': 'public', 'platform': 'android',
+        'channel': 'direct', 'package': 'com.unmillondeanuncios.app',
+        'status': 'published', 'format': 'apk', 'notes': 'Prueba de selección',
+        'code': build, 'version': version, 'date': '2026-12-31',
+        'size': 1200, 'sha256': digest * 64,
+        'signer': '02c951bc19508a76dbb8aedb0828f84ff055906492d1ce63e73f9ad82cd2f918',
+        'url': 'https://github.com/santiagoncogo/un-millon-de-anuncios-online/releases/download/v$version/UMA-$version-Android.apk',
+      };
+    }
+    UmaRelease? choose(List<Object> rows) => InstallPolicy171.parse({
+      'schema': 1, 'prompts': <String,dynamic>{}, 'releases': rows,
+    }).apk;
+    final current = file(171, 'a'), prior = file(170, 'b');
+    for (final rows in [[prior, current], [current, prior], [current, current]]) {
+      expect(choose(rows)?.code, 171);
+    }
+    expect(choose([prior, current, file(171, 'c')]), isNull);
+    expect(choose([file(171, 'c'), prior, current, current]), isNull);
+    expect(choose([file(170, 'a'), prior, current])?.code, 171);
+    expect(choose([current, {...current, 'size': 1201}]), isNull);
+    expect(choose([{...current, 'availability': 'private'}]), isNull);
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
   test('Transporte, acceso a Internet y estado UMA se evalúan por separado',(){
     for(final kind in [ConnectivityResult.wifi,ConnectivityResult.mobile,ConnectivityResult.ethernet,ConnectivityResult.none]){

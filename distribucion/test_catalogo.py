@@ -1,5 +1,7 @@
 """Pruebas con archivos sintéticos, respuestas simuladas y red deshabilitada."""
 import hashlib
+import io
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -85,6 +87,86 @@ class Catalogo(unittest.TestCase):
             with self.subTest(mod=mod), self.assertRaises(ValueError):
                 c.cotejar(self.f, {**self.api, 'assets': [{**self.asset, **mod}]})
 
+    def test_alias_opcional_de_la_misma_etiqueta(self):
+        alias = dict(self.asset, name=c.ALIAS['android'],
+                     browser_download_url=self.f['url'].replace(self.archivo.name, c.ALIAS['android']))
+        for activos in ([self.asset], [alias, self.asset], [self.asset, {'name': c.ALIAS['windows']}]):
+            c.cotejar(self.f, dict(self.api, assets=activos))
+        for activos in ([alias], [self.asset, alias, alias]):
+            with self.subTest(activos=activos), self.assertRaises(ValueError):
+                c.cotejar(self.f, dict(self.api, assets=activos))
+        for cambio in [dict(state='error'), dict(size=1), dict(digest='sha256:'+'1'*64),
+                       dict(digest=None), dict(browser_download_url=self.f['url'])]:
+            with self.subTest(cambio=cambio), self.assertRaises(ValueError):
+                c.cotejar(self.f, dict(self.api, assets=[self.asset, {**alias, **cambio}]))
+
+    def test_descarga_android_y_alias_sin_modificar_archivos(self):
+        alias = self.base / c.ALIAS['android']
+        alias.write_bytes(self.archivo.read_bytes())
+        with patch('catalogo.android', return_value=self.f['signer']) as apk:
+            for ruta in (self.archivo, alias):
+                oferta = c.comprobar(self.catalogo(), self.confianza, ruta, 'android')
+                self.assertEqual(oferta, self.f)
+                self.assertEqual(apk.call_args.args[1:], (self.version, self.codigo))
+                self.assertEqual(ruta.read_bytes(), b'datos ficticios')
+                self.assertFalse(apk.call_args.args[0].exists())
+        with patch('catalogo.android', side_effect=AssertionError), self.assertRaises(ValueError):
+            c.incorporar(self.vacio, self.confianza, alias, 'android', self.version, self.codigo,
+                         self.f['date'], self.f['notes'], lambda v: self.api)
+
+    def test_archivo_no_disponible_o_incompleto(self):
+        with patch('catalogo.android', side_effect=AssertionError):
+            for plataforma in ('android', 'windows'):
+                with self.subTest(plataforma=plataforma), self.assertRaisesRegex(ValueError, 'No hay'):
+                    c.comprobar(self.vacio, self.confianza, self.archivo, plataforma)
+            with self.assertRaisesRegex(ValueError, 'nombre oficial'):
+                c.comprobar(self.catalogo(), self.confianza, self.base / c.ALIAS['windows'], 'android')
+            with self.assertRaisesRegex(ValueError, 'tamaño'):
+                c.comprobar(self.catalogo(size=1), self.confianza, self.archivo, 'android')
+            self.archivo.write_bytes(b'x' * self.f['size'])
+            with self.assertRaisesRegex(ValueError, 'SHA-256'):
+                c.comprobar(self.catalogo(), self.confianza, self.archivo, 'android')
+
+    def test_firmante_exacto_aunque_ambos_esten_autorizados(self):
+        self.confianza['android'].append('c'*64)
+        with patch('catalogo.android', return_value='c'*64), self.assertRaisesRegex(ValueError, 'firmante'):
+            c.comprobar(self.catalogo(), self.confianza, self.archivo, 'android')
+
+    def test_descarga_reemplazada_mientras_se_revisa(self):
+        def sustituir(copia, version, codigo):
+            self.archivo.write_bytes(b'x' * self.f['size'])
+            return self.f['signer']
+
+        with patch('catalogo.android', side_effect=sustituir), self.assertRaisesRegex(ValueError, 'varió'):
+            c.comprobar(self.catalogo(), self.confianza, self.archivo, 'android')
+
+    def test_comprobar_windows_es_independiente_de_android(self):
+        windows = dict(self.f, platform='windows', version='2.2.0', code=200,
+                       signer='b'*64, url=c.url('windows', '2.2.0'))
+        datos = dict(schema=1, releases=[self.f, windows])
+        ruta = self.base / c.ALIAS['windows']
+        ruta.write_bytes(self.archivo.read_bytes())
+        with patch('catalogo.android', side_effect=AssertionError), \
+                patch('catalogo.windows', return_value=windows['signer']) as exe:
+            self.assertEqual(c.comprobar(datos, self.confianza, ruta, 'windows'), windows)
+            self.assertEqual(exe.call_args.args[1], '2.2.0')
+        self.assertEqual(datos['releases'], [self.f, windows])
+
+    def test_comando_comprobar_no_escribe_el_catalogo(self):
+        politica = self.base / 'firmantes.json'
+        destino = self.base / 'descargas.json'
+        politica.write_text(json.dumps(self.confianza))
+        original = json.dumps(self.catalogo())
+        destino.write_text(original)
+        with patch('catalogo.BASE', self.base), patch('catalogo.android', return_value=self.f['signer']), \
+                patch('sys.argv', ['catalogo.py', 'comprobar', 'android', str(self.archivo)]), \
+                patch('sys.stdout', new_callable=io.StringIO) as salida:
+            c.main()
+        self.assertIn(self.f['sha256'], salida.getvalue())
+        self.assertIn(self.version, salida.getvalue())
+        self.assertEqual(destino.read_text(), original)
+        self.assertEqual(politica.read_text(), json.dumps(self.confianza))
+
     def test_sin_apksigner(self):
         with patch('catalogo.shutil.which', return_value=None), self.assertRaises(ValueError):
             self.agregar(self.vacio)
@@ -102,7 +184,6 @@ class Catalogo(unittest.TestCase):
                 self.agregar(self.vacio)
 
     def test_windows(self):
-        import json
         original = dict(product='Un Millón de Anuncios', version='2.2.1.0', signer='b'*64)
         with patch('catalogo.sys.platform', 'win32'), patch('catalogo.ejecutar', return_value=json.dumps(original)):
             self.assertEqual(c.windows(self.archivo, self.version), 'b'*64)

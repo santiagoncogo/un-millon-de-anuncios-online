@@ -84,6 +84,7 @@ jobs:
         if: always()
         run: |
           flutter build web --release --no-pub --no-web-resources-cdn --pwa-strategy=none --base-href=/wp-content/themes/uma-flutter-2027-theme/app/
+          python3 tools/web_offline.py
           test -s build/web/main.dart.js
           sha256sum build/web/main.dart.js
       - name: Recursos web temporales sin instaladores

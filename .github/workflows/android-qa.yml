@@ -28,6 +28,8 @@ jobs:
         run: |
           set -euo pipefail
           cat >"$RUNNER_TEMP/android-lab.sh" <<'LAB_SCRIPT'
+          set -E
+          trap 'echo "::error::No se completó la línea $LINENO del ensayo Android ($BASH_COMMAND)"' ERR
           umask 077
           LAB="$(mktemp -d "$RUNNER_TEMP/uma-android.XXXXXXXX")"
           export ANDROID_USER_HOME="$LAB/android" ANDROID_AVD_HOME="$LAB/avd"
@@ -63,14 +65,18 @@ jobs:
           curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-redirs 5 \
             --connect-timeout 10 --max-time 65 --retry 1 --max-filesize 150000000 -o "$LAB/prior.apk" "$PRIOR_URL"
           printf '%s  %s\n' "$PRIOR_SHA" "$LAB/prior.apk" | sha256sum --check --status
-          TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' | sort -V | tail -1)"
+          echo "Las dos descargas coinciden con sus huellas"
+          TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          if [[ ! -x "$TOOLS/apksigner" ]]; then timeout 150s sdkmanager --install "build-tools;35.0.0"; fi
           [[ -x "$TOOLS/apksigner" && -x "$TOOLS/aapt" ]]
           verify_apk() {
             "$TOOLS/apksigner" verify --verbose --print-certs "$1" >"$LAB/certs"
+            grep -E '^Number of signers:|^Verified using v[23]|certificate SHA-256 digest' "$LAB/certs"
             grep -Fxq 'Number of signers: 1' "$LAB/certs"
             grep -Fxq "Signer #1 certificate SHA-256 digest: $CERT" "$LAB/certs"
             grep -Eq '^Verified using v(2|3) scheme .*: true$' "$LAB/certs"
             "$TOOLS/aapt" dump badging "$1" >"$LAB/badging"
+            grep -E '^(native-code:|package:|launchable-activity:)' "$LAB/badging"
             grep -Fq "package: name='$PKG' versionCode='175' versionName='2.0.32' " "$LAB/badging"
             grep -Fq "launchable-activity: name='$ACTIVITY'" "$LAB/badging"
             grep -Fxq "native-code: 'arm64-v8a' 'armeabi-v7a' 'x86_64'" "$LAB/badging"

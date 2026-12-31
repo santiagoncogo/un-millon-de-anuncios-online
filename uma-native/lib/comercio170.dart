@@ -27,7 +27,7 @@ class UmaComercio170 extends ChangeNotifier{
         ..headers['Accept']='application/json';
       final rsp=await client.send(req).timeout(const Duration(seconds:6));
       if(rsp.statusCode!=200||rsp.headers['content-type']?.split(';').first.trim()!='application/json'||
-         (rsp.contentLength??0)>512)throw const FormatException();
+         (rsp.contentLength??0)>512){throw const FormatException();}
       final bytes=<int>[];
       await for(final part in rsp.stream.timeout(const Duration(seconds:4))){
         if(bytes.length+part.length>512)throw const FormatException();

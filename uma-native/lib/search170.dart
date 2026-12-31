@@ -41,7 +41,7 @@ String _stem170(String x) {
 // Never blur numeric model identifiers or very short terms.
 bool _near170(String a,String b) {
   if (a.length < 4 || b.length < 4 || (a.length-b.length).abs()>1 ||
-      (_digit170.hasMatch(a)||_digit170.hasMatch(b))) return false;
+      (_digit170.hasMatch(a)||_digit170.hasMatch(b))) {return false;}
   if (a.length > b.length) return _near170(b,a);
   var i=0;
   while (i<a.length && a[i]==b[i]) { i++; }
@@ -112,7 +112,7 @@ class Search170 {
     for(final original in items){
       if(!original.live || !seen.add(original.id))continue;
       if(category.isNotEmpty&&!original.categories.any((c)=>txt(c['id'])==category||
-          txt(c['slug'])==category||txt(c['parent'])==category))continue;
+          txt(c['slug'])==category||txt(c['parent'])==category)){continue;}
       final item=_publicSearch170(original);
       if(city.isNotEmpty && (item.city.isEmpty||_norm170(item.city)!=wantedCity))continue;
       final currency=txt(item.raw['currency']).toUpperCase();
@@ -238,7 +238,7 @@ class _CatalogState170 extends State<_Catalog170>{
     final next=await showDialog<Search170>(context:context,builder:(c)=>AlertDialog(
       title:Text(filterLabel),scrollable:true,
       content:Form(key:form,child:Column(mainAxisSize:MainAxisSize.min,children:[
-        DropdownButtonFormField<String>(value:city,isExpanded:true,
+        DropdownButtonFormField<String>(initialValue:city,isExpanded:true,
           decoration:InputDecoration(labelText:umaLocalize(c,'Ciudad')),
           items:[DropdownMenuItem(value:'',child:Text(tr('Todas','All','Toutes','Todas','全部','الكل'))),
             for(final name in cities)DropdownMenuItem(value:name,child:Text(name,overflow:TextOverflow.ellipsis))],
@@ -250,14 +250,14 @@ class _CatalogState170 extends State<_Catalog170>{
           onChanged:(v){if(isMin){low=v;}else{high=v;}},
           validator:(_)=>!isMin&&low.isNotEmpty&&high.isNotEmpty&&int.parse(low)>int.parse(high)?'Min ≤ Max':null)),
         gap(12),
-        DropdownButtonFormField<String>(value:order,isExpanded:true,
+        DropdownButtonFormField<String>(initialValue:order,isExpanded:true,
           items:[for(var i=0;i<sorts.length;i++)DropdownMenuItem(value:Search170.sorts[i],child:Text(sorts[i]))],
           onChanged:(v)=>order=v??'relevance'),
       ])),
       actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const UmaLabel('Cancelar')),
         FilledButton(onPressed:(){
-          if(form.currentState!.validate())Navigator.pop(c,Search170(query:current.query,
-            category:current.category,city:city,min:int.tryParse(low),max:int.tryParse(high),sort:order));
+          if(form.currentState!.validate()){Navigator.pop(c,Search170(query:current.query,
+            category:current.category,city:city,min:int.tryParse(low),max:int.tryParse(high),sort:order));}
         },child:const UmaLabel('Buscar'))],
     ));
     if(mounted&&next!=null)apply(next);

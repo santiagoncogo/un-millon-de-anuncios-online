@@ -157,6 +157,7 @@ function admin_page(){
     echo '<h2>Herramientas</h2><p>';
     foreach ([
         'themes.php?page=uma158-theme'=>'Vista del tema',
+        'themes.php?page=uma-comercio'=>'Comercio UMA',
         'options-general.php?page=uma-flutter-home'=>'Aplicación',
         'options-general.php?page=uma-hybrid'=>'Portada y planes',
         'admin.php?page=moderacion-anuncios'=>'Moderación',

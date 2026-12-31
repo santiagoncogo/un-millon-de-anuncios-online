@@ -1,0 +1,38 @@
+name: UMA 175 R2 · verificar los instaladores firmados y adjuntarlos al borrador
+on:
+  push:
+    branches: ['uma2027/directa-175-r2']
+    paths: ['.github/workflows/entrega-r2.yml']
+permissions:
+  contents: write
+jobs:
+  archivos:
+    if: github.repository == 'santiagoncogo/un-millon-de-anuncios-online'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '12aca227efa509f4be8c49ab77ed1d63bdcbb3fa'
+          persist-credentials: false
+      - name: Verificar los siete archivos de la edición Directa
+        run: |
+          set -eu
+          sha256sum -c - <<'HASHES'
+          38f4164e745f023341b225dfa4077a3f872ed3b1be48f91bc7ccdcc3a9bdc688  Un-Millon-de-Anuncios-Android.apk
+          56d88ef30dec31e6abf9e7ba80aca04decedd6e94d0d66cb22b6034ee99df8f9  Un-Millon-de-Anuncios-Windows.exe
+          b2676251df96cb5fdcee2039bcbfd368ca85fe458cc45245a8d271b92f848c63  UMA-Android-publico.cer
+          7764b54d0d448a8f105665483a07001eebacf1a2af0757645dd51df92fc53ff9  UMA-Windows-publico.cer
+          41eacab0b94af1eef982aa24b3a2e1baef6431af5b9430dbe488bc9b691f969e  uma-android.json
+          4ee3d5733945b9e3f5c1641989c31522ff27ce9147170c66fc07140f1b9ce9d9  uma-windows.json
+          5fc98e0f752033c032a833a20cbbd0d2e10ed915fb8abfaae89ef20b7ae01766  SHA256SUMS.txt
+          HASHES
+          sha256sum -c SHA256SUMS.txt
+      - name: Adjuntar exclusivamente al borrador 505361471
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          repo=santiagoncogo/un-millon-de-anuncios-online
+          gh api "repos/$repo/releases/505361471" | jq -e '.draft == true and .prerelease == true and .tag_name == "v2.0.32-directa-r2" and (.assets|length == 0)' > /dev/null
+          gh release upload v2.0.32-directa-r2 --repo "$repo" Un-Millon-de-Anuncios-Android.apk Un-Millon-de-Anuncios-Windows.exe UMA-Android-publico.cer UMA-Windows-publico.cer uma-android.json uma-windows.json SHA256SUMS.txt

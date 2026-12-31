@@ -1,0 +1,162 @@
+name: UMA 175 Windows public smoke
+on:
+  push:
+    branches: ['uma2027/verificar-windows-175']
+    paths: ['.github/workflows/uma-public-win175.yml']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 4
+    steps:
+      - name: Verify release, install and start in WebView2
+        shell: pwsh
+        env:
+          HOST_KIND: ${{ runner.environment }}
+        run: |
+          $ErrorActionPreference='Stop'
+          if ($env:HOST_KIND -ne 'github-hosted' -or !$IsWindows) {throw 'Hosted Windows only'}
+          Write-Output ([System.Environment]::OSVersion.VersionString)
+          $lab=Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString('N'))
+          $local=Join-Path $lab 'Local'
+          $roaming=Join-Path $lab 'Roaming'
+          $dest=Join-Path $local 'Programs\UMA2027Lab'
+          $null=New-Item -Type Directory -Path $lab,$local,$roaming
+          $setup=Join-Path $lab 'UMA-2.0.32-Setup-x64.exe'
+          $app=Join-Path $dest 'app.exe'
+          Invoke-WebRequest 'https://github.com/santiagoncogo/un-millon-de-anuncios-online/releases/download/v2.0.32-directa/UMA-2.0.32-Setup-x64.exe' -OutFile $setup
+          function Assert-Binary([string]$Path,[string]$Hash) {
+              if ((Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -ne $Hash) {throw 'Unexpected SHA256'}
+              $vi=[Diagnostics.FileVersionInfo]::GetVersionInfo($Path)
+              if ($vi.FileVersion -ne '2.0.32.175') {throw 'Invalid version'}
+              $a=Get-AuthenticodeSignature -LiteralPath $Path
+              $fingerprint=$a.SignerCertificate.GetCertHashString([Security.Cryptography.HashAlgorithmName]::SHA256)
+              if ($fingerprint -ne '7764b54d0d448a8f105665483a07001eebacf1a2af0757645dd51df92fc53ff9') {throw 'Unexpected signer'}
+              if ($a.Status -in 'HashMismatch','NotSigned','NotSupportedFileFormat') {throw 'Invalid Authenticode'}
+              $raw=[IO.File]::ReadAllBytes($Path)
+              $pe=[BitConverter]::ToInt32($raw,60)
+              if ([BitConverter]::ToInt16($raw,$pe+24) -ne 0x20b) {throw 'Expected PE32+'}
+              $sig=[BitConverter]::ToInt32($raw,$pe+168)
+              $length=[BitConverter]::ToInt32($raw,$sig)-8
+              $cms=[System.Security.Cryptography.Pkcs.SignedCms]::new()
+              $cms.Decode([byte[]]($raw[($sig+8)..($sig+7+$length)]))
+              $cms.CheckSignature($true)
+              Write-Output ('SHA256 and CMS OK ' + $vi.OriginalFilename + ' ' + $vi.FileVersion + ' Windows trust ' + $a.Status + ' ' + $a.StatusMessage)
+          }
+          Assert-Binary $setup 'c161a385812515cbb351a0c7a7626fa3ed1340aea7dc4a25a01f66250ea32fdb'
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Text;
+          using System.Runtime.InteropServices;
+          public static class Uma175Dialog {
+              public delegate bool Callback(IntPtr h, IntPtr context);
+              [DllImport("user32.dll")] static extern bool EnumWindows(Callback cb,IntPtr data);
+              [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr root,Callback cb,IntPtr data);
+              [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h,out uint pid);
+              [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+              [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h,StringBuilder sb,int len);
+              [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h,StringBuilder sb,int len);
+              [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr h,uint msg,IntPtr wp,StringBuilder lp,uint flags,uint timeout,out IntPtr result);
+              [DllImport("user32.dll")] static extern IntPtr GetDlgItem(IntPtr h,int id);
+              [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern bool PostMessage(IntPtr h,uint msg,IntPtr wp,IntPtr lp);
+              private static string Class(IntPtr h) {var s=new StringBuilder(150); GetClassName(h,s,s.Capacity);return s.ToString();}
+              private static string Title(IntPtr h) {var s=new StringBuilder(256); GetWindowText(h,s,s.Capacity);return s.ToString();}
+              private static bool Matches(IntPtr h,uint pid,string cls){uint owner;GetWindowThreadProcessId(h,out owner);return owner==pid && IsWindowVisible(h) && Class(h)==cls;}
+
+              public static IntPtr Window(uint pid) {
+                  IntPtr window=IntPtr.Zero;
+                  EnumWindows((h,c)=>{
+                      if(Matches(h,pid,"UMA2027DesktopLab") && Title(h).Contains("2.0.32")) window=h;
+                      return window==IntPtr.Zero;
+                  },IntPtr.Zero);
+                  return window;
+              }
+              public static bool Respond(uint pid,string expected,int button) {
+                  if(button!=6 && button!=7) throw new ArgumentException("Invalid action");
+                  bool done=false;
+                  EnumWindows((h,c)=>{
+                      if(!Matches(h,pid,"#32770") || Title(h)!="Un Millón de Anuncios — Instalador 2.0.32")return true;
+                      var lines=new StringBuilder();
+                      EnumChildWindows(h,(child,x)=>{
+                          if(Class(child)=="Static"){
+                              var txt=new StringBuilder(2048);IntPtr result;
+                              SendMessageTimeout(child,0xD,(IntPtr)txt.Capacity,txt,2,700,out result);
+                              lines.AppendLine(txt.ToString());
+                          }
+                          return true;
+                      },IntPtr.Zero);
+                      var label=lines.ToString().Replace("\r\n","\n");
+                      if(label.Contains("No se pudo instalar") || label.Contains("no se pudo iniciar"))throw new InvalidOperationException(label);
+                      var b=GetDlgItem(h,button);
+                      if(label.Contains(expected) && b!=IntPtr.Zero && Matches(b,pid,"Button"))
+                          done=PostMessage(h,0x111,(IntPtr)button,b);
+                      return !done;
+                  },IntPtr.Zero);
+                  return done;
+              }
+          }
+          '@
+          function Invoke-UmaAnswer([Diagnostics.Process]$Process, [string]$Text, [int]$Answer) {
+              $watch = [Diagnostics.Stopwatch]::StartNew()
+              while ($watch.Elapsed.TotalSeconds -lt 45) {
+                  if ($Process.HasExited) {throw "Setup closed before dialog: $Text"}
+                  if ([Uma175Dialog]::Respond($Process.Id,$Text,$Answer)) {return}
+                  Start-Sleep -Milliseconds 150
+              }
+              throw "Timed out waiting for setup dialog: $Text"
+          }
+          function Start-Uma([string]$Path) {
+              $config = [Diagnostics.ProcessStartInfo]::new()
+              $config.FileName=$Path
+              $config.WorkingDirectory=$lab
+              $config.UseShellExecute=$false
+              $config.Environment.Clear()
+              foreach ($n in 'SystemRoot','windir','ComSpec','SystemDrive','Path','ProgramData','ProgramFiles','CommonProgramFiles','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','OS','USERNAME') {
+                  $v=[Environment]::GetEnvironmentVariable($n)
+                  if ($v) { $config.Environment[$n]=$v }
+              }
+              $config.Environment['USERPROFILE']=$lab
+              $config.Environment['APPDATA']=$roaming
+              $config.Environment['LOCALAPPDATA']=$local
+              $config.Environment['TEMP']=$lab
+              $config.Environment['TMP']=$lab
+
+              $config.Environment['WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS']='--proxy-server=127.0.0.1:9'
+              return [Diagnostics.Process]::Start($config)
+          }
+          $p=Start-Uma $setup
+          try {
+              Invoke-UmaAnswer $p 'Instalar o actualizar UMA 2027 2.0.32 (175)' 6
+              Invoke-UmaAnswer $p 'Instalación completada' 7
+              if (!$p.WaitForExit(10000) -or $p.ExitCode -ne 0) {throw 'Installation failed'}
+          } finally {if (!$p.HasExited) {$p.Kill($true)}}
+          if (!(Test-Path (Join-Path $dest 'Licencias.txt'))) {throw 'Missing notices'}
+          Write-Output 'Installation OK'
+          Assert-Binary $app '5681e065c1402b0ca8958266a76d801ee4cfe075c57033494204c43ade742b73'
+          $wv=Get-ChildItem "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe" -ErrorAction SilentlyContinue
+          if (!$wv) {
+              $runtime=Join-Path $lab 'WebView2Setup.exe'
+              Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $runtime
+              $auth=Get-AuthenticodeSignature $runtime
+              if ($auth.Status -ne 'Valid' -or $auth.SignerCertificate.Subject -notmatch 'Microsoft Corporation') {throw 'Runtime not signed by Microsoft'}
+              $r=Start-Process $runtime -ArgumentList '/silent','/install' -PassThru
+              if (!$r.WaitForExit(60000)) {throw 'Runtime timed out'}
+              Write-Output ('Microsoft WebView2 installer exit ' + $r.ExitCode)
+          }
+          $p=Start-Uma $app
+          try {
+              for ($i=0; $i -lt 100; $i++) {
+                  if ($p.HasExited) {throw 'Unexpected exit'}
+                  $h=[Uma175Dialog]::Window($p.Id)
+                  if ($h -ne [IntPtr]::Zero) {break}
+                  Start-Sleep -Milliseconds 250
+              }
+              if ($h -eq [IntPtr]::Zero) {throw 'No visible integrated UMA window'}
+              Start-Sleep -Seconds 6
+              $child=Get-CimInstance Win32_Process -Filter "ParentProcessId=$($p.Id) AND Name='msedgewebview2.exe'"
+              if (!$child -or $p.HasExited -or [Uma175Dialog]::Window($p.Id) -eq [IntPtr]::Zero) {throw 'WebView2 process or visible window missing'}
+              Write-Output 'Visible UMA 2.0.32 native window and child WebView2 process OK'
+              if (!$p.CloseMainWindow() -or !$p.WaitForExit(12000)) {throw 'Window did not close'}
+              Write-Output ('Window closed ' + $p.ExitCode)
+          } finally {if (!$p.HasExited) {$p.Kill($true)}}

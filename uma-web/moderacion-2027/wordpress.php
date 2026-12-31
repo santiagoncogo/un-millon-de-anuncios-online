@@ -507,8 +507,18 @@ if($phase==='preparar'){
     require_once __DIR__.'/studio169.php';
     $antes_centro=$GLOBALS['n'];
     wp_set_current_user(0);
-    $desc=rest_do_request(new WP_REST_Request('GET','/uma-centro/v1/descargas'));
-    exigir($desc->get_status()===200 && $desc->get_data()===['schema'=>1,'releases'=>[]],'Sin firmas no se ofrecen binarios');
+    $pins=\UMA\Centro168\pins();
+    exigir(\UMA\Centro168\trusted($pins) && !empty($pins['android']) && empty($pins['windows']),'Firmante directo Android, Windows en espera');
+    $cache='uma168_dl_'.substr(hash('sha256',\UMA\Centro168\BRANCH.json_encode($pins)),0,22);
+    // Use the exact validated shape from an isolated empty catalog. No network or live installers.
+    foreach([['offline',503],[['schema'=>1,'releases'=>[]],200]] as [$catalogo,$http]){
+        set_transient($cache,$catalogo,60);
+        $desc=rest_do_request(new WP_REST_Request('GET','/uma-centro/v1/descargas'));
+        exigir($desc->get_status()===$http && $desc->get_data()===['schema'=>1,'releases'=>[]],'No se ofrecen binarios sin verificar ni estando sin conexión');
+    }
+    delete_transient($cache);
+    $guia=rest_do_request(new WP_REST_Request('GET','/uma-centro/v1/bienvenida'));
+    exigir($guia->get_status()===200 && $guia->get_data()===['schema'=>1,'slides'=>[]],'Bienvenida sin borradores ni invitaciones ficticias');
     foreach([0,33,32,31] as $cuenta){
         wp_set_current_user($cuenta);
         ob_start();

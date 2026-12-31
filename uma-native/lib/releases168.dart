@@ -152,7 +152,7 @@ class UmaUpdateBar169 extends StatelessWidget {
               style:TextStyle(fontWeight:FontWeight.w700,fontSize:13,color:ink))),
             Icon(Icons.chevron_right,color:ink,size:18),
           ]))),
-        if(busy)LinearProgressIndicator(minHeight:4,value:fraction),
+        if(busy||fraction!=null)LinearProgressIndicator(minHeight:4,value:fraction),
       ])));
   }
 }
@@ -179,6 +179,50 @@ class _UmaUpdatesState extends State<_UmaUpdates> with WidgetsBindingObserver {
   }
   String status='Comprobar versiones';
   bool failed=false;
+  UmaTransfer169? tx;
+  UmaRelease? _package;
+  UmaDownload169? _bytes;
+  void _track(){
+    if(!mounted||disposed||tx==null)return;
+    final t=tx!;
+    setState((){
+      _bytes=UmaDownload169.from({'state':'downloading','total':t.size,'done':t.received},previous:_bytes);
+    });
+  }
+  void _clearPackage(){
+    tx?.removeListener(_track);
+    tx?.dispose();tx=null;_package=null;_bytes=null;
+  }
+  void _match(UmaRelease? r){
+    if(!isWindows||_package?.samePackage(r)==true)return;
+    _clearPackage();
+    if(r==null||r.platform!='windows'||!r.newer)return;
+    tx=UmaTransfer169(version:r.version,url:r.url,size:r.size,sha256:r.sha256,signer:r.signer)..addListener(_track);
+    _package=r;
+  }
+  String get _transferText=>switch(tx?.phase){
+    'downloading'=>_bytes?.caption??'Descargando…','paused'=>'Descarga en pausa',
+    'checking'=>'Comprobando la firma y el archivo…','ready'=>'Instalador comprobado',
+    'opening'=>'Abriendo el instalador…','opened'=>'Instalador abierto',
+    'error'=>'Descarga interrumpida. Puedes reintentar.',
+    'rejected'=>'Archivo rechazado. Comprueba la versión de nuevo.',_=>''
+  };
+  Widget _transferDetails(UmaTransfer169 t,BuildContext dialog)=>ListenableBuilder(listenable:t,builder:(c,_){
+    final state=t.phase;
+    return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      if(state!='idle')...[
+        gap(8),LinearProgressIndicator(value:state=='checking'?null:t.received/t.size),
+        gap(6),Text(_transferText),
+      ],
+      if(state=='downloading')TextButton(onPressed:t.pause,child:const Text('Pausar descarga')),
+      if(const {'idle','paused','error'}.contains(state))FilledButton(
+        onPressed:()=>Navigator.pop(dialog,'transfer'),
+        child:Text(state=='idle'?'Descargar':state=='paused'?'Continuar':'Reintentar')),
+      if(state=='ready')FilledButton(onPressed:()=>Navigator.pop(dialog,'install'),
+        child:const Text('Abrir instalador')),
+      const Text('Puedes seguir usando UMA mientras se descarga el instalador.'),
+    ]);
+  });
   static const _android169=MethodChannel('uma/updates169');
   UmaDownload169 android=UmaDownload169.from(null);
   final ValueNotifier<UmaDownload169?> _stream=ValueNotifier(null);
@@ -236,7 +280,7 @@ class _UmaUpdatesState extends State<_UmaUpdates> with WidgetsBindingObserver {
     }
   }
   void _auto(){
-    if(!active||!widget.store.online||pending||presenting)return;
+    if(!active||!widget.store.online||pending||presenting||tx?.phase=='downloading')return;
     if(checked!=null&&DateTime.now().difference(checked!)<const Duration(minutes:14))return;
     unawaited(refresh());
   }
@@ -254,6 +298,7 @@ class _UmaUpdatesState extends State<_UmaUpdates> with WidgetsBindingObserver {
   }
   @override void dispose(){
     if(isAndroid)_android169.setMethodCallHandler(null);
+    _clearPackage();
     _stream.dispose();
     disposed=true;widget.store.removeListener(_observe);
     WidgetsBinding.instance.removeObserver(this);timer?.cancel();super.dispose();
@@ -287,6 +332,7 @@ class _UmaUpdatesState extends State<_UmaUpdates> with WidgetsBindingObserver {
         try{
           final list=UmaRelease.parse(data.last);
           item=maybeFirst(list.where((x)=>x.platform==platform));
+          _match(item);
         }catch(_){if(!kIsWeb)rethrow;}
       }
       if(kIsWeb){
@@ -323,7 +369,9 @@ class _UmaUpdatesState extends State<_UmaUpdates> with WidgetsBindingObserver {
     final s=widget.store;
     final r=item;
     final web=webVersion;
-    final canDownload=r!=null&&(kIsWeb||(isWindows||direct)&&r.newer);
+    final canDownload=r!=null&&(kIsWeb||direct&&r.newer);
+    final transfer=tx;
+    final current=transfer!=null&&_package?.samePackage(r)==true;
     bool alerts=s.ready&&s.prefs.getBool(alertKey)!=false;
     final stamp=checked==null?'':TimeOfDay.fromDateTime(checked!).format(context);
     String? choice;
@@ -346,7 +394,9 @@ class _UmaUpdatesState extends State<_UmaUpdates> with WidgetsBindingObserver {
           if(kIsWeb&&web?.newer==true)...[gap(6),const Text('Guarda los cambios antes de recargar esta página.')],
           if(r!=null)...[gap(12),Text('${r.platform=="windows"?"Windows":"Android"} · ${r.version}',style:const TextStyle(fontWeight:FontWeight.w600)),
             Text(r.notes),gap(6),Text('${r.date} · ${(r.size/1048576).toStringAsFixed(1)} MB'),
-            if(canDownload)ExpansionTile(title:const Text('SHA-256 del archivo'),children:[SelectableText(r.sha256)]),
+            if(current&&transfer.supported)_transferDetails(transfer,dialog),
+            if(current&&!transfer.supported)const Text('El firmante aún no se ha verificado para esta instalación.'),
+            if(canDownload||current)ExpansionTile(title:const Text('SHA-256 del archivo'),children:[SelectableText(r.sha256)]),
             if(canDownload)const Text('El navegador mostrará el progreso de descarga. Abre el archivo y confirma la instalación en el dispositivo.')],
           if(platform=='android'&&!direct)const Text('Si usas Google Play, actualiza allí sin desinstalar. La tienda te mostrará el progreso.'),
           if((isWindows||kIsWeb||direct)&&s.ready)SwitchListTile(contentPadding:EdgeInsets.zero,title:const UmaLabel('Avisos de nuevas versiones'),value:alerts,
@@ -366,11 +416,21 @@ class _UmaUpdatesState extends State<_UmaUpdates> with WidgetsBindingObserver {
     if(!active)return;
     if((choice=='start'||choice=='complete')&&isAndroid&&!direct){
       if(choice=='complete'&&!await umaLeaveForm157())return;
-      if(active)await _play(choice!);
+      if(active)await _play(choice);
       return;
     }
     if(choice=='retry'){await manual();return;}
     if(choice=='play'&&platform=='android'){await openLink(context,Uri.parse(installUrl163));return;}
+    if((choice=='transfer'||choice=='install')&&current&&transfer.supported&&r!=null){
+      if(choice=='install'&&!await umaLeaveForm157())return;
+      if(!active)return;
+      await refresh(manual:true);
+      if(!active)return;
+      if(!r.samePackage(item)||!identical(tx,transfer)){_changed();return;}
+      if(choice=='install'){if(transfer.phase=='ready')await transfer.open();}
+      else {unawaited(transfer.start());}
+      return;
+    }
     if(choice=='direct'&&canDownload){
       await refresh(manual:true);
       if(!active)return;
@@ -391,6 +451,7 @@ class _UmaUpdatesState extends State<_UmaUpdates> with WidgetsBindingObserver {
   }
   Future<void> manual()async{
     if(!active||pending||presenting)return;
+    if(tx?.phase=='downloading'&&item!=null){await show();return;}
     await refresh(manual:true);
     if(active)await show();
   }
@@ -401,10 +462,11 @@ class _UmaUpdatesState extends State<_UmaUpdates> with WidgetsBindingObserver {
     final security=!kIsWeb&&widget.store.home.securityBuild>umaClientBuild;
     final available=announce&&widget.store.online;
     final live=isAndroid&&(android.busy||android.state=='ready');
-    final label=live?android.caption:pending?'Comprobando versiones…':available?'UMA $offer disponible':
+    final inFlight=isWindows&&_transferText.isNotEmpty;
+    final label=inFlight?_transferText:live?android.caption:pending?'Comprobando versiones…':available?'UMA $offer disponible':
       security?'Revisar actualización de seguridad':'UMA $umaClientVersion · $umaClientBuild';
-    return UmaUpdateBar169(label:label,action:live?(android.busy?'Descargando':'Instalar'):pending?'Espera…':available?'Ver novedades':
+    return UmaUpdateBar169(label:label,action:inFlight?'Ver descarga':live?(android.busy?'Google Play':'Instalar'):pending?'Espera…':available?'Ver novedades':
         isAndroid&&!direct?'Google Play':failed?'Reintentar':'Actualizaciones',
-      busy:pending||android.busy,fraction:android.state=='downloading'?android.progress:null,available:available||security||live,open:()=>unawaited(manual()));
+      busy:pending||android.busy,fraction:inFlight?_bytes?.progress:android.state=='downloading'?android.progress:null,available:available||security||live,open:()=>unawaited(manual()));
   }
 }

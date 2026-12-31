@@ -7,6 +7,7 @@ require_once __DIR__.'/installed-play.php';
 require_once __DIR__.'/centro168.php';
 require_once __DIR__.'/editorial169.php';
 require_once __DIR__.'/studio169.php';
+require_once __DIR__.'/almacen169.php';
 // The private push extension is supplied by the local theme package only.
 if (is_readable(__DIR__.'/inc/uma-push-167/uma-push-167.php')
     && !defined('UMA167_FILE') && !function_exists('uma167_ready') && !class_exists('UMA167_Studio',false)) {

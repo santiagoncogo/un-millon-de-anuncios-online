@@ -197,7 +197,9 @@ jobs:
           if ($LASTEXITCODE) {exit $LASTEXITCODE}
           flutter pub get
           if ($LASTEXITCODE) {exit $LASTEXITCODE}
-          flutter build windows --release --no-pub
+          $pins=(Get-Content ../distribucion/firmantes.json -Raw | ConvertFrom-Json).windows -join ','
+          if ($pins -and $pins -notmatch '^[a-f0-9]{64}(,[a-f0-9]{64})*$') { throw 'Certificado de Windows no válido' }
+          flutter build windows --release --no-pub "--dart-define=UMA_WINDOWS_SIGNERS_SHA256=$pins"
           if ($LASTEXITCODE) {exit $LASTEXITCODE}
           $exe = @(Get-ChildItem build/windows/x64/runner/Release -Filter *.exe)
           if ($exe.Count -ne 1 -or $exe[0].Length -lt 1024) { throw "Falta el ejecutable" }

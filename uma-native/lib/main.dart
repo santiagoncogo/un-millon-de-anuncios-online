@@ -18,6 +18,7 @@ import 'account.dart';
 import 'platform_picture.dart';
 import 'dart:convert';
 import 'web_context.dart';
+import 'transfer169_stub.dart' if (dart.library.io) 'transfer169_io.dart';
 part 'localization.dart';
 part 'jobs.dart';
 part 'reactions.dart';

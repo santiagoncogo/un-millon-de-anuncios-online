@@ -29,6 +29,34 @@ void main(){
     expect(suggestions170(rows,'camry'),isEmpty);
     expect(suggestions170(rows,'cruiser'),isEmpty);
   });
+  test('Private locations cannot be suggested, matched, filtered or shown on cards',(){
+    const location={'city':'Evinayong','region':'Centro Sur','province':'Djibloho','country':'Guinea Ecuatorial'};
+    for(final flag in ['show_location','public','visible']){
+      for(final value in [false,0,'0','false']){
+        final ad=Listing({...rows.first.raw,if(flag=='show_location')flag:value,
+          'location':{...location,if(flag!='show_location')flag:value}});
+        for(final place in location.values){
+          expect(suggestions170([ad],place),isEmpty);
+          expect(Search170(query:place).results([ad]),isEmpty);
+        }
+        expect(searchCities170([ad]),isEmpty);
+        expect(const Search170(city:'Evinayong').results([ad]),isEmpty);
+        final card=const Search170(query:'Toyota').results([ad]).single;
+        expect(card.city,isEmpty);
+        expect(card.country,isEmpty);
+        expect(card.location.containsKey('province'),isFalse);
+        expect(card.location.containsKey('region'),isFalse);
+        expect(ad.city,isEmpty);
+        expect(ad.raw['location']['city'],'Evinayong');
+        expect(ad.matches('Evinayong',''),isFalse);
+      }
+    }
+    final public=Listing({...rows.first.raw,'show_location':1,
+      'location':{...location,'public':'1','visible':true}});
+    expect(searchCities170([public]),['Evinayong']);
+    expect(suggestions170([public],'djib'),contains('Djibloho'));
+    expect(const Search170(query:'Centro Sur',city:'Evinayong').results([public]),[public]);
+  });
   test('Price boundaries in XAF exclude other currencies and unknown amounts',(){
     expect(ids(const Search170(query:'Toyota',city:'malabo',max:4000000)),['1']);
     expect(ids(const Search170(min:500000,max:2000000,sort:'asc')),['3','2']);

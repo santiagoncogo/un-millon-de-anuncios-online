@@ -1,8 +1,32 @@
 part of 'main.dart';
 
 // All matching stays on the device. Only public, live items may be suggested.
-String _norm170(String text) => fold(text).replaceAll(RegExp(r'[\u0300-\u036f]'), '')
-    .replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode:true), ' ').trim();
+final _marks170=RegExp(r'[\u0300-\u036f]');
+final _separators170=RegExp(r'[^\p{L}\p{N}]+',unicode:true);
+final _digit170=RegExp(r'[0-9]');
+final _nonAscii170=RegExp(r'[^\x00-\x7f]');
+String _norm170(String text) {
+  final lower=_nonAscii170.hasMatch(text)?fold(text).replaceAll(_marks170,''):text.toLowerCase();
+  return lower.replaceAll(_separators170,' ').trim();
+}
+
+// Same visibility contract as compareFields170. Redact before returning any
+// result to the grid, even if the match came from a non-location field.
+Listing _publicSearch170(Listing x) {
+  bool visible(Object? v)=>v==null||v==true||v==1||v=='1';
+  final location=x.location;
+  if(visible(x.raw['show_location'])&&visible(location['public'])&&visible(location['visible']))return x;
+  return Listing({...x.raw,'show_location':false,'location':const {'visible':false,'public':false}});
+}
+List<String> searchCities170(Iterable<Listing> items) {
+  final cities=<String>{};
+  for(final item in items){
+    if(!item.live)continue;
+    final city=_publicSearch170(item).city;
+    if(city.isNotEmpty)cities.add(city);
+  }
+  return cities.toList()..sort();
+}
 const _equiv170 = {
   'frigorifico':'nevera','refrigerador':'nevera','automovil':'coche','auto':'coche',
   'carro':'coche','movil':'telefono','celular':'telefono','tv':'televisor',
@@ -17,7 +41,7 @@ String _stem170(String x) {
 // Never blur numeric model identifiers or very short terms.
 bool _near170(String a,String b) {
   if (a.length < 4 || b.length < 4 || (a.length-b.length).abs()>1 ||
-      RegExp(r'[0-9]').hasMatch(a+b)) return false;
+      (_digit170.hasMatch(a)||_digit170.hasMatch(b))) return false;
   if (a.length > b.length) return _near170(b,a);
   var i=0;
   while (i<a.length && a[i]==b[i]) { i++; }
@@ -28,10 +52,10 @@ bool _near170(String a,String b) {
 }
 
 Iterable<String> _terms170(Listing x) sync* {
-  yield x.title;
-  yield x.city;
-  yield clean(x.location['region']);
-  yield clean(x.location['province']);
+  final location=x.location;
+  for(final field in ['city','region','province','country']){
+    if(location[field] is String)yield clean(location[field]);
+  }
   for (final c in x.categories) { yield clean(c['name']); }
   for (final key in ['brand','model','subcategory_name','company_name']) {
     if(x.raw[key] is String) yield clean(x.raw[key]);
@@ -42,14 +66,15 @@ Iterable<String> _terms170(Listing x) sync* {
 List<String> suggestions170(Iterable<Listing> items,String text) {
   final q=_norm170(text);
   if(q.length<2 || q.length>120)return [];
-  final seen=<String>{}, found=<String>[];
+  final seen=<String>{}, found=<String>[], normalized=<String,String>{};
+  final stem=_stem170(q);
   for(final item in items){
     if(!item.live)continue;
-    for(final term in _terms170(item)){
+    for(final term in [item.title,..._terms170(_publicSearch170(item))]){
       if(term.isEmpty || term.length>140)continue;
-      final key=_norm170(term);
+      final key=normalized.putIfAbsent(term,()=>_norm170(term));
       if(!seen.add(key))continue;
-      if(key.contains(q)||key.split(' ').any((w)=>_stem170(w)==_stem170(q)||_near170(q,w))){
+      if(key.contains(q)||key.split(' ').any((w)=>_stem170(w)==stem||_near170(q,w))){
         found.add(term);
         if(found.length==6)return found;
       }
@@ -81,11 +106,15 @@ class Search170 {
 
   List<Listing> results(Iterable<Listing> items){
     final words=_norm170(query).split(' ').where((w)=>w.isNotEmpty).toSet();
+    final wantedCity=_norm170(city);
     final rows=<(Listing,int,int,double?,int)>[];
     final seen=<String>{};
-    for(final item in items){
-      if(!item.live || !seen.add(item.id) || !item.matches('',category) ||
-          (city.isNotEmpty && _norm170(item.city)!=_norm170(city)))continue;
+    for(final original in items){
+      if(!original.live || !seen.add(original.id))continue;
+      if(category.isNotEmpty&&!original.categories.any((c)=>txt(c['id'])==category||
+          txt(c['slug'])==category||txt(c['parent'])==category))continue;
+      final item=_publicSearch170(original);
+      if(city.isNotEmpty && (item.city.isEmpty||_norm170(item.city)!=wantedCity))continue;
       final currency=txt(item.raw['currency']).toUpperCase();
       final raw=double.tryParse(txt(item.raw['price']));
       final price=raw!=null && raw.isFinite && raw>0 &&
@@ -94,18 +123,19 @@ class Search170 {
       var score=0;
       if(words.isNotEmpty){
         final title=_norm170(item.title);
-        final text=_norm170([..._terms170(item),item.country,item.description,item.excerpt].join(' '));
-        final tokens=text.split(' ');
+        late final text=_norm170([..._terms170(item),item.description,item.excerpt].join(' '));
+        late final tokens=[...title.split(' '),...text.split(' ')];
+        late final stems=tokens.map(_stem170).toSet();
         for(final w in words){
           if(title.contains(w)){score+=8;}
           else if(text.contains(w)){score+=5;}
-          else if(tokens.any((t)=>_stem170(t)==_stem170(w))){score+=3;}
+          else if(stems.contains(_stem170(w))){score+=3;}
           else if(tokens.any((t)=>_near170(w,t))){score++;}
           else{score=-1;break;}
         }
         if(score<0)continue;
       }
-      final date=DateTime.tryParse(txt(item.raw['created_at']))?.millisecondsSinceEpoch??0;
+      final date=sort=='recent'?(DateTime.tryParse(txt(item.raw['created_at']))?.millisecondsSinceEpoch??0):0;
       rows.add((item,score,date,price,rows.length));
     }
     rows.sort((a,b){
@@ -202,7 +232,8 @@ class _CatalogState170 extends State<_Catalog170>{
   Future<void> filters()async{
     var city=current.city,order=current.sort;
     var low=current.min?.toString()??'',high=current.max?.toString()??'';
-    final cities={if(city.isNotEmpty)city,for(final x in s.allListings)if(x.live&&x.city.isNotEmpty)x.city}.toList()..sort();
+    final cities=searchCities170(s.allListings);
+    if(!cities.contains(city))city='';
     final form=GlobalKey<FormState>();
     final next=await showDialog<Search170>(context:context,builder:(c)=>AlertDialog(
       title:Text(filterLabel),scrollable:true,

@@ -60,7 +60,12 @@ class Listing {
  String get url => txt(raw['url']);
  Obj get contact => obj(raw['public_contact']);
  Obj get author => obj(raw['author']);
- Obj get location => obj(raw['location']);
+ Obj get location {
+   final loc=obj(raw['location']);
+   bool visible(Object? v)=>v==null||v==true||v==1||v=='1';
+   return visible(raw['show_location'])&&visible(loc['public'])&&visible(loc['visible'])
+       ?loc:const {'visible':false,'public':false};
+ }
  List<Obj> get categories => objs(raw['categories']);
  List<Obj> get images => objs(raw['images']).where((i)=>imageUrl(i).isNotEmpty).toList();
  String imageUrl(Obj image){for(final candidate in [image['full_url'],image['original_url'],image['full'],obj(obj(image['sizes'])['full'])['url'],image['url']]){final u=txt(candidate);if(validSite(u))return u;}return '';}

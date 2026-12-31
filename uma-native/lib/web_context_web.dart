@@ -38,3 +38,5 @@ void sessionChanged165(){web.window.dispatchEvent(web.Event('uma:session-changed
 // The tester invitation belongs to the public browser, never to the installed app.
 bool umaDirectBrowser() => !web.window.matchMedia('(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)').matches
     && !web.document.referrer.startsWith('android-app://com.unmillondeanuncios.app/');
+
+void reloadUmaWeb169(){web.window.location.reload();}

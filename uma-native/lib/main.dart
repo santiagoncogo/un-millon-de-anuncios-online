@@ -169,11 +169,8 @@ class _ShellState extends State<Shell>{
  endDrawer:Directionality(textDirection:Directionality.of(c),child:Builder(builder:moreSheet)),
  body:Directionality(textDirection:Directionality.of(c),child:SafeArea(child:Column(children:[
  StatusRibbon(s:s),AdaptiveHeader(shell:this,wide:wide),
- _UmaUpdates(s,key:_updater),
+ _UmaUpdates(s,key:_updater,home:active==0),
  if(isWindows)WindowsNotices168(account:s.account,openInbox:()=>route('/notificaciones/')),
- if(!kIsWeb&&s.home.securityBuild>umaClientBuild&&active==0&&MediaQuery.sizeOf(c).height>550)
-  Material(color:mint,child:ListTile(dense:true,leading:const Icon(Icons.security,color:navy),title:const UmaLabel('Actualización de seguridad disponible',style:TextStyle(color:navy)),trailing:const Icon(Icons.open_in_new,color:navy),
-   onTap:()=>openLink(context,Uri.parse(isAndroid?installUrl163:'https://unmillondeanuncios.online/aplicacion/?uma2027=classic')))),
  if(MediaQuery.sizeOf(c).height>410)AdvertisingStrip(s:s,onTap:route),
  Expanded(child:NavigatorPopHandler<Object?>(onPopWithResult:(result){if(contentNav.currentState?.canPop()??false)unawaited(contentNav.currentState!.maybePop(result));},child:Navigator(key:contentNav,onGenerateRoute:(settings)=>MaterialPageRoute(settings:settings,builder:(_)=>ListenableBuilder(listenable:Listenable.merge([s,revision]),builder:(_,__)=>!s.ready?const Center(child:UmaLabel('Un Millón de Anuncios')):IndexedStack(index:active,children:List.generate(primary.length,(i)=>visited.contains(i)?TickerMode(enabled:i==active,child:screen(i)):const SizedBox.shrink()))))))),
  if(!wide)MobileBar(active:active,select:select,s:s)

@@ -1,73 +1,169 @@
-// Windows x64 installer for UMA. Never touches account/preferences data.
-// The release ZIP is injected after the Windows CI build.
 //go:build windows
+
+// UMA x64. Per-account installation with a retained backup. No network calls.
+// The payload is always embedded in the executable, never read from a sidecar.
 package main
 
 import (
- "archive/zip"
- "bytes"
- "crypto/sha256"
- _ "embed"
- "fmt"
- "io"
- "os"
- "os/exec"
- "path/filepath"
- "strings"
- "syscall"
- "time"
- "unsafe"
+	"archive/zip"
+	"bytes"
+	"crypto/sha256"
+	_ "embed"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"syscall"
+	"time"
+	"unsafe"
 )
 
 //go:embed payload.zip
 var payload []byte
+
 var expectedSHA string
-var user32 = syscall.NewLazyDLL("user32.dll")
-var messageBox = user32.NewProc("MessageBoxW")
-func box(txt,title string,flags uintptr) uintptr {
- t,_:=syscall.UTF16PtrFromString(txt); h,_:=syscall.UTF16PtrFromString(title)
- r,_,_:=messageBox.Call(0,uintptr(unsafe.Pointer(t)),uintptr(unsafe.Pointer(h)),flags);return r
+
+const version = "2.0.26"
+const title = "Un Millón de Anuncios — Instalador " + version
+const maxSize = 250 * 1024 * 1024
+
+var messageBox = syscall.NewLazyDLL("user32.dll").NewProc("MessageBoxW")
+
+func box(text string, flags uintptr) uintptr {
+	t, _ := syscall.UTF16PtrFromString(text)
+	h, _ := syscall.UTF16PtrFromString(title)
+	result, _, _ := messageBox.Call(0, uintptr(unsafe.Pointer(t)), uintptr(unsafe.Pointer(h)), flags)
+	return result
 }
-const title="Un Millón de Anuncios — Instalador 2.0.20"
-func main(){
- if box("Instalar o actualizar Un Millón de Anuncios 2.0.20 en tu cuenta de Windows. Cierra la aplicación si está abierta. No se eliminarán tus datos de usuario. ¿Continuar?",title,0x24)!=6{return}
- dir,ex,err:=install()
- if err!=nil{box("No se pudo instalar. La versión anterior permanece disponible.\n\n"+err.Error(),title,0x10);return}
- if box("Instalación completada en:\n"+dir+"\n\n¿Abrir la aplicación ahora?",title,0x24)==6{
-  c:=exec.Command(ex);c.Dir=dir
-  if err:=c.Start();err!=nil{box("La instalación terminó, pero no se pudo iniciar automáticamente. Abre "+ex,title,0x30)}
- }
+
+func main() {
+	const confirm = "Instalar o actualizar Un Millón de Anuncios " + version + " (169) en tu cuenta de Windows.\n\n" +
+		"Si UMA está en segundo plano, usa Salir en el icono de la bandeja. Se conservarán tus datos y una copia de la instalación anterior.\n\n¿Continuar?"
+	if box(confirm, 0x124) != 6 {
+		return
+	}
+	dir, err := install()
+	if err != nil {
+		box("No se pudo instalar.\n\n"+err.Error(), 0x10)
+		os.Exit(1)
+	}
+	if box("Instalación completada en:\n"+dir+"\n\n¿Abrir la aplicación ahora?", 0x24) == 6 {
+		c := exec.Command(filepath.Join(dir, "app.exe"))
+		c.Dir = dir
+		if err := c.Start(); err != nil {
+			box("La instalación terminó. Abre app.exe en "+dir, 0x30)
+		}
+	}
 }
-func install()(string,string,error){
- if fmt.Sprintf("%x",sha256.Sum256(payload))!=expectedSHA{return "","",fmt.Errorf("El paquete no coincide con su comprobación SHA-256")}
- local:=os.Getenv("LOCALAPPDATA");if local==""{return "","",fmt.Errorf("Windows no devolvió LOCALAPPDATA")}
- parent:=filepath.Join(local,"Programs");if err:=os.MkdirAll(parent,0755);err!=nil{return "","",err}
- dest:=filepath.Join(parent,"UnMillonDeAnuncios")
- temp,err:=os.MkdirTemp(parent,"UMA-install-");if err!=nil{return "","",err};defer os.RemoveAll(temp)
- zr,err:=zip.NewReader(bytes.NewReader(payload),int64(len(payload)));if err!=nil{return "","",err}
- var exe string
- var total uint64
- for _,f:=range zr.File{
-  name:=filepath.Clean(filepath.FromSlash(f.Name));if name=="."||filepath.IsAbs(name)||filepath.VolumeName(name)!=""||strings.HasPrefix(name,".."+string(os.PathSeparator))||name==".."||strings.Contains(name,":"){return "","",fmt.Errorf("Ruta de archivo no válida")}
-  if f.Mode()&os.ModeSymlink!=0{return "","",fmt.Errorf("Enlace no permitido")}
-  total+=f.UncompressedSize64;if total>250*1024*1024{return "","",fmt.Errorf("Paquete demasiado grande")}
-  target:=filepath.Join(temp,name)
-  if f.FileInfo().IsDir(){if err=os.MkdirAll(target,0755);err!=nil{return "","",err};continue}
-  if err=os.MkdirAll(filepath.Dir(target),0755);err!=nil{return "","",err}
-  rc,err:=f.Open();if err!=nil{return "","",err}
-  out,err:=os.OpenFile(target,os.O_WRONLY|os.O_CREATE|os.O_EXCL,0644);if err!=nil{rc.Close();return "","",err}
-  _,e:=io.Copy(out,rc); ce:=out.Close();rc.Close();if e!=nil{return "","",e};if ce!=nil{return "","",ce}
-  if strings.EqualFold(filepath.Base(name),"app.exe")||strings.EqualFold(filepath.Base(name),"uma_native.exe")||strings.EqualFold(filepath.Base(name),"Un Millón de Anuncios.exe"){if exe==""{exe=name}}
- }
- if exe==""{return "","",fmt.Errorf("No se encontró el ejecutable UMA")}
- var backup string
- if _,err:=os.Stat(dest);err==nil{
-  backup=dest+".backup-"+time.Now().Format("20060102-150405")
-  if err=os.Rename(dest,backup);err!=nil{return "","",fmt.Errorf("Cierra UMA antes de instalar: %w",err)}
- }else if !os.IsNotExist(err){return "","",err}
- if err=os.Rename(temp,dest);err!=nil{
-  if backup!=""{if restore:=os.Rename(backup,dest);restore!=nil{return "","",fmt.Errorf("Fallo de instalación (%v); copia anterior conservada en %s",err,backup)}}
-  return "","",err
- }
- return dest,filepath.Join(dest,exe),nil
+
+func unpack(temp string) error {
+	reader, err := zip.NewReader(bytes.NewReader(payload), int64(len(payload)))
+	if err != nil {
+		return err
+	}
+	if len(reader.File) == 0 || len(reader.File) > 10000 {
+		return errors.New("Cantidad de archivos no admitida")
+	}
+	var total uint64
+	required := map[string]bool{"app.exe":true, "flutter_windows.dll":true, "data/app.so":true}
+	for _, f := range reader.File {
+		name := filepath.FromSlash(f.Name)
+		if !filepath.IsLocal(name) || filepath.ToSlash(filepath.Clean(name)) != f.Name ||
+			strings.ContainsAny(f.Name, "\\:") || !f.Mode().IsRegular() || name == "." {
+			return errors.New("Ruta o tipo de archivo no válido")
+		}
+		for _, p := range strings.Split(f.Name, "/") {
+			if strings.HasSuffix(p, " ") || strings.HasSuffix(p, ".") {
+				return errors.New("Nombre de archivo no válido")
+			}
+		}
+		if f.UncompressedSize64 > maxSize-total {
+			return errors.New("Paquete demasiado grande")
+		}
+		total += f.UncompressedSize64
+		if err := extract(f, filepath.Join(temp, name)); err != nil {
+			return err
+		}
+		if f.UncompressedSize64 != 0 {
+			delete(required, f.Name)
+		}
+	}
+	if len(required) != 0 {
+		return errors.New("Faltan archivos esenciales de UMA")
+	}
+	return nil
+}
+
+func extract(f *zip.File, target string) error {
+	if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
+		return err
+	}
+	src, err := f.Open()
+	if err != nil {
+		return err
+	}
+	defer src.Close()
+	dst, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
+	if err != nil {
+		return err
+	}
+	n, copyErr := io.Copy(dst, io.LimitReader(src, int64(f.UncompressedSize64)+1))
+	closeErr := dst.Close()
+	if copyErr != nil {
+		return copyErr
+	}
+	if uint64(n) != f.UncompressedSize64 {
+		return errors.New("Tamaño de archivo incorrecto")
+	}
+	return closeErr
+}
+
+func install() (string, error) {
+	if fmt.Sprintf("%x", sha256.Sum256(payload)) != expectedSHA {
+		return "", errors.New("La huella del paquete no coincide")
+	}
+	local := os.Getenv("LOCALAPPDATA")
+	if !filepath.IsAbs(local) || strings.HasPrefix(local, `\\`) {
+		return "", errors.New("Windows no devolvió una carpeta local válida")
+	}
+	parent := filepath.Join(local, "Programs")
+	if err := os.MkdirAll(parent, 0755); err != nil {
+		return "", err
+	}
+	dest := filepath.Join(parent, "UnMillonDeAnuncios")
+	temp, err := os.MkdirTemp(parent, "UMA-install-")
+	if err != nil {
+		return "", err
+	}
+	defer os.RemoveAll(temp)
+	if err := unpack(temp); err != nil {
+		return "", err
+	}
+	backup := ""
+	if info, err := os.Lstat(dest); err == nil {
+		if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+			return "", errors.New("La ruta de instalación ya existe y no es una carpeta normal")
+		}
+		backup = dest + ".backup-" + time.Now().Format("20060102-150405.000000000")
+		if _, err := os.Lstat(backup); !os.IsNotExist(err) {
+			return "", errors.New("No se pudo reservar el respaldo")
+		}
+		if err := os.Rename(dest, backup); err != nil {
+			return "", fmt.Errorf("Cierra UMA desde la bandeja antes de instalar. %w", err)
+		}
+	} else if !os.IsNotExist(err) {
+		return "", err
+	}
+	if err := os.Rename(temp, dest); err != nil {
+		if backup != "" {
+			if restore := os.Rename(backup, dest); restore != nil {
+				return "", fmt.Errorf("No se pudo restaurar automáticamente. Copia anterior en %s", backup)
+			}
+		}
+		return "", err
+	}
+	return dest, nil
 }

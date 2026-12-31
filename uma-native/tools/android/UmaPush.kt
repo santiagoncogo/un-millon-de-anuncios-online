@@ -359,7 +359,21 @@ object UmaPush {
             c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));true
         } catch (_: Exception) { false }
     }
-    private fun testData(c:Context)=mapOf("id" to "test", "title" to copyFor(c,1), "body" to copyFor(c,0))
+    private fun testData(c:Context,source:Map<String,String> = emptyMap()):Map<String,String>{
+        val title=source["title"].orEmpty().trim()
+        val body=source["body"].orEmpty().trim()
+        val description=when(locale(c)){
+            "fr" -> "Cet appareil a reçu la notification de test."
+            "en" -> "This device received the test notification."
+            "pt" -> "Este dispositivo recebeu a notificação de teste."
+            "zh" -> "此设备已收到测试通知。"
+            "ar" -> "تلقى هذا الجهاز إشعار الاختبار."
+            else -> "Este dispositivo ha recibido la notificación de prueba."
+        }
+        return mapOf("id" to "test","title" to title.ifBlank { copyFor(c,1) },
+            "body" to (if(body.isBlank() || body==title)description else body),
+            "url" to "/notificaciones/")
+    }
     fun localTest(c:Context) = enabled(c) && show(c,testData(c),false,true)=="posted"
     private fun localAllowed(c:Context,owner:String):Boolean =
         UmaNotice.localAllowed(owner,active(c)?.owner,prefs(c).getBoolean("local_allowed",false),mayRead(c,owner)) &&
@@ -482,7 +496,7 @@ object UmaPush {
             val id=data["google.message_id"]
             if(id!=null && prefs(c).getStringSet("received_ids",emptySet()).orEmpty().contains(id))return "duplicate"
             if(!data.containsKey("preview") && !data.containsKey("proof")){
-                return show(c,if(directed)testData(c) else data,personal,directed)
+                return show(c,if(directed)testData(c,data) else data,personal,directed)
             }
             accountEpoch
         }

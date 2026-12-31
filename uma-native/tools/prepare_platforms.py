@@ -94,7 +94,8 @@ if 'windows' in names.split(','):
  hook='RegisterPlugins(flutter_controller_->engine());'
  if source.count(include)!=1 or source.count(hook)!=1:
   raise SystemExit('Unexpected Flutter Windows runner, cannot register UMA notices safely.')
- shutil.copyfile(root/'tools/windows/uma_notices.h',runner/'uma_notices.h')
+ for header in ('uma_notices.h','uma_tray.h'):
+  shutil.copyfile(root/'tools/windows'/header,runner/header)
  source=source.replace(include,include+'\n#include "uma_notices.h"')
  source=source.replace(hook,hook+'\n  uma_notices::Register(flutter_controller_->engine()->messenger(), GetHandle());')
  cpp.write_text(source,encoding='utf-8')

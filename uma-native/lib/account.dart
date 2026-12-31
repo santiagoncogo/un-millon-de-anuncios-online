@@ -227,8 +227,70 @@ class AccountSession extends ChangeNotifier{
   if(!isWindows)return;
   try{await _windows168.invokeMethod<bool>('clear').timeout(const Duration(seconds:2));}catch(_){/* El canal es opcional. */}
  }
+ Timer? _trayTimer;
+ bool _trayPending=false,_trayPolling=false;
+ String desktopTrayMessage='';
+ bool get desktopTrayEnabled=>desktopEnabled&&_trayTimer!=null;
+ bool get desktopTrayBusy=>_trayPending;
+ Future<bool> _setTrayNative(bool on)async{
+  try{
+   return await _windows168.invokeMethod<bool>('tray',on)
+       .timeout(const Duration(seconds:3))==true;
+  }catch(_){return false;}
+ }
+ void _stopTray(){
+  final running=_trayTimer!=null||_trayPending;
+  _trayTimer?.cancel();
+  _trayTimer=null;
+  _trayPending=false;
+  desktopTrayMessage='';
+  if(running)unawaited(_setTrayNative(false));
+ }
+ Future<void> setDesktopTray(bool on)async{
+  if(!isWindows||_disposed||_trayPending||!desktopEnabled)return;
+  final epoch=_desktopEpoch;
+  _trayPending=true;
+  desktopTrayMessage='';
+  _trayTimer?.cancel();
+  _trayTimer=null;
+  changed();
+  final success=await _setTrayNative(on);
+  if(epoch!=_desktopEpoch||_disposed)return;
+  _trayPending=false;
+  if(on&&success&&desktopEnabled){
+   _trayTimer=Timer.periodic(const Duration(seconds:20),(_){
+    unawaited(_pollTray(epoch));
+   });
+  }else if(!success||!desktopEnabled){
+   // The channel can time out after Windows processed the request.
+   unawaited(_setTrayNative(false));
+   desktopTrayMessage='No se pudo confirmar la bandeja de Windows. Comprueba el icono de UMA antes de cerrar.';
+  }
+  changed();
+ }
+ Future<void> _pollTray(int epoch)async{
+  if(_disposed||epoch!=_desktopEpoch||_trayPolling||_trayTimer==null)return;
+  if(!desktopEnabled){_clearInbox168();changed();return;}
+  _trayPolling=true;
+  try{
+   final state=await _windows168.invokeMethod<int>('trayState').timeout(const Duration(seconds:3));
+   if(_disposed||epoch!=_desktopEpoch||!desktopTrayEnabled)return;
+   // 1 = foreground handled by the normal sync, locked or quiet mode.
+   if(state==2){
+    await refreshNotices();
+   }else if(state!=1){
+    _stopTray();
+    desktopTrayMessage='La bandeja de Windows ya no está activa.';
+    changed();
+   }
+  }on MissingPluginException{
+   if(epoch==_desktopEpoch){_stopTray();changed();}
+  }catch(_){/* Retry a delayed shell query on the next tick. */}
+  finally{_trayPolling=false;}
+ }
  void _resetDesktopAlerts(){
   ++_desktopEpoch;
+  _stopTray();
   _desktopIds.clear();
   _desktopSession=-1;
   _desktopOwner='';
@@ -241,7 +303,7 @@ class AccountSession extends ChangeNotifier{
   final newest=fresh.last;
   final title=stringOf(newest['title']),body=stringOf(newest['body']);
   // Una sola superficie por tanda. Los demás avisos quedan en la bandeja.
-  if(_desktopIds.isEmpty&&title.isNotEmpty&&body.isNotEmpty&&title!=body){
+  if((_desktopIds.isEmpty||desktopTrayEnabled)&&title.isNotEmpty&&body.isNotEmpty&&title!=body){
    _nativeNoticeId=stringOf(newest['id']);
    bool accepted=false;
    try{

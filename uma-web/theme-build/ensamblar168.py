@@ -1,7 +1,7 @@
-"""Ensambla el tema preparado localmente con la compilación web UMA 2.0.25 (168).
+"""Ensambla el tema preparado localmente con la compilación web UMA 2.0.26 (169).
 
 Ejecutar con Python 3.10 o superior. Consultar --help para los argumentos.
-El directorio fuente contiene el tema hijo, sus módulos revisados para RC3 y la
+El directorio fuente contiene el tema hijo, sus módulos revisados para RC4 y la
 carpeta app de RC2. El ZIP de GitHub Actions debe contener version.json en la raíz.
 No se descarga ni se ejecuta código del artefacto. El origen queda intacto.
 """
@@ -18,10 +18,10 @@ import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 TEMA = "uma-flutter-2027-theme"
-CACHE = "168rc3"
-VERSION = "2.0.25"
-CODIGO = "168"
-VERSION_TEMA = "2.0.22.5-rc3"
+CACHE = "169rc4"
+VERSION = "2.0.26"
+CODIGO = "169"
+VERSION_TEMA = "2.0.22.5-rc4"
 LIMITE = 128 * 1024 * 1024
 FIJOS = {".htaccess", "manifest.json", "favicon.png", "flutter_service_worker.js",
          "assets/fonts/Roboto_400Regular.ttf", "assets/fonts/Roboto_700Bold.ttf",
@@ -82,7 +82,7 @@ def leer_web(ruta, huella):
     version = json.loads(web["version.json"])
     exigir(version.get("app_name") == version.get("package_name") == "uma_native"
            and version.get("version") == VERSION and str(version.get("build_number")) == CODIGO
-           and VERSION.encode() in web["main.dart.js"], "Se requiere UMA 2.0.25, compilación 168")
+           and VERSION.encode() in web["main.dart.js"], "Se requiere UMA 2.0.26, compilación 169")
     exigir(web["canvaskit/canvaskit.wasm"].startswith(b"\0asm"), "CanvasKit incompleto")
     return web
 
@@ -106,7 +106,7 @@ def cargar_tema(tema):
             exigir((raiz or modulo) and nombre != "wp-config.php", "Revisar contenido adicional del tema")
         archivos[nombre] = ruta.read_bytes()
     exigir({"app/" + p for p in fijos} <= archivos.keys(), "Falta la base web del tema")
-    exigir({"style.css", "functions.php", "avisos168.php", "centro168.php", "firmantes.json",
+    exigir({"style.css", "functions.php", "avisos168.php", "centro168.php", "editorial169.php", "studio169.php", "firmantes.json",
             "inc/uma-push-167/uma-push-167.php", "inc/uma-push-167/transport.php",
             "inc/uma-push-167/browser/worker.js", "inc/uma-push-167/queue.php"} <= archivos.keys(),
            "Faltan módulos revisados del tema")
@@ -192,7 +192,7 @@ def empaquetar(archivos, salida):
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--tema", required=True, type=Path, help="Carpeta privada RC3 con app de RC2")
+    cli.add_argument("--tema", required=True, type=Path, help="Carpeta privada RC4 con app de RC2")
     cli.add_argument("--web", required=True, type=Path, help="ZIP original de Flutter web")
     cli.add_argument("--sha256", required=True, help="Huella esperada del ZIP de GitHub Actions")
     cli.add_argument("--salida", required=True, type=Path, help="Nuevo archivo ZIP del tema")

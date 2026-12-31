@@ -503,6 +503,8 @@ if($phase==='preparar'){
     exigir(get_post_status($ids['draft'])==='draft' && get_post_status($ids['post'])==='pending','Instalar no cambia anuncios');
 }elseif($phase==='probar'){
     require_once __DIR__.'/centro168.php';
+    require_once __DIR__.'/editorial169.php';
+    require_once __DIR__.'/studio169.php';
     $antes_centro=$GLOBALS['n'];
     wp_set_current_user(0);
     $desc=rest_do_request(new WP_REST_Request('GET','/uma-centro/v1/descargas'));
@@ -512,6 +514,10 @@ if($phase==='preparar'){
         ob_start();
         \UMA\Centro168\admin_page();
         $panel=ob_get_clean();
+        ob_start();
+        \UMA\Editorial169\page();
+        $editorial=ob_get_clean();
+        exigir(in_array($cuenta,[31,32],true) ? strpos($editorial,'Estado editorial UMA')!==false : $editorial==='','Cuenta editorial en escritorio');
         exigir($cuenta===31?(strpos($panel,'Centro UMA')!==false && strpos($panel,'Moderación')!==false):$panel==='','Acceso restringido al panel central');
     }
     echo 'Centro UMA · '.($GLOBALS['n']-$antes_centro)." comprobaciones superadas\n";

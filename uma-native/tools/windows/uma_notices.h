@@ -7,6 +7,7 @@
 #include <memory>
 #include <string>
 #include <variant>
+#include "uma_tray.h"
 
 // One transient window owned by the runner. No toast history, shell commands,
 // external links, disk writes or private messages left after the owner exits.
@@ -23,8 +24,11 @@ inline LRESULT CALLBACK NoticeProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
   switch (msg) {
     case WM_TIMER:
     case WM_CLOSE:
+      DestroyWindow(hwnd);
+      return 0;
     case WM_LBUTTONUP:
       DestroyWindow(hwnd);
+      if (uma_tray::active) uma_tray::Restore();
       return 0;
     case WM_NCDESTROY:
       if (popup == hwnd) popup = nullptr;
@@ -50,14 +54,18 @@ inline std::wstring Field(const flutter::EncodableMap& data, const char* name) {
 }
 
 inline bool Show(HWND owner, const flutter::EncodableMap& data) {
-  if (!IsWindow(owner) || IsIconic(owner) || !IsWindowVisible(owner) ||
-      GetForegroundWindow() != owner) return false;
+  if (!IsWindow(owner)) return false;
+  const bool background = IsIconic(owner) || !IsWindowVisible(owner) ||
+                          GetForegroundWindow() != owner;
+  if (background && uma_tray::State() != 2) return false;
   const auto title = Field(data, "title");
   const auto body = Field(data, "body");
   // The in-app banner can offer an inbox button for incomplete messages.
   if (title.empty() || body.empty() || title == body) return false;
   RECT area{};
-  if (!GetWindowRect(owner, &area)) return false;
+  if (background) {
+    if (!SystemParametersInfoW(SPI_GETWORKAREA, 0, &area, 0)) return false;
+  } else if (!GetWindowRect(owner, &area)) return false;
   const auto instance = GetModuleHandleW(nullptr);
   constexpr wchar_t cls[] = L"UMA_SessionNotice_168";
   WNDCLASSW wc{};
@@ -73,9 +81,11 @@ inline bool Show(HWND owner, const flutter::EncodableMap& data) {
   if (available < 250 || area.bottom - area.top < 175) return false;
   const int width = available > 420 ? 420 : available;
   Clear();
-  popup = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, cls, L"",
+  const DWORD styles = WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW |
+      (background ? WS_EX_TOPMOST : 0);
+  popup = CreateWindowExW(styles, cls, L"",
                           WS_POPUP | WS_BORDER, area.right - width - 20,
-                          area.bottom - 126, width, 102, owner, nullptr,
+                          area.bottom - 126, width, 102, background ? nullptr : owner, nullptr,
                           instance, nullptr);
   if (!popup) return false;
   auto label = [width, instance](const std::wstring& text, int y,
@@ -102,11 +112,22 @@ inline bool Show(HWND owner, const flutter::EncodableMap& data) {
 
 inline void Register(flutter::BinaryMessenger* messenger, HWND owner) {
   using Value = flutter::EncodableValue;
+  uma_tray::Install(owner, Clear);
   flutter::MethodChannel<Value> channel(
       messenger, "uma/windows-notices", &flutter::StandardMethodCodec::GetInstance());
   channel.SetMethodCallHandler([owner](const flutter::MethodCall<Value>& call,
       std::unique_ptr<flutter::MethodResult<Value>> result) {
-    if (call.method_name() == "clear") {
+    if (call.method_name() == "tray") {
+      const auto* enabled = std::get_if<bool>(call.arguments());
+      if (enabled && *enabled) {
+        result->Success(Value(uma_tray::Start()));
+      } else {
+        uma_tray::Stop();
+        result->Success(Value(true));
+      }
+    } else if (call.method_name() == "trayState") {
+      result->Success(Value(uma_tray::State()));
+    } else if (call.method_name() == "clear") {
       Clear();
       result->Success(Value(true));
     } else if (call.method_name() == "show") {

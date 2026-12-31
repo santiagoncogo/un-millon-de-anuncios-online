@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.14)
+project(uma_tray_test LANGUAGES CXX)
+add_executable(uma_tray_test tray.cpp)
+target_compile_features(uma_tray_test PRIVATE cxx_std_17)
+target_compile_definitions(uma_tray_test PRIVATE UNICODE _UNICODE NOMINMAX)
+target_compile_options(uma_tray_test PRIVATE /W4 /WX /utf-8)

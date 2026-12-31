@@ -160,6 +160,9 @@ function admin_page(){
         'options-general.php?page=uma-flutter-home'=>'Aplicación',
         'options-general.php?page=uma-hybrid'=>'Portada y planes',
         'admin.php?page=moderacion-anuncios'=>'Moderación',
+        'tools.php?page=uma-editorial'=>'Estado editorial UMA',
+        'tools.php?page=uma-studio-push'=>'Firebase de Estudio',
+        'tools.php?page=uma155-push-diagnostics'=>'Prueba de un teléfono',
         'tools.php?page=uma-revision-2027'=>'Revisión UMA',
         'tools.php?page=uma-diagnostico-moderacion'=>'Diagnóstico de anuncios',
         'tools.php?page=umawn-devices'=>'Avisos por dispositivo',
@@ -177,7 +180,7 @@ function admin_page(){
     echo '<details><summary><strong>Cómo configurar los avisos</strong></summary><ol>';
     echo '<li>Consulta los permisos de cada equipo en Avisos por dispositivo y el estado de la cola en Entrega y Firebase.</li>';
     echo '<li>En la campana de UMA elige Avisos en el navegador o Avisos en este teléfono. Habilita los avisos de cuenta solo en un dispositivo de confianza.</li>';
-    echo '<li>En Windows abre la campana y activa Mostrar avisos de esta cuenta en Windows. La autorización dura hasta cerrar la sesión y solo se muestran avisos mientras la aplicación está activa.</li>';
+    echo '<li>En Windows abre la campana y activa Mostrar avisos de esta cuenta en Windows. Para mantener los avisos al cerrar la ventana, activa también el permiso de segundo plano. Al elegir Salir se detiene la recepción.</li>';
     echo '<li>El registro de Android debe admitir la cuenta vinculada. Una ruta disponible solo indica que el servidor admite solicitudes.</li>';
     echo '<li>UMA Estudio utiliza su propia configuración. Comprueba el emisor de Estudio antes de dar por válida la entrega en el móvil.</li></ol></details>';
     echo '<h2>Complementos propios</h2><p>';

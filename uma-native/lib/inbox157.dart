@@ -217,8 +217,16 @@ class _NoticesState extends State<Notices>{
        if(isWindows&&a.connected)SwitchListTile(
          key:const ValueKey('uma-desktop-alerts'),value:a.desktopEnabled,
          title:const UmaLabel('Mostrar avisos de esta cuenta en Windows'),
-         subtitle:const UmaLabel('Ventanas temporales con título y descripción mientras UMA esté activa. Solo durante esta sesión.'),
+         subtitle:const UmaLabel('Ventanas con título y descripción mientras usas UMA. Solo durante esta sesión.'),
          onChanged:a.setDesktopAlerts),
+       if(isWindows&&a.desktopEnabled)...[
+         SwitchListTile(
+           key:const ValueKey('uma-windows-tray'),value:a.desktopTrayEnabled,
+           title:const UmaLabel('Seguir recibiendo avisos al cerrar la ventana'),
+           subtitle:const UmaLabel('UMA seguirá en la bandeja de Windows y consultará tu buzón cada 20 segundos. Los avisos pueden verse sobre otras ventanas. Para detenerlos, haz clic derecho en el icono de UMA y elige Salir.'),
+           onChanged:a.desktopTrayBusy?null:(on)=>unawaited(a.setDesktopTray(on))),
+         if(a.desktopTrayMessage.isNotEmpty)Text(a.desktopTrayMessage),
+       ],
        if(isAndroid)ExpansionTile(
          key:const PageStorageKey('uma-device-alerts'),
          leading:const Icon(Icons.notifications_active_outlined),

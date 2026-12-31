@@ -8,10 +8,12 @@ import 'package:uma_native/main.dart' show WindowsNotices168;
 class _Inbox168 extends AccountSession {
   _Inbox168() {profile={'id':31};}
   List<Json> items=[];
+  int reads=0;
   Completer<Json>? pendingReply;
   @override bool get connected=>profile['id']!=null;
   @override Future<Json> call(String method,String path,{Json? body,Map<String,String>? query,Map<String,List<MediaAttachment>>? files})async{
     if(method!='GET'||path!='/wp-json/uma-flutter/v1/inbox')throw StateError('Se esperaba una lectura de la bandeja.');
+    ++reads;
     final wait=pendingReply;
     if(wait!=null)return wait.future;
     return {'user_id':profile['id'],'items':items};
@@ -19,6 +21,56 @@ class _Inbox168 extends AccountSession {
 }
 
 void main(){
+  testWidgets('Windows sondea la bandeja con permiso, evita repeticiones y se detiene al salir',(tester)async{
+    const channel=MethodChannel('uma/windows-notices');
+    final bus=TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final sent=<MethodCall>[];
+    int state=1;
+    bool available=false;
+    bus.setMockMethodCallHandler(channel,(call)async{
+      sent.add(call);
+      if(call.method=='trayState')return state;
+      if(call.method=='tray'&&call.arguments==true)return available;
+      return true;
+    });
+    addTearDown(()=>bus.setMockMethodCallHandler(channel,null));
+    final a=_Inbox168();
+    addTearDown(a.dispose);
+    await a.setDesktopTray(true);
+    expect(sent,isEmpty);
+    await a.refreshNotices();
+    a.setDesktopAlerts(true);
+    await a.setDesktopTray(true);
+    expect(a.desktopTrayEnabled,isFalse);
+    expect(a.desktopTrayMessage,isNotEmpty);
+    available=true;
+    await a.setDesktopTray(true);
+    expect(a.desktopTrayEnabled,isTrue);
+    a.items.add({'id':7,'title':'Solicitud aceptada','body':'Tu anuncio ya está disponible'});
+    await tester.pump(const Duration(seconds:20));
+    expect(a.reads,1);
+    state=2;
+    await tester.pump(const Duration(seconds:20));
+    await tester.pump();
+    expect(a.reads,2);
+    expect(sent.singleWhere((c)=>c.method=='show').arguments,
+      {'title':'Solicitud aceptada','body':'Tu anuncio ya está disponible'});
+    await tester.pump(const Duration(seconds:20));
+    expect(sent.where((c)=>c.method=='show').length,1);
+    await a.setDesktopTray(false);
+    expect(a.desktopTrayEnabled,isFalse);
+    final n=a.reads;
+    await tester.pump(const Duration(seconds:60));
+    expect(a.reads,n);
+    await a.setDesktopTray(true);
+    a.profile={'id':32};
+    a.changed();
+    await tester.pump();
+    expect(a.desktopTrayEnabled,isFalse);
+    expect(sent.lastWhere((c)=>c.method=='tray').arguments,isFalse);
+    await tester.pump(const Duration(seconds:60));
+    expect(a.reads,n);
+  },variant:TargetPlatformVariant.only(TargetPlatform.windows));
   testWidgets('Windows usa una sola ventana, retira la anterior y limpia al cambiar de cuenta',(tester)async{
     const channel=MethodChannel('uma/windows-notices');
     final bus=TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;

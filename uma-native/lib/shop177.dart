@@ -360,7 +360,8 @@ class _ShopState177 extends State<Shop177> {
             DateTime.now().difference(last!) >= const Duration(minutes: 10))) {
       busy = true;
       last = DateTime.now();
-      WidgetsBinding.instance.addPostFrameCallback((_) {
+      // A post-frame callback may wait forever when no additional frame is scheduled.
+      scheduleMicrotask(() {
         if (mounted) unawaited(_fetch());
       });
     }

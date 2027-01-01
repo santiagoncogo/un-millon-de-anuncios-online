@@ -96,11 +96,19 @@ void main(){
    });
    final s=UmaStore(api:PublicApi(client))..online=true..ready=true..lastSync=DateTime.now()..listings=[vehicle(1)];
    await t.pumpWidget(MaterialApp(home:Scaffold(body:Shop177(s:s,query:(_){}))));
-   // Wait for the post-frame capability check, the response stream and the rebuild.
+   // Wait for the capability check, the response stream and the rebuild.
    for(int i=0;i<10&&find.byIcon(Icons.local_offer_outlined).evaluate().isEmpty;i++){
      await t.pump(const Duration(milliseconds:50));
    }
-   expect(calls,1);expect(find.byIcon(Icons.local_offer_outlined),findsOneWidget);
+   await t.pumpAndSettle();
+   expect(calls,1);
+   final dynamic state=t.state(find.byType(Shop177));
+   expect(state.busy,isFalse,reason:'HTTP should finish before opening the offer');
+   expect(state.offers,isA<ShopOffers177>(),reason:'No response was retained');
+   expect((state.offers as ShopOffers177).rows,hasLength(1));
+   expect((state.offers as ShopOffers177).resolve(s.listings),hasLength(1));
+   expect(comercio170.search,isTrue);
+   expect(find.byIcon(Icons.local_offer_outlined),findsOneWidget);
    await t.tap(find.byIcon(Icons.local_offer_outlined));await t.pumpAndSettle();
    expect(find.text('3000000 FCFA'),findsOneWidget);expect(find.text('Camry 1'),findsOneWidget);
    await t.pumpWidget(const SizedBox());client.close();

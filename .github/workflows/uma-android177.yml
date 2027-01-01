@@ -1,0 +1,24 @@
+name: UMA 177 · canales de Android sin credenciales
+on:
+  push:
+    branches: ['uma2027/pruebas-177-20270101']
+    paths: ['uma-native/tools/android/**', 'uma-native/test/android/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  canales:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verificar contenido, identidad y selección de canal en la JVM
+        working-directory: uma-native
+        run: |
+          set -eu
+          for suite in notifications notices168 aliases175; do python3 -B test/android/$suite.py; done
+          out=$(mktemp -d)
+          javac -encoding UTF-8 -d "$out" tools/android/UmaNotice.java test/android/CanalesTest.java
+          java -cp "$out" com.unmillondeanuncios.app.CanalesTest

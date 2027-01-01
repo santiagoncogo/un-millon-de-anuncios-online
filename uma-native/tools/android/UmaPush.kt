@@ -39,12 +39,12 @@ object UmaPush {
             .getString("flutter.uma.native.lang","es") }.getOrNull() ?: "es"
     private fun copyFor(c: Context, slot: Int): String {
         val labels = when (locale(c)) {
-            "fr" -> listOf("Nouvelles annonces UMA","Test de notification UMA.","Notifications UMA")
-            "en" -> listOf("New UMA listings","UMA test notification.","UMA alerts")
-            "pt" -> listOf("Novos anúncios da UMA","Notificação de teste da UMA.","Avisos da UMA")
-            "zh" -> listOf("UMA 新发布信息","UMA 测试通知。","UMA 通知")
-            "ar" -> listOf("إعلانات UMA الجديدة","إشعار تجريبي من UMA.","إشعارات UMA")
-            else -> listOf("Nuevas publicaciones UMA","Prueba de notificación UMA.","Avisos de UMA")
+            "fr" -> listOf("Nouvelles annonces UMA","Test de notification UMA.","Notifications UMA","Messages UMA","Transport UMA","État de mes annonces")
+            "en" -> listOf("New UMA listings","UMA test notification.","UMA alerts","UMA messages","UMA transport","My listing status")
+            "pt" -> listOf("Novos anúncios da UMA","Notificação de teste da UMA.","Avisos da UMA","Mensagens UMA","Transporte UMA","Estado dos meus anúncios")
+            "zh" -> listOf("UMA 新发布信息","UMA 测试通知。","UMA 通知","UMA 消息","UMA 交通","我的广告状态")
+            "ar" -> listOf("إعلانات UMA الجديدة","إشعار تجريبي من UMA.","إشعارات UMA","رسائل UMA","النقل في UMA","حالة إعلاناتي")
+            else -> listOf("Nuevas publicaciones UMA","Prueba de notificación UMA.","Avisos de UMA","Mensajes de UMA","Transporte de UMA","Estado de mis anuncios")
         }
         return labels[slot]
     }
@@ -57,10 +57,33 @@ object UmaPush {
         if (Build.VERSION.SDK_INT >= 26) manager(c)
             .createNotificationChannel(NotificationChannel(channel,copyFor(c,0),NotificationManager.IMPORTANCE_HIGH))
     }
+    private val categories=listOf(UmaNotice.MESSAGES,UmaNotice.TRANSPORT,UmaNotice.OWN_STATUS)
     private fun channelAllowed(c: Context, name: String=channel): Boolean {
         if(Build.VERSION.SDK_INT < 26) return true
-        if (name==channel) createChannel(c) else manager(c).createNotificationChannel(NotificationChannel(accountChannel,copyFor(c,2),NotificationManager.IMPORTANCE_HIGH))
-        return manager(c).getNotificationChannel(name)?.importance != NotificationManager.IMPORTANCE_NONE
+        val system=manager(c)
+        if(name==channel) createChannel(c)
+        else if(name==accountChannel) {
+            system.createNotificationChannel(NotificationChannel(accountChannel,copyFor(c,2),NotificationManager.IMPORTANCE_HIGH))
+            val parent=system.getNotificationChannel(accountChannel) ?: return false
+            if(parent.importance<=NotificationManager.IMPORTANCE_NONE)return false
+            // Never clone an opt-in, reset a muted category, or increase its importance.
+            for((i,id) in categories.withIndex()){
+                if(system.getNotificationChannel(id)==null){
+                    system.createNotificationChannel(NotificationChannel(id,copyFor(c,i+3),minOf(parent.importance,NotificationManager.IMPORTANCE_HIGH)))
+                }
+            }
+        } else return false
+        return (system.getNotificationChannel(name)?.importance ?: 0)>NotificationManager.IMPORTANCE_NONE
+    }
+    private fun deliveryChannel(c:Context,data:Map<*,*>,personal:Boolean):String {
+        val parent=if(personal)accountChannel else channel
+        if(!channelAllowed(c,parent))return ""
+        if(!personal || Build.VERSION.SDK_INT<26)return parent
+        val system=manager(c)
+        val child=UmaNotice.category(data)
+        val level=system.getNotificationChannel(parent)?.importance ?: 0
+        val childLevel=if(child.isEmpty())level else system.getNotificationChannel(child)?.importance ?: 0
+        return UmaNotice.resolveChannel(parent,level,child,childLevel)
     }
     private fun high(c:Context,id:String):Boolean = channelAllowed(c,id) &&
         (Build.VERSION.SDK_INT<26 || (manager(c).getNotificationChannel(id)?.importance ?: 0)>=NotificationManager.IMPORTANCE_HIGH)
@@ -386,9 +409,10 @@ object UmaPush {
     }
     @Synchronized private fun show(c:Context, data:Map<*,*>, personal:Boolean, test:Boolean=false):String {
         if(!permission(c)) return "permission"
-        val ch=if(personal) accountChannel else channel
-        if(!channelAllowed(c,ch)) return "channel"
+        if(UmaNotice.restricted(data))return "disabled"
         return try {
+            val ch=deliveryChannel(c,data,personal)
+            if(ch.isEmpty())return "channel"
             val item=UmaNotice(data)
             if(item.title.isBlank())return "empty"
             val key=digest(item.id)
@@ -475,7 +499,7 @@ object UmaPush {
                 .put("job",job).put("proof",data.getValue("proof"))
         }
         val response=post(previewPath,request) ?: return "failed"
-        val fields=listOf("success","job","user_id","title","body","url","inbox_id","event_id")
+        val fields=listOf("success","job","user_id","title","body","url","inbox_id","event_id","context")
             .associateWith { response.opt(it) }
         val item=UmaNotice.privatePreview(data,fields,owner) ?: return "failed"
         return synchronized(this){
@@ -487,6 +511,7 @@ object UmaPush {
         }
     }
     private fun deliver(c:Context,data:Map<String,String>,directed:Boolean):String {
+        if(UmaNotice.restricted(data))return "disabled"
         val personal=UmaNotice.personal(data)
         val owner=data["user_id"].orEmpty()
         val epoch=synchronized(this){
@@ -496,6 +521,8 @@ object UmaPush {
             val id=data["google.message_id"]
             if(id!=null && prefs(c).getStringSet("received_ids",emptySet()).orEmpty().contains(id))return "duplicate"
             if(!data.containsKey("preview") && !data.containsKey("proof")){
+                // The private path requires an authenticated preview or the bound inbox.
+                if(personal)return "disabled"
                 return show(c,if(directed)testData(c,data) else data,personal,directed)
             }
             accountEpoch

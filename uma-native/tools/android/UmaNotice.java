@@ -18,6 +18,37 @@ final class UmaNotice {
     private static final Pattern PLACEHOLDER=Pattern.compile("(?iu)^(?:nuevo aviso en tu cuenta|new account notification|nouvelle notification de compte|nova notificação da conta|你的账户有新通知|إشعار جديد لحسابك|sign in to un millón de anuncios to read your notifications|connectez-vous à un millón de anuncios pour consulter vos notifications|entre em un millón de anuncios para consultar as suas notificações|请登录 un millón de anuncios 查看通知详情|سجّل الدخول إلى un millón de anuncios للاطلاع على إشعاراتك)[.。! ]*$");
     final String title, body, target, id;
     final Set<String> aliases;
+    // Existing channel IDs stay stable. A category is never a consent.
+    static final String MESSAGES="uma_account_messages";
+    static final String TRANSPORT="uma_account_transport";
+    static final String OWN_STATUS="uma_account_own_status";
+    static boolean restricted(Map<?,?> data) {
+        for(String key:new String[]{"context","event","scope","audience","channel","type"}) {
+            String value=field(data,key).toLowerCase(Locale.ROOT);
+            if(value.matches("(?:admin|staff|studio)(?:[_-].*)?") ||
+               value.matches("uma[_-]studio(?:[_-].*)?|administradores|publicaciones|usuarios|moderation_queue|gestion-transporte"))return true;
+        }
+        for(String key:new String[]{"moderation","admin_only","staff_only","staff_broadcast"}) {
+            String value=field(data,key);
+            if(Boolean.TRUE.equals(data.get(key)) || "1".equals(value) || "true".equalsIgnoreCase(value))return true;
+        }
+        return false;
+    }
+    // Only called for the authenticated local inbox or a verified preview.
+    static String category(Map<?,?> data) {
+        switch(field(data,"context").toLowerCase(Locale.ROOT)) {
+            case "mensajes": case "listing_contact": return MESSAGES;
+            case "transporte": return TRANSPORT;
+            case "moderacion": case "moderation": return OWN_STATUS;
+            default: return "";
+        }
+    }
+    // 0 is IMPORTANCE_NONE. Missing/disabled channels always fail closed.
+    static String resolveChannel(String parent, int parentLevel, String child, int childLevel) {
+        if(parentLevel<=0 || (!child.isEmpty() && childLevel<=0))return "";
+        if(child.isEmpty() || childLevel>parentLevel)return parent;
+        return child;
+    }
     static boolean localAllowed(String owner,String activeOwner,boolean optedIn,boolean privateReady){
         return optedIn && privateReady && owner!=null && owner.matches("[1-9][0-9]{0,14}") && owner.equals(activeOwner);
     }
@@ -47,6 +78,10 @@ final class UmaNotice {
         String t=clean(field(reply,"title"),120), b=clean(field(reply,"body"),360);
         if(t.isEmpty() || "Un Millón de Anuncios".equalsIgnoreCase(t) && b.isEmpty())return null;
         Map<String,String> item=new LinkedHashMap<>();
+        if(restricted(reply) || restricted(envelope))return null;
+        // The authenticated reply alone may classify a private notification.
+        String context=field(reply,"context");
+        if(!category(reply).isEmpty())item.put("context",context);
         item.put("id","job-"+job);
         item.put("title",t);
         item.put("body",b);

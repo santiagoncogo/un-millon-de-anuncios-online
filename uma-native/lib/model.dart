@@ -165,7 +165,7 @@ class PublicApi {
   final chunks=<int>[];await for(final c in res.stream.timeout(Duration(seconds:path==publicRevisionPath?10:15))){if(chunks.length+c.length>(path==publicRevisionPath?1024:path==umaHealthPath171?4096:path==hybridPath?16384:2500000))throw const FormatException('Respuesta demasiado grande');chunks.addAll(c);}
   final decoded=jsonDecode(utf8.decode(chunks));if(path=='/wp-json/uma/v2/transport/routes'&&decoded is List){if(decoded.any((x)=>x is! Map))throw const FormatException('Rutas no válidas');return {'items':objs(decoded)};}final json=obj(decoded);if(json.isEmpty||json['success']==false)throw const FormatException('Respuesta no válida');return json;
  }
- Future<List<Listing>> listings({bool transport=false,bool Function()? canContinue}) async {
+ Future<List<Listing>> listings({bool transport=false,bool Function()? canContinue,void Function(List<Listing>)? firstPage}) async {
   var all=<String,Listing>{};int? total;
   for(int page=1;page<=20;page++){
    if(canContinue?.call()==false)throw StateError('Paused');
@@ -174,10 +174,44 @@ class PublicApi {
    final t=pg['total'];if(t is! int || t<0 || (total!=null&&total!=t))throw const FormatException('Catálogo cambió durante la consulta');total=t;
    for(final i in objs(body['items'])){final l=Listing(i);if(l.id.isEmpty)throw const FormatException('Sin identificador');if(all.containsKey(l.id))throw const FormatException('Duplicado durante la consulta');all[l.id]=l;}
    if(pg['has_next']==true&&(body['items'] as List).isEmpty)throw const FormatException('Página vacía');
+   if(all.length>total || pg['has_next']==true && all.length>=total)throw const FormatException('Número de resultados incoherente');
+   if(page==1 && pg['has_next']==true && firstPage!=null && canContinue?.call()!=false){
+    final preview=all.values.where((item)=>item.live).toList(growable:false);
+    if(preview.isNotEmpty)firstPage(preview);
+   }
    if(pg['has_next']==false){if(all.length!=total)throw const FormatException('Catálogo parcial');return all.values.where((l)=>l.live).toList();}
   }
   throw const FormatException('Paginación excedida');
  }
+}
+
+// Stable ranking. Missing locations and undisclosed prices earn no points.
+List<Listing> related176(Listing base,Iterable<Listing> source){
+ if(!base.live)return [];
+ final ids=base.categories.map((x)=>txt(x['id'])).where((v)=>v.isNotEmpty).toSet();
+ if(ids.isEmpty)return [];
+ final seen={base.id}, scores=<(Listing,int,int)>[];
+ final city=fold(base.city);
+ double? xaf(Listing x){
+  if(!const {'XAF','FCFA','F CFA'}.contains(txt(x.raw['currency']).toUpperCase()))return null;
+  final v=double.tryParse(txt(x.raw['price']));
+  return v!=null && v.isFinite && v>0?v:null;
+ }
+ final amount=xaf(base);
+ for(final x in source){
+  if(!x.live||x.transportService!=base.transportService||!seen.add(x.id))continue;
+  if(const {'sold','out_of_stock','unavailable','vendido','agotado','no disponible'}.contains(fold(txt(x.raw['availability'])))||x.raw['available']==false)continue;
+  final matches=x.categories.map((c)=>txt(c['id'])).toSet().intersection(ids).length;
+  if(matches==0)continue;
+  int score=matches*10;
+  if(city.isNotEmpty&&fold(x.city)==city)score+=4;
+  final value=xaf(x);
+  if(amount!=null&&value!=null&&(amount-value).abs()<=amount*.25)score+=2;
+  if(x.raw['available']==true)score++;
+  scores.add((x,score,scores.length));
+ }
+ scores.sort((a,b)=>a.$2==b.$2?a.$3.compareTo(b.$3):b.$2.compareTo(a.$2));
+ return scores.take(8).map((a)=>a.$1).toList();
 }
 
 class UmaStore extends ChangeNotifier {
@@ -291,13 +325,13 @@ class UmaStore extends ChangeNotifier {
   prefs=storage;
   _hybrid.restore(prefs);
   _guestFavorites=(prefs.getStringList('uma.native.favorites.guest')??[]).where(FavoriteLedger.validId).toSet();lang=prefs.getString('uma.native.lang')??'es';dark=prefs.getBool('uma.native.dark')??false;
-  try{final c=obj(jsonDecode(prefs.getString('uma.native.public.v1')??'{}'));lastSync=DateTime.tryParse(txt(c['at']));revision=txt(c['revision']);if(lastSync!=null&&DateTime.now().difference(lastSync!)<const Duration(days:2)){listings=objs(c['items']).map(Listing.new).where((l)=>l.live).toList();}}catch(_){}
-  try{final c=obj(jsonDecode(prefs.getString('uma.native.transport.v1')??'{}'));final at=DateTime.tryParse(txt(c['at']));if(at!=null&&DateTime.now().difference(at)<const Duration(days:2))transportListings=objs(c['items']).map(Listing.new).where((x)=>x.live&&x.transportService).toList();}catch(_){}
+  try{final c=obj(jsonDecode(prefs.getString('uma.native.public.v1')??'{}'));lastSync=DateTime.tryParse(txt(c['at']));revision=txt(c['revision']);if(lastSync!=null&&!lastSync!.isAfter(DateTime.now())&&DateTime.now().difference(lastSync!)<const Duration(days:2)){listings=objs(c['items']).map(Listing.new).where((l)=>l.live).toList();}}catch(_){}
+  try{final c=obj(jsonDecode(prefs.getString('uma.native.transport.v1')??'{}'));final at=DateTime.tryParse(txt(c['at']));if(at!=null&&!at.isAfter(DateTime.now())&&DateTime.now().difference(at)<const Duration(days:2))transportListings=objs(c['items']).map(Listing.new).where((x)=>x.live&&x.transportService).toList();}catch(_){}
   // Private drafts are never saved in public cache or cleartext preferences.
   // Public browsing does not depend on a keychain read. _loadDraft blocks
   // all edits synchronously until the correct owner's read has completed.
   final privateRead=_loadDraft(_draftScope);
-  try{final old=obj(jsonDecode(prefs.getString('uma.native.presentation.v1')??'{}'));final at=DateTime.tryParse(txt(old['at']));if(at!=null&&DateTime.now().difference(at)<const Duration(hours:12)){advertising=publicAds(old['ads']);metrics=obj(old['metrics']);}}catch(_){}
+  try{final old=obj(jsonDecode(prefs.getString('uma.native.presentation.v1')??'{}'));final at=DateTime.tryParse(txt(old['at']));if(at!=null&&!at.isAfter(DateTime.now())&&DateTime.now().difference(at)<const Duration(hours:12)){advertising=publicAds(old['ads']);metrics=obj(old['metrics']);}}catch(_){}
   if(_disposed)return;
   ready=true;message=listings.isEmpty?'Sin catálogo local. Conéctate para actualizar.':'Mostrando copia local';notifyListeners();
   if(synchronize&&!_disposed){
@@ -404,7 +438,12 @@ class UmaStore extends ChangeNotifier {
     }
     return;
    }
-   final primary=api.listings(canContinue:()=>_foreground);
+   final primary=api.listings(canContinue:()=>_foreground,firstPage:(preview){
+    // Only for a cold start. The revision and the durable snapshot are committed
+    // together after the last page has passed pagination and duplicate checks.
+    if(!_foreground||_disposed||listings.isNotEmpty||lastSync!=null)return;
+    listings=preview;message='Primeros anuncios disponibles · actualizando';notifyListeners();
+   });
    secondary();
    final next=await primary;final at=DateTime.now();
    if(!_foreground)return;
@@ -424,7 +463,7 @@ class UmaStore extends ChangeNotifier {
    final issue=classify171(error,internet:connection.internet,
       serverAnswered:serverAnswered||connection.issue=='connected');
    connection.issue=issue;
-   online=false;message=listings.isEmpty?'No se pudo actualizar el catálogo.':'Catálogo guardado · actualización pendiente';
+   online=false;message=listings.isEmpty?'No se pudo actualizar el catálogo.':lastSync==null?'Resultados parciales · reintenta la actualización':'Catálogo guardado · actualización pendiente';
    changed=true;
   }finally{
    if(online){
@@ -510,7 +549,7 @@ class UmaStore extends ChangeNotifier {
  List<Obj> get categories=>objs(catalog['categories']);
  List<Obj> get campaigns=>objs(catalog['campaigns']);
  List<Obj> get activeAds=>publicAds(advertising);
- List<Listing> related(Listing l){final ids=l.categories.map((a)=>txt(a['id'])).toSet();return (l.transportService?transportListings:listings).where((a)=>a.id!=l.id&&a.live&&a.categories.any((c)=>ids.contains(txt(c['id'])))).take(8).toList();}
+ List<Listing> related(Listing l)=>related176(l,l.transportService?transportListings:listings);
  String label(String key,String fallback){return txt(obj(obj(catalog['translations'])[lang])[key]).isEmpty?fallback:txt(obj(obj(catalog['translations'])[lang])[key]);}
  @override void dispose(){_disposed=true;_links?.cancel();retry?.cancel();noticeRetry?.cancel();network?.cancel();account.removeListener(_accountChanged);account.dispose();api.client.close();super.dispose();}
 }

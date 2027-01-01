@@ -256,7 +256,7 @@ class _AccountBodyState extends State<_AccountBody>{
     for(final a in _commercial162)Padding(padding:const EdgeInsets.only(bottom:7),child:FilledButton.icon(onPressed:()=>go(a.$3),icon:Icon(a.$1),label:UmaLabel(a.$2)))]));
   if(!member)return const SizedBox.shrink();
   if(open=='transport')return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-   heading('Mis servicios de transporte'),gap(),FilledButton.icon(onPressed:()=>go('/vincular-transporte/'),icon:const Icon(Icons.add),label:const UmaLabel('Vincular vehículo o empresa')),
+   heading('Mis servicios de transporte'),gap(),TransportShortcuts(s:s),gap(),FilledButton.icon(onPressed:()=>go('/vincular-transporte/'),icon:const Icon(Icons.add),label:const UmaLabel('Vincular vehículo o empresa')),
    gap(),FleetPanel(key:ValueKey('account-fleet-${widget.owner}'),s:s),gap(),TransportRequestsPanel(key:ValueKey('account-requests-${widget.owner}'),s:s),
   ]);
   if(open=='requests'||open=='bookings'){

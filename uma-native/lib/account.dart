@@ -26,6 +26,7 @@ bool validAccountPhone(String value){
  return digits.length>=6&&digits.length<=15;
 }
 bool allowedPrivate(String path,String method){
+ if((method=='GET'||method=='POST')&&path=='/wp-json/uma-flutter/v1/transport/operations')return true;
  if((method=='GET'||method=='POST')&&const {'/wp-json/uma-flutter/v1/plan-requests','/wp-json/uma-flutter/v1/plan-review'}.contains(path))return true;
  if((method=='GET'||method=='POST')&&path=='/wp-json/uma-flutter/v1/inbox')return true;
  if(method=='POST'&&path=='/wp-json/uma-flutter/v1/transport/link')return true;

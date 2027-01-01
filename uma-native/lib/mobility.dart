@@ -6,12 +6,12 @@ const mobilityRadii = <double>[.1,.25,.5,1,2,3,5];
 const _mobilityStatuses = ['Disponible','Ocupado','Fuera de servicio','Desconectado'];
 const _mobilityTypes = <String,String>{
  '':'Todos','taxi':'Taxi','bus':'Autobús','minibus':'Minibús','moving':'Mudanzas',
- 'cargo':'Mercancías','truck':'Camión','company':'Empresa','event':'Eventos','other':'Otros servicios',
+ 'cargo':'Mercancías','truck':'Camión','rental':'Alquiler','company':'Empresa','event':'Eventos','other':'Otros servicios',
 };
 const _subTypes = <String,List<String>>{
  'taxi':['Taxi','Conductor particular'],'bus':['Autobús','Minibús','Transporte interurbano'],
- 'cargo':['Camión','Transporte de mercancías'],'moving':['Mudanzas','Camioneta'],
- 'other':['Empresa de transporte','Otros servicios'],'event':['Transporte para eventos'],
+ 'cargo':['Camión','Transporte de mercancías','Reparto de paquetes','Transporte comercial'],'moving':['Mudanzas','Camioneta'],
+ 'other':['Empresa de transporte','Alquiler de vehículo','Otros servicios'],'event':['Transporte para eventos'],
 };
 String _mobilityKey(String input){
  final x=fold(input);
@@ -22,6 +22,7 @@ String _mobilityKey(String input){
  if(x.contains('mudanza')||x.contains('camioneta'))return 'moving';
  if(x.contains('camion'))return 'truck';
  if(x.contains('mercanc'))return 'cargo';
+ if(x.contains('alquiler'))return 'rental';
  if(x.contains('empresa'))return 'company';
  if(x.contains('evento'))return 'event';
  return 'other';
@@ -54,7 +55,7 @@ String fleetSummary159(Iterable<Obj> own, Iterable<Obj> fleet, int proposals) {
 }
 String mobilityRequestCategory(String kind){
  final key=_mobilityKey(kind);
- return switch(key){'minibus'=>'bus','truck'=>'cargo','company'=>'other',''=>'taxi',_=>key};
+ return switch(key){'minibus'=>'bus','truck'=>'cargo','company'||'rental'=>'other',''=>'taxi',_=>key};
 }
 bool providerMatches(Listing l,{String kind='',String from='',String to='',String province='',String city='',int people=1,bool available=false}){
  if(!l.transportService||!l.live||!validRecordId(l.id))return false;
@@ -74,19 +75,24 @@ bool _geoPoint(double? lat,double? lon)=>lat!=null&&lon!=null&&lat.isFinite&&lon
 List<Obj> nearbyProviders(List<Obj> rows,Iterable<Listing> providers,double lat,double lon,double km,{DateTime? now}){
  if(!_geoPoint(lat,lon)||!mobilityRadii.contains(km))return [];
  final nowSec=(now??DateTime.now()).millisecondsSinceEpoch~/1000;
- final byId={for(final l in providers)if(providerMatches(l))l.id:l};
+ final byId={for(final l in providers)if(providerMatches(l,available:true))l.id:l};
  final results=<String,Obj>{};
+ // Resolve duplicates before evaluating radius: an older point inside the
+ // radius must not revive a vehicle that has since moved away.
+ final recent=<String,Obj>{};
  for(final row in rows){
-  final id=txt(row['id']),l=byId[id];
-  if(l==null||results.containsKey(id))continue;
-  if(const {'ocupado','fuera de servicio','desconectado','no disponible'}.contains(fold(clean(l.raw['availability']))))continue;
-  final seen=int.tryParse(txt(row['seen']));
-  if(row.containsKey('seen')&&(seen==null||seen>nowSec+10||seen<=nowSec-120))continue;
+  final id=txt(row['id']),seen=int.tryParse(txt(row['seen']));
+  if(!byId.containsKey(id)||seen==null||seen>nowSec+5||seen<=nowSec-120)continue;
+  if((int.tryParse(txt(recent[id]?['seen']))??0)<seen)recent[id]=row;
+ }
+ for(final row in recent.values){
+  final id=txt(row['id']),seen=int.parse(txt(row['seen']));
+  if(row.containsKey('availability')&&fold(clean(row['availability']))!='disponible')continue;
   final a=double.tryParse(txt(row['latitude']??row['lat'])),b=double.tryParse(txt(row['longitude']??row['lng']));
   if(!_geoPoint(a,b))continue;
   final distance=Geolocator.distanceBetween(lat,lon,a!,b!);
   if(!distance.isFinite||distance>km*1000)continue;
-  results[id]={'id':id,'latitude':a,'longitude':b,'metres':distance,'updated':clean(row['updated']),if(seen!=null)'seen':seen};
+  results[id]={'id':id,'latitude':a,'longitude':b,'metres':distance,'updated':clean(row['updated']),'seen':seen};
  }
  return results.values.toList()..sort((a,b)=>(a['metres'] as double).compareTo(b['metres'] as double));
 }
@@ -151,7 +157,7 @@ class _TransportLink159State extends State<TransportLink159>{
    if(!current)return;
    if(r['items'] is! List)throw const FormatException();
    setState((){rows=objs(r['items']);loaded=true;});
-  }catch(_){if(current)setState(()=>message='No se pudieron cargar los registros asociados.');}
+  }catch(e){if(current)setState(()=>message=transportFailure(e,'No se pudieron cargar los registros asociados.'));}
   finally{if(mounted)setState(()=>busy=false);}
  }
  Future<void> link()async{
@@ -163,7 +169,7 @@ class _TransportLink159State extends State<TransportLink159>{
    if(!linkReceipt159(reply,owner,vehicle,company))throw const FormatException();
    setState((){saved=true;message='Vehículo vinculado a tu empresa.';});
    unawaited(widget.s.refreshTransport());
-  }catch(e){if(current)setState(()=>message=e is ApiFailure&&e.status==409?'El vehículo ya está vinculado a otra empresa.':'No se confirmó el vínculo. Comprueba la conexión y tus registros.');}
+  }catch(e){if(current)setState(()=>message=e is ApiFailure&&e.status==409?'El vehículo ya está vinculado a otra empresa.':transportFailure(e,'No se confirmó el vínculo. Comprueba la conexión y tus registros.'));}
   finally{if(mounted)setState(()=>busy=false);}
  }
  Widget picker(bool business){
@@ -218,7 +224,7 @@ class _TransportState extends State<Transport>{final from=TextEditingController(
   try{
    final pos=await _readMobilityPosition();
    if(!mounted)return;
-   setState((){current=pos;gpsMessage='Ubicación obtenida.';});
+   setState((){current=pos;gpsMessage='Ubicación obtenida · precisión ±${pos.accuracy.ceil()} m';});
    fixExpires=Timer(const Duration(seconds:100),(){if(mounted)setState((){current=null;forget();gpsMessage='Actualiza tu ubicación para volver a buscar.';});});
   }catch(_){if(mounted)setState(()=>gpsMessage='No se pudo obtener ubicación. Comprueba el permiso y el GPS.');}
   finally{if(mounted)setState(()=>locating=false);}
@@ -249,7 +255,7 @@ class _TransportState extends State<Transport>{final from=TextEditingController(
    })]);
    if(!mounted||gen!=nearGeneration)return;
    if(feeds.every((f)=>f==null))throw const FormatException('Respuesta no válida');
-   final points=<Obj>[for(final feed in feeds)if(feed!=null)...feed]..sort((a,b)=>(int.tryParse(txt(a['seen']))??0).compareTo(int.tryParse(txt(b['seen']))??0));
+   final points=<Obj>[for(final feed in feeds)if(feed!=null)...feed];
    final results=nearbyProviders(points,widget.s.transportListings,pos.latitude,pos.longitude,radius);
    setState((){nearItems=results;filterRadius=true;nearStatus=feeds.contains(null)?'Actualización parcial. Reintenta para completar la consulta.':'Resultados de la última consulta GPS';});
    final now=DateTime.now().millisecondsSinceEpoch~/1000;
@@ -268,12 +274,13 @@ class _TransportState extends State<Transport>{final from=TextEditingController(
  @override Widget build(BuildContext c){
   final rows={for(final l in widget.s.transportListings)
     if(providerMatches(l,kind:query,from:origin,to:destination,people:passengers,province:province,city:city,available:availableOnly))l.id:l};
-  final gps=nearItems.where((x)=>rows.containsKey(txt(x['id']))).toList();
+  final gps=nearItems.where((x){final row=rows[txt(x['id'])];return row!=null&&providerMatches(row,available:true);}).toList();
   final kind=_mobilityKey(query);
   return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
    SectionPromo(online:widget.s.online,kind:'transport',route:widget.route),gap(10),
    heading('Transporte y movilidad',subtitle:'Encuentra una ruta o un vehículo cerca de ti.',
     trailing:IconButton(onPressed:()async{setState(forget);await widget.s.refreshTransport();},tooltip:umaLocalize(c,'Actualizar'),icon:const Icon(Icons.refresh))),
+   if(widget.s.account.connected)...[gap(10),TransportShortcuts(s:widget.s)],
    gap(10),panel(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     Wrap(spacing:6,runSpacing:4,children:[for(final item in _mobilityTypes.entries)
      ChoiceChip(label:UmaLabel(item.value),selected:kind==item.key,onSelected:(_)=>setState((){query=item.key;forget();}))]),
@@ -311,11 +318,7 @@ class _TransportState extends State<Transport>{final from=TextEditingController(
    if(!widget.s.transportAvailable)const UmaLabel('Catálogo de movilidad: esperando actualización del servidor.'),
    if(filterRadius)...[
     if(gps.isEmpty)const UmaLabel('Sin resultados'),
-    for(final x in gps)panel(ListTile(contentPadding:EdgeInsets.zero,
-      title:Text(rows[txt(x['id'])]!.title),subtitle:Text(['${(x['metres'] as double).round()} m',clean(x['updated'])].where((v)=>v.isNotEmpty).join(' · ')),
-      onTap:()=>widget.detail(rows[txt(x['id'])]!),
-      trailing:IconButton(tooltip:umaLocalize(c,'Cómo llegar · Google Maps'),icon:const Icon(Icons.map_outlined),
-       onPressed:()=>openLink(c,Uri.https('www.google.com','/maps/search/',{'api':'1','query':'${x['latitude']},${x['longitude']}'}))))),
+    for(final x in gps)NearbyVehicle(service:rows[txt(x['id'])]!,point:x,detail:widget.detail,s:widget.s,origin:from.text,destination:to.text,passengers:passengers),
    ]else ...[
     gap(8),if(rows.isEmpty&&widget.s.transportAvailable)const UmaLabel('Sin resultados'),
     if(rows.isNotEmpty)ListingGrid(items:rows.values.toList(),onTap:widget.detail,s:widget.s),
@@ -326,10 +329,10 @@ class _TransportState extends State<Transport>{final from=TextEditingController(
   ]);
  }
 }
-Future<Position> _readMobilityPosition()async{
+Future<Position> _readMobilityPosition({bool askPermission=true})async{
  if(!await Geolocator.isLocationServiceEnabled())throw StateError('GPS');
  var p=await Geolocator.checkPermission();
- if(p==LocationPermission.denied)p=await Geolocator.requestPermission();
+ if(askPermission&&p==LocationPermission.denied)p=await Geolocator.requestPermission();
  if(p!=LocationPermission.always&&p!=LocationPermission.whileInUse)throw StateError('GPS permission');
  final pos=await Geolocator.getCurrentPosition(locationSettings:const LocationSettings(accuracy:LocationAccuracy.high,timeLimit:Duration(seconds:15)));
  if(!_geoPoint(pos.latitude,pos.longitude)||!pos.accuracy.isFinite||pos.accuracy<0||DateTime.now().difference(pos.timestamp).inSeconds.abs()>20)throw StateError('GPS unavailable');
@@ -343,7 +346,7 @@ class _FleetPanelState extends State<FleetPanel>{
  List<Json> fleet=[],proposals=[],own=[];bool busy=false;String message='Consulta los vehículos y propuestas de tu cuenta.';
  @override void initState(){super.initState();unawaited(load());}
  Future<void> load()async{
-  if(busy)return;setState(()=>busy=true);try{
+  if(busy)return;setState((){busy=true;fleet=[];proposals=[];own=[];});try{
    var successes=0;
    await Future.wait([()async{
     try{
@@ -361,10 +364,10 @@ class _FleetPanelState extends State<FleetPanel>{
   try{
    Json body={'transport_id':id,'active':active,'consent':active};
    if(active){final pos=await _readMobilityPosition();if(!mounted)return;body.addAll({'latitude':pos.latitude,'longitude':pos.longitude,'accuracy':pos.accuracy});}
-   final registered=row['from_registration']==true;
+   final registered=row['from_registration']==true||own.any((v)=>txt(v['id'])=='$id'&&v['status']=='publish');
    if(registered)body['operation']='position';
    final r=await widget.s.account.call('POST',registered?'/wp-json/uma-flutter/v1/transport/availability':'$native/transport/gps',body:body);
-   if(r['success']!=true&&r['active']!=active&&obj(r['data'])['active']!=active)throw StateError('GPS');if(mounted)setState(()=>message=active?'Posición enviada al servidor':'Ubicación detenida según respuesta del servidor');unawaited(widget.s.refreshTransport());
+   if(!legacyPositionReceipt(r,id,active))throw StateError('GPS');if(mounted)setState(()=>message=active?'Posición enviada al servidor':'Ubicación detenida según respuesta del servidor');unawaited(widget.s.refreshTransport());
   }catch(_){if(mounted)setState(()=>message='No se confirmó la operación GPS. Comprueba los permisos de ubicación e inténtalo de nuevo.');}finally{if(mounted)setState(()=>busy=false);}
  }
  Future<void> setAvailable(String id,String? selected) async{
@@ -396,11 +399,11 @@ class _FleetPanelState extends State<FleetPanel>{
   heading('Mi transporte',subtitle:message,trailing:IconButton(tooltip:umaLocalize(c,'Actualizar mi transporte'),onPressed:busy?null:load,icon:const Icon(Icons.refresh))),if(busy)const LinearProgressIndicator(),
   for(final x in own)_availability(x),
   for(final x in uniqueFleet(own,fleet))...[
-    gap(8),if(x['from_registration']!=true)...[Text(clean(x['title']??x['name']??x['vehicle']),style:const TextStyle(fontWeight:FontWeight.bold)),Text(clean(x['status']??x['state']))]else Text(clean(x['title']),style:Theme.of(c).textTheme.labelMedium),Wrap(spacing:8,runSpacing:8,children:[OutlinedButton(onPressed:busy?null:()=>location(x,true),child:const UmaLabel('Compartir ubicación')),TextButton(onPressed:busy?null:()=>location(x,false),child:const UmaLabel('Detener'))])],
+    gap(8),if(x['from_registration']!=true)...[Text(clean(x['title']??x['name']??x['vehicle']),style:const TextStyle(fontWeight:FontWeight.bold)),Text(clean(x['status']??x['state']))]else Text(clean(x['title']),style:Theme.of(c).textTheme.labelMedium),Wrap(spacing:8,runSpacing:8,children:[OutlinedButton(onPressed:busy?null:()=>location(x,true),child:const UmaLabel('Compartir una posición')),TextButton(onPressed:busy?null:()=>location(x,false),child:const UmaLabel('Detener'))])],
   if(!busy&&fleet.isEmpty&&own.isEmpty&&message.startsWith('Datos de transporte sincronizados'))const Padding(padding:EdgeInsets.all(8),child:UmaLabel('No hay vehículos registrados en esta cuenta.')),
   if(!busy&&proposals.isEmpty&&message.startsWith('Datos de transporte sincronizados'))const Padding(padding:EdgeInsets.all(8),child:UmaLabel('No hay propuestas disponibles.')),
   for(final x in proposals)Padding(padding:const EdgeInsets.only(bottom:8),child:panel(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text(clean(x['title']??x['name']??'Propuesta'),style:const TextStyle(fontWeight:FontWeight.bold)),gap(5),Text(clean(x['description']??x['message']??'')),if(txt(x['status']).isNotEmpty)UmaLabel('Estado: ${clean(x['status'])}')]))),
-  OutlinedButton.icon(onPressed:()=>openSite(c,'/perfil/'),icon:const Icon(Icons.manage_accounts_outlined),label:const UmaLabel('Gestionar registros y solicitudes en mi cuenta'))
+  OutlinedButton.icon(onPressed:()=>Navigator.of(c).push(MaterialPageRoute(builder:(_)=>TransportCenter(s:widget.s))),icon:const Icon(Icons.manage_accounts_outlined),label:const UmaLabel('Gestionar vehículos y solicitudes'))
  ]));
 }
 
@@ -426,8 +429,8 @@ class _TransportRegistrationPageState extends State<TransportRegistrationPage> w
  if(mounted&&vehicle)await loadGeo(0,'0');
  }
  Future<void> loadGeo(int index,String parent)async{
- if(index>=geoTypes.length||!mounted)return;setState(()=>loading=true);
- try{final r=await widget.s.api.get('/wp-json/uma-flutter/v1/transport/options',query:{'parent':parent,'type':geoTypes[index]});final raw=obj(r['categories']);if(mounted)setState((){choices[geoTypes[index]]=objs(r['items']);if(raw.isNotEmpty){cats={for(final e in raw.entries)e.key:txt(e.value)};if(!cats.containsKey(category)){category=cats.keys.first;values.remove('service_kind');}}});}
+ if(index>=geoTypes.length||!mounted)return;setState((){loading=true;status='';});
+ try{final r=await widget.s.api.get('/wp-json/uma-flutter/v1/transport/options',query:{'parent':parent,'type':geoTypes[index]});final raw=obj(r['categories']);if(mounted)setState((){choices[geoTypes[index]]=transportLocations(r['items'],parent);if(choices[geoTypes[index]]!.isEmpty)status='No hay localidades disponibles para esta selección. Actualiza la lista o cambia la zona.';if(raw.isNotEmpty){cats={for(final e in raw.entries)e.key:txt(e.value)};if(!cats.containsKey(category)){category=cats.keys.first;values.remove('service_kind');}}});}
  catch(_){if(mounted)setState(()=>status='No se pudo consultar la ubicación. Pulsa actualizar.');}
  finally{if(mounted)setState(()=>loading=false);}
  }
@@ -438,11 +441,11 @@ class _TransportRegistrationPageState extends State<TransportRegistrationPage> w
  if(vehicle&&(selected.length!=4||photo==null)){setState(()=>status='Selecciona las cuatro ubicaciones y adjunta una fotografía.');return;}
  setState(()=>busy=true);
  try{final r=await widget.s.account.call('POST','/wp-json/uma-flutter/v1/transport/register',body:{...values,'uuid':uuid,'kind':widget.kind,'consent':true,if(vehicle)'service_kind':values['service_kind']??_subTypes[category]?.first??cats[category],'category':category,'company_type':companyType,if(vehicle)'availability':values['availability']??'Desconectado',for(final e in selected.entries)'${e.key}_id':e.value},files:photo==null?null:{'transport_image':[photo!]});if((int.tryParse(txt(r['id']))??0)<=0||!['pending','publish','draft','private'].contains(r['status']))throw const FormatException('No confirmado');if(mounted)setState((){sent=true;status='Registro n.º ${txt(r['id'])} recibido. Estado: ${r['status']=='pending'?'pendiente de revisión':txt(r['status'])}.';});unawaited(widget.s.refreshTransport());}
- catch(_){if(mounted)setState(()=>status='No se confirmó el registro. Comprueba la sesión, los datos y la conexión.');}
+ catch(e){if(mounted)setState(()=>status=transportFailure(e,'No se confirmó el registro. Comprueba la sesión, los datos y la conexión.'));}
  finally{if(mounted)setState(()=>busy=false);}
  }
  Widget field(String key,String label,{bool required=false,int lines=1,int max=150,TextInputType? keyboard,bool private=false})=>Padding(padding:const EdgeInsets.only(bottom:8),child:TextFormField(autovalidateMode:AutovalidateMode.onUserInteraction,initialValue:values[key]??'',key:ValueKey('transport-field-$key'),enabled:!busy&&!sent,maxLines:lines,maxLength:max,keyboardType:keyboard,decoration:InputDecoration(prefixIcon:Icon(private?Icons.lock_outline:key=='email'?Icons.email_outlined:keyboard==TextInputType.phone?Icons.phone_outlined:Icons.edit_outlined),errorMaxLines:3,suffixText:required?'*':null,label:UmaLabel(label),helperMaxLines:2,helperText:private?umaLocalize(context,'Dato no publicado en el catálogo'):null),onChanged:(v){values[key]=v.trim();changed157();},validator:(v){final error=mobilityFieldError(key,(v??'').trim(),required);return error==null?null:umaLocalize(context,error);}));
- Widget associate(String kind,String key,String label){final rows=registrations.where((x)=>x['kind']==kind).toList();return Padding(padding:const EdgeInsets.only(bottom:8),child:DropdownButtonFormField<String>(initialValue:values[key]??'',isExpanded:true,decoration:InputDecoration(label:UmaLabel(label)),items:[const DropdownMenuItem(value:'',child:UmaLabel('Sin asociar')),for(final x in rows)DropdownMenuItem(value:txt(x['id']),child:Text(clean(x['title']),overflow:TextOverflow.ellipsis))],onChanged:busy||sent?null:(v)=>setState(()=>values[key]=v??'')));}
+ Widget associate(String kind,String key,String label){final rows={for(final x in registrations)if(x['kind']==kind&&x['status']=='publish'&&validRecordId(txt(x['id'])))txt(x['id']):x}.values.toList();return Padding(padding:const EdgeInsets.only(bottom:8),child:DropdownButtonFormField<String>(initialValue:values[key]??'',isExpanded:true,decoration:InputDecoration(label:UmaLabel(label)),items:[const DropdownMenuItem(value:'',child:UmaLabel('Sin asociar')),for(final x in rows)DropdownMenuItem(value:txt(x['id']),child:Text(clean(x['title']),overflow:TextOverflow.ellipsis))],onChanged:busy||sent?null:(v)=>setState(()=>values[key]=v??'')));}
  @override Widget build(BuildContext c)=>guard157(Scaffold(appBar:AppBar(title:UmaLabel(vehicle?'Publicar transporte':driver?'Registrar conductor':'Registrar empresa')),body:ListView(padding:const EdgeInsets.all(16),children:[Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:1100),child:Form(key:form,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
  heading(vehicle?'Nuevo vehículo o servicio':driver?'Nuevo conductor':'Nueva empresa de transporte',subtitle:'La información se registrará en UMA y quedará pendiente de validación.'),gap(12),if((widget.shared?.photos.length??0)>1)const UmaLabel('El transporte admite una sola foto. Se ha seleccionado la primera.'),if(!widget.s.account.connected)OutlinedButton(onPressed:()=>openSite(c,'/perfil/'),child:const UmaLabel('Conectar mi cuenta')),
  field('name',vehicle?'Título del servicio':driver?'Nombre del conductor':'Nombre comercial',required:true,max:140),

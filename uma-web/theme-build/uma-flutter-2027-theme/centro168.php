@@ -80,14 +80,14 @@ function crosscheck($r,$release) {
 }
 function read_json($url,$limit) {
     $response=wp_safe_remote_get($url,['timeout'=>4,'redirection'=>0,'sslverify'=>true,
-        'headers'=>['Accept'=>'application/json','User-Agent'=>'UMA-Centro/175'],
+        'headers'=>['Accept'=>'application/json','User-Agent'=>'UMA-Centro/176'],
         'limit_response_size'=>$limit+1,'cookies'=>[]]);
     if (is_wp_error($response) || wp_remote_retrieve_response_code($response)!==200) return null;
     $body=wp_remote_retrieve_body($response);
     return strlen($body)<=$limit?json_decode($body,true,18):null;
 }
 function cache_key($pins) {
-    return 'uma175_dl_'.substr(hash('sha256',BRANCH.json_encode($pins)),0,22);
+    return 'uma176_dl_'.substr(hash('sha256',BRANCH.json_encode($pins)),0,22);
 }
 function catalog($pins) {
     if (!trusted($pins)) return null;
@@ -425,8 +425,8 @@ function admin_page(){
         echo '<h2>Fotos del carrusel</h2><p>'.(\UMA\Fotos174\strict_mode()?'Aprobación individual activa':'Visibilidad heredada del anuncio publicado').'</p>';
         echo '<p><a class="button button-primary" href="'.esc_url(\UMA\Fotos174\link()).'">Revisar fotos</a></p>';
     }
-    if(function_exists('UMA\Permisos175\link')){
-        echo '<h2>Moderación de anuncios</h2><p><a class="button" href="'.esc_url(\UMA\Permisos175\link()).'">Revisar anuncios y permisos</a></p>';
+    if(function_exists('UMA\Permisos176\link')){
+        echo '<h2>Moderación de anuncios</h2><p><a class="button" href="'.esc_url(\UMA\Permisos176\link()).'">Revisar anuncios y permisos</a></p>';
     }
     distribution_panel();
     echo '<h2>Estado de los servicios</h2><ul style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px">';

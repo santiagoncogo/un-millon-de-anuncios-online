@@ -1,0 +1,154 @@
+name: UMA 176 · pruebas web y Windows
+on:
+  push:
+    branches: ['uma2027/pruebas-176-20270101']
+permissions:
+  contents: read
+jobs:
+  aplicacion:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 17
+    defaults:
+      run:
+        working-directory: uma-native
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
+        with:
+          channel: stable
+          flutter-version: '3.35.7'
+          cache: false
+      - name: Preparar proyecto temporal
+        run: |
+          python3 tools/prepare_platforms.py --web-only
+          flutter pub get
+      - name: Verificar controles de la PWA
+        run: node ../uma-web/theme-build/pwa171/pruebas.cjs
+      - name: Pruebas de Flutter
+        run: timeout 480s flutter test --no-pub --timeout 120s -r expanded
+      - name: Actualizaciones de la edición directa
+        run: flutter test --no-pub --dart-define=UMA_ANDROID_LAB=true test/updates171_test.dart test/updates172_test.dart test/manual173_test.dart test/checks174_test.dart
+      - name: Analizar
+        if: always()
+        run: flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings
+      - name: Compilación de verificación para el tema
+        if: always()
+        run: |
+          flutter build web --release --no-pub --no-web-resources-cdn --pwa-strategy=none --base-href=/wp-content/themes/uma-flutter-2027-theme/app/
+          python3 tools/web_offline.py
+          test -s build/web/main.dart.js
+          sha256sum build/web/main.dart.js
+      - name: Recursos web temporales sin instaladores
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: UMA-176-web-pruebas
+          path: uma-native/build/web/
+          retention-days: 1
+          if-no-files-found: error
+  compilacion-windows:
+    runs-on: windows-2022
+    timeout-minutes: 22
+    defaults:
+      run:
+        working-directory: uma-native
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
+        with:
+          channel: stable
+          flutter-version: '3.35.7'
+          cache: false
+      - name: Verificar el puente y el ejecutable sin distribuir
+        run: |
+          python tools/prepare_platforms.py --windows-only
+          if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          flutter pub get
+          if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          $pins=(Get-Content ../distribucion/firmantes.json -Raw | ConvertFrom-Json).windows -join ','
+          if ($pins -and $pins -notmatch '^[a-f0-9]{64}(,[a-f0-9]{64})*$') { throw 'Certificado de Windows no válido' }
+          flutter build windows --release --no-pub "--dart-define=UMA_WINDOWS_SIGNERS_SHA256=$pins"
+          if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          $exe = @(Get-ChildItem build/windows/x64/runner/Release -Filter *.exe)
+          if ($exe.Count -ne 1 -or $exe[0].Length -lt 1024) { throw "Falta el ejecutable" }
+          if (-not (Select-String 'uma_notices::Register' windows/runner/flutter_window.cpp -Quiet)) { throw "Falta el canal de avisos" }
+          Write-Output 'Ejecutable y puente de avisos comprobados'
+
+      - name: Probar cierre y bandeja en Windows
+        run: |
+          cmake -S test/windows -B build/tray -A x64
+          if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          cmake --build build/tray --config Release
+          if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          & .\build\tray\Release\uma_tray_test.exe
+          if ($LASTEXITCODE) {exit $LASTEXITCODE}
+      - name: Empaquetar y probar el instalador x64 en un perfil temporal
+        shell: pwsh
+        env:
+          UMA_HOST: ${{ runner.environment }}
+          GOARCH: amd64
+          GOAMD64: v1
+          CGO_ENABLED: '0'
+          GO111MODULE: 'off'
+          GOTOOLCHAIN: local
+          GOPROXY: 'off'
+          GOSUMDB: 'off'
+        run: |
+          $ErrorActionPreference='Stop'
+          if (-not $IsWindows -or $env:UMA_HOST -ne 'github-hosted' -or !$env:RUNNER_TEMP) { throw 'Se requiere Windows temporal' }
+          $src=(Resolve-Path ../windows-installer).Path
+          $release=(Resolve-Path build/windows/x64/runner/Release).Path
+          if (-not (Select-String -LiteralPath pubspec.yaml -Pattern '^version:\s*2\.0\.33\+176\s*$' -Quiet)) { throw 'Número de versión inesperado' }
+          $stage=Join-Path $env:RUNNER_TEMP ('uma176-build-'+[guid]::NewGuid().ToString('N'))
+          $output=Join-Path $env:RUNNER_TEMP 'UMA-2.0.33-Setup-x64.exe'
+          if (Test-Path -LiteralPath $output) { throw 'Ya existe una salida' }
+          $null=New-Item -ItemType Directory -Path $stage
+          try {
+            $setup=Join-Path $stage 'UMA-2.0.33-Setup-x64.exe'
+            $payload=Join-Path $stage 'payload.zip'
+            foreach ($f in 'main.go','main_test.go','installer.manifest') {
+              Copy-Item -LiteralPath (Join-Path $src $f) -Destination $stage
+            }
+            Copy-Item -LiteralPath 'windows/runner/resources/app_icon.ico' -Destination $stage
+            $rcText=[IO.File]::ReadAllText((Join-Path $src 'installer.rc'))
+            [IO.File]::WriteAllText((Join-Path $stage 'installer.rc'),$rcText,[Text.UTF8Encoding]::new($false))
+            python -B "$src/package169.py" "$release" "$payload"
+            if ($LASTEXITCODE) { throw 'Falló el empaquetado de archivos' }
+            $digest=(Get-FileHash -LiteralPath $payload -Algorithm SHA256).Hash.ToLowerInvariant()
+            $windres=(Get-Command windres.exe -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+            if (!$windres) {
+              $windres=@('C:\mingw64\bin\windres.exe','C:\msys64\mingw64\bin\windres.exe','C:\msys64\ucrt64\bin\windres.exe') | Where-Object { Test-Path $_ } | Select-Object -First 1
+            }
+            if (!$windres) {throw 'Falta windres preinstalado'}
+            $env:PATH=(Split-Path $windres)+';'+$env:PATH
+            Push-Location $stage
+            try {
+              go version
+              if ($LASTEXITCODE) {throw 'Falta Go preinstalado'}
+              go test -count=1 -v main.go main_test.go
+              if ($LASTEXITCODE) {throw 'Fallaron las pruebas de aislamiento del instalador'}
+              & $windres --codepage=65001 --target=pe-x86-64 -I . -i installer.rc -O coff -o installer_windows_amd64.syso
+              if ($LASTEXITCODE) {throw 'Falló la generación de los recursos de Windows'}
+              go build -trimpath -buildvcs=false -ldflags "-s -w -H=windowsgui -X main.expectedSHA=$digest" -o "$setup" .
+              if ($LASTEXITCODE) {throw 'Falló el instalador Go'}
+            } finally {Pop-Location}
+            $hash=(Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash
+            & "$src/Test-Installer169.ps1" -Installer $setup -Payload $payload -ExpectedSha $hash
+            if ((Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash -ne $hash) {throw 'El instalador ha cambiado'}
+            [IO.File]::Move($setup,$output)
+            Write-Output "UMA-2.0.33-Setup-x64.exe SHA256 $hash"
+          } finally {
+            if (Test-Path -LiteralPath $stage) {Remove-Item -LiteralPath $stage -Recurse -Force}
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UMA-176-windows-pruebas
+          path: ${{ runner.temp }}/UMA-2.0.33-Setup-x64.exe
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error

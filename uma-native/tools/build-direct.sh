@@ -14,7 +14,7 @@ flutter test --dart-define=UMA_ANDROID_LAB=true --dart-define=UMA_ANDROID_DIRECT
 python3 -B test/android/manual173.py
 (
     cd android
-    printf '\nflutter.versionCode=176\nflutter.versionName=2.0.33\nflutter.buildMode=release\n' >> local.properties
+    printf '\nflutter.versionCode=177\nflutter.versionName=2.0.34\nflutter.buildMode=release\n' >> local.properties
     sed -i 's/8\.9\.1/8.11.1/;s/2\.1\.0/2.1.20/' settings.gradle.kts
     sed -i 's/ndkVersion = flutter.ndkVersion/ndkVersion = "28.2.13676358"/' app/build.gradle.kts
     grep -F 'applicationId = "com.unmillondeanuncios.app.direct"' app/build.gradle.kts

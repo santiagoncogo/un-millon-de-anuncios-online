@@ -59,9 +59,12 @@ Iterable<String> _terms170(Listing x) sync* {
     if(location[field] is String)yield clean(location[field]);
   }
   for (final c in x.categories) { yield clean(c['name']); }
-  for (final key in ['brand','model','subcategory_name','company_name']) {
-    if(x.raw[key] is String) yield clean(x.raw[key]);
+  final specs=obj(x.raw['attributes']);
+  for (final key in ['brand','marca','model','modelo','subcategory_name','company_name']) {
+    final value=x.raw[key]??specs[key];
+    if(value is String||value is num)yield clean(value);
   }
+  if (x.author['name'] is String) yield clean(x.author['name']);
   if (x.author['display_name'] is String) yield clean(x.author['display_name']);
 }
 
@@ -85,16 +88,28 @@ List<String> suggestions170(Iterable<Listing> items,String text) {
   return found;
 }
 
-const _fields176 = {'Marca','Modelo','Año','Estado','Habitaciones','Tipo de inmueble','Provincia','Combustible','Transmisión','Disponibilidad','Entrega'};
+const _fields176 = {'Marca','Modelo','Año','Estado','Habitaciones','Tipo de inmueble','Provincia','Combustible','Transmisión','Disponibilidad','Entrega','Kilometraje','Superficie','Operación','Memoria RAM','Almacenamiento','Capacidad','Talla','Color','Material','Sector','Contrato','Jornada','Especialidad','Actividad','Tipo de proveedor'};
 Map<String,String> facets176(Listing x) {
   final category=_norm170(x.categories.map((c)=>'${clean(c['name'])} ${clean(c['slug'])}').join(' '));
   final vehicle=RegExp(r'\b(vehiculos?|motor|coches?|motocicletas?|automoviles?|motos?)\b').hasMatch(category);
   final home=RegExp(r'\b(inmuebles?|viviendas?|apartamentos?|casas?|pisos?|inmobiliaria)\b').hasMatch(category);
+  bool inGroup(String pattern)=>RegExp('\\b($pattern)\\b').hasMatch(category);
+  final tech=inGroup('moviles?|telefono[s]?|smartphones?|celulares?|tecnologia|informatica|electronica|ordenadores?|tablets?|computadoras?|portatiles?|televisores?');
+  final fashion=inGroup('ropa|moda|calzado|vestidos?|zapatos?|complementos|accesorios');
+  final jobs=inGroup('empleos?|trabajos?|laboral');
+  final services=inGroup('servicios?|profesionales?');
+  final business=inGroup('empresas?|comercios?|negocios?|proveedores?|pymes?|mayoristas?');
   final data=compareFields170(x);
   final loc=x.location;
   final result=<String,String>{
     'Provincia': clean(loc['province']??loc['region']),
-    if(vehicle) for(final key in ['Marca','Modelo','Año','Estado','Combustible','Transmisión'])key:data[key]??'',
+    if(vehicle) for(final key in ['Marca','Modelo','Año','Estado','Combustible','Transmisión','Kilometraje'])key:data[key]??'',
+    if(home) for(final key in ['Operación','Superficie'])key:data[key]??'',
+    if(tech) for(final key in ['Marca','Modelo','Capacidad','Almacenamiento','Memoria RAM','Estado'])key:data[key]??'',
+    if(fashion) for(final key in ['Talla','Color','Material','Estado'])key:data[key]??'',
+    if(jobs) for(final key in ['Sector','Contrato','Jornada'])key:data[key]??'',
+    if(services)'Especialidad':data['Especialidad']??'',
+    if(business)for(final key in ['Actividad','Tipo de proveedor'])key:data[key]??'',
     if(home)'Habitaciones':data['Habitaciones']??'',
     if(home)'Tipo de inmueble':_compareText170(x.raw['property_type']??obj(x.raw['attributes'])['property_type']),
     if(!home&&!vehicle)'Entrega':data['Entrega']??'',
@@ -114,18 +129,24 @@ Map<String,List<String>> filterOptions176(Iterable<Listing> items,String categor
 }
 bool inCategory176(Listing x,String category)=>x.categories.any((c)=>txt(c['id'])==category||txt(c['slug'])==category||txt(c['parent'])==category);
 class Search170 {
-  final String query,category,city,sort;
+  final String query,category,city,sort,condition,code;
   final int? min,max;
   final Map<String,String> facets;
-  const Search170({this.query='',this.category='',this.city='',this.sort='relevance',this.min,this.max,this.facets=const {}});
+  const Search170({this.query='',this.category='',this.city='',this.sort='relevance',this.code='',this.condition='',this.min,this.max,this.facets=const {}});
+  Search170 interpreted177(String words,{String? city,String? condition,String? code,int? min,int? max})=>Search170(
+      query:words,city:city??this.city,condition:condition??this.condition,code:code??this.code,
+      min:min??this.min,max:max??this.max,category:category,sort:sort,facets:facets);
   static const sorts=['relevance','recent','asc','desc'];
-  Obj get data=>{'query':query,'category':category,'city':city,'sort':sort,'min':min,'max':max,if(facets.isNotEmpty)'facets':facets};
+  Obj get data=>{'query':query,'category':category,'city':city,'sort':sort,'min':min,'max':max,if(condition.isNotEmpty)'condition':condition,if(code.isNotEmpty)'code':code,if(facets.isNotEmpty)'facets':facets};
   static Search170? parse(Object? value){
     if(value is! Map || !sorts.contains(value['sort']))return null;
     for(final k in ['query','category','city']){
       final v=value[k];
       if(v is! String||v.length>160||RegExp(r'[\x00-\x1f<>]').hasMatch(v))return null;
     }
+    final condition=value['condition']??'',code=value['code']??'';
+    if(!const {'','used','new'}.contains(condition)||code is! String||
+        (code.isNotEmpty&&!_productRef177.hasMatch(code)))return null;
     final selected=value['facets']??const {};
     if(selected is! Map||selected.length>_fields176.length||(selected.isNotEmpty&&value['category']=='')||
         selected.entries.any((e)=>!_fields176.contains(e.key)|| e.value is! String||e.value.isEmpty||e.value.length>80||RegExp(r'[<>\x00-\x1f]').hasMatch(e.value)))return null;
@@ -133,12 +154,16 @@ class Search170 {
     for(final n in [lo,hi]){if(n!=null && (n is! int || n<0 || n>999999999999))return null;}
     if(lo!=null&&hi!=null&&lo>hi)return null;
     return Search170(query:value['query'],category:value['category'],city:value['city'],
-        sort:value['sort'],min:lo,max:hi,facets:Map<String,String>.from(selected));
+        sort:value['sort'],condition:condition,code:code,min:lo,max:hi,facets:Map<String,String>.from(selected));
   }
   String get summary=>[if(query.isNotEmpty)query,if(city.isNotEmpty)city,
     if(min!=null)'≥ $min XAF',if(max!=null)'≤ $max XAF',for(final e in facets.entries)'${e.key} · ${e.value}'].join(' · ');
 
   List<Listing> results(Iterable<Listing> items){
+    final interpreted=naturalSearch177(this,items);
+    return interpreted._matches177(items);
+  }
+  List<Listing> _matches177(Iterable<Listing> items){
     final words=_norm170(query).split(' ').where((w)=>w.isNotEmpty).toSet();
     final wantedCity=_norm170(city);
     final rows=<(Listing,int,int,double?,int)>[];
@@ -147,6 +172,8 @@ class Search170 {
       if(!original.live || !seen.add(original.id))continue;
       if(category.isNotEmpty&&!inCategory176(original,category))continue;
       final item=_publicSearch170(original);
+      if(code.isNotEmpty&&!productCodes177(item).contains(code))continue;
+      if(!_conditionMatches177(item,condition))continue;
       if(city.isNotEmpty && (item.city.isEmpty||_norm170(item.city)!=wantedCity))continue;
       if(facets.isNotEmpty){
         final values=facets176(item);
@@ -232,7 +259,7 @@ class _Catalog170 extends StatefulWidget {
 class _CatalogState170 extends State<_Catalog170>{
   Categories get page=>widget.source;
   UmaStore get s=>page.s;
-  Search170 get initial=>Search170(query:page.search,category:page.filter);
+  Search170 get initial=>naturalSearch177(Search170(query:page.search,category:page.filter),s.allListings);
   late Search170 current=initial;
   late int session=s.account.sessionRevision;
   bool busy=false;
@@ -259,6 +286,8 @@ class _CatalogState170 extends State<_Catalog170>{
     final category=maybeFirst([...s.categories,...classicCategoryTerms(s.catalog)]
         .where((e)=>txt(e['value'])==f.category));
     return [if(f.category.isNotEmpty)category==null?f.category:clean(category['label']),
+      if(f.condition.isNotEmpty)_shopLabel177(s.lang,f.condition),
+      if(f.code.isNotEmpty)'REF · ${f.code}',
       if(f.summary.isNotEmpty)f.summary,sorts[Search170.sorts.indexOf(f.sort)]].join(' · ');
   }
   void apply(Search170 next){
@@ -267,7 +296,7 @@ class _CatalogState170 extends State<_Catalog170>{
     if(shell!=null && shell.ctrl.text!=next.query)shell.ctrl.text=next.query;
   }
   Future<void> filters()async{
-    var city=current.city,order=current.sort;
+    var city=current.city,order=current.sort,condition=current.condition;
     var low=current.min?.toString()??'',high=current.max?.toString()??'';
     final cities=searchCities170(s.allListings.where((x)=>current.category.isEmpty||inCategory176(x,current.category)));
     final options=filterOptions176(s.allListings,current.category);
@@ -276,15 +305,23 @@ class _CatalogState170 extends State<_Catalog170>{
     final form=GlobalKey<FormState>();
     final next=await showDialog<Search170>(context:context,builder:(c)=>AlertDialog(
       title:Text(filterLabel),scrollable:true,
+      alignment:MediaQuery.sizeOf(c).width>=860?AlignmentDirectional.centerEnd:null,
       content:Form(key:form,child:Column(mainAxisSize:MainAxisSize.min,children:[
         DropdownButtonFormField<String>(initialValue:city,isExpanded:true,
           decoration:InputDecoration(labelText:umaLocalize(c,'Ciudad')),
           items:[DropdownMenuItem(value:'',child:Text(tr('Todas','All','Toutes','Todas','全部','الكل'))),
             for(final name in cities)DropdownMenuItem(value:name,child:Text(name,overflow:TextOverflow.ellipsis))],
           onChanged:(v)=>city=v??''),
-        for(final field in options.entries) Padding(padding:const EdgeInsets.only(top:10),
+        if(!options.containsKey('Estado')||condition.isNotEmpty) Padding(padding:const EdgeInsets.only(top:10),
+          child:DropdownButtonFormField<String>(initialValue:condition,isExpanded:true,
+            decoration:InputDecoration(labelText:umaLocalize(c,'Estado')),
+            items:[DropdownMenuItem(value:'',child:Text(tr('Cualquiera','Any','Tous','Qualquer','不限','الكل'))),
+              for(final value in ['used','new'])DropdownMenuItem(value:value,child:Text(_shopLabel177(s.lang,value)))],
+            onChanged:(v)=>condition=v??'')),
+        for(final field in options.entries)
+          if(field.key!='Estado'||current.condition.isEmpty) Padding(padding:const EdgeInsets.only(top:10),
           child:DropdownButtonFormField<String>(initialValue:selected[field.key]??'',isExpanded:true,
-            decoration:InputDecoration(labelText:umaLocalize(c,field.key)),
+            decoration:InputDecoration(labelText:_shopLabel177(s.lang,field.key)),
             items:[DropdownMenuItem(value:'',child:Text(tr('Cualquiera','Any','Tous','Qualquer','不限','الكل'))),
               for(final value in field.value)DropdownMenuItem(value:value,child:Text(value,maxLines:1,overflow:TextOverflow.ellipsis))],
             onChanged:(v){if(v==null||v.isEmpty){selected.remove(field.key);}else{selected[field.key]=v;}})),
@@ -300,10 +337,12 @@ class _CatalogState170 extends State<_Catalog170>{
           onChanged:(v)=>order=v??'relevance'),
       ])),
       actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const UmaLabel('Cancelar')),
+        TextButton(onPressed:()=>Navigator.pop(c,Search170(query:current.query,category:current.category)),
+          child:Text(_shopLabel177(s.lang,'clear'))),
         FilledButton(onPressed:(){
           if(form.currentState!.validate()){Navigator.pop(c,Search170(query:current.query,
-            category:current.category,city:city,min:int.tryParse(low),max:int.tryParse(high),sort:order,facets:Map.unmodifiable(selected)));}
-        },child:const UmaLabel('Buscar'))],
+            category:current.category,city:city,condition:condition,code:current.code,min:int.tryParse(low),max:int.tryParse(high),sort:order,facets:Map.unmodifiable(selected)));}
+        },child:Text(_shopLabel177(s.lang,'apply')))],
     ));
     if(mounted&&next!=null)apply(next);
   }
@@ -345,7 +384,8 @@ class _CatalogState170 extends State<_Catalog170>{
       }
       if(save){
         if(Search170.parse(current.data)==null)throw const FormatException();
-        list.removeWhere((e)=>mapEquals(e.data,current.data));
+        list.removeWhere((e)=>mapEquals(e.facets,current.facets)&&mapEquals(
+            Map.of(e.data)..remove('facets'),Map.of(current.data)..remove('facets')));
         if(list.length>=30){note('$savedLabel · 30/30');return;}
         list.insert(0,current);
         await write();
@@ -381,11 +421,12 @@ class _CatalogState170 extends State<_Catalog170>{
         current.query.isNotEmpty&&fold(txt(t['label'])).contains(fold(current.query))).toList();
     final active=!mapEquals(current.data,const Search170().data);
     void choose(String id)=>apply(Search170(query:current.query,category:id,city:current.city,
-      min:current.min,max:current.max,sort:current.sort));
+      condition:current.condition,code:current.code,min:current.min,max:current.max,sort:current.sort));
     return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       heading('Categorías',subtitle:'Productos, servicios y oportunidades'),gap(8),
       Wrap(spacing:8,runSpacing:4,children:[
         OutlinedButton.icon(onPressed:filters,icon:const Icon(Icons.tune),label:Text(filterLabel)),
+        TextButton.icon(onPressed:()=>_openLists177(context,s),icon:const Icon(Icons.playlist_add_check),label:Text(_shopLabel177(s.lang,'lists'))),
         TextButton.icon(onPressed:busy?null:()=>saved(save:false),icon:const Icon(Icons.bookmarks_outlined),label:Text(savedLabel)),
         if(active)...[
           TextButton.icon(onPressed:busy?null:()=>saved(save:true),icon:const Icon(Icons.bookmark_add_outlined),label:Text(saveLabel)),

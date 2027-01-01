@@ -275,6 +275,7 @@ class UmaStore extends ChangeNotifier {
    if(!_foreground)return;
    _failures=0;
    _retryAfter.clear();
+   if(account.connected && connection.transport!="none")unawaited(account.refreshNotices(afterCurrent:true));
    unawaited(refresh(force:true));
   });
  }

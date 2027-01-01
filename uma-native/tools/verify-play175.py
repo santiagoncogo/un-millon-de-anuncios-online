@@ -20,7 +20,7 @@ def verify(bundle, bundletool, fingerprint=None):
     root=ET.fromstring(manifest)
     android='{http://schemas.android.com/apk/res/android}'
     require(root.get('package')=='com.unmillondeanuncios.app', 'No es el paquete de Play')
-    require(root.get(android+'versionName')=='2.0.33' and root.get(android+'versionCode')=='176','Versión incorrecta')
+    require(root.get(android+'versionName')=='2.0.34' and root.get(android+'versionCode')=='177','Versión incorrecta')
     require(root.find('uses-sdk').get(android+'targetSdkVersion')=='36','API de destino inesperada')
     require(root.find('application').get(android+'debuggable','false')=='false','Aplicación depurable')
     for node in root.iter():
@@ -34,7 +34,7 @@ def verify(bundle, bundletool, fingerprint=None):
         signatures=[n for n in names if re.fullmatch(r'META-INF/[^/]+\.(RSA|DSA|EC)',n,re.I)]
     if fingerprint is None:
         require(not signatures, 'El archivo de entrada ya tiene firma')
-        print('AAB 2.0.33 (176) sin firma. Falta la firma de subida de Play.')
+        print('AAB 2.0.34 (177) sin firma. Falta la firma de subida de Play.')
         return
     pin=fingerprint.lower().replace(':','').strip()
     require(re.fullmatch('[a-f0-9]{64}',pin),'Huella de subida no válida')

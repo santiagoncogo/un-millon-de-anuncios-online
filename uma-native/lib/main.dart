@@ -33,6 +33,7 @@ part 'mobility.dart';
 part 'operations.dart';
 part 'transport_request.dart';
 part 'inbox157.dart';
+part 'shop177.dart';
 part 'android159.dart';
 part 'campaign159.dart';
 part 'carousel159.dart';
@@ -264,6 +265,7 @@ class Home extends StatelessWidget{
      gap(8),CompactSocial(s:s)
    ]);
   }),gap(10),const ContactStrip157(),gap(),
+  Shop177(s:s, query:query),
   heading('Servicios principales'),gap(8),
   LayoutBuilder(builder:(c,co){
    final n=co.maxWidth>=860?4:co.maxWidth>=590?3:2;
@@ -589,7 +591,7 @@ class _DetailState extends State<Detail>{
      FavoriteTotal159(key: ValueKey((x.id, serial)), store: s, listing: x),
 
     ])),
-    gap(),Wrap(spacing:8,runSpacing:8,children:[if(comercio170.compare)compareButton170(c,s,x),if(!x.transportService)FilledButton.icon(onPressed:()=>s.favorite(x.id),icon:Icon(s.favorites.contains(x.id)?Icons.favorite:Icons.favorite_border),label:UmaLabel(favoriteAction159(s.favorites.contains(x.id)))),OutlinedButton.icon(onPressed:()=>share(c,x.url),icon:const Icon(Icons.share),label:const UmaLabel('Compartir')),OutlinedButton.icon(onPressed:()async{await Clipboard.setData(ClipboardData(text:x.url));if(c.mounted)ScaffoldMessenger.of(c).showSnackBar(const SnackBar(content:UmaLabel('Enlace copiado')));},icon:const Icon(Icons.copy),label:const UmaLabel('Copiar enlace'))]),
+    gap(),Wrap(spacing:8,runSpacing:8,children:[if(comercio170.compare)compareButton170(c,s,x),if(comercio170.search&&!x.transportService)listsButton177(c,s,x),if(!x.transportService)FilledButton.icon(onPressed:()=>s.favorite(x.id),icon:Icon(s.favorites.contains(x.id)?Icons.favorite:Icons.favorite_border),label:UmaLabel(favoriteAction159(s.favorites.contains(x.id)))),OutlinedButton.icon(onPressed:()=>share(c,x.url),icon:const Icon(Icons.share),label:const UmaLabel('Compartir')),OutlinedButton.icon(onPressed:()async{await Clipboard.setData(ClipboardData(text:x.url));if(c.mounted)ScaffoldMessenger.of(c).showSnackBar(const SnackBar(content:UmaLabel('Enlace copiado')));},icon:const Icon(Icons.copy),label:const UmaLabel('Copiar enlace'))]),
     gap(),if(x.transportService)FilledButton.icon(onPressed:()=>Navigator.of(c).push(MaterialPageRoute(builder:(_)=>TransportRequestPage(s:widget.s,category:serviceRequestCategory(x),transportId:int.tryParse(x.id)??0,origin:clean(obj(x.raw['route'])['origin']),destination:clean(obj(x.raw['route'])['destination'])))),icon:const Icon(Icons.assignment_outlined),label:const UmaLabel('Solicitar este transporte')),
 
 

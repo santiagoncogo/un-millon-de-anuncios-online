@@ -101,10 +101,10 @@ void main(){
     expect(api.healthChecks,greaterThanOrEqualTo(6));
   });
   test('Novedades se limitan a instalación, idioma, versión y rutas públicas',(){
-    const row={'id':'search','title':'Buscar','description':'Aplica filtros.','image':'','lang':'es','order':1,'button':'Probar','route':'/buscar/','type':'app','code':176,'minCode':176,'maxCode':0,'channel':'direct','platform':'android','revision':2};
+    const row={'id':'search','title':'Buscar','description':'Aplica filtros.','image':'','lang':'es','order':1,'button':'Probar','route':'/buscar/','type':'app','code':177,'minCode':177,'maxCode':0,'channel':'direct','platform':'android','revision':2};
     List<UmaNews171> read(List data)=>parseNews171({'schema':1,'slides':data},lang:'es',platform:'android',channel:'direct');
     expect(read([row,row]).single.route,'/buscar/');
-    for(final changed in [{'code':177},{'minCode':177},{'maxCode':170},{'platform':'studio'},{'channel':'play'},{'route':'/wp-admin/'},{'route':'https://example.org/'},{'title':'<b>x</b>'},{'lang':'ar'},{'revision':0}]){
+    for(final changed in [{'code':178},{'minCode':178},{'maxCode':170},{'platform':'studio'},{'channel':'play'},{'route':'/wp-admin/'},{'route':'https://example.org/'},{'title':'<b>x</b>'},{'lang':'ar'},{'revision':0}]){
       expect(read([{...row,...changed}]),isEmpty);
     }
     expect(read([{...row,'type':'content','image':'https://example.org/test.png'}]).single.image,isEmpty);
@@ -118,7 +118,7 @@ void main(){
     final calls=<String>[];
     messenger.setMockMethodCallHandler(ch,(call)async{
       calls.add(call.method);
-      return {'state':'available','code':177};
+      return {'state':'available','code':178};
     });
     SharedPreferences.setMockInitialValues({'uma.reminder.hours':6,'uma.android.defer.170':1});
     final s=UmaStore();
@@ -148,7 +148,7 @@ void main(){
       await t.pumpAndSettle();
       await t.tap(find.text('Más tarde'));
       await t.pumpAndSettle();
-      final after=s.prefs.getInt('uma.android.defer.play.177')!;
+      final after=s.prefs.getInt('uma.android.defer.play.178')!;
       expect(after-DateTime.now().millisecondsSinceEpoch,closeTo(21600000,120000));
       await draw(false);await draw(true);
       expect(find.byType(AlertDialog),findsNothing);

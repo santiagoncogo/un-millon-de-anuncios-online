@@ -186,7 +186,7 @@ Json normalizeNotice168(Json row){
    return repeated;
  }
  final title=pick(['title','notification_title','notice_title','message_title','subject','heading','headline','post_title','listing_title','titulo','título'],240);
- final body=pick(['body','notification_body','notice_body','message_body','description','message','intro','text','summary','excerpt','post_excerpt','descripcion','descripción','mensaje','body_html'],4096,isWindows?title:'');
+ final body=pick(['body','notification_body','notice_body','message_body','description','message','intro','text','summary','excerpt','post_excerpt','descripcion','descripción','mensaje','body_html'],4096,title);
  bool yes(dynamic v)=>v==true||v==1||v=='1'||v=='true';
  return {...row,'title':title,'body':body,'read':yes(row['read'])||yes(row['is_read'])||row['status']=='read'};
 }
@@ -584,13 +584,16 @@ class AccountSession extends ChangeNotifier{
     final id=stringOf(item['id']);
     if(id.trim().isEmpty||id!=id.trim()||id.length>128)continue;
     final old=byId[id];
-    if(old!=null&&!desktopEnabled)continue;
+    
     if(_noticeSources168(item).any((source)=>
        ['user_id','recipient_id'].any((key)=>source[key]!=null&&stringOf(source[key])!=user)))continue;
     final row=normalizeNotice168(item);
     if(old==null){byId[id]=row;continue;}
     // Duplicados autenticados. Conservar una fila íntegra y respetar la lectura.
-    final best=!_desktopReady(old)&&_desktopReady(row)?row:old;
+    // Never merge content across two events. A complete duplicate wins,
+    // while an acknowledged read cannot become unread on replay.
+    int score(Json r)=>[r['title'],r['body']].map(stringOf).where((v)=>v.isNotEmpty).toSet().length;
+    final best=score(row)>score(old)?row:old;
     byId[id]={...best,'read':old['read']==true||row['read']==true};
    }
    final rows=byId.values.toList();

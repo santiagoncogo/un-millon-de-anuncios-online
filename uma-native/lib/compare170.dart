@@ -76,7 +76,7 @@ Map<String, String> compareFields170(Listing item) {
     'Modelo': field('model modelo'),
     'Estado': field('condition condicion'),
     'Ubicación': show ? [item.city, item.country].where((v) => v.isNotEmpty).join(' · ') : '',
-    'Vendedor': _compareText170(item.author['name']),
+    'Vendedor': _compareText170(item.author['display_name']??item.author['name']),
     'Valoración': field('rating average_rating'),
     'Entrega': field('delivery entrega shipping'),
     'Garantía declarada': field('warranty garantia'),
@@ -87,7 +87,18 @@ Map<String, String> compareFields170(Listing item) {
     'Año': field('year vehicle_year'),
     'Kilometraje': field('mileage kilometraje'),
     'Combustible': field('fuel combustible'),
-    'Transmisión': field('transmission'),
+    'Transmisión': field('transmission transmision'),
+    'Operación': field('operation transaction_type property_operation operacion'),
+    'Talla': field('size talla'),
+    'Color': field('color colour'),
+    'Material': field('material'),
+    'Capacidad': field('capacity capacidad'),
+    'Sector': field('sector industry'),
+    'Contrato': field('contract_type contract contrato'),
+    'Jornada': field('working_hours work_schedule jornada'),
+    'Especialidad': field('specialty especialidad'),
+    'Actividad': field('business_activity actividad'),
+    'Tipo de proveedor': field('supplier_type tipo_proveedor'),
     'Superficie': field('surface area_m2 superficie'),
     'Habitaciones': field('bedrooms habitaciones'),
     'Baños': field('bathrooms'),
@@ -130,7 +141,7 @@ class _Compare170State extends State<Compare170Page> {
   UmaStore get s => widget.store;
   late final String? scope;
   List<String> ids = [], saved = [];
-  bool onlyFavorites = false, saving = false;
+  bool onlyFavorites = false, saving = false, onlyDifferences = false;
   String query = '';
 
   @override
@@ -173,11 +184,13 @@ class _Compare170State extends State<Compare170Page> {
     final fields = items.map(compareFields170).toList();
     Widget cell(Widget child) => Padding(padding: const EdgeInsets.all(10), child: child);
     final colors = Theme.of(context).colorScheme;
+    final width=(MediaQuery.sizeOf(context).width-32).clamp(0.0,928.0);
+    final cellWidth=((width-125)/items.length).clamp(174.0,365.0);
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Table(
         columnWidths: const {0: FixedColumnWidth(125)},
-        defaultColumnWidth: const FixedColumnWidth(190),
+        defaultColumnWidth: FixedColumnWidth(cellWidth),
         border: TableBorder.all(color: colors.outlineVariant),
         children: [
           TableRow(children: [
@@ -195,12 +208,13 @@ class _Compare170State extends State<Compare170Page> {
               ])),
           ]),
           for (final label in fields.first.keys)
-            if (label == 'Precio' || fields.any((f) => f[label]!.isNotEmpty))
+            if ((label == 'Precio' || fields.any((f) => f[label]!.isNotEmpty)) &&
+                (!onlyDifferences || items.length<2 || differs170(fields.map((f)=>f[label]!))))
               TableRow(
                 decoration: BoxDecoration(color: differs170(fields.map((f) => f[label]!))
                     ? colors.secondaryContainer : null),
                 children: [
-                  cell(UmaLabel(label)),
+                  cell(Text(_shopLabel177(s.lang,label))),
                   for (final f in fields)
                     cell(f[label]!.isEmpty ? const UmaLabel('Sin indicar') : Text(f[label]!)),
                 ],
@@ -220,9 +234,9 @@ class _Compare170State extends State<Compare170Page> {
     final chosen = resolveCompare170(ids, catalog);
     final active = chosen.map((x) => x.id).toList();
     final favorites = s.favorites;
-    final options = catalog.values.where((x) =>
+    final matching=query.isEmpty?catalog.values:Search170(query:query).results(catalog.values);
+    final options = matching.where((x) =>
       (!onlyFavorites || favorites.contains(x.id)) &&
-      (query.isEmpty || fold(x.title).contains(query)) &&
       comparable170([...chosen, x])).take(40).toList();
     return Scaffold(appBar: title, body: SafeArea(child: Center(child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 960),
@@ -232,6 +246,9 @@ class _Compare170State extends State<Compare170Page> {
         if (chosen.length != ids.length)
           const UmaLabel('Algún anuncio ha dejado de estar disponible o ha cambiado de categoría.'),
         if (chosen.isNotEmpty) ...[
+          if(chosen.length>1)Align(alignment:AlignmentDirectional.centerStart,child:FilterChip(
+            label:Text(_shopLabel177(s.lang,'differences')),selected:onlyDifferences,
+            onSelected:(value)=>setState(()=>onlyDifferences=value))),
           gap(12), table(chosen), gap(8),
           const UmaLabel('Desliza la tabla para ver las fichas. Se resaltan los datos distintos.'),
         ],
@@ -252,8 +269,8 @@ class _Compare170State extends State<Compare170Page> {
         ]),
         if (chosen.length < 4) ...[
           gap(8),
-          TextField(maxLength: 100, decoration: const InputDecoration(
-            labelText: 'Buscar por título', prefixIcon: Icon(Icons.search)),
+          TextField(maxLength: 100, decoration: InputDecoration(
+            labelText: umaLocalize(context,'Buscar anuncios'), prefixIcon: const Icon(Icons.search)),
             onChanged: (v) => setState(() => query = fold(v.trim()))),
           FilterChip(label: const UmaLabel('Solo favoritos'), selected: onlyFavorites,
             onSelected: (v) => setState(() => onlyFavorites = v)),

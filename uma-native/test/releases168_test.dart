@@ -13,15 +13,15 @@ void main(){
     expect(UmaDownload169.from({'state':'ready'}).busy,isFalse);
     expect(UmaDownload169.from({'state':'installing'}).busy,isTrue);
   });
-  final item=<String,dynamic>{'status':'published','platform':'windows','version':'2.0.34','code':177,'date':'2026-12-31','size':1690,
-   'url':'https://github.com/santiagoncogo/un-millon-de-anuncios-online/releases/download/v2.0.34/UMA-2.0.34-Setup-x64.exe',
+  final item=<String,dynamic>{'status':'published','platform':'windows','version':'2.0.35','code':178,'date':'2026-12-31','size':1690,
+   'url':'https://github.com/santiagoncogo/un-millon-de-anuncios-online/releases/download/v2.0.35/UMA-2.0.35-Setup-x64.exe',
    'sha256':'a'*64,'signer':'b'*64,'notes':'Mejoras de lectura.'};
   List<UmaRelease> read(List data)=>UmaRelease.parse({'schema':1,'releases':data});
   test('El catálogo vacío no ofrece una descarga ficticia',(){expect(read([]),isEmpty);});
   test('La versión debe avanzar en código y nombre',(){
     expect(read([item]).single.newer,isTrue);
     expect(read([{...item,'code':umaClientBuild}]).single.newer,isFalse);
-    expect(read([{...item,'version':'2.0.24','url':(item['url'] as String).replaceAll('2.0.34','2.0.24')}]).single.newer,isFalse);
+    expect(read([{...item,'version':'2.0.24','url':(item['url'] as String).replaceAll('2.0.35','2.0.24')}]).single.newer,isFalse);
   });
   test('Sin confundir canales ni aceptar destinos arbitrarios',(){
     expect(()=>read([item,item]),throwsFormatException);
@@ -30,11 +30,11 @@ void main(){
     }
   });
   test('La web se compara con su propio paquete y una versión posterior',(){
-    final web={'package_name':'uma_native','app_name':'uma_native','build_number':'177','version':'2.0.34'};
-    expect(umaClientBuild,176);
-    expect(umaClientVersion,'2.0.33');
+    final web={'package_name':'uma_native','app_name':'uma_native','build_number':'178','version':'2.0.35'};
+    expect(umaClientBuild,177);
+    expect(umaClientVersion,'2.0.34');
     expect(UmaWebRelease169.parse(web).newer,isTrue);
-    for(final older in [{'build_number':'176'},{'version':'2.0.33'},{'version':'2.0.25'}]){
+    for(final older in [{'build_number':'177'},{'version':'2.0.34'},{'version':'2.0.25'}]){
       expect(UmaWebRelease169.parse({...web,...older}).newer,isFalse);
     }
     for(final bad in [{'app_name':'otra'},{'package_name':'otra'},{'build_number':'0169'},{'build_number':'2147483648'},{'version':'2.2.3-beta'}]){
@@ -46,7 +46,7 @@ void main(){
     final r=read([item]).single;
     expect(r.samePackage(read([item]).single),isTrue);
     expect(r.samePackage(null),isFalse);
-    for(final edit in [{'size':1984},{'code':178},{'sha256':'d'*64},{'signer':'c'*64},{'notes':'Novedades distintas'}]){
+    for(final edit in [{'size':1984},{'code':179},{'sha256':'d'*64},{'signer':'c'*64},{'notes':'Novedades distintas'}]){
       expect(r.samePackage(read([{...item,...edit}]).single),isFalse);
     }
   });

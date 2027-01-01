@@ -11,8 +11,8 @@ if (-not $IsWindows -or $env:GITHUB_ACTIONS -ne 'true' -or $env:UMA_HOST -ne 'gi
 $Installer = (Resolve-Path -LiteralPath $Installer).Path
 if ($ExpectedSha -notmatch '^[A-Fa-f0-9]{64}$' -or (Get-FileHash -LiteralPath $Installer -Algorithm SHA256).Hash -ne $ExpectedSha) {throw 'El instalador no coincide'}
 $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($Installer)
-if ($info.ProductName -cne 'Un Millón de Anuncios' -or $info.ProductVersion -ne '2.0.33' -or $info.FileVersion -ne '2.0.33.176') { throw 'Metadatos de versión incorrectos' }
-$lab = Join-Path $env:RUNNER_TEMP ('uma176-test-' + [guid]::NewGuid().ToString('N'))
+if ($info.ProductName -cne 'Un Millón de Anuncios' -or $info.ProductVersion -ne '2.0.34' -or $info.FileVersion -ne '2.0.34.177') { throw 'Metadatos de versión incorrectos' }
+$lab = Join-Path $env:RUNNER_TEMP ('uma177-test-' + [guid]::NewGuid().ToString('N'))
 $local = Join-Path $lab 'Local'
 $roaming = Join-Path $lab 'Roaming'
 $programs = Join-Path $local 'Programs'
@@ -25,7 +25,7 @@ Add-Type -TypeDefinition @'
 using System;
 using System.Text;
 using System.Runtime.InteropServices;
-public static class Uma176Dialog {
+public static class Uma177Dialog {
     public delegate bool Callback(IntPtr h, IntPtr context);
     [DllImport("user32.dll")] static extern bool EnumWindows(Callback cb,IntPtr data);
     [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr root,Callback cb,IntPtr data);
@@ -44,7 +44,7 @@ public static class Uma176Dialog {
         if(button!=6 && button!=7) throw new ArgumentException("Invalid action");
         bool done=false;
         EnumWindows((h,c)=>{
-            if(!Matches(h,pid,"#32770") || Title(h)!="Un Millón de Anuncios — Instalador 2.0.33")return true;
+            if(!Matches(h,pid,"#32770") || Title(h)!="Un Millón de Anuncios — Instalador 2.0.34")return true;
             var lines=new StringBuilder();
             EnumChildWindows(h,(child,x)=>{
                 if(Class(child)=="Static"){
@@ -69,7 +69,7 @@ function Invoke-UmaAnswer([Diagnostics.Process]$Process, [string]$Text, [int]$An
     $watch = [Diagnostics.Stopwatch]::StartNew()
     while ($watch.Elapsed.TotalSeconds -lt 45) {
         if ($Process.HasExited) {throw "Setup closed before dialog: $Text"}
-        if ([Uma176Dialog]::Respond($Process.Id,$Text,$Answer)) {return}
+        if ([Uma177Dialog]::Respond($Process.Id,$Text,$Answer)) {return}
         Start-Sleep -Milliseconds 150
     }
     throw "Timed out waiting for setup dialog: $Text"
@@ -91,7 +91,7 @@ function Invoke-UmaSetup([bool]$Install) {
     $config.Environment['TMP']=$lab
     $proc=[Diagnostics.Process]::Start($config)
     try {
-        Invoke-UmaAnswer $proc 'Instalar o actualizar Un Millón de Anuncios 2.0.33' $(if($Install){6}else{7})
+        Invoke-UmaAnswer $proc 'Instalar o actualizar Un Millón de Anuncios 2.0.34' $(if($Install){6}else{7})
         if ($Install) { Invoke-UmaAnswer $proc "Instalación completada en:`n$dest" 7 }
         if (!$proc.WaitForExit(15000) -or $proc.ExitCode -ne 0) {throw 'Setup did not finish correctly'}
     } finally {
@@ -122,7 +122,7 @@ try {
     Copy-Item -LiteralPath $Installer -Destination $setup
     if ((Get-FileHash -LiteralPath $setup).Hash -ne $ExpectedSha) { throw 'Copia no verificada' }
     $samples=@((Join-Path $local 'uma-qa-data.txt'),(Join-Path $roaming 'com.unmillondeanuncios/app/shared_preferences.json'))
-    $value='{"qa":176,"preference":"preserve"}'
+    $value='{"qa":177,"preference":"preserve"}'
     foreach ($f in $samples) {
         $null=[IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($f))
         [IO.File]::WriteAllText($f,$value)
@@ -146,7 +146,7 @@ try {
         if ([IO.File]::ReadAllText($f) -cne $value) { throw 'Preferencias o datos de prueba alterados' }
     }
     if (@(Get-ChildItem -LiteralPath $programs -Directory -Filter 'UMA-install-*').Count -ne 0) { throw 'Quedan archivos temporales' }
-    Write-Output 'Instalador x64 · 2.0.33 (176) · cancelación, instalación, actualización, respaldo y datos simulados correctos.'
+    Write-Output 'Instalador x64 · 2.0.34 (177) · cancelación, instalación, actualización, respaldo y datos simulados correctos.'
 } finally {
     if (Test-Path -LiteralPath $lab) { Remove-Item -LiteralPath $lab -Recurse -Force }
 }

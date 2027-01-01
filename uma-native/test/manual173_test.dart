@@ -15,7 +15,7 @@ const testCertificate = String.fromEnvironment('UMA_ANDROID_DIRECT_SHA256',
     defaultValue:
         'b2676251df96cb5fdcee2039bcbfd368ca85fe458cc45245a8d271b92f848c63');
 
-String sums([String version = '2.0.34']) => [
+String sums([String version = '2.0.35']) => [
       '$digest  UMA-$version-Android.apk',
       '${"e" * 64}  UMA-$version-Setup-x64.exe',
       '$testCertificate  UMA-Android-publico.cer',
@@ -66,7 +66,7 @@ void main() {
         platform: 'android', certificate: testCertificate);
     final android = parse(sums());
     expect(android.digest, digest);
-    expect(android.file, 'UMA-2.0.34-Android.apk');
+    expect(android.file, 'UMA-2.0.35-Android.apk');
     expect(android.comparison, 1);
     expect(parse(sums(umaClientVersion)).comparison, 0);
     expect(parse(sums('2.0.29')).comparison, -1);
@@ -74,7 +74,7 @@ void main() {
     expect(parse(sums('2.0.100')).comparison, 1);
     final desktop = LocalReference173.parse(sums(),
         platform: 'windows', certificate: 'a' * 64);
-    expect(desktop.file, 'UMA-2.0.34-Setup-x64.exe');
+    expect(desktop.file, 'UMA-2.0.35-Setup-x64.exe');
     expect(desktop.digest, 'e' * 64);
     for (final row in [
       '',
@@ -82,11 +82,11 @@ void main() {
       sums().replaceFirst('  UMA-', '  ../UMA-'),
       sums().replaceFirst('Android.apk', 'Android.apk.exe'),
       sums().replaceFirst(digest, 'x' * 64),
-      sums().replaceFirst('2.0.34', '02.0.34'),
+      sums().replaceFirst('2.0.35', '02.0.35'),
       sums().replaceFirst('Android-publico', 'Otro'),
       '${sums()}\n$digest  UMA-2.0.35-Android.apk',
-      '${sums()}\n$digest  UMA-2.0.34-Android.apk',
-      '${sums()}\n$digest  UMA-2.0.34-android.apk',
+      '${sums()}\n$digest  UMA-2.0.35-Android.apk',
+      '${sums()}\n$digest  UMA-2.0.35-android.apk',
       'a' * 33000,
     ]) {
       expect(() => parse(row), throwsFormatException);
@@ -182,7 +182,7 @@ void main() {
       }
 
       await tap('Importar SHA256SUMS.txt');
-      expect(find.text('UMA-2.0.34-Android.apk'), findsOneWidget);
+      expect(find.text('UMA-2.0.35-Android.apk'), findsOneWidget);
       for (final state in [
         'apkSame',
         'apkOlder',

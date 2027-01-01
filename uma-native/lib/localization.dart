@@ -102,6 +102,18 @@ class UmaLabel extends StatelessWidget {
 
 
 const _umaLabels=<String,List<String>>{
+  "actualizaciones": ["Mises à jour", "Updates", "Atualizações", "更新", "التحديثات"],
+  "anteriores": ["Plus anciennes", "Earlier", "Anteriores", "更早", "سابقاً"],
+  "ayer": ["Hier", "Yesterday", "Ontem", "昨天", "أمس"],
+  "no hay coincidencias.": ["Aucun résultat.", "No matches.", "Sem resultados.", "没有匹配项。", "لا توجد نتائج."],
+  "el anuncio ya no está disponible en este catálogo.": ["Cette annonce ne figure plus dans ce catalogue.", "This listing is no longer in this catalog.", "Este anúncio já não está neste catálogo.", "此信息已不在目录中。", "لم يعد الإعلان متاحاً في هذا الدليل."],
+  "no hay novedades disponibles.": ["Aucune nouveauté pour le moment.", "No new listings available.", "Sem novidades disponíveis.", "暂无新信息。", "لا جديد الآن."],
+  "volver a los avisos": ["Retour aux notifications", "Back to notifications", "Voltar às notificações", "返回通知", "العودة إلى الإشعارات"],
+  "descubrir novedades": ["Découvrir les nouveautés", "Discover new listings", "Descobrir novidades", "发现新信息", "استكشف الجديد"],
+  "ajustes de avisos": ["Paramètres des notifications", "Notification settings", "Definições de notificações", "通知设置", "إعدادات الإشعارات"],
+  "buscar en avisos": ["Rechercher dans les notifications", "Search notifications", "Pesquisar notificações", "搜索通知", "البحث في الإشعارات"],
+  "ofertas y favoritos": ["Offres et favoris", "Deals and favorites", "Ofertas e favoritos", "优惠和收藏", "العروض والمفضلة"],
+  "mensajes y solicitudes": ["Messages et demandes", "Messages and requests", "Mensagens e pedidos", "消息和请求", "الرسائل والطلبات"],
   "prueba cerrada": ["Test fermé", "Closed test", "Teste fechado", "封闭测试", "اختبار مغلق"],
   "prueba uma en google play": ["Testez UMA sur Google Play", "Try UMA on Google Play", "Teste a UMA no Google Play", "在 Google Play 上试用 UMA", "جرّب UMA على Google Play"],
   "actualización disponible en google play": ["Mise à jour disponible sur Google Play", "Update available on Google Play", "Atualização disponível no Google Play", "Google Play 已提供更新", "يتوفر تحديث على Google Play"],

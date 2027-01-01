@@ -138,7 +138,7 @@ void main() {
   testWidgets('Catalog verifier rejects a different platform or size even if content hashes match', (t) async {
     final files = [example(), example(name:'uma.exe', size:4), example(name:'uma.exe')];
     await t.pumpWidget(MaterialApp(home:Scaffold(body:SingleChildScrollView(
-      child:InstallerCheck172('es',offer:UmaRelease('windows','2.0.33',176,_digest,3,'','','','b'*64),
+      child:InstallerCheck172('es',offer:UmaRelease('windows','2.0.34',177,_digest,3,'','','','b'*64),
         pick:() async=>files.removeAt(0))))));
     for (final key in ['wrongOS','size175','match']) {
       await t.tap(find.text(releaseLabel171('es','pickFile')));

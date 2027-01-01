@@ -31,7 +31,7 @@ var expectedSHA string
 var desktopShortcut func(string) error
 var desktopLock func() (func(), error)
 
-const version = "2.0.33"
+const version = "2.0.34"
 const title = "Un Millón de Anuncios — Instalador " + version
 const maxSize = 250 * 1024 * 1024
 
@@ -45,10 +45,10 @@ func box(text string, flags uintptr) uintptr {
 }
 
 func main() {
-	confirm := "Instalar o actualizar Un Millón de Anuncios " + version + " (176) en tu cuenta de Windows.\n\n" +
+	confirm := "Instalar o actualizar Un Millón de Anuncios " + version + " (177) en tu cuenta de Windows.\n\n" +
 		"Si UMA está en segundo plano, usa Salir en el icono de la bandeja. Se conservarán tus datos y una copia de la instalación anterior.\n\n¿Continuar?"
 	if desktopShortcut != nil {
-		confirm = "Instalar o actualizar UMA 2027 " + version + " (176) para esta cuenta.\n\n" +
+		confirm = "Instalar o actualizar UMA 2027 " + version + " (177) para esta cuenta.\n\n" +
 			"Edición de pruebas con firma local. Se instala por separado y usa WebView2 o una pestaña temporal del navegador. Cierra UMA antes de continuar. Se añadirán dos accesos al menú Inicio.\n\n¿Continuar?"
 	}
 	if box(confirm, 0x124) != 6 {

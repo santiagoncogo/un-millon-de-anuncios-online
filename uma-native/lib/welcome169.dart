@@ -341,9 +341,18 @@ String _target169(String path, String lang) => umaTranslate(lang, officialPages1
   '/notificaciones/': 'Notificaciones',
 }[path] ?? 'UMA');
 
-class _WelcomeArt169 extends StatelessWidget {
+class _WelcomeArt169 extends StatefulWidget {
   final WelcomeSlide169 slide;
   const _WelcomeArt169({super.key, required this.slide});
+  @override State<_WelcomeArt169> createState()=>_Art177State();
+}
+class _Art177State extends State<_WelcomeArt169>{
+  WelcomeSlide169 get slide=>widget.slide;
+  late Future<Uint8List?> bytes=_image();
+  @override void didUpdateWidget(covariant _WelcomeArt169 oldWidget){
+    super.didUpdateWidget(oldWidget);
+    if(slide.image!=oldWidget.slide.image)bytes=_image();
+  }
   Future<Uint8List?> _image() async {
     if (!_safeImage169(slide.image)) return null;
     try {
@@ -368,18 +377,19 @@ class _WelcomeArt169 extends StatelessWidget {
   @override Widget build(BuildContext c) {
     final id = slide.id;
     final asset = _topics169[id]?.$2 ?? '';
-    final fallback = Icon(slide.icon, color: green, size: 56);
+    final fallback = Center(child:Icon(slide.icon, color: green, size: 48,semanticLabel:slide.title));
+    Widget frame(BuildContext c,Widget child,int? frame,bool immediate)=>immediate||frame!=null?child:fallback;
     final local = id == 'welcome' || asset.isNotEmpty
       ? Image.asset(id == 'welcome' ? 'assets/logo.webp' : 'assets/promo158-$asset.webp',
-          fit: BoxFit.contain, errorBuilder: (_, __, ___) => fallback)
+          fit: BoxFit.contain, frameBuilder:frame, errorBuilder: (_, __, ___) => fallback)
       : fallback;
     return ClipRRect(borderRadius: BorderRadius.circular(18), child: ColoredBox(
       color: id == 'welcome' ? Colors.white : mint,
-      child: SizedBox(height: asset.isEmpty && slide.image.isEmpty ? 96 : 168,
+      child: SizedBox(width:double.infinity,height: asset.isEmpty && slide.image.isEmpty ? 96 : 168,
         child: Padding(padding: const EdgeInsets.all(8),
-          child: slide.image.isEmpty ? local : FutureBuilder<Uint8List?>(future: _image(),
+          child: slide.image.isEmpty ? local : FutureBuilder<Uint8List?>(key:ValueKey(slide.image),future: bytes,
             builder: (_, snap) => snap.data == null ? local :
-              Image.memory(snap.data!, fit: BoxFit.contain, errorBuilder: (_, __, ___) => local))),
+              Image.memory(snap.data!, fit: BoxFit.contain, frameBuilder:frame, errorBuilder: (_, __, ___) => local))),
       ),
     ));
   }

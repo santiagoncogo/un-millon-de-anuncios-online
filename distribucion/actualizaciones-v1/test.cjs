@@ -1,0 +1,23 @@
+'use strict';
+const assert=require('node:assert/strict'), crypto=require('node:crypto');if (!globalThis.crypto) Object.defineProperty(globalThis,'crypto',{value:crypto.webcrypto});
+const test=require('node:test'), uma=require('./uma-update');
+const pair=crypto.generateKeyPairSync('ed25519');
+const publicKey=pair.publicKey.export({type:'spki',format:'der'}).subarray(-32).toString('base64');
+const now=Date.parse('2027-01-01T12:00:00Z');
+const key='a'.repeat(64),android=uma.config('android',{publicKey}),windows=uma.config('windows',{publicKey,windowsCertificate:key});
+const base={schema:1,appId:'uma-public',platform:'android',channel:'directa',version:'2.0.35',build:178,minSupportedBuild:177,sequence:2,state:'available',policy:'recommended',notes:['Prueba local'],issuedAt:'2027-01-01T00:00:00Z',expiresAt:'2027-01-02T00:00:00Z',method:'android-direct',downloadUrl:'https://github.com/santiagoncogo/un-millon-de-anuncios-online/releases/download/v2.0.35/UMA-2.0.35-Android.apk',sizeBytes:100,sha256:'a'.repeat(64),packageId:'com.unmillondeanuncios.app',certificateSHA256:uma.ANDROID};
+function sign(m){const b=Buffer.from(JSON.stringify(m));return {schema:1,payload:b.toString('base64'),signature:crypto.sign(null,b,pair.privateKey).toString('base64')}}
+const verify=(changes={},config=android)=>uma.verify(sign({...base,...changes}),config,now);
+test('manifiesto Android Directa firmado',async()=>assert.equal((await verify()).build,178));
+for(const [name,change] of Object.entries({'foreign application':{appId:'other'},'wrong package':{packageId:'foreign.app'},'wrong cert':{certificateSHA256:key},'wrong channel':{channel:'play'},'wrong source':{downloadUrl:'https://evil.example/UMA.apk'},'same repo foreign file':{downloadUrl:base.downloadUrl+'.exe'},'query injection':{downloadUrl:base.downloadUrl+'?redirect=evil'},'invalid version':{version:'2.beta.35'},'huge package':{sizeBytes:536870913},'expired':{expiresAt:'2026-12-31T00:00:00Z'},'wrong method':{method:'windows-signed'}}))test(name,async()=>assert.rejects(verify(change)));
+test('tampered envelope',async()=>{const env=sign(base);env.payload=Buffer.from(JSON.stringify({...base,build:179})).toString('base64');await assert.rejects(uma.verify(env,android,now))});
+test('no production key configuration',async()=>assert.rejects(verify({},uma.config('android'))));
+test('withdrawn cannot download',async()=>assert.equal(uma.decision(await verify({state:'withdrawn'}),177).allowDownload,false));
+test('rollback denied',async()=>assert.throws(()=>uma.decision(base,177,3)));
+test('already installed cannot download',async()=>assert.equal(uma.decision(base,178,2,'2.0.35').allowDownload,false));
+test('semantic rollback denied',async()=>assert.throws(()=>uma.decision(base,177,2,'2.0.36')));
+test('Play kept Play',()=>assert.equal(uma.channel('com.android.vending',base.packageId,'android'),'play'));
+test('independent pkg denied',()=>assert.equal(uma.channel('com.android.vending','other','android'),'unsupported'));
+test('Windows correct signer only',async()=>{const b={platform:'windows',channel:'windows',method:'windows-signed',downloadUrl:base.downloadUrl.replace('Android.apk','Setup-x64.exe'),certificateSHA256:key};assert.equal((await verify(b,windows)).platform,'windows');await assert.rejects(verify({...b,certificateSHA256:'b'.repeat(64)},windows));await assert.rejects(verify(b,uma.config('windows',{publicKey})))});
+test('critical reason required',async()=>assert.rejects(verify({policy:'critical',criticalReason:''})));
+test('critical genuinely below minimum',async()=>assert.equal(uma.decision(await verify({policy:'critical',criticalReason:'Corrección de seguridad'}),176).status,'critical'));

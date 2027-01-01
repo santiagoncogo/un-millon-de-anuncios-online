@@ -90,14 +90,16 @@ void main(){
  });
  testWidgets('El acceso a Ofertas se confirma con la API y conduce a la selección pública',(t)async{
    var calls=0;
+   final payload=jsonEncode(endpoint(ShopOffers177.now));
    final client=MockClient((r)async{
       expect(r.url.path,'/wp-json/uma-centro/v1/ofertas');calls++;
-      return http.Response(jsonEncode(endpoint(ShopOffers177.now)),200,headers:{'content-type':'application/json'});
+      return http.Response(payload,200,headers:{'content-type':'application/json'});
    });
    final s=UmaStore(api:PublicApi(client))..online=true..ready=true..lastSync=DateTime.now()..listings=[vehicle(1)];
    await t.pumpWidget(MaterialApp(home:Scaffold(body:Shop177(s:s,query:(_){}))));
    // Wait for the capability check, the response stream and the rebuild.
    for(int i=0;i<10&&find.byIcon(Icons.local_offer_outlined).evaluate().isEmpty;i++){
+     await t.runAsync(() async => Future<void>.delayed(const Duration(milliseconds:25)));
      await t.pump(const Duration(milliseconds:50));
    }
    await t.pumpAndSettle();

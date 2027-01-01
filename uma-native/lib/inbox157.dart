@@ -344,13 +344,17 @@ class _NoticesState extends State<Notices> {
     });
     try {
       if (ids.every(_eventId157.hasMatch)) {
-        final receipt =
-            await a.call('POST', _inboxApi157, body: {'ids': ids.toList()});
-        if (!a.sameSession(g, owner)) return;
-        if (txt(receipt['user_id']) != owner ||
-            receipt['read'] is! List ||
-            !(receipt['read'] as List).toSet().containsAll(ids)) {
-          throw const FormatException('Invalid receipt');
+        // WordPress accepts up to 80 ids. Bind every batch to this session.
+        final snapshot=ids.toList(growable:false);
+        for(var offset=0;offset<snapshot.length;offset+=80){
+          if(!a.sameSession(g,owner))return;
+          final batch=snapshot.skip(offset).take(80).toList(growable:false);
+          final receipt=await a.call('POST',_inboxApi157,body:{'ids':batch});
+          if(!a.sameSession(g,owner))return;
+          if(txt(receipt['user_id'])!=owner||receipt['read'] is! List||
+             !(receipt['read'] as List).toSet().containsAll(batch)){
+            throw const FormatException('Invalid receipt');
+          }
         }
       } else if (ids.every((id) => RegExp(r'^[0-9]+$').hasMatch(id))) {
         await a.call('POST', '$win/notice-reads', body: {'ids': ids.toList()});

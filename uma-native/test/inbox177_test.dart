@@ -18,7 +18,7 @@ class Actor177 extends AccountSession{
  @override Future<Json> call(String method,String path,{Json? body,Map<String,String>? query,Map<String,List<MediaAttachment>>? files})async{
   if(method=='GET')return {'user_id':'73','items':deliveries};
   final ids=List<String>.from(body!['ids']);
-  writes.addAll(ids);
+  expect(ids.length,lessThanOrEqualTo(80));writes.addAll(ids);
   for(final row in deliveries){if(ids.contains(row['id']))row['read']=true;}
   return {'user_id':73,'read':ids};
  }
@@ -45,6 +45,15 @@ void main(){
    expect(a.notices,hasLength(2));expect(unread157(a),0);
    expect(a.notices.first['body'],'Malabo a Rebola');
    a.dispose();
+ });
+ testWidgets('Se confirman 81 avisos propios en dos lotes sin repetir', (t)async{
+  final a=Actor177(),s=UmaStore(account:a);
+  a.deliveries=List.generate(81,(i)=>{'id':i.toRadixString(16).padLeft(64,'0'),'title':'A $i','read':false});
+  await t.pumpWidget(MaterialApp(home:Scaffold(body:Notices(s:s))));
+  await t.pumpAndSettle();
+  expect(unread157(a),81);
+  await t.tap(find.text('Marcar todas como leídas'));await t.pumpAndSettle();
+  expect(a.writes.toSet().length,81);expect(a.writes.length,81);expect(unread157(a),0);
  });
  for(final width in [360.0,1230.0]){
   testWidgets('Centro en $width mantiene la ruta y separa las novedades', (t)async{

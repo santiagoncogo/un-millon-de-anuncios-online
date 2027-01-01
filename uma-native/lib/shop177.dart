@@ -374,10 +374,13 @@ class _ShopState177 extends State<Shop177> {
       if (!mounted || store != s || !s.online || !comercio170.search) return;
       setState(() => offers = fresh);
       expire?.cancel();
-      expire = Timer(const Duration(minutes: 10), () {
+      final now=ShopOffers177.now;
+      final deadline=fresh.rows.fold<int>(fresh.at+600,(at,row)=>row.expiry<at?row.expiry:at);
+      expire = Timer(Duration(seconds:(deadline-now).clamp(1,600)), () {
         if (mounted) setState(() => offers = null);
       });
-    } catch (_) {
+    } catch (error) {
+      if (kDebugMode) debugPrint('Offers check unavailable: '+error.runtimeType.toString());
       if (mounted) setState(() => offers = null);
     } finally {
       busy = false;

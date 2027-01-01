@@ -20,6 +20,18 @@ const _topics169 = <String, (IconData, String, String)>{
   'faq': (Icons.help_outline, '', '/centro-de-informacion/'),
   'support': (Icons.support_agent, '', '/contacto/'),
   'testers': (Icons.science_outlined, '', ''),
+  ..._indexOnly175,
+};
+
+// Keep the initial tour short. These additional help topics are accessible
+// from the index, including on the first visit without connectivity.
+const _indexOnly175 = <String, (IconData, String, String)>{
+  'gallery': (Icons.photo_library_outlined, '', '/'),
+  'expiry': (Icons.event_available_outlined, '', '/perfil/'),
+  'saved': (Icons.favorite_border, '', '/perfil/'),
+  'drafts': (Icons.edit_note_outlined, '', '/publicar/'),
+  'channels': (Icons.download_outlined, '', '/aplicacion/'),
+  'connection': (Icons.wifi_outlined, '', '/centro-de-informacion/'),
 };
 
 class WelcomeSlide169 {
@@ -48,11 +60,15 @@ bool _safeImage169(Object? value) =>
       if (id != 'testers')
         WelcomeSlide169(id, _copy169(lang, '$id.title'), _copy169(lang, '$id.text'), '', 0)
   ];
+  ({List<WelcomeSlide169> tour, List<WelcomeSlide169> index}) offline() => (
+    tour: local.where((slide) => !_indexOnly175.containsKey(slide.id)).toList(),
+    index: local,
+  );
   if (data is! Map || data['schema'] != 1 || data['slides'] is! List) {
-    return (tour: local, index: local);
+    return offline();
   }
   final rows = data['slides'] as List;
-  if (rows.length > 24) return (tour: local, index: local);
+  if (rows.length > 24) return offline();
   final disabled = data['disabled'];
   if (disabled is List && disabled.length <= 24) {
     local.removeWhere((e) => disabled.contains(e.id));
@@ -80,7 +96,7 @@ bool _safeImage169(Object? value) =>
     final after = live.indexWhere((s) => s.order > order);
     live.insert(after == -1 ? live.length : after, slide);
   }
-  if (live.isEmpty) return (tour: local, index: local);
+  if (live.isEmpty) return offline();
   return (tour: live, index: [...live, ...local.where((s) => !ids.contains(s.id))]);
 }
 
@@ -319,7 +335,7 @@ class _WelcomeTourState169 extends State<WelcomeTour169> {
 }
 
 String _target169(String path, String lang) => umaTranslate(lang, officialPages162[path] ?? const {
-  '/perfil/': 'Mi cuenta', '/categorias/': 'Categorías', '/transporte/': 'Transporte',
+  '/': 'Inicio', '/perfil/': 'Mi cuenta', '/categorias/': 'Categorías', '/transporte/': 'Transporte',
   '/publicar/': 'Publicar', '/empleos/': 'Empleos', '/directorios/': 'Directorios',
   '/planes-publicidad/': 'Planes de publicidad', '/planes-publicacion/': 'Planes de publicación',
   '/notificaciones/': 'Notificaciones',

@@ -78,6 +78,18 @@ final class UmaNotice {
         if(v.codePointCount(0,v.length())>max)return v.substring(0,v.offsetByCodePoints(0,max-1))+"…";
         return v;
     }
+    // A legacy placeholder in one field must not mask a valid localized alias.
+    // Private previews are authenticated separately and never use transport aliases.
+    private static String displayField(Map<?,?> data,int limit,String avoid,String... keys) {
+        String fallback="";
+        for(String key:keys) {
+            String v=clean(field(data,key),limit);
+            if(v.isEmpty() || v.equals(avoid))continue;
+            if(avoid==null && "Un Millón de Anuncios".equalsIgnoreCase(v)){fallback=v;continue;}
+            return v;
+        }
+        return fallback;
+    }
     private static String first(Map<?,?> data,String... keys) {
         for(String key:keys){String v=field(data,key); if(!v.isEmpty())return v;}
         return "";
@@ -103,8 +115,8 @@ final class UmaNotice {
     }
     UmaNotice(Map<?,?> data) {
         target=destination(data);
-        String t=clean(first(data,"title","titulo","título","subject","asunto","gcm.notification.title","gcm.n.title"),120);
-        String b=clean(first(data,"body","description","message","descripcion","descripción","mensaje","texto","cuerpo","gcm.notification.body","gcm.n.body"),360);
+        String t=displayField(data,120,null,"title","titulo","título","subject","asunto","gcm.notification.title","gcm.n.title");
+        String b=displayField(data,360,t,"body","description","message","descripcion","descripción","mensaje","texto","cuerpo","gcm.notification.body","gcm.n.body");
         String category=first(data,"context","event","type").toLowerCase(Locale.ROOT);
         if(t.isEmpty() && b.isEmpty() && personal(data))t="";
         else if(t.isEmpty()||"Un Millón de Anuncios".equalsIgnoreCase(t)){

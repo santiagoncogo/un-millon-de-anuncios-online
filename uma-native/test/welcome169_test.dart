@@ -15,7 +15,11 @@ void main() {
     for (final lang in ['es','fr','pt','en','zh','ar']) {
       final guide = welcome169(lang);
       expect(guide.tour.length, 16);
-      expect(guide.index.map((s) => s.id).toSet().length, 16);
+      expect(guide.index.map((s) => s.id).toSet().length, 22);
+      expect(guide.index.take(16).map((s) => s.id), guide.tour.map((s) => s.id));
+      expect(guide.index.skip(16).map((s) => s.id), [
+        'gallery', 'expiry', 'saved', 'drafts', 'channels', 'connection'
+      ]);
       expect(guide.index.any((s) => s.id == 'testers'), isFalse);
       for (final slide in guide.index) {
         expect(slide.title, isNotEmpty);

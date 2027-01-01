@@ -512,8 +512,8 @@ object UmaPush {
         if(id!=null)data["google.message_id"]=id
         // A preview is data-only. Never use transport text as a fallback after a failed check.
         if(!data.containsKey("preview") && !data.containsKey("proof"))message.notification?.let { n ->
-            if (data["title"].isNullOrBlank()) data["title"] = n.title.orEmpty()
-            if (data["body"].isNullOrBlank()) data["body"] = n.body.orEmpty()
+            if (!n.title.isNullOrBlank()) data["gcm.n.title"] = n.title.orEmpty()
+            if (!n.body.isNullOrBlank()) data["gcm.n.body"] = n.body.orEmpty()
         }
         val status=runCatching {
             if(directed && (!validTest || UmaNotice.personal(data)))"failed" else deliver(c,data,directed)

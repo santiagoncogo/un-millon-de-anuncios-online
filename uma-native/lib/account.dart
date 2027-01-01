@@ -173,17 +173,19 @@ List<Map<dynamic,dynamic>> _noticeSources168(Json row)=>[
 ];
 Json normalizeNotice168(Json row){
  final sources=_noticeSources168(row);
- String pick(List<String> fields,int limit){
+ String pick(List<String> fields,int limit,[String avoid='']){
+   var repeated='';
    for(final field in fields){
      for(final source in sources){
        final text=_noticePlain168(source[field],limit);
+       if(avoid.isNotEmpty&&text==avoid){repeated=text;continue;}
        if(text.isNotEmpty)return text;
      }
    }
-   return '';
+   return repeated;
  }
  final title=pick(['title','notification_title','notice_title','message_title','subject','heading','headline','post_title','listing_title','titulo','título'],240);
- final body=pick(['body','notification_body','notice_body','message_body','description','message','intro','text','summary','excerpt','post_excerpt','descripcion','descripción','mensaje','body_html'],4096);
+ final body=pick(['body','notification_body','notice_body','message_body','description','message','intro','text','summary','excerpt','post_excerpt','descripcion','descripción','mensaje','body_html'],4096,isWindows?title:'');
  bool yes(dynamic v)=>v==true||v==1||v=='1'||v=='true';
  return {...row,'title':title,'body':body,'read':yes(row['read'])||yes(row['is_read'])||row['status']=='read'};
 }
@@ -220,6 +222,7 @@ class AccountSession extends ChangeNotifier{
  String _desktopOwner='';
  int _desktopSession=-1;
  final _desktopIds=<String>{};
+ final _desktopIncomplete=<String>{};
  static const _windows168=MethodChannel('uma/windows-notices');
  int _desktopEpoch=0;
  String _nativeNoticeId='';
@@ -292,15 +295,17 @@ class AccountSession extends ChangeNotifier{
   ++_desktopEpoch;
   _stopTray();
   _desktopIds.clear();
+  _desktopIncomplete.clear();
   _desktopSession=-1;
   _desktopOwner='';
   if(_nativeNoticeId.isNotEmpty)unawaited(_clearDesktopWindow());
   _nativeNoticeId='';
  }
+ bool _desktopReady(Json row)=>row['title']!=''&&row['body']!=''&&row['title']!=row['body'];
  Future<void> _deliverDesktop(List<Json> fresh)async{
   if(!desktopEnabled||fresh.isEmpty)return;
   final epoch=_desktopEpoch;
-  final newest=fresh.last;
+  final newest=fresh.lastWhere(_desktopReady,orElse:()=>fresh.last);
   final title=stringOf(newest['title']),body=stringOf(newest['body']);
   // Una sola superficie por tanda. Los demás avisos quedan en la bandeja.
   if((_desktopIds.isEmpty||desktopTrayEnabled)&&title.isNotEmpty&&body.isNotEmpty&&title!=body){
@@ -336,6 +341,7 @@ class AccountSession extends ChangeNotifier{
  }
  bool dismissDesktopNotice(Json row){
   if(!identical(desktopNotice,row)||!_desktopIds.remove(stringOf(row['id'])))return false;
+  _desktopIncomplete.remove(stringOf(row['id']));
   changed();
   return true;
  }
@@ -572,27 +578,50 @@ class AccountSession extends ChangeNotifier{
    }
    if(!sameSession(g,user))return;
    if(stringOf(n['user_id'])!=user||n['items'] is! List)throw const FormatException('Invalid notices');
-   final rows=<Json>[];
-   final ids=<String>{};
+   final byId=<String,Json>{};
    for(final item in mapList(n['items'])){
     final id=stringOf(item['id']);
-    if(id.trim().isEmpty||id!=id.trim()||id.length>128||ids.contains(id))continue;
+    if(id.trim().isEmpty||id!=id.trim()||id.length>128)continue;
+    final old=byId[id];
+    if(old!=null&&!desktopEnabled)continue;
     if(_noticeSources168(item).any((source)=>
        ['user_id','recipient_id'].any((key)=>source[key]!=null&&stringOf(source[key])!=user)))continue;
-    ids.add(id);
-    rows.add(normalizeNotice168(item));
+    final row=normalizeNotice168(item);
+    if(old==null){byId[id]=row;continue;}
+    // Duplicados autenticados. Conservar una fila íntegra y respetar la lectura.
+    final best=!_desktopReady(old)&&_desktopReady(row)?row:old;
+    byId[id]={...best,'read':old['read']==true||row['read']==true};
    }
+   final rows=byId.values.toList();
    if(_noticeOwner!=user||_noticeSession!=g){
     _noticeOwner=user;_noticeSession=g;_noticeBaseline=false;_knownNotices={};_desktopIds.clear();
+    _desktopIncomplete.clear();
    }
    if(n['seen'] is List)seenListingIds=(n['seen'] as List).map(stringOf).toSet();
+   // Solo reintentar un ID nuevo que llegó incompleto durante esta sesión.
+   // Nunca reactivar históricos, leídos, descartados ni avisos de otra cuenta.
+   if(desktopEnabled&&_noticeBaseline){
+    for(final row in rows){
+     if(row['read']==true)continue;
+     final id=stringOf(row['id']);
+     if(_desktopReady(row)){
+      if(_desktopIncomplete.remove(id)){
+       _knownNotices.remove(id);
+       _desktopIds.remove(id);
+      }
+     }else if(!_knownNotices.contains(id)){
+      _desktopIncomplete.add(id);
+     }
+    }
+   }
    final added=newNotices165(rows,_noticeBaseline?_knownNotices:null);
    // Recordar también los IDs que salieron de la ventana de la bandeja.
-   _knownNotices.addAll(ids);
+   _knownNotices.addAll(byId.keys);
    _noticeBaseline=true;notices=rows;noticeStatus='Avisos actualizados';
    if(desktopEnabled){
     final unread=rows.where((r)=>r['read']!=true).map((r)=>stringOf(r['id'])).toSet();
     _desktopIds.retainAll(unread);
+    _desktopIncomplete.retainAll(unread);
     if(_nativeNoticeId.isNotEmpty&&!unread.contains(_nativeNoticeId)){
      _nativeNoticeId='';
      unawaited(_clearDesktopWindow());

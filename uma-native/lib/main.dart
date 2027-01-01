@@ -1100,10 +1100,11 @@ class LatestCarousel extends StatefulWidget{
  const LatestCarousel({super.key,required this.items,required this.detail});
  @override State<LatestCarousel> createState()=>_LatestCarouselState();
 }
-class _LatestCarouselState extends State<LatestCarousel>{
+class _LatestCarouselState extends State<LatestCarousel> with WidgetsBindingObserver {
  final pages=PageController(keepPage:false);
  late final _webPhotos=kIsWeb?BrowserListingPhotos(pages):null;
  late final _batch=ListingBatches173(widget.items);
+ Timer? _expiry;
  List<Listing> _slides=const [];
  int current=0;
  Timer? timer;
@@ -1118,6 +1119,42 @@ class _LatestCarouselState extends State<LatestCarousel>{
  void _syncSlides(){
    final next=_batch.following;
    _slides=[..._batch.current,if(next!=null)next];
+   _scheduleExpiry();
+ }
+
+ // A lone photo, an active touch or reduced motion disables autoplay.
+ // Expiry must still be enforced without waiting for another network sync.
+ void _scheduleExpiry() {
+   _expiry?.cancel();
+   DateTime? earliest;
+   for (final slide in _slides) {
+     final raw = txt(slide.raw['expires_at']);
+     if (raw.isEmpty) continue;
+     final end = DateTime.tryParse(raw);
+     if (end != null && (earliest == null || end.isBefore(earliest))) {
+       earliest = end;
+     }
+   }
+   if (earliest == null) return;
+   // Limit one timer to a day so browser timers cannot wrap on long plans.
+   final ms = earliest.difference(DateTime.now()).inMilliseconds + 1;
+   _expiry = Timer(Duration(milliseconds: ms.clamp(1, 86400000).toInt()), () {
+     if (!mounted) return;
+     if (_slides.any((entry) => !entry.live)) {
+       _refresh();
+     } else {
+       _scheduleExpiry();
+     }
+   });
+ }
+
+ @override void didChangeAppLifecycleState(AppLifecycleState state) {
+   if (state != AppLifecycleState.resumed || !mounted) return;
+   if (_slides.any((entry) => !entry.live)) {
+     _refresh();
+   } else {
+     _scheduleExpiry();
+   }
  }
 
  void _warm(){
@@ -1199,12 +1236,11 @@ class _LatestCarouselState extends State<LatestCarousel>{
  void _refresh(){
    final previous=current<_slides.length?_source(_slides[current]):null;
    _invalidate();
-   _batch.update(widget.items);
+   final position=_batch.refreshAt(widget.items, current);
    _syncSlides();
-   final keep=_batch.current.indexWhere((item)=>_source(item)==previous);
-   final position=keep>=0?keep:current.clamp(0,_batch.current.isEmpty?0:_batch.current.length-1).toInt();
+   final kept=position<_slides.length&&_source(_slides[position])==previous;
    setState(()=>current=position);
-   if(timer==null||!timer!.isActive||keep<0||_slides.length<2)_arm();
+   if(timer==null||!timer!.isActive||!kept||_slides.length<2)_arm();
    WidgetsBinding.instance.addPostFrameCallback((_){
      if(!mounted||!pages.hasClients||_slides.isEmpty)return;
      if(pages.page?.round()!=current)pages.jumpToPage(current);
@@ -1214,14 +1250,22 @@ class _LatestCarouselState extends State<LatestCarousel>{
 
  @override void initState(){
    super.initState();
+   WidgetsBinding.instance.addObserver(this);
    _syncSlides();
    _arm();
    WidgetsBinding.instance.addPostFrameCallback((_){_warm();});
  }
- @override void dispose(){timer?.cancel();_webPhotos?.dispose();pages.dispose();super.dispose();}
+ @override void dispose(){
+   WidgetsBinding.instance.removeObserver(this);
+   _expiry?.cancel();
+   timer?.cancel();
+   _webPhotos?.dispose();
+   pages.dispose();
+   super.dispose();
+ }
  @override void didUpdateWidget(covariant LatestCarousel old){
    super.didUpdateWidget(old);
-   if(!identical(old.items,widget.items))_refresh();
+   if(!identical(old.items,widget.items)||_slides.any((entry)=>!entry.live))_refresh();
  }
  @override Widget build(BuildContext c){
   final items=_slides;if(items.isEmpty)return const SizedBox.shrink();

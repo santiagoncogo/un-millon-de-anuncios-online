@@ -195,6 +195,29 @@ class ListingBatches173 {
     _fill();
   }
 
+  // Keep the identity of the next surviving photo when moderation changes
+  // the list. Keeping the old numeric index can silently skip unseen photos.
+  int refreshAt(List<Listing> items, int position) {
+    if (_keys.isNotEmpty && position == _keys.length) {
+      // The bridge page is already visible, even if ScrollEnd was delayed.
+      next();
+      position = 0;
+    }
+    final cursor = position.clamp(0, _keys.length).toInt();
+    final pending = _keys.skip(cursor).toList();
+    final earlier = _keys.take(cursor).toSet();
+    update(items);
+    final positions = {for (var i = 0; i < _keys.length; i++) _keys[i]: i};
+    for (final key in pending) {
+      final index = positions[key];
+      if (index != null) return index;
+    }
+    // All pending photos were withdrawn. Prefer a replacement that was
+    // outside the previous batch, then wrap if only old photos survived.
+    final fresh = _keys.indexWhere((key) => !earlier.contains(key));
+    return fresh < 0 ? 0 : fresh;
+  }
+
   void _fill() {
     final picked = _keys.toSet();
     for (final key in _catalog.keys) {
@@ -214,7 +237,8 @@ class ListingBatches173 {
     final key = photoKey174(url);
     if (_catalog.length < 2 || !_catalog.containsKey(key)) return false;
     _catalog.remove(key);
-    _keys.remove(key);
+    _catalog.removeWhere((_, entry) => !entry.live);
+    _keys.removeWhere((id) => !_catalog.containsKey(id));
     _fill();
     return true;
   }
@@ -229,6 +253,9 @@ class ListingBatches173 {
 
   bool next() {
     if (_catalog.length < 2) return false;
+    // A photo outside the active batch may have expired while the first
+    // fifty were on screen. Never add that photo to the next batch.
+    _catalog.removeWhere((_, entry) => !entry.live);
     _shown.addAll(_keys);
     _keys = [];
     _fill();

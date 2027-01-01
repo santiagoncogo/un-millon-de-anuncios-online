@@ -17,7 +17,8 @@ inline HWND owner = nullptr;
 inline void (*clear_notice)() = nullptr;
 inline bool active = false;
 inline bool hidden = false;
-inline bool blocked = false;
+inline bool session_locked = false;
+inline bool disconnected = false;
 inline UINT explorer_started = 0;
 constexpr UINT kTrayMessage = WM_APP + 0x3A0;
 constexpr UINT_PTR kSubclass = 0x554D4101;
@@ -69,13 +70,14 @@ inline bool Start() {
     WTSUnRegisterSessionNotification(owner);
     return false;
   }
-  blocked = false;
+  session_locked = false;
+  disconnected = false;
   active = true;
   return true;
 }
 
 inline bool Allowed() {
-  if (!active || blocked) return false;
+  if (!active || session_locked || disconnected) return false;
   QUERY_USER_NOTIFICATION_STATE state = QUNS_NOT_PRESENT;
   return SUCCEEDED(SHQueryUserNotificationState(&state)) &&
          state == QUNS_ACCEPTS_NOTIFICATIONS;
@@ -87,6 +89,13 @@ inline int State() {
   const bool elsewhere = hidden || IsIconic(owner) ||
       (focus != owner && (!focus || GetAncestor(focus, GA_ROOTOWNER) != owner));
   return elsewhere && Allowed() ? 2 : 1;
+}
+
+// A lock event can arrive before Windows changes the foreground window.
+// Connecting the session does not by itself unlock it.
+inline bool CanShow(bool background) {
+  if (active && (session_locked || disconnected)) return false;
+  return !background || State() == 2;
 }
 
 inline void Menu() {
@@ -134,11 +143,16 @@ inline LRESULT CALLBACK Proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp,
     } else if (msg == WM_WTSSESSION_CHANGE) {
       if (wp == WTS_SESSION_LOCK || wp == WTS_CONSOLE_DISCONNECT ||
           wp == WTS_REMOTE_DISCONNECT || wp == WTS_SESSION_LOGOFF) {
-        blocked = true;
+        if (wp == WTS_SESSION_LOCK || wp == WTS_SESSION_LOGOFF) {
+          session_locked = true;
+        } else {
+          disconnected = true;
+        }
         Clear();
-      } else if (wp == WTS_SESSION_UNLOCK || wp == WTS_CONSOLE_CONNECT ||
-                 wp == WTS_REMOTE_CONNECT) {
-        blocked = false;
+      } else if (wp == WTS_SESSION_UNLOCK) {
+        session_locked = false;
+      } else if (wp == WTS_CONSOLE_CONNECT || wp == WTS_REMOTE_CONNECT) {
+        disconnected = false;
       }
     } else if (msg == WM_ENDSESSION && wp) {
       Stop(false);

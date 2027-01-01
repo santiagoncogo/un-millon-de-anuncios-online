@@ -57,7 +57,7 @@ inline bool Show(HWND owner, const flutter::EncodableMap& data) {
   if (!IsWindow(owner)) return false;
   const bool background = IsIconic(owner) || !IsWindowVisible(owner) ||
                           GetForegroundWindow() != owner;
-  if (background && uma_tray::State() != 2) return false;
+  if (!uma_tray::CanShow(background)) return false;
   const auto title = Field(data, "title");
   const auto body = Field(data, "body");
   // The in-app banner can offer an inbox button for incomplete messages.

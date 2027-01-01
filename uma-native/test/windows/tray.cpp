@@ -67,6 +67,20 @@ int main() {
   EXPECT(!uma_tray::Start() && !watching && !icon);
   allow_icon = true;
   EXPECT(uma_tray::Start() && watching && icon);
+  EXPECT(uma_tray::CanShow(false));
+  // Keep the old foreground state while the WTS notification is in flight.
+  SendMessageW(w, WM_WTSSESSION_CHANGE, WTS_SESSION_LOCK, 0);
+  EXPECT(!uma_tray::CanShow(false) && !uma_tray::CanShow(true));
+  SendMessageW(w, WM_WTSSESSION_CHANGE, WTS_REMOTE_DISCONNECT, 0);
+  SendMessageW(w, WM_WTSSESSION_CHANGE, WTS_REMOTE_CONNECT, 0);
+  EXPECT(!uma_tray::CanShow(false));
+  SendMessageW(w, WM_WTSSESSION_CHANGE, WTS_SESSION_UNLOCK, 0);
+  EXPECT(uma_tray::CanShow(false));
+  SendMessageW(w, WM_WTSSESSION_CHANGE, WTS_CONSOLE_DISCONNECT, 0);
+  SendMessageW(w, WM_WTSSESSION_CHANGE, WTS_SESSION_UNLOCK, 0);
+  EXPECT(!uma_tray::CanShow(false));
+  SendMessageW(w, WM_WTSSESSION_CHANGE, WTS_CONSOLE_CONNECT, 0);
+  EXPECT(uma_tray::CanShow(false));
   SendMessageW(w, WM_CLOSE, 0, 0);
   EXPECT(IsWindow(w) && !IsWindowVisible(w) && uma_tray::hidden);
   EXPECT(uma_tray::State() == 2);

@@ -1,0 +1,45 @@
+name: Studio · comprobar el compilador público
+on:
+  push:
+    branches: ['uma2027/studio-herramientas-go-20270101']
+    paths: ['.github/workflows/uma-studio-herramientas-go.yml']
+permissions: {}
+jobs:
+  herramientas:
+    if: github.repository == 'santiagoncogo/un-millon-de-anuncios-online'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - name: Verificar una distribución oficial de Go para Linux x64
+        shell: bash
+        run: |
+          set -eu
+          python3 - <<'PY'
+          import hashlib, json, pathlib, re, urllib.request
+          source = 'https://go.dev/dl/'
+          with urllib.request.urlopen(source+'?mode=json', timeout=30) as reply:
+              versions = json.load(reply)
+          rel = next(v for v in versions if v.get('stable') and re.fullmatch(r'go1\.\d+\.\d+',v['version']))
+          assert int(rel['version'].split('.')[1]) >= 24
+          filename = rel['version']+'.linux-amd64.tar.gz'
+          meta = next(x for x in rel['files'] if x['filename']==filename and x['kind']=='archive')
+          assert re.fullmatch('[0-9a-f]{64}',meta['sha256']) and 0 < meta['size'] < 180*1024*1024
+          with urllib.request.urlopen(source+filename, timeout=120) as reply:
+              raw=reply.read(meta['size']+1)
+          assert len(raw)==meta['size'] and hashlib.sha256(raw).hexdigest()==meta['sha256']
+          pathlib.Path('go-publico.tar.gz').write_bytes(raw)
+          pathlib.Path('procedencia.json').write_text(json.dumps(meta,indent=2)+'\n')
+          print(filename,meta['size'],meta['sha256'])
+          PY
+          tar -xzf go-publico.tar.gz
+          GOTOOLCHAIN=local GOPROXY=off ./go/bin/go version
+      - name: Conservar solo las herramientas públicas durante un día
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: compilador-go-oficial-linux-amd64
+          path: |
+            go-publico.tar.gz
+            procedencia.json
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0

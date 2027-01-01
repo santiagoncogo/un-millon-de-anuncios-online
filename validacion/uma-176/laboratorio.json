@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "version": "2.0.33",
+  "code": 176,
+  "distribution": "candidate_only",
+  "package": "com.unmillondeanuncios.app",
+  "direct_package": "com.unmillondeanuncios.app.direct",
+  "source_commit": "5364d2162eb633dbf9672a0ba863110e8bc5ea5c",
+  "previous_commit": "f4f02cb2d0aeb313d8f23e7921617d0964edb820",
+  "checks": {
+    "github_run": 53122244935,
+    "flutter": 281,
+    "pwa": 37,
+    "wordpress_lab_integration": 819,
+    "wordpress_transport_independent": [
+      45,
+      45
+    ],
+    "wordpress_transport_fleet": [
+      101,
+      104
+    ],
+    "dart_response_fixtures": 108,
+    "studio_isolated_lab": 66
+  },
+  "deployment": {
+    "wordpress": false,
+    "play": false,
+    "windows_release": false,
+    "campaigns": false
+  },
+  "artifacts": [
+    {
+      "name": "UMA-176-web-pruebas",
+      "id": 18393818787,
+      "size_in_bytes": 14531507,
+      "digest": "sha256:1d811dc11b765e6f6fd3d327056aa4f0d8383e06371d19c394f2e7d842c99051",
+      "retention_days": 1
+    },
+    {
+      "name": "UMA-176-windows-pruebas",
+      "id": 18393539709,
+      "size_in_bytes": 19615394,
+      "digest": "sha256:728dfa8106780f22edb23bdd7ce612d6b5344c995a6bf7986819814c9fa04019",
+      "retention_days": 1
+    }
+  ]
+}
